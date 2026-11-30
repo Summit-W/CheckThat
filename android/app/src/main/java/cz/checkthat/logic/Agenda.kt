@@ -41,6 +41,8 @@ data class Row(
     val itemId: String = id,
     /** The day of this occurrence of a repeating item; null for other items. */
     val day: LocalDate? = null,
+    /** A background event instead of an item: a stripe in its colour, no tick. */
+    val bg: BgEntry? = null,
 )
 
 data class Section(val key: SectionKey, val label: String, val rows: List<Row>)
@@ -175,22 +177,33 @@ private fun sectionOrder(key: SectionKey): Pair<Int, Long> = when (key) {
 /**
  * The agenda: sections in order, rows sorted with all-day items first, then by time.
  * [lastDay] keeps only what is listed on or before that day (the widget's range); items without a date then drop out.
+ * Events of [background] calendars join the days up to [DAY_SECTIONS] ahead while they are not over.
  */
 fun agenda(
     items: List<Item>,
     now: LocalDateTime,
     zone: ZoneId,
     lastDay: LocalDate? = null,
+    background: List<BgEntry> = emptyList(),
 ): List<Section> {
     val today = now.toLocalDate()
-    data class Entry(val item: Item, val m: Moments?, val key: SectionKey, val day: LocalDate?)
-    val entries = items.filter { it.deletedAt == null }.flatMap { item ->
+    data class Entry(val item: Item, val m: Moments?, val key: SectionKey, val day: LocalDate?, val bg: BgEntry? = null)
+    val own = items.filter { it.deletedAt == null }.flatMap { item ->
         val repeating = item.doneAt == null && isRepeating(item, zone)
         agendaOccurrences(item, zone, now, lastDay).map { occ ->
             val m = moments(occ, zone)
             Entry(occ, m, sectionKey(m, now), if (repeating) startDay(occ, zone) else null)
         }
-    }.filter { e ->
+    }
+    // Never among the overdue ones, and not by month: a timetable would flood the list
+    val events = background.mapNotNull { bg ->
+        val item = bg.asItem()
+        val m = moments(item, zone) ?: return@mapNotNull null
+        if (endsAt(m) <= now) return@mapNotNull null
+        val key = sectionKey(m, now) as? SectionKey.Day ?: return@mapNotNull null
+        Entry(item, m, key, null, bg)
+    }
+    val entries = (own + events).filter { e ->
         lastDay == null || (e.m != null && filingDay(e.m, now) <= lastDay)
     }
     return entries.groupBy { it.key }
@@ -210,10 +223,11 @@ fun agenda(
                     itemId = e.item.id,
                     day = e.day,
                     title = e.item.title,
-                    note = e.item.notes.lineSequence().firstOrNull()?.trim().orEmpty(),
+                    note = if (e.bg != null) "" else e.item.notes.lineSequence().firstOrNull()?.trim().orEmpty(),
                     time = timeLabel(e.m, key, now),
                     done = e.item.doneAt != null,
                     overdue = key == SectionKey.Overdue,
+                    bg = e.bg,
                 )
             }
             Section(key, sectionLabel(key, today), rows)

@@ -64,20 +64,22 @@ Uživatel si přidá cizí kalendáře ve formátu iCalendar (.ics) – rozvrh, 
 - `GET /api/v1/sync` → navíc `calendars: [Calendar]` podle `rev` (smazané s `deleted_at`). Kalendáře vlastní server, do `POST /api/v1/sync` se neposílají.
 - **Calendar:** `id`, `name`, `color` (hex ze sady), `source` (`url`|`file`), `url`, `hidden`, `last_fetch_at` (poslední úspěšné stažení / nahrání), `last_error` (anglický detail, `null` = v pořádku), `error_code` (`unreachable`, `http_status`, `not_ical`, `too_large`, `too_many_events`), `event_count`, `events_rev`, `created_at`, `updated_at`, `deleted_at`, `rev`. Klient texty chyb lokalizuje podle `error_code`.
 - **Události:** `GET /api/v1/calendars/{id}/events` → `{calendar_id, events_rev, events: [{uid, occurrence, title, notes, location, start, end, all_day, tz, rrule}]}`. `start`/`end` stejně jako u položek: celodenní data (`end` = poslední den včetně, `null` u jednodenní), časované RFC 3339 s offsetem (`end` `null` u události bez délky). `rrule` = původní pravidlo (jen pro popis v detailu), výskyty už jsou rozbalené. `title` může být prázdný (klient ukáže „bez názvu“). Stahovat znovu, když se `events_rev` v sync liší od uloženého.
-- **Správa:** `GET /api/v1/calendars`; `POST /api/v1/calendars` (JSON `{name?, color?, url}`, multipart `name`/`color`/`url`/`file`, nebo tělo `text/calendar` s `?name=&color=&filename=`) → 201; `PATCH /api/v1/calendars/{id}` (`name`, `color`, `hidden`, `url`); `PUT /api/v1/calendars/{id}/file` (tělo nebo multipart `file`; z odběru udělá soubor); `POST …/{id}/refresh` (vrací kalendář, chyba je v `last_error`); `DELETE …/{id}` (vrací kalendář s `deleted_at`). Bez názvu se vezme `X-WR-CALNAME`, jinak název souboru / adresy; bez barvy první nepoužitá.
+- **Správa:** `GET /api/v1/calendars`; `POST /api/v1/calendars` (JSON `{name?, color?, url}`, multipart `name`/`color`/`url`/`file`, nebo tělo `text/calendar` s `?name=&color=&filename=`) → 201; `PATCH /api/v1/calendars/{id}` (`name`, `color`, `hidden`, `url`; totéž přes `POST /api/v1/calendars/{id}`, protože `HttpURLConnection` neumí PATCH); `PUT /api/v1/calendars/{id}/file` (tělo nebo multipart `file`; z odběru udělá soubor); `POST …/{id}/refresh` (vrací kalendář, chyba je v `last_error`); `DELETE …/{id}` (vrací kalendář s `deleted_at`). Bez názvu se vezme `X-WR-CALNAME`, jinak název souboru / adresy; bez barvy první nepoužitá.
 - **Chyby** pro uživatele: 422 (409 u `name_taken`) s `{detail, code}`, `code` = `invalid_url`, `unreachable`, `http_status`, `not_ical`, `too_large`, `too_many_events`, `invalid_name`, `invalid_color`, `name_taken`. Neplatnou adresu nebo soubor server odmítne hned při přidání (nic neuloží) → ukázat u pole.
 
 ## Etapy (každá v nové konverzaci)
 
 **A – server (hotovo):** model, parser, rozbalení opakování, obnovování, API, CLI, sync pole `calendars`, testy. Dokumentace `deploy/README*.md` (CLI kalendářů).
 
-**B – Android:**
+**B – Android (hotovo):**
 1. Data: Room tabulky kalendářů a výskytů, stažení při změně `events_rev`, mazání.
 2. Nastavení podkladů + Přidat (URL i výběr souboru přes systémový výběr `ACTION_OPEN_DOCUMENT`, nahrání na server).
 3. Agenda: řádky podkladu, skrytí proběhlých, detail události, „Vytvořit úkol k této události“.
 4. **Nový kalendář** (týdenní snap, štítky v barvách, historie ztlumená, panel dne), odškrtnuté bez přeškrtnutí.
 5. Widgety: Agenda (proužek, proběhlé a odškrtnuté pryč), Týden (barvy, proběhlé a odškrtnuté pryč).
 6. Texty EN+CS, screenshot testy (cs, en, en12) pro nové obrazovky.
+
+Rozhodnutí z etapy B: podklad v Agendě (aplikace i widget) jen v denních oddílech (dnes + 7 dní), ne v měsících dál – rozvrh by je zaplavil. Úprava kalendáře posílá `POST /api/v1/calendars/{id}` (alias PATCH). Historie odškrtnutých v kalendáři obsahuje odškrtnuté jednorázové položky; odškrtnutý výskyt opakované položky se neukládá (posune se na další výskyt), takže v historii není. Widgety se překreslí i v okamžiku konce podkladové události (budík jako o půlnoci).
 
 **C – desktop widget:** stažení kalendářů (`logic.js` + `Store.qml`), řádky s proužkem, detail jen pro čtení, přepínač v nastavení, počet v panelu bez podkladu, testy logiky.
 

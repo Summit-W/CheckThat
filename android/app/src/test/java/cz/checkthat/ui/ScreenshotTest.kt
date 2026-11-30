@@ -9,7 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.foundation.lazy.rememberLazyListState
+import cz.checkthat.data.BgCalendar
+import cz.checkthat.data.BgEvent
 import cz.checkthat.data.Item
+import cz.checkthat.logic.T
+import cz.checkthat.logic.bgEntries
 import cz.checkthat.data.Reminder
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.logic.Draft
@@ -83,6 +88,39 @@ class ScreenshotTest(private val lang: String) {
         item(tr("Zaplatit nájem", "Pay the rent"), "2026-11-23T09:00:00+01:00"),
     )
 
+    private val timetable = BgCalendar(id = "t", name = tr("Rozvrh", "Timetable"), color = "#2FA39A", source = "url",
+        url = "https://example.com/rozvrh.ics", lastFetchAt = "2026-11-24T07:00:00Z", eventCount = 124)
+    private val shifts = BgCalendar(id = "s", name = tr("Práce", "Work"), color = "#E08A3C", source = "file",
+        lastFetchAt = "2026-11-20T10:00:00Z", eventCount = 18)
+    private val holidays = BgCalendar(id = "h", name = tr("Svátky", "Holidays"), color = "#C26ACF", source = "url",
+        url = "https://example.com/svatky.ics", lastFetchAt = "2026-11-24T05:00:00Z", eventCount = 24)
+    private val sport = BgCalendar(id = "x", name = "Sport", color = "#6DAE4F", source = "url", hidden = true,
+        url = "https://example.com/sport.ics", lastFetchAt = "2026-11-21T10:00:00Z", errorCode = "unreachable", eventCount = 40)
+
+    private fun event(title: String, start: String, end: String? = null, allDay: Boolean = false, location: String = "", rrule: String? = null) =
+        BgEvent(uid = title + start, occurrence = start, title = title, start = start, end = end, allDay = allDay, location = location, rrule = rrule)
+
+    private val lecture = tr("Matematika – přednáška", "Maths lecture")
+    private val background = bgEntries(listOf(timetable, shifts, holidays), mapOf(
+        "t" to listOf(
+            event(lecture, "2026-11-23T09:15:00+01:00", "2026-11-23T10:45:00+01:00"),
+            event(lecture, "2026-11-24T08:00:00+01:00", "2026-11-24T09:30:00+01:00", location = tr("Místnost B005", "Room B005"), rrule = "FREQ=WEEKLY;BYDAY=TU"),
+            event(tr("Fyzika – cvičení", "Physics class"), "2026-11-24T14:30:00+01:00", "2026-11-24T16:00:00+01:00"),
+            event(lecture, "2026-11-26T09:15:00+01:00", "2026-11-26T10:45:00+01:00"),
+            event(lecture, "2026-12-01T08:00:00+01:00", "2026-12-01T09:30:00+01:00"),
+            event(lecture, "2026-12-08T08:00:00+01:00", "2026-12-08T09:30:00+01:00"),
+        ),
+        "s" to listOf(
+            event(tr("Směna", "Shift"), "2026-11-25T07:00:00+01:00", "2026-11-25T15:30:00+01:00"),
+            event(tr("Směna", "Shift"), "2026-12-02T07:00:00+01:00", "2026-12-02T15:30:00+01:00"),
+        ),
+        "h" to listOf(
+            event(tr("Den boje za svobodu", "Freedom Day"), "2026-11-17", allDay = true),
+            event(tr("Den otevřených dveří", "Open day"), "2026-11-27", allDay = true),
+            event(tr("Vánoce", "Christmas"), "2026-12-24", "2026-12-26", allDay = true),
+        ),
+    ))
+
     private fun shot(name: String, content: @Composable () -> Unit) =
         captureRoboImage("build/outputs/roborazzi/$name-$lang.png") {
             CheckThatTheme(SampleColors) {
@@ -93,7 +131,7 @@ class ScreenshotTest(private val lang: String) {
     @Test fun agenda() = shot("agenda") {
         AgendaContent(
             today = now.toLocalDate(),
-            sections = agenda(items, now, zone),
+            sections = agenda(items, now, zone, background = background),
             status = SyncStatus(SyncStatus.State.Ok, lastSync = Instant.EPOCH),
             onToggle = {}, onOpen = {}, onSync = {}, onServerSettings = {},
         )
@@ -126,13 +164,38 @@ class ScreenshotTest(private val lang: String) {
     )
 
     @Test fun calendar() = shot("kalendar") {
-        CalendarContent(month, zone, now.toLocalDate(), YearMonth.of(2026, 11), null,
-            onMonth = {}, onDay = {}, onOpen = {}, onToggle = {})
+        CalendarContent(month, background, zone, now, null, onDay = {}, onOpen = {}, onToggle = {},
+            state = rememberLazyListState(53 - 3))
     }
 
     @Test fun calendarDay() = shot("kalendar-den") {
-        CalendarContent(month, zone, now.toLocalDate(), YearMonth.of(2026, 11), LocalDate.of(2026, 11, 25),
-            onMonth = {}, onDay = {}, onOpen = {}, onToggle = {})
+        CalendarContent(month, background, zone, now, now.toLocalDate(), onDay = {}, onOpen = {}, onToggle = {},
+            state = rememberLazyListState(53 - 1))
+    }
+
+    @Test fun backgroundCalendars() = shot("nastaveni-podkladu") {
+        BackgroundCalendarsContent(listOf(timetable, shifts, holidays, sport), Instant.parse("2026-11-24T09:00:00Z"), "",
+            onBack = {}, onOpen = {}, onAdd = {}, onShow = { _, _ -> })
+    }
+
+    @Test fun addCalendar() = shot("pridat-podklad") {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
+            CalendarFormContent(CalendarForm(url = "https://example.com/rozvrh.ics", name = tr("Rozvrh", "Timetable"), color = "#5BB8E8"),
+                null, onForm = {}, onPickFile = {}, onCancel = {}, onSave = {})
+        }
+    }
+
+    @Test fun editCalendar() = shot("upravit-podklad") {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
+            CalendarFormContent(CalendarForm(url = sport.url!!, name = sport.name, color = sport.color, sourceError = T.calendarError("unreachable")),
+                sport, onForm = {}, onPickFile = {}, onCancel = {}, onSave = {}, onRefresh = {}, onDelete = {})
+        }
+    }
+
+    @Test fun eventDetail() = shot("detail-udalosti") {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
+            EventDetailContent(background.first { it.event.rrule != null }, now, zone, onCreateTask = {}, onHide = {})
+        }
     }
 
     private fun countdown(name: String, date: String, yearKnown: Boolean = true, kind: String = "birthday") =

@@ -56,6 +56,10 @@ import cz.checkthat.R
 import cz.checkthat.logic.T
 import cz.checkthat.logic.DayEntry
 import cz.checkthat.logic.daysWith
+import cz.checkthat.logic.notOver
+import cz.checkthat.ui.OnBgColor
+import androidx.compose.ui.graphics.Color
+import java.time.LocalDateTime
 import cz.checkthat.repo
 import cz.checkthat.ui.MainActivity
 import java.time.DayOfWeek
@@ -74,15 +78,22 @@ class WeekWidget : CheckThatWidget(WidgetKind.Week) {
 internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
         val repo = context.repo
         val first = repo.openItems()
+        val firstBackground = repo.backgroundEntries()
         provideContent {
             val version by repo.version.collectAsState()
             var items by remember { mutableStateOf(first) }
-            LaunchedEffect(version) { items = repo.openItems() }
+            var background by remember { mutableStateOf(firstBackground) }
+            LaunchedEffect(version) {
+                items = repo.openItems()
+                background = repo.backgroundEntries()
+            }
             val prefs = currentState<androidx.datastore.preferences.core.Preferences>()
             val today = LocalDate.now()
             val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks((prefs[WeekWidget.WEEK_OFFSET] ?: 0).toLong())
             val week = (0L until 7L).map { monday.plusDays(it) }
-            val days = daysWith(items, ZoneId.systemDefault(), week.first(), week.last())
+            val zone = ZoneId.systemDefault()
+            // Only what is still to come: past events and ticked items are left out
+            val days = daysWith(items, zone, week.first(), week.last(), notOver(background, LocalDateTime.now(), zone))
             GlanceTheme { WeekContent(week, days, today, WidgetLook.from(prefs)) }
         }
 }
@@ -102,6 +113,12 @@ class ShiftWeek : ActionCallback {
         }
         WeekWidget().update(context, glanceId)
     }
+}
+
+/** A background calendar's colour in the Week widget: a little darker when the widget has dark text (light wallpaper). */
+fun chipColor(argb: Long, darkText: Boolean): Color {
+    val c = Color(argb)
+    return if (!darkText) c else Color(c.red * 0.82f, c.green * 0.82f, c.blue * 0.82f)
 }
 
 /** The text in a day's column: the title, or 'do 16:00' on the last day of a longer timed item. */
@@ -186,9 +203,13 @@ private fun DayColumn(day: LocalDate, entries: List<DayEntry>, isToday: Boolean,
         val shown = if (entries.size > chips) entries.take(chips - 1) else entries
         shown.forEach { entry ->
             Box(GlanceModifier.fillMaxWidth().padding(bottom = 3.dp)) {
+                val bg = entry.bg
+                // Own items in the app's colour, events filled with their calendar's (darker against dark text)
+                val fill = if (bg != null) GlanceModifier.background(ColorProvider(chipColor(bg.color, look.darkText)))
+                    else GlanceModifier.background(GlanceTheme.colors.primary)
                 Text(chipText(entry),
-                    GlanceModifier.fillMaxWidth().height(18.dp).cornerRadius(4.dp).background(GlanceTheme.colors.primary).padding(horizontal = 4.dp),
-                    maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onPrimary, fontSize = 11.sp))
+                    GlanceModifier.fillMaxWidth().height(18.dp).cornerRadius(4.dp).then(fill).padding(horizontal = 4.dp),
+                    maxLines = 1, style = TextStyle(color = if (bg != null) ColorProvider(OnBgColor) else GlanceTheme.colors.onPrimary, fontSize = 11.sp))
             }
         }
         if (entries.size > chips) Text("+${entries.size - chips + 1}", style = TextStyle(color = ColorProvider(look.muted), fontSize = 11.sp))
