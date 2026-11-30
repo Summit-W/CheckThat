@@ -16,9 +16,11 @@ ARG TARGETARCH
 RUN sh /desktop/packaging/pack.sh "${VERSION}" desktopdist \
  && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /checkthat .
 
-# ── run: nothing but the one binary ──────────────────────────
+# ── run: nothing but the one binary (and root certificates) ──
 FROM scratch
 COPY --from=build /checkthat /usr/local/bin/checkthat
+# root certificates, so background calendars can be downloaded over https
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 ENV PATH=/usr/local/bin \
     CHECKTHAT_DB=/data/checkthat.db \

@@ -23,6 +23,7 @@ type testEnv struct {
 	http    *httptest.Server
 	token   string
 	dir     string
+	api     *server
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -40,13 +41,14 @@ func newTestEnv(t *testing.T) *testEnv {
 		desktopInstaller: {Data: []byte("#!/bin/sh\nSERVER=\"{{SERVER}}\"\n")},
 		desktopArchive:   {Data: []byte("archive")},
 	}
-	srv := httptest.NewServer((&server{db: db, mirrors: mirrors, desktop: desktop}).routes())
+	api := &server{db: db, mirrors: mirrors, desktop: desktop}
+	srv := httptest.NewServer(api.routes())
 	token, err := createDevice(db, "test")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { srv.Close(); db.Close() })
-	return &testEnv{t: t, db: db, mirrors: mirrors, http: srv, token: token, dir: dir}
+	return &testEnv{t: t, db: db, mirrors: mirrors, http: srv, token: token, dir: dir, api: api}
 }
 
 func (e *testEnv) request(method, path, token string, body any) (int, map[string]any) {

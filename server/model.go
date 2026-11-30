@@ -65,11 +65,13 @@ type syncPull struct {
 	Rev        int64       `json:"rev"`
 	Items      []Item      `json:"items"`
 	Countdowns []Countdown `json:"countdowns"`
+	Calendars  []Calendar  `json:"calendars"`
 }
 
 type syncPush struct {
 	Items      []Item      `json:"items"`
 	Countdowns []Countdown `json:"countdowns"`
+	Calendars  []Calendar  `json:"calendars"`
 }
 
 type syncPushResult struct {

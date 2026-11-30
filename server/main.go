@@ -120,9 +120,11 @@ func serve(stdout io.Writer) error {
 
 	mirrors := newMirrors(db, mirrorsDir(), historyDays(), true)
 	mirrors.Start()
+	calendars := newCalendarService(db, mirrors.Notify)
+	calendars.Start()
 	httpServer := &http.Server{
 		Addr:              listenAddr(),
-		Handler:           (&server{db: db, mirrors: mirrors, desktop: desktopDist()}).routes(),
+		Handler:           (&server{db: db, mirrors: mirrors, desktop: desktopDist(), calendars: calendars}).routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -143,12 +145,14 @@ func serve(stdout io.Writer) error {
 
 	select {
 	case err := <-errs:
+		calendars.Stop()
 		mirrors.Stop()
 		return err
 	case <-stop:
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		httpServer.Shutdown(ctx)
+		calendars.Stop()
 		mirrors.Stop() // a last copy of anything not copied yet
 		return nil
 	}

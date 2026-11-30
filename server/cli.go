@@ -1,12 +1,14 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -18,6 +20,11 @@ const usage = `CheckThat – server administration
   checkthat token create <name>     create a token for a new device
   checkthat token list              list devices
   checkthat token revoke <name>     revoke a device's token
+  checkthat calendar list           list background calendars
+  checkthat calendar add <name> <url|file|-> [--color <colour>]
+                                    subscribe to an address or load a .ics file (- reads stdin)
+  checkthat calendar refresh <name> download a calendar again now
+  checkthat calendar remove <name>  delete a calendar
   checkthat backup [file]           save a backup
   checkthat restore <file>          restore data from a backup or a live copy
   checkthat serve                   run the server (default in the container)
@@ -54,7 +61,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 func runAdmin(args []string, stdout io.Writer) error {
 	switch args[0] {
-	case "status", "token", "backup", "restore":
+	case "status", "token", "calendar", "backup", "restore":
 	default:
 		return errUsage // before touching the database, so a typo never creates one
 	}
@@ -106,6 +113,8 @@ func runAdmin(args []string, stdout io.Writer) error {
 			return fmt.Errorf("no active device named '%s'", args[2])
 		}
 		fmt.Fprintf(stdout, "Token of '%s' revoked.\n", args[2])
+	case args[0] == "calendar":
+		return calendarCommand(db, args[1:], stdout)
 	case args[0] == "backup" && len(args) <= 2:
 		target := filepath.Join(filepath.Dir(dbPath()), "backups",
 			"checkthat-"+time.Now().In(localZone()).Format("2006-01-02_150405")+".db")
@@ -192,6 +201,18 @@ func status(db querier, stdout io.Writer) error {
 	fmt.Fprintf(stdout, "  Countdowns  %d\n", countdowns)
 	fmt.Fprintf(stdout, "  Devices     %d\n", devices)
 
+	calendars, err := queryCalendars(db, "WHERE deleted_at IS NULL ORDER BY created_at, id")
+	if err != nil {
+		return err
+	}
+	for i, cal := range calendars {
+		label := ""
+		if i == 0 {
+			label = "Calendars"
+		}
+		fmt.Fprintf(stdout, "  %-11s %s\n", label, calendarLine(cal))
+	}
+
 	h, err := serverHealth()
 	switch {
 	case err != nil:
@@ -213,6 +234,121 @@ func status(db querier, stdout io.Writer) error {
 			}
 			fmt.Fprintf(stdout, "  %-11s %s %-12s %s\n", label, mark, m.Name, detail)
 		}
+	}
+	return nil
+}
+
+// stdin is where `calendar add <name> -` reads the file from.
+var stdin io.Reader = os.Stdin
+
+var colorLabels = map[string]string{"#2FA39A": "teal", "#E08A3C": "orange", "#C26ACF": "pink", "#5BB8E8": "lightblue",
+	"#6DAE4F": "green", "#D9605A": "red", "#C9A43A": "yellow", "#8F889B": "grey"}
+
+func calendarLine(c Calendar) string {
+	mark, detail := "✓", "updated "
+	if c.Source == "file" {
+		detail = "uploaded "
+	}
+	if c.LastFetchAt != nil {
+		t := timeText(*c.LastFetchAt)
+		detail += when(&t)
+	} else {
+		detail += "never"
+	}
+	if c.LastError != nil {
+		mark, detail = "✗", *c.LastError+" (tried again every hour)"
+	}
+	hidden := ""
+	if c.Hidden {
+		hidden = " (hidden)"
+	}
+	return fmt.Sprintf("%s %-16s %-9s %-4s %5d events  %s%s", mark, c.Name, colorLabels[c.Color], c.Source, c.EventCount, detail, hidden)
+}
+
+func calendarCommand(db *sql.DB, args []string, stdout io.Writer) error {
+	// --color may stand anywhere
+	color := ""
+	var rest []string
+	for i := 0; i < len(args); i++ {
+		switch {
+		case (args[i] == "--color" || args[i] == "--colour") && i+1 < len(args):
+			color = args[i+1]
+			i++
+		case strings.HasPrefix(args[i], "--color="):
+			color = strings.TrimPrefix(args[i], "--color=")
+		default:
+			rest = append(rest, args[i])
+		}
+	}
+	if len(rest) == 0 {
+		return errUsage
+	}
+	service := newCalendarService(db, nil)
+	find := func(name string) (*Calendar, error) {
+		cal, err := findCalendar(db, name)
+		if err == nil && cal == nil {
+			err = fmt.Errorf("no calendar named '%s'", name)
+		}
+		return cal, err
+	}
+	switch {
+	case rest[0] == "list" && len(rest) == 1:
+		list, err := queryCalendars(db, "WHERE deleted_at IS NULL ORDER BY created_at, id")
+		if err != nil {
+			return err
+		}
+		if len(list) == 0 {
+			fmt.Fprintln(stdout, "No calendars.")
+		}
+		for _, c := range list {
+			fmt.Fprintln(stdout, "  "+calendarLine(c))
+		}
+	case rest[0] == "add" && len(rest) == 3:
+		in := NewCalendar{Name: rest[1], Color: color}
+		switch source := rest[2]; {
+		case source == "-":
+			data, err := io.ReadAll(io.LimitReader(stdin, maxCalendarSize+1))
+			if err != nil {
+				return err
+			}
+			in.Data = data
+		case strings.Contains(source, "://"):
+			in.URL = source
+		default:
+			data, err := os.ReadFile(source)
+			if err != nil {
+				return err
+			}
+			in.Data, in.FileName = data, filepath.Base(source)
+		}
+		cal, err := service.Add(in)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "Calendar '%s' added: %d events, %s.\n", cal.Name, cal.EventCount, colorLabels[cal.Color])
+	case rest[0] == "refresh" && len(rest) == 2:
+		cal, err := find(rest[1])
+		if err != nil {
+			return err
+		}
+		if cal, err = service.Refresh(cal.ID); err != nil {
+			return err
+		}
+		if cal.LastError != nil {
+			return fmt.Errorf("'%s' could not be refreshed: %s", cal.Name, *cal.LastError)
+		}
+		fmt.Fprintf(stdout, "Calendar '%s' refreshed: %d events.\n", cal.Name, cal.EventCount)
+	case rest[0] == "remove" && len(rest) == 2:
+		cal, err := find(rest[1])
+		if err != nil {
+			return err
+		}
+		if _, err := service.Remove(cal.ID); err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "Calendar '%s' removed.\n", cal.Name)
+	default:
+		return errUsage
 	}
 	return nil
 }
