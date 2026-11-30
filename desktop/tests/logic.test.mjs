@@ -347,3 +347,109 @@ test("the task window shows an item and saves only what it changed", () => {
     assert.equal(gone.deleted_at, "2026-11-24T11:00:00Z");
     assert.equal(gone.rrule, item.rrule);
 });
+
+// ── background calendars ──
+
+const TEAL = "#2FA39A", ORANGE = "#E08A3C";
+const CALENDARS = {
+    r: { id: "r", name: "Rozvrh", color: TEAL, events_rev: 3, hidden: false, deleted_at: null },
+    s: { id: "s", name: "Směny", color: ORANGE, events_rev: 1, hidden: false, deleted_at: null },
+    h: { id: "h", name: "Skrytý", color: "#C26ACF", events_rev: 1, hidden: true, deleted_at: null },
+    d: { id: "d", name: "Smazaný", color: "#5BB8E8", events_rev: 1, hidden: false, deleted_at: "2026-11-20T10:00:00Z" },
+};
+const ev = (uid, start, extra = {}) => ({ uid, occurrence: start, title: uid, notes: "", location: "", start,
+                                          end: null, all_day: false, tz: "Europe/Prague", rrule: null, ...extra });
+const EVENTS = {
+    r: { events_rev: 3, events: [
+        ev("Ráno", "2026-11-24T09:15:00+01:00", { end: "2026-11-24T10:45:00+01:00" }),       // over at 12:00
+        ev("Matematika", "2026-11-24T14:30:00+01:00", { end: "2026-11-24T16:00:00+01:00",
+            location: "B005", notes: "Přednáška", rrule: "FREQ=WEEKLY;BYDAY=TU" }),
+        ev("Běží", "2026-11-24T11:00:00+01:00", { end: "2026-11-24T13:00:00+01:00" }),       // under way
+        ev("Svátek", "2026-11-24", { all_day: true }),                                       // all day today
+        ev("Daleko", "2026-12-10T10:00:00+01:00"),                                           // later: left out
+        ev("", "2026-11-27T08:00:00+01:00"),                                                 // no title
+    ] },
+    s: { events_rev: 1, events: [ev("Směna", "2026-11-25T07:00:00+01:00", { end: "2026-11-25T15:00:00+01:00" })] },
+    h: { events_rev: 1, events: [ev("Neukázat", "2026-11-24T15:00:00+01:00")] },
+    d: { events_rev: 1, events: [ev("Pryč", "2026-11-24T15:00:00+01:00")] },
+};
+
+test("background events still to come join the day groups with their colour", () => {
+    const rows = plain(L.backgroundRows(CALENDARS, EVENTS, NOW, "cs"));
+    const brief = rows.map((r) => [r.title, r.group, r.date, r.stripe]).sort((a, b) => a[0].localeCompare(b[0]));
+    assert.deepEqual(brief, [
+        ["bez názvu", "week", "pá 8:00", TEAL],
+        ["Běží", "today", "13:00", TEAL],  // under way: until its end, as items
+        ["Matematika", "today", "14:30", TEAL],
+        ["Směna", "tomorrow", "Zítra 7:00", ORANGE],
+        ["Svátek", "today", "Dnes", TEAL],
+    ]);
+    assert.ok(rows.every((r) => r.note === "" && r.taskId.startsWith("bg|")));
+});
+
+test("a background event is over at its end, an all-day one at midnight", () => {
+    const at = (start, extra) => L.eventItem("r", ev("x", start, extra), "cs");
+    assert.equal(L.isOver(at("2026-11-24T09:15:00+01:00", { end: "2026-11-24T12:00:00+01:00" }), NOW), true);
+    assert.equal(L.isOver(at("2026-11-24T09:15:00+01:00", { end: "2026-11-24T12:01:00+01:00" }), NOW), false);
+    assert.equal(L.isOver(at("2026-11-24T11:59:00+01:00"), NOW), true);
+    assert.equal(L.isOver(at("2026-11-24", { all_day: true }), new Date(2026, 10, 24, 23, 59)), false);
+    assert.equal(L.isOver(at("2026-11-24", { all_day: true }), new Date(2026, 10, 25, 0, 0)), true);
+    assert.equal(L.isOver(at("2026-11-22", { all_day: true, end: "2026-11-24" }), NOW), false);
+});
+
+test("the list mixes items and events; the counts are the items only", () => {
+    const items = {
+        a: { id: "a", title: "Konzultace", start: "2026-11-24T13:30:00+01:00" },
+        b: { id: "b", title: "Prošlé", start: "2026-11-22", all_day: true },
+    };
+    const rows = plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", true));
+    assert.deepEqual(rows.filter((r) => r.group === "today").map((r) => [r.title, r.stripe]), [
+        ["Svátek", TEAL], ["Běží", TEAL], ["Konzultace", ""], ["Matematika", TEAL],
+    ]);
+    assert.equal(rows[0].title, "Prošlé");
+    const counts = plain(L.groupCounts(rows));
+    assert.deepEqual([counts.overdue, counts.today, counts.tomorrow, counts.week], [1, 1, 0, 0]);
+    assert.equal(L.summary(counts, "cs"), "Prošlé 1 · Dnes 1");
+    // Switched off in the settings: only the items
+    assert.deepEqual(plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", false)).map((r) => r.title), ["Prošlé", "Konzultace"]);
+    // A folded group keeps its stand-in, a shown row keeps its stripe
+    const shown = plain(L.visibleRows(rows, { today: true }));
+    assert.equal(shown.filter((r) => r.group === "today").length, 1);
+    assert.equal(shown.find((r) => r.title === "Směna").stripe, ORANGE);
+    assert.ok(shown.every((r) => typeof r.stripe === "string"));
+});
+
+test("which calendars' events to download, and which to forget", () => {
+    assert.deepEqual(plain(L.calendarsToFetch(CALENDARS, {})), ["h", "r", "s"]);
+    assert.deepEqual(plain(L.calendarsToFetch(CALENDARS, { r: { events_rev: 3 }, s: { events_rev: 0 }, h: { events_rev: 1 } })), ["s"]);
+    assert.deepEqual(Object.keys(L.keptEvents(CALENDARS, EVENTS)).sort(), ["h", "r", "s"]);
+    assert.deepEqual(Object.keys(L.keptEvents({}, EVENTS)), []);
+});
+
+test("calendars come with the sync and an older copy downloads everything once", () => {
+    let cache = L.upgradeCache({ rev: 50, items: {}, countdowns: {}, data: 2 });
+    assert.equal(L.sinceOf(cache), 0);
+    cache = L.mergeChanges(cache, { rev: 60, items: [], countdowns: [], calendars: [CALENDARS.r] }, []);
+    assert.equal(cache.calendars.r.name, "Rozvrh");
+    assert.equal(L.sinceOf(cache), 60);
+    cache = L.mergeChanges(cache, { rev: 61, items: [] }, []);
+    assert.equal(cache.calendars.r.name, "Rozvrh");
+    assert.deepEqual(plain(L.restart([], [])).calendars, {});
+});
+
+test("the read-only detail of an event", () => {
+    const key = (cal, uid) => L.eventKey(cal, EVENTS[cal].events.find((e) => e.uid === uid));
+    assert.deepEqual(plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Matematika"), "cs")), {
+        calendarId: "r", calendarName: "Rozvrh", color: TEAL, title: "Matematika", label: "Rozvrh · jen pro čtení",
+        when: "úterý 24. listopadu · 14:30–16:00", location: "B005", repeat: "Týdně", notes: "Přednáška",
+    });
+    const en = plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Svátek"), "en"));
+    assert.deepEqual([en.label, en.when, en.repeat, en.location], ["Rozvrh · read-only", "Tuesday 24 November · all day", "", ""]);
+    assert.equal(L.eventDetail(CALENDARS, EVENTS, key("d", "Pryč"), "cs"), null);
+    assert.equal(L.eventDetail(CALENDARS, EVENTS, "bg|r|nope|nope", "cs"), null);
+    const item = (start, extra) => L.eventItem("r", ev("x", start, extra), "cs");
+    assert.equal(L.eventWhen(item("2026-12-24", { all_day: true, end: "2026-12-26" }), "cs"), "čtvrtek 24. prosince – sobota 26. prosince");
+    assert.equal(L.eventWhen(item("2026-11-28T08:00:00+01:00", { end: "2026-11-29T16:00:00+01:00" }), "cs"),
+        "sobota 28. listopadu 8:00 → neděle 29. listopadu 16:00");
+    assert.equal(L.eventWhen(item("2026-11-28T08:00:00+01:00"), "en"), "Saturday 28 November · 8:00");
+});

@@ -27,6 +27,7 @@ PlasmoidItem {
         serverUrl: Plasmoid.configuration.serverUrl
         token: Plasmoid.configuration.token
         lang: root.lang
+        showBackground: Plasmoid.configuration.showBackground !== false
     }
 
     switchWidth: Kirigami.Units.gridUnit * 12
