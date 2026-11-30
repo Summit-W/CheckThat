@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Podkladové kalendáře</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C9D2FF}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 412px; height: 892px; box-sizing: border-box; background: #17151B; font-family: Inter, system-ui, sans-serif; color: #F4F2F7; display: flex; flex-direction: column; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 4px; padding: 24px 12px 4px 4px">
+<button aria-label="Zpět" style="width: 48px; height: 48px; border: 0; background: transparent; color: #F4F2F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Podkladové kalendáře</h1>
+</header>
+<p style="margin: 4px 20px 16px; font-size: 14px; line-height: 1.45; color: #ADA7B8">Události z cizích kalendářů (.ics) se zobrazují vedle tvých položek ve své barvě. Neodškrtávají se a jde je jen číst. Ukládá je server, takže je uvidí všechna tvoje zařízení.</p>
+
+<div style="display: flex; flex-direction: column; padding: 0 16px; gap: 10px">
+<div style="display: flex; align-items: center; gap: 14px; background: #211E26; border-radius: 16px; padding: 14px 12px 14px 16px">
+<span style="width: 14px; height: 14px; border-radius: 50%; background: #2FA39A; flex: none"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600">Rozvrh</span>
+<span style="font-size: 13px; color: #ADA7B8">Odběr z adresy · aktualizováno před 2 h</span>
+<span style="font-size: 13px; color: #7E7889">124 událostí</span>
+</span>
+<button role="switch" aria-checked="true" aria-label="Zobrazovat Rozvrh" style="border: 0; padding: 0; width: 44px; height: 26px; border-radius: 13px; background: #5865E0; position: relative; flex: none"><span style="position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; background: #211E26; border-radius: 16px; padding: 14px 12px 14px 16px">
+<span style="width: 14px; height: 14px; border-radius: 50%; background: #E08A3C; flex: none"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600">Práce</span>
+<span style="font-size: 13px; color: #ADA7B8">Nahraný soubor · 28. 11.</span>
+<span style="font-size: 13px; color: #7E7889">18 událostí</span>
+</span>
+<button role="switch" aria-checked="true" aria-label="Zobrazovat Práce" style="border: 0; padding: 0; width: 44px; height: 26px; border-radius: 13px; background: #5865E0; position: relative; flex: none"><span style="position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; background: #211E26; border-radius: 16px; padding: 14px 12px 14px 16px">
+<span style="width: 14px; height: 14px; border-radius: 50%; background: #C26ACF; flex: none"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600">Svátky</span>
+<span style="font-size: 13px; color: #ADA7B8">Odběr z adresy · aktualizováno dnes 6:00</span>
+<span style="font-size: 13px; color: #7E7889">24 událostí</span>
+</span>
+<button role="switch" aria-checked="true" aria-label="Zobrazovat Svátky" style="border: 0; padding: 0; width: 44px; height: 26px; border-radius: 13px; background: #5865E0; position: relative; flex: none"><span style="position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; background: #211E26; border-radius: 16px; padding: 14px 12px 14px 16px">
+<span style="width: 14px; height: 14px; border-radius: 50%; background: #5BB8E8; flex: none; opacity: 0.45"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600; color: #ADA7B8">Sport</span>
+<span style="font-size: 13px; color: #E5848A">Adresa neodpovídá · zkusí se znovu za hodinu</span>
+<span style="font-size: 13px; color: #7E7889">skryto · 40 událostí z 26. 11.</span>
+</span>
+<button role="switch" aria-checked="false" aria-label="Zobrazovat Sport" style="border: 0; padding: 0; width: 44px; height: 26px; border-radius: 13px; background: #3A3542; position: relative; flex: none"><span style="position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #8F889B"></span></button>
+</div>
+</div>
+
+<button style="margin: 16px 16px 0; height: 52px; border-radius: 16px; border: 1px dashed #4A4458; background: transparent; color: #C9D2FF; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Přidat kalendář</button>
+
+<p style="margin: 14px 20px 0; font-size: 13px; line-height: 1.45; color: #7E7889">Klepnutím na kalendář změníš název, barvu nebo adresu, nahraješ novější soubor nebo ho smažeš. Odběry z adresy server obnovuje každou hodinu.</p>
+
+<div style="flex: 1"></div>
+<p style="margin: 0 20px 22px; font-size: 12px; color: #7E7889">Kudy sem: Agenda → ⋯ → Podkladové kalendáře</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":892}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

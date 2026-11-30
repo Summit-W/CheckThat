@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Agenda s podkladem</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C9D2FF}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 412px; height: 892px; box-sizing: border-box; background: #17151B; font-family: Inter, system-ui, sans-serif; color: #F4F2F7; display: flex; flex-direction: column; overflow: hidden">
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 28px 12px 0 20px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Agenda</h1>
+<div style="display: flex; align-items: center; gap: 4px">
+<span style="display: flex; align-items: center; gap: 6px; background: #26222C; border-radius: 16px; padding: 7px 12px; font-size: 13px; color: #D9D4E2"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3FB68B"></span>Synchronizováno</span>
+<button aria-label="Další možnosti" style="width: 44px; height: 44px; border: 0; background: transparent; color: #ADA7B8"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg></button>
+</div>
+</header>
+<p style="margin: 2px 20px 10px; font-size: 14px; color: #ADA7B8">pondělí 30. listopadu</p>
+
+<div style="display: flex; flex-direction: column; padding: 0 16px 0 20px">
+<h2 style="margin: 14px 0 4px; font-size: 14px; font-weight: 600; color: #ADA7B8">Dnes</h2>
+
+<div style="display: flex; align-items: center; gap: 14px; min-height: 48px">
+<span style="width: 18px; flex: none; display: flex; justify-content: center"><span style="width: 5px; height: 26px; border-radius: 3px; background: #2FA39A"></span></span>
+<span style="flex: 1; min-width: 0; font-size: 16px; color: #DAD5E2">Matematika – přednáška</span>
+<span style="font-size: 14px; color: #ADA7B8">9:15–10:45</span>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; min-height: 48px">
+<span style="width: 18px; height: 18px; flex: none; box-sizing: border-box; border: 2px solid #ADA7B8; border-radius: 5px"></span>
+<span style="flex: 1; min-width: 0; font-size: 16px">Konzultace – projekt</span>
+<span style="font-size: 14px; color: #ADA7B8">13:30</span>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; min-height: 48px">
+<span style="width: 18px; flex: none; display: flex; justify-content: center"><span style="width: 5px; height: 26px; border-radius: 3px; background: #2FA39A"></span></span>
+<span style="flex: 1; min-width: 0; font-size: 16px; color: #DAD5E2">Fyzika – cvičení</span>
+<span style="font-size: 14px; color: #ADA7B8">14:30–16:00</span>
+</div>
+
+<h2 style="margin: 18px 0 4px; font-size: 14px; font-weight: 600; color: #ADA7B8">Zítra · út 1. 12.</h2>
+<div style="display: flex; align-items: center; gap: 14px; min-height: 48px">
+<span style="width: 18px; flex: none; display: flex; justify-content: center"><span style="width: 5px; height: 26px; border-radius: 3px; background: #E08A3C"></span></span>
+<span style="flex: 1; min-width: 0; font-size: 16px; color: #DAD5E2">Směna</span>
+<span style="font-size: 14px; color: #ADA7B8">7:00–15:30</span>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; min-height: 48px">
+<span style="width: 18px; height: 18px; flex: none; box-sizing: border-box; border: 2px solid #ADA7B8; border-radius: 5px"></span>
+<span style="flex: 1; min-width: 0; font-size: 16px">Napsat Petrovi</span>
+<span style="font-size: 14px; color: #ADA7B8">19:00</span>
+</div>
+
+<h2 style="margin: 18px 0 4px; font-size: 14px; font-weight: 600; color: #ADA7B8">Pátek 4. 12.</h2>
+<div style="display: flex; align-items: center; gap: 14px; min-height: 48px">
+<span style="width: 18px; flex: none; display: flex; justify-content: center"><span style="width: 5px; height: 26px; border-radius: 3px; background: #C26ACF"></span></span>
+<span style="flex: 1; min-width: 0; font-size: 16px; color: #DAD5E2">Den otevřených dveří</span>
+<span style="font-size: 14px; color: #ADA7B8">celý den</span>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; min-height: 48px">
+<span style="width: 18px; height: 18px; flex: none; box-sizing: border-box; border: 2px solid #ADA7B8; border-radius: 5px"></span>
+<span style="flex: 1; min-width: 0; font-size: 16px">Zubař</span>
+<span style="font-size: 14px; color: #ADA7B8">10:00</span>
+</div>
+</div>
+
+<div style="margin: 18px 16px 0; padding: 14px 16px; border-radius: 16px; background: #211E26; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; color: #ADA7B8">Legenda návrhu</span>
+<span style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #D9D4E2"><span style="width: 18px; height: 18px; box-sizing: border-box; border: 2px solid #ADA7B8; border-radius: 5px"></span>vlastní položka – odškrtává se</span>
+<span style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #D9D4E2"><span style="width: 18px; display: flex; justify-content: center"><span style="width: 5px; height: 18px; border-radius: 3px; background: #2FA39A"></span></span>podklad – barevný proužek místo čtverečku, neodškrtává se</span>
+</div>
+
+<div style="flex: 1"></div>
+<nav aria-label="Hlavní navigace" style="display: flex; justify-content: space-around; padding: 10px 0 18px; background: #1E1B22">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px"><span style="background: #3A3560; border-radius: 16px; padding: 4px 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4F2F7" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg></span>Agenda</span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #ADA7B8"><span style="padding: 4px 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ADA7B8" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>Kalendář</span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #ADA7B8"><span style="padding: 4px 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ADA7B8" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path></svg></span>Odpočty</span>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":892}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
