@@ -1,0 +1,122 @@
+package cz.checkthat.logic
+
+import cz.checkthat.data.CheckThatJson
+import cz.checkthat.data.Item
+import cz.checkthat.data.Reminder
+import cz.checkthat.data.SyncPull
+import cz.checkthat.data.normalizeServer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+class SyncLogicTest {
+    private fun item(id: String, updated: String, rev: Long? = null) =
+        Item(id = id, title = id, createdAt = "2026-11-01T00:00:00Z", updatedAt = updated, rev = rev)
+
+    @Test fun outboxKeepsTheNewestVersion() {
+        var outbox = addToOutbox(emptyList(), item("a", "2026-11-24T10:00:00Z", rev = 5))
+        outbox = addToOutbox(outbox, item("a", "2026-11-24T10:01:00Z"))
+        assertEquals(listOf(item("a", "2026-11-24T10:01:00Z")), outbox)
+        assertNull(outbox[0].rev)
+    }
+
+    @Test fun afterSentKeepsWhatChangedMeanwhile() {
+        val sent = listOf(item("a", "1"), item("b", "1"))
+        val outbox = listOf(item("a", "1"), item("b", "2"), item("c", "1"))
+        assertEquals(listOf("b", "c"), afterSent(outbox, sent).map { it.id })
+    }
+
+    @Test fun waitingChangesWinOverIncoming() {
+        val changes = listOf(item("a", "9", 10), item("b", "9", 11))
+        assertEquals(listOf("b"), incoming(changes, listOf(item("a", "5"))).map { it.id })
+        assertTrue(serverWentBack(3, 10))
+        assertFalse(serverWentBack(10, 10))
+    }
+
+    @Test fun doneAndUndone() {
+        val now = Instant.parse("2026-11-24T10:00:00.123Z")
+        val done = doneVersion(item("a", "1", 4), true, now)
+        assertEquals("2026-11-24T10:00:00Z", done.doneAt)
+        assertEquals(done.doneAt, done.updatedAt)
+        assertNull(done.rev)
+        assertNull(doneVersion(done, false, now).doneAt)
+    }
+
+    @Test fun serverJson() {
+        val text = """{"rev":7,"items":[{"id":"x","title":"Víkend","notes":"","start":"2026-11-28T08:00:00+01:00",
+            "end":null,"all_day":false,"tz":"Europe/Prague","rrule":null,"reminders":[{"kind":"before","minutes":15}],
+            "done_at":null,"created_at":"2026-11-24T13:00:00Z","updated_at":"2026-11-24T13:00:00.5Z","deleted_at":null,"rev":7,
+            "future_field":1}],"countdowns":[{"id":"c","name":"Jana","date":"2000-01-06","year_known":false,"kind":"birthday",
+            "reminders":[{"kind":"day","days_before":3,"at":"09:00"}],"created_at":"2026-01-01T00:00:00Z",
+            "updated_at":"2026-01-01T00:00:00Z","deleted_at":null,"rev":5}]}"""
+        val pull = CheckThatJson.decodeFromString(SyncPull.serializer(), text)
+        assertEquals(7L, pull.rev)
+        assertEquals(listOf(Reminder.before(15)), pull.items[0].reminders)
+        assertEquals(listOf(Reminder.day(3)), pull.countdowns[0].reminders)
+        assertEquals(5L, pull.countdowns[0].rev)
+        val out = Json.parseToJsonElement(CheckThatJson.encodeToString(Item.serializer(), forServer(pull.items[0]))).jsonObject
+        assertFalse("rev" in out)
+        assertTrue("all_day" in out && "reminders" in out && "created_at" in out)
+        assertFalse((out["reminders"]!! as kotlinx.serialization.json.JsonArray)[0].let { it as JsonObject }.containsKey("days_before"))
+    }
+
+    @Test fun serverAddress() {
+        assertEquals("http://server:16384", normalizeServer(" server "))
+        assertEquals("http://192.168.1.5:8080", normalizeServer("192.168.1.5:8080/"))
+        assertEquals("http://nas.local", normalizeServer("http://nas.local"))
+        assertEquals("https://tasks.example.com/checkthat", normalizeServer("https://tasks.example.com/checkthat/"))
+        assertNull(normalizeServer(""))
+        assertNull(normalizeServer("ftp://x"))
+    }
+
+    @Test fun reminders() {
+        val zone = ZoneId.of("Europe/Prague")
+        val timed = item("a", "1").copy(start = "2026-11-28T08:00:00+01:00", reminders = listOf(Reminder.before(15), Reminder.before(0)))
+        val allDay = item("b", "1").copy(start = "2026-11-28", allDay = true, reminders = listOf(Reminder.day(1)))
+        val done = timed.copy(id = "c", doneAt = "2026-11-24T00:00:00Z")
+        val now = Instant.parse("2026-11-27T07:59:00Z") // 8:59 in Prague
+        val alarms = upcomingAlarms(listOf(timed, allDay, done), zone, now)
+        assertEquals(
+            listOf(
+                Alarm("b", 0, Instant.parse("2026-11-27T08:00:00Z")),
+                Alarm("a", 0, Instant.parse("2026-11-28T06:45:00Z")),
+                Alarm("a", 1, Instant.parse("2026-11-28T07:00:00Z")),
+            ),
+            alarms,
+        )
+    }
+
+    @Test fun draftToItem() {
+        val zone = ZoneId.of("Europe/Prague")
+        val now = LocalDateTime.of(2026, 11, 24, 10, 0)
+        val draft = Draft().withText("Víkendová akce so 8:00 – ne 16:00", now).copy(reminder = Reminder.before(15), notes = " chata ")
+        val item = draft.toItem(zone, Instant.parse("2026-11-24T09:00:00Z"), id = "id1")
+        assertEquals("Víkendová akce", item.title)
+        assertEquals("2026-11-28T08:00:00+01:00", item.start)
+        assertEquals("2026-11-29T16:00:00+01:00", item.end)
+        assertEquals(false, item.allDay)
+        assertEquals("chata", item.notes)
+        assertEquals(listOf(Reminder.before(15)), item.reminders)
+
+        val allDay = Draft().withText("Prázdniny 27.–31. 12.", now).copy(reminder = Reminder.day(1)).toItem(zone, Instant.EPOCH, "id2")
+        assertEquals(Triple("2026-12-27", "2026-12-31", true), Triple(allDay.start, allDay.end, allDay.allDay))
+        assertEquals(listOf(Reminder.day(1)), allDay.reminders)
+
+        // A timed reminder doesn't survive switching to all day
+        val switched = draft.withAllDay(true, now)
+        assertNull(switched.reminder)
+        assertEquals("Konec je před začátkem", draft.edit { copy(endDay = day!!.minusDays(1)) }.problem(zone))
+        assertEquals("Napiš, co a kdy", Draft().problem(zone))
+        // Without a date
+        val plain = Draft().withText("Nákup", now).toItem(zone, Instant.EPOCH, "id3")
+        assertEquals(Triple(null, null, false), Triple(plain.start, plain.end, plain.allDay))
+    }
+}

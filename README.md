@@ -1,0 +1,51 @@
+# CheckThat
+
+**A small, self-hosted to-do list and calendar for one person: your own server, an Android app with home-screen widgets, and a KDE Plasma widget.**
+
+[Česky](README.cs.md)
+
+CheckThat keeps tasks, events and birthday countdowns on a server you run yourself and syncs them to your phone and desktop. It started as a replacement for TickTick and covers what a typical personal list needs, with no account, no cloud and no subscription.
+
+## Features
+
+- **Tasks and events with dates:** all-day, timed, or spanning several days ("Sat 8:00 → Sun 16:00"), with notes, reminders and repeats.
+- **Countdowns:** birthdays (with the age) and other yearly dates, with reminders.
+- **Android app:** agenda, calendar and countdowns; type "Dentist tomorrow 9:00" and the date is picked up from the text; reminders work offline; three home-screen widgets (Agenda, Countdowns, Week).
+- **KDE Plasma 6 widget:** your open tasks on the desktop or in a panel; add, check off and edit tasks and countdowns.
+- **Works offline everywhere:** changes wait on the device and sync when the server is reachable again.
+- **Tiny server:** one ~12 MB container, around 10–20 MB of RAM, SQLite inside.
+- **Live copies of your data:** after every change the server writes the whole database and a readable JSON export into any folders you mount (a NAS, a second disk), with 14 days of history. Restore with one command.
+- **English and Czech**, following the language of your system.
+
+## How it fits together
+
+```
+ Android app ─┐
+              ├──  http(s)  ──►  CheckThat server (Docker)  ──►  live copies
+ Plasma widget┘                         │
+                                        └── also serves the Plasma widget and its updates
+```
+
+The server speaks plain HTTP on port 16384 by default. Reach it the way that suits you: on your home network, over a VPN such as Tailscale or WireGuard, or through a reverse proxy with HTTPS. Every device has its own token.
+
+## Getting started
+
+1. **Server:** run the container with Docker Compose – see [`deploy/README.md`](deploy/README.md).
+2. **Phone:** install the app from the [releases](https://github.com/Summit-W/CheckThat/releases) (or with Obtainium for automatic updates) – see [`android/README.md`](android/README.md).
+3. **Desktop:** one command installs the Plasma widget from your server – see [`desktop/README.md`](desktop/README.md).
+
+## Status
+
+CheckThat is young and built for one person's daily use. It works, but expect rough edges. Bug reports and ideas are welcome in [issues](https://github.com/Summit-W/CheckThat/issues).
+
+## Contributing
+
+Pull requests are welcome – see [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to build and test each part. Design notes (in Czech) are in [`docs/`](docs/).
+
+## Acknowledgements
+
+The desktop widget started from [TickTick Linux Widget](https://github.com/abdullah-a8) by abdullah-a8 (MIT license). Today's Plasma widget has been rewritten from scratch, but the project grew out of that work – thank you.
+
+## License
+
+[MIT](LICENSE) © Summit-W

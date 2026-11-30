@@ -1,0 +1,26 @@
+# CheckThat
+
+Self-hosted TickTick replacement for one user, public under MIT (English + Czech). Monorepo:
+- `server/` Go, Docker image `ghcr.io/summit-w/checkthat-server`, HTTP on port 16384 by default (`CHECKTHAT_PORT`); users reach it over LAN, VPN or an HTTPS reverse proxy. Also serves the desktop widget (`/desktop/install`, `/desktop/version`, tarball).
+- `desktop/` KDE Plasma 6 plasmoid (`desktop/plasmoid`, QML + `contents/code/logic.js`) and its installer/updater (`desktop/packaging`). Next work: `docs/desktop.md`, design in `docs/desktop-design/`.
+- `android/` Kotlin/Compose/Glance app (`cz.checkthat`) – spec in `docs/android.md`, design in `docs/android-design/`, overview in `android/README.md`. Sync rules mirror `logic.js`.
+- `docs/navrh.md` – agreed design and decisions (Czech). Read it before changing behaviour.
+
+## Tests
+- Server: `cd server && go test ./...`
+- Desktop logic: `node --test desktop/tests/*.test.mjs`
+- Android: `cd android && CHECKTHAT_SERVER_BIN=<built server> ./gradlew -q testDebugUnitTest` (logic + sync against the real server); screens as PNGs with `./gradlew -q recordRoborazziDebug` → `app/build/outputs/roborazzi/`.
+- Desktop QML (PySide6 harness): `cd desktop && CHECKTHAT_SERVER_BIN=<built server> python -m unittest discover -s tests` (`pip install pyside6-essentials`)
+
+## Workflow
+- Work on a feature branch; never commit to main. Open PRs with `gh api repos/Summit-W/checkthat/pulls -f title=… -f head=… -f base=main -F body=@file` (`gh pr create` is blocked). Wait for CI (`gh api repos/Summit-W/checkthat/commits/<branch>/check-runs`).
+- Tag pushes and GitHub secrets are not reachable from the sandbox. The user merges PRs and publishes releases on github.com (tag `vX.Y.Z` from main); the release workflow builds everything.
+- Never commit personal data (TickTick exports, imports, tokens); sample data in tests and mock-ups stays made-up.
+- Every user-facing text exists in English and Czech (see CONTRIBUTING.md → Translations); check that layouts still fit both.
+- Write to the user in Czech.
+
+## Keeping usage low
+- Keep command output short (`tail`, `grep`, `--quiet`); don't print whole build logs or re-read big files.
+- Look at rendered screenshots only when the look changed, cropped to the part that matters.
+- Google Maven, Gradle and the Android SDK are reachable from the sandbox; there is no emulator (no KVM).
+- Sandbox Android setup: unzip `commandlinetools-linux-*_latest.zip` from dl.google.com into `/opt/android-sdk/cmdline-tools/latest`, `sdkmanager "platforms;android-35" "build-tools;35.0.0"` (pipe through `tail -1`), `android/local.properties` with `sdk.dir=/opt/android-sdk`. repo1.maven.org answers 429 for Robolectric's `android-all-instrumented` jar: fetch it from `https://maven-central.storage-download.googleapis.com/maven2/…` into a folder and set `ROBOLECTRIC_DEPS_DIR` to it.

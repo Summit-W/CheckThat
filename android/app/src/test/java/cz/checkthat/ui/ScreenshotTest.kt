@@ -1,0 +1,152 @@
+package cz.checkthat.ui
+
+import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.github.takahirom.roborazzi.captureRoboImage
+import cz.checkthat.data.Item
+import cz.checkthat.data.Reminder
+import cz.checkthat.data.SyncStatus
+import cz.checkthat.logic.Draft
+import cz.checkthat.logic.agenda
+import cz.checkthat.widget.WidgetLook
+import cz.checkthat.widget.WidgetKind
+import cz.checkthat.data.Countdown
+import cz.checkthat.logic.countdownRows
+import java.time.YearMonth
+import cz.checkthat.widget.WidgetSettings
+import cz.checkthat.logic.CsTexts
+import cz.checkthat.logic.EnTexts
+import cz.checkthat.logic.Tx
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/**
+ * The screens with fixed data, as images in build/outputs/roborazzi (./gradlew recordRoborazziDebug).
+ * Compare them with docs/android-design/ when the look changes. Every screen is drawn in both
+ * languages (name-cs.png, name-en.png, English also with a 12-hour clock), to check the texts fit.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35], qualifiers = "w412dp-h892dp-night-xhdpi")
+class ScreenshotTest(private val lang: String) {
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun languages() = listOf(arrayOf<Any>("cs"), arrayOf<Any>("en"), arrayOf<Any>("en12"))
+    }
+
+    @Before fun pinLanguage() {
+        Tx.forced = if (lang == "cs") CsTexts else EnTexts
+        Tx.clock24 = lang != "en12"
+    }
+
+    @After fun reset() {
+        Tx.forced = null
+        Tx.clock24 = true
+    }
+
+    /** The sample data in the screen's language */
+    private fun tr(cs: String, en: String) = if (lang == "cs") cs else en
+
+    private val zone = ZoneId.of("Europe/Prague")
+    private val now = LocalDateTime.of(2026, 11, 24, 10, 0)
+
+    private fun item(title: String, start: String?, end: String? = null, allDay: Boolean = false, notes: String = "", done: Boolean = false) =
+        Item(id = title, title = title, notes = notes, start = start, end = end, allDay = allDay,
+            doneAt = if (done) "2026-11-24T09:00:00Z" else null,
+            createdAt = "2026-11-01T00:00:00Z", updatedAt = "2026-11-01T00:00:00Z")
+
+    private val items = listOf(
+        item(tr("Konzultace – projekt", "Consultation – project"), "2026-11-24T13:30:00+01:00"),
+        item(tr("Vyzvednout balík", "Pick up a parcel"), "2026-11-24T18:00:00+01:00", done = true),
+        item(tr("Příprava var. A", "Prepare the slides"), "2026-11-25T09:00:00+01:00"),
+        item(tr("Odevzdat projekt", "Submit the project"), "2026-11-25", allDay = true),
+        item(tr("Zubař", "Dentist"), "2026-11-27T10:00:00+01:00"),
+        item(tr("Víkendová akce", "Weekend trip"), "2026-11-28T08:00:00+01:00", "2026-11-29T16:00:00+01:00"),
+        item(tr("Konzultace – projekt ", "Consultation – project "), "2026-11-30T14:00:00+01:00"),
+        item(tr("Prázdniny", "Holidays"), "2026-12-27", "2026-12-31", allDay = true, notes = tr("chata", "cottage")),
+        item(tr("Prezentace", "Presentation"), "2027-01-04T11:30:00+01:00"),
+        item(tr("Zkouška – matematika", "Exam – maths"), "2027-01-08T09:00:00+01:00", notes = tr("Místnost B005", "Room B005")),
+        item(tr("Zaplatit nájem", "Pay the rent"), "2026-11-23T09:00:00+01:00"),
+    )
+
+    private fun shot(name: String, content: @Composable () -> Unit) =
+        captureRoboImage("build/outputs/roborazzi/$name-$lang.png") {
+            CheckThatTheme(SampleColors) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { content() }
+            }
+        }
+
+    @Test fun agenda() = shot("agenda") {
+        AgendaContent(
+            today = now.toLocalDate(),
+            sections = agenda(items, now, zone),
+            status = SyncStatus(SyncStatus.State.Ok, lastSync = Instant.EPOCH),
+            onToggle = {}, onOpen = {}, onSync = {}, onServerSettings = {},
+        )
+    }
+
+    @Test fun newItem() = shot("nova-polozka") {
+        val draft = Draft().withText(tr("Víkendová akce so 8:00 – ne 16:00", "Weekend trip Sat 8:00 – Sun 4pm"), now).copy(reminder = Reminder.before(15))
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
+            NewItemContent(draft, onDraft = {}, onCancel = {}, onSave = {}, now = { now })
+        }
+    }
+
+    @Test fun widgetSettings() = shot("nastaveni-widgetu") {
+        WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), emptyList(), onChange = {}, onDone = {})
+    }
+
+    @Test fun editItem() = shot("upravit-polozku") {
+        val item = item(tr("Konzultace – projekt", "Consultation – project"), "2026-11-24T13:30:00+01:00", notes = tr("Místnost B005", "Room B005"))
+            .copy(rrule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU", reminders = listOf(Reminder.before(15)))
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
+            NewItemContent(Draft.of(item, zone), onDraft = {}, onCancel = {}, onSave = {}, onDelete = {}, now = { now })
+        }
+    }
+
+    private val month = items + listOf(
+        item(tr("Chata", "Cottage"), "2026-10-30", "2026-11-01", allDay = true), item(tr("Schůzka", "Meeting"), "2026-10-27T10:00:00+01:00"),
+        item(tr("Konference", "Conference"), "2026-11-03", allDay = true), item(tr("Přednáška", "Lecture"), "2026-11-04T10:45:00+01:00"),
+        item(tr("Servis auta", "Car service"), "2026-11-04", allDay = true), item(tr("Den otevřených dveří", "Open day"), "2026-11-11", allDay = true),
+        item(tr("Napsat Petrovi", "Write to Peter"), "2026-11-25T12:00:00+01:00"), item(tr("Zubař", "Dentist"), "2026-11-20T08:00:00+01:00"),
+    )
+
+    @Test fun calendar() = shot("kalendar") {
+        CalendarContent(month, zone, now.toLocalDate(), YearMonth.of(2026, 11), null,
+            onMonth = {}, onDay = {}, onOpen = {}, onToggle = {})
+    }
+
+    @Test fun calendarDay() = shot("kalendar-den") {
+        CalendarContent(month, zone, now.toLocalDate(), YearMonth.of(2026, 11), LocalDate.of(2026, 11, 25),
+            onMonth = {}, onDay = {}, onOpen = {}, onToggle = {})
+    }
+
+    private fun countdown(name: String, date: String, yearKnown: Boolean = true, kind: String = "birthday") =
+        Countdown(id = name, name = name, date = date, yearKnown = yearKnown, kind = kind,
+            createdAt = "2026-01-01T00:00:00Z", updatedAt = "2026-01-01T00:00:00Z")
+
+    @Test fun countdowns() = shot("odpocty") {
+        CountdownsContent(
+            countdownRows(listOf(
+                countdown(tr("Petr", "Peter"), "2005-12-28"), countdown(tr("Nový rok", "New Year"), "2000-01-01", false, "other"),
+                countdown(tr("Jana", "Jane"), "2000-01-06", false), countdown(tr("Marie", "Mary"), "2000-01-14", false),
+                countdown(tr("Pavel", "Paul"), "2006-02-28"), countdown(tr("Tereza", "Theresa"), "2007-03-23"),
+            ), now.toLocalDate()),
+            missingReminders = 0, onOpen = {}, onDefaults = {},
+        )
+    }
+}

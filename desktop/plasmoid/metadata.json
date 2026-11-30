@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Summit-W"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Open tasks from your CheckThat server",
+        "Description[cs]": "Otevřené úkoly z tvého CheckThat serveru",
+        "EnabledByDefault": true,
+        "Icon": "view-calendar-tasks",
+        "Id": "cz.checkthat.tasks",
+        "License": "MIT",
+        "Name": "CheckThat",
+        "Version": "dev",
+        "Website": "https://github.com/Summit-W/CheckThat"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

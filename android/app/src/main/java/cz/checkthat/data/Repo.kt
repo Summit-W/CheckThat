@@ -1,0 +1,279 @@
+package cz.checkthat.data
+
+import android.content.Context
+import androidx.room.withTransaction
+import cz.checkthat.logic.addToOutbox
+import cz.checkthat.logic.afterSent
+import cz.checkthat.logic.completedVersion
+import cz.checkthat.logic.doneVersion
+import cz.checkthat.logic.incoming
+import cz.checkthat.logic.serverWentBack
+import cz.checkthat.logic.stampAfter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+data class SyncStatus(
+    val state: State = State.Idle,
+    val pending: Int = 0,
+    val lastSync: Instant? = null,
+    /** The server's complaint, or the titles of items it refused. */
+    val message: String = "",
+) {
+    enum class State { Idle, Syncing, Ok, Offline, Error }
+}
+
+/**
+ * The app's one way to its data: the local copy in Room, the outbox and the sync with
+ * the server. Every change ends in [onChange] (widgets, reminders), set up by the app.
+ */
+class Repo(context: Context) {
+    private val app = context.applicationContext
+    private val db = CheckThatDb.open(app)
+    private val dao = db.items()
+    private val prefs = app.getSharedPreferences("checkthat", Context.MODE_PRIVATE)
+    private val syncLock = Mutex()
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Called after every change of the local copy. */
+    var onChange: suspend () -> Unit = {}
+
+    private val _version = MutableStateFlow(0L)
+    /** Grows with every change, for screens that show the data. */
+    val version: StateFlow<Long> = _version.asStateFlow()
+
+    /** Shows the data again without a change (the day moved on, a tick in a widget timed out). */
+    fun touch() = _version.update { it + 1 }
+
+    private val _status = MutableStateFlow(SyncStatus())
+    val status: StateFlow<SyncStatus> = _status.asStateFlow()
+
+    val serverUrl: String get() = prefs.getString("server", "").orEmpty()
+    private val token: String get() = prefs.getString("token", "").orEmpty()
+    val isConfigured: Boolean get() = serverUrl.isNotEmpty() && token.isNotEmpty()
+
+    // ── reading ─────────────────────────────────────────────────
+
+    suspend fun openItems(): List<Item> = withContext(Dispatchers.IO) { dao.openJson().map { it.toItem() } }
+
+    suspend fun item(id: String): Item? = withContext(Dispatchers.IO) { dao.json(id)?.toItem() }
+
+    suspend fun countdowns(): List<Countdown> = withContext(Dispatchers.IO) { dao.openCountdownJson().map { it.toCountdown() } }
+
+    suspend fun countdown(id: String): Countdown? = withContext(Dispatchers.IO) { dao.countdownJson(id)?.toCountdown() }
+
+    // ── changes made here ───────────────────────────────────────
+
+    suspend fun save(item: Item) {
+        withContext(Dispatchers.IO) {
+            db.withTransaction {
+                // The rev stays: it tells an item the server already has from one it never had
+                val known = dao.json(item.id)?.toItem()?.rev
+                dao.put(listOf(item.copy(rev = known).toRow()))
+                val outbox = addToOutbox(loadOutbox(), item)
+                dao.putOutbox(OutboxRow(item.id, CheckThatJson.encodeToString(Item.serializer(), outbox.last())))
+            }
+        }
+        changed()
+    }
+
+    suspend fun setDone(id: String, done: Boolean) {
+        val item = item(id) ?: return
+        if ((item.doneAt != null) == done) return
+        if (done) complete(id) else save(doneVersion(item, false, Instant.now()).copy(updatedAt = stampAfter(item.updatedAt, Instant.now())))
+    }
+
+    /**
+     * Ticks off an item, or the occurrence on [day] of a repeating one (which moves on to
+     * its next occurrence). Returns the version before, so the tick can be taken back.
+     */
+    suspend fun complete(id: String, day: LocalDate? = null): Item? {
+        val item = item(id) ?: return null
+        if (!item.isOpen) return null
+        save(completedVersion(item, day, Instant.now(), ZoneId.systemDefault()))
+        return item
+    }
+
+    /** Puts back an earlier version of an item, such as the one before a tick. */
+    suspend fun restore(previous: Item) {
+        val current = item(previous.id)
+        save(previous.copy(updatedAt = stampAfter(current?.updatedAt, Instant.now()), rev = null))
+    }
+
+    suspend fun delete(id: String) {
+        val item = item(id) ?: return
+        val at = stampAfter(item.updatedAt, Instant.now())
+        save(item.copy(deletedAt = at, updatedAt = at))
+    }
+
+    suspend fun saveCountdown(countdown: Countdown) {
+        withContext(Dispatchers.IO) {
+            db.withTransaction {
+                val known = dao.countdownJson(countdown.id)?.toCountdown()?.rev
+                dao.putCountdowns(listOf(countdown.copy(rev = known).toRow()))
+                val outbox = addToOutbox(loadCountdownOutbox(), countdown)
+                dao.putCountdownOutbox(CountdownOutboxRow(countdown.id,
+                    CheckThatJson.encodeToString(Countdown.serializer(), outbox.last())))
+            }
+        }
+        changed()
+    }
+
+    suspend fun deleteCountdown(id: String) {
+        val countdown = countdown(id) ?: return
+        val at = stampAfter(countdown.updatedAt, Instant.now())
+        saveCountdown(countdown.copy(deletedAt = at, updatedAt = at))
+    }
+
+    // ── the server ──────────────────────────────────────────────
+
+    /** Checks the address and the token; on success keeps them and starts from an empty copy if the server is new. */
+    suspend fun connect(server: String, token: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            Api(server, token).pull(Long.MAX_VALUE / 2)
+            syncLock.withLock {
+                if (server != serverUrl) {
+                    db.withTransaction {
+                        dao.clear()
+                        dao.clearOutbox()
+                        dao.clearCountdowns()
+                        dao.clearCountdownOutbox()
+                        dao.clearMeta()
+                    }
+                }
+                prefs.edit().putString("server", server).putString("token", token).apply()
+            }
+        }
+    }
+
+    /** Sends the outbox and fetches what changed. False when the server couldn't be reached or refused. */
+    suspend fun sync(): Boolean = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext false
+        syncLock.withLock {
+            _status.update { it.copy(state = SyncStatus.State.Syncing) }
+            val api = Api(serverUrl, token)
+            val ok = try {
+                val refused = sendOutbox(api)
+                pull(api)
+                _status.update {
+                    it.copy(state = SyncStatus.State.Ok, lastSync = Instant.now(),
+                        message = refused.joinToString(", "))
+                }
+                true
+            } catch (e: ApiException) {
+                _status.update {
+                    if (e.status == 0) it.copy(state = SyncStatus.State.Offline, message = "")
+                    else it.copy(state = SyncStatus.State.Error,
+                        message = "${e.status}${if (e.message.isNullOrEmpty()) "" else " " + e.message}")
+                }
+                false
+            }
+            _status.update { it.copy(pending = pendingCount()) }
+            ok
+        }.also { changed() }
+    }
+
+    private suspend fun loadOutbox(): List<Item> = dao.outboxJson().map { it.toItem() }
+
+    private suspend fun loadCountdownOutbox(): List<Countdown> = dao.countdownOutboxJson().map { it.toCountdown() }
+
+    private suspend fun pendingCount() = dao.outboxCount() + dao.countdownOutboxCount()
+
+    /** Returns the titles of what the server refused for good (it is dropped here too). */
+    private suspend fun sendOutbox(api: Api): List<String> {
+        val sending = loadOutbox()
+        val sendingCountdowns = loadCountdownOutbox()
+        if (sending.isEmpty() && sendingCountdowns.isEmpty()) return emptyList()
+        try {
+            api.push(sending, sendingCountdowns)
+            dropSent(sending, sendingCountdowns)
+            return emptyList()
+        } catch (e: ApiException) {
+            if (e.status != 422) throw e
+        }
+        // One record the server refuses stops the whole batch: send them one by one
+        val refused = mutableListOf<Item>()
+        val refusedCountdowns = mutableListOf<Countdown>()
+        for (item in sending) {
+            try {
+                api.push(listOf(item))
+            } catch (e: ApiException) {
+                if (e.status != 422) throw e
+                refused += item
+            }
+        }
+        for (countdown in sendingCountdowns) {
+            try {
+                api.push(emptyList(), listOf(countdown))
+            } catch (e: ApiException) {
+                if (e.status != 422) throw e
+                refusedCountdowns += countdown
+            }
+        }
+        db.withTransaction {
+            dropSent(sending, sendingCountdowns)
+            // Never on the server, and never will be: take it off the list too
+            for (item in refused) if (dao.json(item.id)?.toItem()?.rev == null) dao.delete(item.id)
+            for (cd in refusedCountdowns) if (dao.countdownJson(cd.id)?.toCountdown()?.rev == null) dao.deleteCountdown(cd.id)
+        }
+        return refused.map { it.title } + refusedCountdowns.map { it.name }
+    }
+
+    private suspend fun dropSent(sent: List<Item>, sentCountdowns: List<Countdown>) {
+        db.withTransaction {
+            val outbox = loadOutbox()
+            val keep = afterSent(outbox, sent).map { it.id }.toSet()
+            for (item in outbox) if (item.id !in keep) dao.deleteOutbox(item.id)
+            val countdownOutbox = loadCountdownOutbox()
+            val keepCountdowns = afterSent(countdownOutbox, sentCountdowns).map { it.id }.toSet()
+            for (cd in countdownOutbox) if (cd.id !in keepCountdowns) dao.deleteCountdownOutbox(cd.id)
+        }
+    }
+
+    private suspend fun pull(api: Api) {
+        // Versions before 0.7 skipped the countdowns: fetch everything once more to get them
+        val complete = dao.meta("data") == DATA_VERSION
+        val since = if (complete) dao.meta("rev")?.toLongOrNull() ?: 0L else 0L
+        val changes = api.pull(since)
+        if (serverWentBack(changes.rev, since)) {
+            // Restored from an old copy: download everything again, keeping what waits to be sent
+            db.withTransaction {
+                val outbox = loadOutbox()
+                val countdownOutbox = loadCountdownOutbox()
+                dao.clear()
+                dao.clearCountdowns()
+                dao.put(outbox.map { it.toRow() })
+                dao.putCountdowns(countdownOutbox.map { it.toRow() })
+                dao.putMeta(MetaRow("rev", "0"))
+            }
+            return pull(api)
+        }
+        db.withTransaction {
+            dao.put(incoming(changes.items, loadOutbox()).map { it.toRow() })
+            dao.putCountdowns(incoming(changes.countdowns, loadCountdownOutbox()).map { it.toRow() })
+            dao.putMeta(MetaRow("rev", changes.rev.toString()))
+            dao.putMeta(MetaRow("data", DATA_VERSION))
+        }
+    }
+
+    private companion object {
+        /** Grows when the local copy must be fetched again in full (it lacked something). */
+        const val DATA_VERSION = "2"
+    }
+
+    private suspend fun changed() {
+        _version.update { it + 1 }
+        _status.update { it.copy(pending = pendingCount()) }
+        runCatching { onChange() }
+    }
+}

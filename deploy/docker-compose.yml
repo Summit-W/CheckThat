@@ -1,0 +1,40 @@
+# ─────────────────────────────────────────────────────────────
+#  CheckThat · server
+#
+#  Start:     docker compose up -d
+#  Update:    docker compose pull && docker compose up -d
+#  Status:    docker exec checkthat checkthat status
+#  Address:   http://<server>:16384   (or the port you pick below)
+#
+#  Guide: https://github.com/Summit-W/CheckThat/blob/main/deploy/README.md
+# ─────────────────────────────────────────────────────────────
+
+services:
+  checkthat:
+    image: ghcr.io/summit-w/checkthat-server:latest
+    container_name: checkthat
+    restart: unless-stopped
+
+    ports:
+      # "<port on your server>:16384". Change the left number to use another port.
+      # To listen on one network only (e.g. a VPN), prefix its address:
+      # "10.0.0.5:16384:16384".
+      - "16384:16384"
+
+    environment:
+      TZ: Europe/London            # ← set your time zone, e.g. Europe/Prague, America/New_York (default UTC)
+      PUID: 1000                   # owner of the files in the live copies (id -u)
+      PGID: 1000                   # (id -g)
+      # How devices reach the server; only used in the hints `token create` prints.
+      # CHECKTHAT_PUBLIC_URL: https://tasks.example.com
+
+    volumes:
+      - checkthat-data:/data
+
+      # Live copies of the data: every line is one more folder that gets the
+      # whole data after each change. Add as many as you like:
+      # - /mnt/nas/checkthat:/mirrors/nas
+      # - /media/backup/checkthat:/mirrors/disk
+
+volumes:
+  checkthat-data:

@@ -1,0 +1,44 @@
+#!/bin/sh
+# Updates the widget from the user's own CheckThat server (run hourly by
+# checkthat-update.timer). Keeps the previous version and returns to it when
+# the new one does not start.
+set -eu
+
+APP="$HOME/.local/share/checkthat"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/checkthat/desktop.env"
+SERVER="$(sed -n 's/^CHECKTHAT_URL=//p' "$CONFIG")"
+
+installed="$(cat "$APP/current/VERSION" 2>/dev/null || echo none)"
+latest="$(curl -fsS --max-time 20 "$SERVER/desktop/version" 2>/dev/null)" || exit 0  # server not reachable: next time
+[ -n "$latest" ] && [ "$latest" != "$installed" ] || exit 0
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+curl -fsS --max-time 120 -o "$tmp/widget.tar.gz" "$SERVER/desktop/checkthat-desktop.tar.gz"
+tar -xzf "$tmp/widget.tar.gz" -C "$tmp"
+version="$(cat "$tmp/checkthat-desktop/VERSION")"
+rm -rf "$APP/versions/$version"
+mv "$tmp/checkthat-desktop" "$APP/versions/$version"
+
+previous="$(readlink "$APP/current" || true)"
+ln -sfn "versions/$version" "$APP/current"
+echo "CheckThat widget: $installed → $version"
+
+if systemctl --user is-active --quiet checkthat-widget.service; then
+    systemctl --user restart checkthat-widget.service
+    sleep 10
+    if ! systemctl --user is-active --quiet checkthat-widget.service && [ -n "$previous" ]; then
+        ln -sfn "$previous" "$APP/current"
+        systemctl --user restart checkthat-widget.service
+        echo "Verze $version se nespustila, zpět na $previous" >&2
+        exit 1
+    fi
+fi
+
+# keep the running version and the one before it
+current="$(basename "$(readlink "$APP/current")")"
+keep="$(basename "$previous" 2>/dev/null || true)"
+for dir in "$APP/versions"/*; do
+    name="$(basename "$dir")"
+    [ "$name" = "$current" ] || [ "$name" = "$keep" ] || rm -rf "$dir"
+done

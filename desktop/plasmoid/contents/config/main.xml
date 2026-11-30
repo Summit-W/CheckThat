@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="serverUrl" type="String">
+            <default></default>
+        </entry>
+        <entry name="token" type="String">
+            <default></default>
+        </entry>
+        <entry name="language" type="String">
+            <default></default>
+        </entry>
+        <entry name="keepInCorner" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="cornerWidth" type="Int">
+            <default>380</default>
+            <min>260</min>
+            <max>1200</max>
+        </entry>
+        <entry name="cornerHeight" type="Int">
+            <default>660</default>
+            <min>260</min>
+            <max>2000</max>
+        </entry>
+        <entry name="view" type="String">
+            <default>tasks</default>
+        </entry>
+        <entry name="backgroundOpacity" type="Int">
+            <default>85</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+    </group>
+</kcfg>

@@ -1,0 +1,87 @@
+#!/bin/sh
+# Installs the CheckThat Plasma widget from this version, or upgrades it.
+#
+#   checkthat-setup            install or upgrade only (what updates run)
+#   checkthat-setup --place    also put it on the desktop, or, when it is
+#                              already there, give it the settings again
+#
+# The settings (server, token, language) come from ~/.config/checkthat/desktop.env.
+set -eu
+
+here="$(dirname "$(readlink -f "$0")")"
+PLUGIN=cz.checkthat.tasks
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/checkthat/desktop.env"
+INSTALLED="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$PLUGIN"
+
+setting() { sed -n "s/^$1=//p" "$CONFIG" 2>/dev/null | head -n 1; }
+version_of() { sed -n 's/^ *"Version": *"\([^"]*\)".*/\1/p' "$1/metadata.json" | head -n 1; }
+js_string() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+
+# Runs a desktop script in the running Plasma (the same scripting Plasma's own layouts use)
+plasma_script() {
+    if command -v gdbus >/dev/null 2>&1; then
+        gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+            --method org.kde.PlasmaShell.evaluateScript "$1" >/dev/null
+    elif command -v qdbus6 >/dev/null 2>&1; then
+        qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null
+    else
+        qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null
+    fi
+}
+
+plasma_running() {
+    plasma_script "var ready = true;" 2>/dev/null
+}
+
+# ── install or upgrade ───────────────────────────────────────
+upgraded=no
+if [ -d "$INSTALLED" ]; then
+    if [ "$(version_of "$INSTALLED")" != "$(version_of "$here/plasmoid")" ]; then
+        kpackagetool6 --type Plasma/Applet --upgrade "$here/plasmoid" >/dev/null
+        upgraded=yes
+        echo "CheckThat: widget $(version_of "$here/plasmoid")"
+    fi
+else
+    kpackagetool6 --type Plasma/Applet --install "$here/plasmoid" >/dev/null
+    echo "CheckThat: widget $(version_of "$here/plasmoid") installed"
+fi
+
+# Plasma reads a widget's files once, so a new version needs Plasma restarted:
+# the desktop and panels redraw for a moment, open windows aren't touched.
+if [ "$upgraded" = yes ] && plasma_running; then
+    systemctl --user restart plasma-plasmashell.service 2>/dev/null \
+        || { kquitapp6 plasmashell >/dev/null 2>&1 || true; (setsid kstart plasmashell >/dev/null 2>&1 &); }
+    for _ in $(seq 1 60); do
+        plasma_running && break
+        sleep 0.5
+    done
+fi
+
+# ── on the desktop ───────────────────────────────────────────
+if [ "${1:-}" = "--place" ]; then
+    for _ in $(seq 1 60); do
+        plasma_running && break
+        sleep 0.5
+    done
+    plasma_script "
+var plugin = '$PLUGIN';
+var settings = { serverUrl: $(js_string "$(setting CHECKTHAT_URL)"),
+                 token: $(js_string "$(setting CHECKTHAT_TOKEN)"),
+                 language: $(js_string "$(setting CHECKTHAT_LANG)") };
+var widgets = [];
+desktops().concat(panels()).forEach(function (containment) {
+    containment.widgets(plugin).forEach(function (widget) { widgets.push(widget); });
+});
+if (widgets.length === 0) {
+    var desktop = (typeof desktopForScreen === 'function' && desktopForScreen(0)) || desktops()[0];
+    var screen = screenGeometry(desktop.screen >= 0 ? desktop.screen : 0);
+    widgets.push(desktop.addWidget(plugin, screen.width - 420, 60, 380, 640));
+}
+widgets.forEach(function (widget) {
+    widget.currentConfigGroup = ['General'];
+    for (var key in settings)
+        widget.writeConfig(key, settings[key]);
+    widget.reloadConfig();
+});
+"
+fi

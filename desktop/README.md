@@ -1,0 +1,92 @@
+# CheckThat · KDE Plasma widget
+
+[Česky](README.cs.md)
+
+A widget for Plasma 6 (a plasmoid) that shows your open tasks and countdowns from a CheckThat server. You can check tasks off, add, edit (click a row: title, date, time, reminder, notes) and delete them; countdowns (birthdays and other yearly dates) can be added, edited and deleted too – their reminders ring on the phone only.
+
+At the top is a bold heading with a Tasks / Countdowns switch and a ⋯ menu, then an "Add a task…" field with a calendar, then rows with a check box on the left and the date on the right, grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). On the desktop it sits on its own rounded, translucent card (the transparency is adjustable) and takes its colours and font from your Plasma theme. In a panel it is an icon with the number of overdue and today's tasks and today's countdowns, which opens the list.
+
+It runs inside Plasma, with no process of its own, and adds roughly 10–15 MB of memory.
+
+## Requirements
+
+- KDE Plasma 6 (Wayland or X11) and `curl`
+- optionally `layer-shell-qt`, to pin the widget to the corner of the screen on Wayland – the installer tries to install it (dnf, apt, zypper, pacman)
+- a running [CheckThat server](../deploy/README.md) the computer can reach
+
+## Install
+
+**1. On the server,** create a token for the computer:
+
+```bash
+docker exec checkthat checkthat token create laptop
+```
+
+**2. On the computer,** run the command it prints (with the address the computer reaches the server at):
+
+```bash
+curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+```
+
+The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The widget follows your system language; to pick one, add it after the token: `sh -s <token> en` or `sh -s <token> cs`.
+
+On Wayland the widget stays in the top-right corner of the screen and moves back there by itself after a screen change (another monitor, another resolution): it is a layer like Plasma's panels, above the desktop and below windows. The widget Plasma keeps on the desktop is then just a small invisible dot (you'll see it in edit mode). In the settings (⋯ → Configure…) you can turn the corner off – then it is an ordinary widget you move and resize in Plasma's edit mode – and set the size, language, transparency, server address and token. To add it to a panel, use "Add Widgets…" and search for CheckThat.
+
+The same command also changes the language: write the language instead of the token (the token stays):
+
+```bash
+curl -fsSL http://<server>:16384/desktop/install | sh -s en     # or cs
+```
+
+## Updates
+
+Automatic. Once an hour the computer asks your server whether it has a newer version. If so, it installs it and restarts Plasma for a moment (the desktop and panels redraw, windows stay). If the new version can't be installed, the previous one stays. No GitHub access is needed: new versions of the widget come with server updates.
+
+## Controls
+
+| | |
+|---|---|
+| **Add a task…** and Enter | new item |
+| calendar icon | day, time and reminder for the new item (Cancel / OK); the choice shows in the field in blue |
+| Esc | discards the item you are typing |
+| check box | the item is done (on the phone too) |
+| group heading | folds / unfolds the group |
+| ⋯ | refresh now (otherwise every minute), settings |
+
+Without a connection to the server the widget keeps showing the stored tasks. Adding, checking off, editing and deleting still work: the changes wait and are sent once the server is back.
+
+## Where things are
+
+| | |
+|---|---|
+| `~/.local/share/plasma/plasmoids/cz.checkthat.tasks/` | the widget in Plasma |
+| `~/.local/share/checkthat/` | the install package (current and previous version) and scripts |
+| `~/.config/checkthat/desktop.env` | server address, token and language for installs and updates |
+| `~/.local/share/plasmashell/QML/OfflineStorage/` | the local copy of the tasks and the changes waiting to be sent |
+
+Check for an update by hand: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update`
+
+## Uninstall
+
+```bash
+~/.local/share/checkthat/current/checkthat-uninstall
+```
+
+Then revoke the device's token on the server: `docker exec checkthat checkthat token revoke laptop`.
+
+## Development
+
+```
+plasmoid/                  the widget (QML), as Plasma gets it
+  contents/code/logic.js   everything computed without QML: texts in both languages, dates, groups, new items, the queue of changes
+  contents/ui/Store.qml    local copy and sync with the server
+packaging/                 install, update, uninstall; pack.sh packs the widget for the server
+tests/                     tests of the logic (Node) and of the widget against a real server (PySide6)
+```
+
+```bash
+kpackagetool6 -t Plasma/Applet -u plasmoid        # install your working copy
+plasmawindowed cz.checkthat.tasks                 # run it in a window
+```
+
+Tests: see [`CONTRIBUTING.md`](../CONTRIBUTING.md). The widget tests run with stand-ins for the Plasma modules (`tests/qml-stubs/`), so they check logic and behaviour, not looks.
