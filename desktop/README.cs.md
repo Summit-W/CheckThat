@@ -6,6 +6,8 @@ Widget pro Plasmu 6 (plasmoid), který ukazuje otevřené úkoly a odpočty z Ch
 
 Nahoře je tučný nadpis s přepínačem Úkoly / Odpočty a menu ⋯, pole „Přidat úkol…“ s kalendářem, pod ním řádky se čtverečkem vlevo a datem vpravo, ve skupinách Prošlé / Dnes / Zítra / Příštích 7 dní / Později / Bez data (kliknutím se sbalí). Na ploše leží na vlastní zaoblené průhledné kartě (průhlednost jde nastavit), barvy a písmo bere z tvého motivu Plasmy. V panelu je to ikona s počtem prošlých a dnešních úkolů a dnešních odpočtů, která seznam otevře.
 
+Podkladové kalendáře (odběry a soubory .ics, přidávají se v aplikaci v telefonu nebo přes CLI serveru) ukazují své události na dnes a příštích 7 dní mezi úkoly, se svislým proužkem v barvě kalendáře místo čtverečku. Jsou jen pro čtení: kliknutí ukáže detail (čas, místo, opakování, popis) s odkazem, který celý kalendář skryje na všech zařízeních. Proběhlá událost zmizí, do počtu v ikoně v panelu se nikdy nepočítají. V nastavení widgetu jdou vypnout.
+
 Běží uvnitř Plasmy, takže nemá vlastní proces a přidá zhruba 10–15 MB paměti.
 
 ## Co je potřeba
@@ -30,7 +32,7 @@ curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
 
 Instalátor nainstaluje widget do Plasmy, dá ho na plochu i s adresou serveru a tokenem a zapne automatické aktualizace. Jazyk se řídí jazykem systému; jinak ho připiš za token: `sh -s <token> cs` nebo `sh -s <token> en`.
 
-Na Waylandu drží widget v pravém horním rohu obrazovky a po změně obrazovky (jiný monitor, jiné rozlišení) se tam přesune sám: je to vrstva jako panely Plasmy, nad plochou a pod okny. Widget, který Plasma na ploše eviduje, je pak jen malý neviditelný bod (v režimu úprav plochy ho uvidíš). V nastavení (⋯ → Nastavit…) jde roh vypnout – pak je to obyčejný widget, který se posouvá a zvětšuje v režimu úprav plochy – a nastavit velikost, jazyk, průhlednost, adresu serveru a token. Do panelu ho přidáš přes „Přidat widgety…“ (hledej CheckThat).
+Na Waylandu drží widget v pravém horním rohu obrazovky a po změně obrazovky (jiný monitor, jiné rozlišení) se tam přesune sám: je to vrstva jako panely Plasmy, nad plochou a pod okny. Widget, který Plasma na ploše eviduje, je pak jen malý neviditelný bod (v režimu úprav plochy ho uvidíš). V nastavení (⋯ → Nastavit…) jde roh vypnout – pak je to obyčejný widget, který se posouvá a zvětšuje v režimu úprav plochy – a nastavit velikost, jazyk, průhlednost, podkladové kalendáře, adresu serveru a token. Do panelu ho přidáš přes „Přidat widgety…“ (hledej CheckThat).
 
 Jazyk jde změnit i stejným příkazem, jen místo tokenu napíšeš jazyk (token zůstane):
 
@@ -51,6 +53,7 @@ Samy. Jednou za hodinu se počítač zeptá tvého serveru, jestli nemá nověj�
 | Esc | zahodí rozepsanou položku |
 | čtvereček | položka je hotová (i na telefonu) |
 | nadpis skupiny | sbalí / rozbalí skupinu |
+| řádek s barevným proužkem | detail události z podkladového kalendáře |
 | ⋯ | obnovit hned (jinak každou minutu), nastavení |
 
 Bez spojení se serverem widget dál ukazuje uložené úkoly. Přidat, odškrtnout, upravit i smazat jde i tak: změny počkají a odešlou se, jakmile bude spojení.

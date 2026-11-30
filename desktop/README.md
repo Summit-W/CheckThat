@@ -6,6 +6,8 @@ A widget for Plasma 6 (a plasmoid) that shows your open tasks and countdowns fro
 
 At the top is a bold heading with a Tasks / Countdowns switch and a ⋯ menu, then an "Add a task…" field with a calendar, then rows with a check box on the left and the date on the right, grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). On the desktop it sits on its own rounded, translucent card (the transparency is adjustable) and takes its colours and font from your Plasma theme. In a panel it is an icon with the number of overdue and today's tasks and today's countdowns, which opens the list.
 
+Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail (time, place, repeat, description) with a link that hides the whole calendar on all devices. An event that is over disappears; they never count in the panel icon. The widget's settings can switch them off.
+
 It runs inside Plasma, with no process of its own, and adds roughly 10–15 MB of memory.
 
 ## Requirements
@@ -30,7 +32,7 @@ curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
 
 The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The widget follows your system language; to pick one, add it after the token: `sh -s <token> en` or `sh -s <token> cs`.
 
-On Wayland the widget stays in the top-right corner of the screen and moves back there by itself after a screen change (another monitor, another resolution): it is a layer like Plasma's panels, above the desktop and below windows. The widget Plasma keeps on the desktop is then just a small invisible dot (you'll see it in edit mode). In the settings (⋯ → Configure…) you can turn the corner off – then it is an ordinary widget you move and resize in Plasma's edit mode – and set the size, language, transparency, server address and token. To add it to a panel, use "Add Widgets…" and search for CheckThat.
+On Wayland the widget stays in the top-right corner of the screen and moves back there by itself after a screen change (another monitor, another resolution): it is a layer like Plasma's panels, above the desktop and below windows. The widget Plasma keeps on the desktop is then just a small invisible dot (you'll see it in edit mode). In the settings (⋯ → Configure…) you can turn the corner off – then it is an ordinary widget you move and resize in Plasma's edit mode – and set the size, language, transparency, background calendars, server address and token. To add it to a panel, use "Add Widgets…" and search for CheckThat.
 
 The same command also changes the language: write the language instead of the token (the token stays):
 
@@ -51,6 +53,7 @@ Automatic. Once an hour the computer asks your server whether it has a newer ver
 | Esc | discards the item you are typing |
 | check box | the item is done (on the phone too) |
 | group heading | folds / unfolds the group |
+| a row with a coloured stripe | detail of a background calendar's event |
 | ⋯ | refresh now (otherwise every minute), settings |
 
 Without a connection to the server the widget keeps showing the stored tasks. Adding, checking off, editing and deleting still work: the changes wait and are sent once the server is back.

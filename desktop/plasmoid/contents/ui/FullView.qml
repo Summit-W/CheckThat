@@ -36,6 +36,14 @@ Item {
         taskDialogLoader.item.open()
     }
 
+    function openEvent(key) {
+        var detail = view.store.eventDetail(key)
+        if (!detail)
+            return
+        eventDialogLoader.active = true
+        eventDialogLoader.item.show(detail)
+    }
+
     function openCountdown(id, name) {
         countdownDialogLoader.active = true
         var dialog = countdownDialogLoader.item
@@ -214,6 +222,7 @@ Item {
                     lang: view.lang
                     onCompleteRequested: id => view.store.complete(id)
                     onOpenRequested: id => view.openTask(id)
+                    onEventRequested: key => view.openEvent(key)
                 }
             }
 
@@ -277,6 +286,20 @@ Item {
             onSaveRequested: form => view.store.editItem(taskId, form)
             onDeleteRequested: view.store.deleteItem(taskId)
             onClosed: Qt.callLater(() => taskDialogLoader.active = false)
+        }
+    }
+
+    Loader {
+        id: eventDialogLoader
+        active: false
+        sourceComponent: EventDialog {
+            objectName: "eventDialog"
+            parent: view
+            x: Math.round((view.width - width) / 2)
+            y: Kirigami.Units.gridUnit * 3
+            lang: view.lang
+            onHideRequested: id => view.store.hideCalendar(id)
+            onClosed: Qt.callLater(() => eventDialogLoader.active = false)
         }
     }
 

@@ -79,7 +79,7 @@ class Plasmoid:
         self.engine.warnings.connect(lambda errors: self.warnings.extend(e.toString() for e in errors))
         self.config = QQmlPropertyMap()
         for key, value in (("serverUrl", server_url), ("token", token), ("language", language), ("backgroundOpacity", 85),
-                           ("keepInCorner", True), ("cornerWidth", 380), ("cornerHeight", 660), ("view", view)):
+                           ("keepInCorner", True), ("showBackground", True), ("cornerWidth", 380), ("cornerHeight", 660), ("view", view)):
             self.config.insert(key, value)
         context = self.engine.rootContext()
         context.setContextProperty("testConfig", self.config)

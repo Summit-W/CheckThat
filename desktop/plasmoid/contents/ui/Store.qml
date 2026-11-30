@@ -10,6 +10,9 @@ import "../code/logic.js" as Logic
 // minute the outbox goes up and the server's changes since the last sync come
 // down (GET /api/v1/sync?since=<rev>). Copy and outbox live in the widget's
 // own small database (QtQuick.LocalStorage), one per server address.
+//
+// The background calendars (docs/podklady.md) come with the sync; their events are
+// downloaded per calendar whenever its events_rev changes, and kept apart from the copy.
 Item {
     id: store
     objectName: "store"
@@ -18,11 +21,13 @@ Item {
     property string token
     property string lang: "cs"
     property string zone: Logic.systemZone()
+    property bool showBackground: true
 
     readonly property bool configured: serverUrl !== "" && token !== ""
     property var cache: Logic.upgradeCache(null)
     property var outbox: []
     property var countdownOutbox: []
+    property var events: ({})       // calendar id → {events_rev, events}
     property bool busy: false
     property bool again: false
     property bool offline: false
@@ -91,6 +96,7 @@ Item {
         cache = Logic.upgradeCache(serverUrl ? load("cache", null) : null)
         outbox = serverUrl ? load("outbox", []) : []
         countdownOutbox = serverUrl ? load("countdownOutbox", []) : []
+        events = serverUrl ? load("events", {}) : {}
         collapsed = load("collapsed", {})
         offline = false
         error = ""
@@ -114,7 +120,7 @@ Item {
             for (var c = 0; c < countdownList.length; c++)
                 countdownRows.append(countdownList[c])
         }
-        var list = Logic.openTasks(cache.items, now, lang)
+        var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, showBackground)
         counts = Logic.groupCounts(list)
         var visible = Logic.visibleRows(list, collapsed)
         var signature = JSON.stringify(visible)
@@ -307,8 +313,60 @@ Item {
             offline = false
             error = ""
             lastUpdate = Qt.formatTime(new Date(), "H:mm")
-            finishRefresh()
+            var kept = Logic.keptEvents(cache.calendars, events)
+            if (Object.keys(kept).length !== Object.keys(events).length) {
+                events = kept
+                save("events", events)
+            }
+            fetchEvents(Logic.calendarsToFetch(cache.calendars, events), 0)
         }, fail)
+    }
+
+    // The events of the calendars that changed, one calendar after another. One that
+    // fails is tried again with the next sync (its events_rev still differs).
+    function fetchEvents(ids, index) {
+        if (index >= ids.length)
+            return finishRefresh()
+        request("GET", "/api/v1/calendars/" + encodeURIComponent(ids[index]) + "/events", undefined, function (answer) {
+            var next = {}
+            for (var key in events)
+                next[key] = events[key]
+            next[ids[index]] = { events_rev: answer.events_rev, events: answer.events || [] }
+            events = next
+            save("events", events)
+            fetchEvents(ids, index + 1)
+        }, function (problem) {
+            if (problem.status === 0)
+                return finishRefresh()
+            console.warn("CheckThat: downloading the events of a calendar failed: " + problem.status)
+            fetchEvents(ids, index + 1)
+        })
+    }
+
+    // ── background calendars ─────────────────────────────────
+
+    // The read-only detail of a background event, or null when it is gone
+    function eventDetail(key) {
+        return Logic.eventDetail(cache.calendars, events, key, lang)
+    }
+
+    // Hidden everywhere: a setting kept on the server
+    function hideCalendar(id) {
+        if (!cache.calendars[id])
+            return
+        request("POST", "/api/v1/calendars/" + encodeURIComponent(id), { hidden: true }, function (calendar) {
+            if (calendar && calendar.id === id)
+                cache.calendars[id] = calendar
+            else
+                cache.calendars[id].hidden = true
+            save("cache", cache)
+            shownSignature = ""
+            rebuild()
+        }, function (problem) {
+            notice = Logic.t(lang, "hide_failed", { error: problem.status === 0 ? Logic.t(lang, "offline")
+                                                    : problem.status + (problem.text ? " " + problem.text : "") })
+            noticeTimer.restart()
+        })
     }
 
     function fail(problem) {
@@ -398,6 +456,7 @@ Item {
 
     onServerUrlChanged: reload()
     onTokenChanged: refresh()
+    onShowBackgroundChanged: rebuild()
     onLangChanged: {
         shownSignature = ""
         countdownSignature = ""

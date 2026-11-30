@@ -81,7 +81,9 @@ Uživatel si přidá cizí kalendáře ve formátu iCalendar (.ics) – rozvrh, 
 
 Rozhodnutí z etapy B: podklad v Agendě (aplikace i widget) jen v denních oddílech (dnes + 7 dní), ne v měsících dál – rozvrh by je zaplavil. Úprava kalendáře posílá `POST /api/v1/calendars/{id}` (alias PATCH). Historie odškrtnutých v kalendáři obsahuje odškrtnuté jednorázové položky; odškrtnutý výskyt opakované položky se neukládá (posune se na další výskyt), takže v historii není. Widgety se překreslí i v okamžiku konce podkladové události (budík jako o půlnoci).
 
-**C – desktop widget:** stažení kalendářů (`logic.js` + `Store.qml`), řádky s proužkem, detail jen pro čtení, přepínač v nastavení, počet v panelu bez podkladu, testy logiky.
+**C – desktop widget (hotovo):** stažení kalendářů (`logic.js` + `Store.qml`), řádky s proužkem, detail jen pro čtení, přepínač v nastavení, počet v panelu bez podkladu, testy logiky.
+
+Rozhodnutí z etapy C: podklad jako v Agendě telefonu jen ve skupinách Dnes / Zítra / Příštích 7 dní, nikdy v Prošlých ani v Později. Probíhající událost má vpravo konec („13:00“, „do 30. 12.“) stejně jako vlastní položky. Počty u nadpisů skupin i číslo v panelu jsou jen vlastní položky (skupina se samým podkladem počet nemá). Detail je okno uvnitř widgetu (`EventDialog.qml`) s odkazem Skrýt kalendář (`POST /api/v1/calendars/{id}` `{hidden: true}`). Události se drží mimo hlavní kopii (klíč `events` v úložišti widgetu) a stahují se po kalendářích, když se liší `events_rev`; `DATA_VERSION` 3 jednou stáhne vše znovu, aby starší kopie dostala kalendáře.
 
 ## Jak ověřovat
 
