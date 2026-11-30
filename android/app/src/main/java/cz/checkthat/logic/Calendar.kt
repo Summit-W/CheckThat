@@ -27,14 +27,25 @@ data class DayEntry(
     /** The day of this occurrence of a repeating item (for ticking it off); null for other items. */
     val occurrence: LocalDate? = null,
     val done: Boolean = false,
+    /** A background event instead of an item */
+    val bg: BgEntry? = null,
+    /** Shown faded: a ticked-off item, or a background event that is over (history in the calendar) */
+    val dim: Boolean = false,
 ) {
     enum class Part { Whole, First, Middle, Last }
 }
 
-/** What is on each day from [from] to [to]: the open items and the occurrences of repeating ones. */
-fun daysWith(items: List<Item>, zone: ZoneId, from: LocalDate, to: LocalDate): Map<LocalDate, List<DayEntry>> {
+/**
+ * What is on each day from [from] to [to]: the items (open, or ticked off for the history), the occurrences
+ * of repeating ones and the [background] events. With [now], events that are over are marked [DayEntry.dim].
+ */
+fun daysWith(
+    items: List<Item>, zone: ZoneId, from: LocalDate, to: LocalDate,
+    background: List<BgEntry> = emptyList(), now: java.time.LocalDateTime? = null,
+): Map<LocalDate, List<DayEntry>> {
     val out = HashMap<LocalDate, MutableList<Pair<DayEntry, java.time.LocalDateTime>>>()
-    for (occ in occurrencesBetween(items, zone, from, to)) {
+    val events = background.associateBy { it.id }
+    for (occ in occurrencesBetween(items + background.map { it.asItem() }, zone, from, to)) {
         val m = moments(occ, zone) ?: continue
         val occurrence = if (occ.doneAt == null && isRepeating(occ, zone)) startDay(occ, zone) else null
         val first = m.start.toLocalDate()
@@ -50,12 +61,16 @@ fun daysWith(items: List<Item>, zone: ZoneId, from: LocalDate, to: LocalDate): M
             }
             val time = when {
                 m.allDay -> T.allDay
+                part == DayEntry.Part.Whole && m.end != null && m.end > m.start ->
+                    T.clock(m.start.toLocalTime()) + "–" + T.clock(m.end.toLocalTime())
                 part == DayEntry.Part.Whole -> T.clock(m.start.toLocalTime())
                 part == DayEntry.Part.First -> T.clock(m.start.toLocalTime()) + " →"
                 part == DayEntry.Part.Last -> "→ " + T.clock(m.end!!.toLocalTime())
                 else -> "→"
             }
-            out.getOrPut(day) { mutableListOf() } += DayEntry(occ.id, occ.title, time, m.allDay, part, occurrence, occ.doneAt != null) to m.start
+            val bg = events[occ.id]
+            val dim = if (bg != null) now != null && endsAt(m) <= now else occ.doneAt != null
+            out.getOrPut(day) { mutableListOf() } += DayEntry(occ.id, occ.title, time, m.allDay, part, occurrence, occ.doneAt != null, bg, dim) to m.start
             day = day.plusDays(1)
         }
     }
@@ -85,13 +100,25 @@ data class Bar(
     val openLeft: Boolean,
     val openRight: Boolean,
     val done: Boolean,
+    /** A background event: in its calendar's colour */
+    val bg: BgEntry? = null,
+    /** Faded: ticked off, or an event that is over */
+    val dim: Boolean = false,
 )
 
 /** The bars of the week from [monday]: longer items first, each in the lowest free row. */
-fun weekBars(items: List<Item>, zone: ZoneId, monday: LocalDate): List<Bar> {
+fun weekBars(
+    items: List<Item>, zone: ZoneId, monday: LocalDate,
+    background: List<BgEntry> = emptyList(), now: java.time.LocalDateTime? = null,
+): List<Bar> {
     val sunday = monday.plusDays(6)
+    val events = background.associateBy { it.id }
+    val weekEvents = background.filter { bg ->
+        val m = moments(bg.asItem(), zone) ?: return@filter false
+        m.start.toLocalDate() <= sunday && (m.end ?: m.start).toLocalDate() >= monday
+    }
     data class Span(val item: Item, val from: Int, val to: Int, val openLeft: Boolean, val openRight: Boolean, val m: Moments)
-    val spans = occurrencesBetween(items, zone, monday, sunday).mapNotNull { occ ->
+    val spans = occurrencesBetween(items + weekEvents.map { it.asItem() }, zone, monday, sunday).mapNotNull { occ ->
         val m = moments(occ, zone) ?: return@mapNotNull null
         val first = m.start.toLocalDate()
         val last = (m.end ?: m.start).toLocalDate().let { if (it < first) first else it }
@@ -104,7 +131,9 @@ fun weekBars(items: List<Item>, zone: ZoneId, monday: LocalDate): List<Bar> {
         var lane = taken.indexOfFirst { row -> (span.from..span.to).none { row[it] } }
         if (lane < 0) { taken += BooleanArray(7); lane = taken.size - 1 }
         for (c in span.from..span.to) taken[lane][c] = true
-        Bar(span.item.id, span.item.title, span.from, span.to, lane, span.openLeft, span.openRight, span.item.doneAt != null)
+        val bg = events[span.item.id]
+        val dim = if (bg != null) now != null && endsAt(span.m) <= now else span.item.doneAt != null
+        Bar(span.item.id, span.item.title, span.from, span.to, lane, span.openLeft, span.openRight, span.item.doneAt != null, bg, dim)
     }
 }
 

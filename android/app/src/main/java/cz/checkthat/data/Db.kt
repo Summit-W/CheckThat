@@ -27,6 +27,14 @@ data class CountdownRow(@PrimaryKey val id: String, val json: String, val open: 
 @Entity(tableName = "countdown_outbox")
 data class CountdownOutboxRow(@PrimaryKey val id: String, val json: String)
 
+/** A background calendar, as the server sent it. */
+@Entity(tableName = "calendars")
+data class BgCalendarRow(@PrimaryKey val id: String, val json: String)
+
+/** All events of a background calendar in one piece: they always change together. */
+@Entity(tableName = "calendar_events")
+data class BgEventsRow(@PrimaryKey val calendarId: String, val eventsRev: Long, val json: String)
+
 @Entity(tableName = "meta")
 data class MetaRow(@PrimaryKey val key: String, val value: String)
 
@@ -102,12 +110,46 @@ interface ItemDao {
 
     @Query("DELETE FROM countdown_outbox")
     suspend fun clearCountdownOutbox()
+
+    /** Ticked-off and deleted items, for the history in the calendar */
+    @Query("SELECT json FROM items WHERE open = 0")
+    suspend fun closedJson(): List<String>
+
+    // background calendars
+
+    @Query("SELECT json FROM calendars")
+    suspend fun calendarJson(): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putCalendars(rows: List<BgCalendarRow>)
+
+    @Query("DELETE FROM calendars WHERE id = :id")
+    suspend fun deleteCalendar(id: String)
+
+    @Query("DELETE FROM calendars")
+    suspend fun clearCalendars()
+
+    @Query("SELECT * FROM calendar_events")
+    suspend fun allEvents(): List<BgEventsRow>
+
+    @Query("SELECT eventsRev FROM calendar_events WHERE calendarId = :id")
+    suspend fun eventsRev(id: String): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putEvents(row: BgEventsRow)
+
+    @Query("DELETE FROM calendar_events WHERE calendarId = :id")
+    suspend fun deleteEvents(id: String)
+
+    @Query("DELETE FROM calendar_events")
+    suspend fun clearEvents()
 }
 
 @Database(
-    entities = [ItemRow::class, OutboxRow::class, MetaRow::class, CountdownRow::class, CountdownOutboxRow::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [ItemRow::class, OutboxRow::class, MetaRow::class, CountdownRow::class, CountdownOutboxRow::class,
+        BgCalendarRow::class, BgEventsRow::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class CheckThatDb : RoomDatabase() {
     abstract fun items(): ItemDao
@@ -122,3 +164,5 @@ fun Item.toRow() = ItemRow(id, CheckThatJson.encodeToString(Item.serializer(), t
 fun String.toItem(): Item = CheckThatJson.decodeFromString(Item.serializer(), this)
 fun Countdown.toRow() = CountdownRow(id, CheckThatJson.encodeToString(Countdown.serializer(), this), deletedAt == null)
 fun String.toCountdown(): Countdown = CheckThatJson.decodeFromString(Countdown.serializer(), this)
+fun BgCalendar.toRow() = BgCalendarRow(id, CheckThatJson.encodeToString(BgCalendar.serializer(), this))
+fun String.toBgCalendar(): BgCalendar = CheckThatJson.decodeFromString(BgCalendar.serializer(), this)

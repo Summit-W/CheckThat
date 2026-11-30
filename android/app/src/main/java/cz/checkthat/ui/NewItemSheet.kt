@@ -82,10 +82,12 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewItemSheet(repo: Repo, onClose: () -> Unit, editing: Item? = null, day: LocalDate? = null) {
+fun NewItemSheet(repo: Repo, onClose: () -> Unit, editing: Item? = null, day: LocalDate? = null, start: Draft? = null) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    var draft by remember(editing) { mutableStateOf(editing?.let { Draft.of(it, ZoneId.systemDefault()) } ?: Draft(day = day, defaultDay = day)) }
+    var draft by remember(editing, start) {
+        mutableStateOf(editing?.let { Draft.of(it, ZoneId.systemDefault()) } ?: start ?: Draft(day = day, defaultDay = day))
+    }
     fun close() = scope.launch { sheet.hide() }.invokeOnCompletion { onClose() }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         NewItemContent(

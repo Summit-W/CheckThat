@@ -51,7 +51,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.checkthat.R
 import cz.checkthat.data.ApiException
+import cz.checkthat.data.CalendarFields
 import cz.checkthat.data.Item
+import cz.checkthat.logic.BgEntry
+import cz.checkthat.logic.Draft
+import cz.checkthat.logic.draftForEvent
+import android.widget.Toast
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import cz.checkthat.data.Repo
 import cz.checkthat.data.normalizeServer
@@ -64,6 +72,7 @@ sealed interface Request {
     data class New(val day: LocalDate? = null) : Request
     data class OpenItem(val id: String) : Request
     data class OpenCountdown(val id: String) : Request
+    data class OpenEvent(val calendarId: String, val uid: String, val occurrence: String) : Request
     data class Calendar(val day: LocalDate? = null) : Request
     data object Countdowns : Request
 }
@@ -86,6 +95,10 @@ class MainActivity : ComponentActivity() {
     private fun request(intent: Intent): Request? {
         intent.getStringExtra(EXTRA_ITEM)?.let { return Request.OpenItem(it) }
         intent.getStringExtra(EXTRA_COUNTDOWN)?.let { return Request.OpenCountdown(it) }
+        val calendar = intent.getStringExtra(EXTRA_EVENT_CALENDAR)
+        val uid = intent.getStringExtra(EXTRA_EVENT_UID)
+        val occurrence = intent.getStringExtra(EXTRA_EVENT_OCCURRENCE)
+        if (calendar != null && uid != null && occurrence != null) return Request.OpenEvent(calendar, uid, occurrence)
         val day = intent.getStringExtra(EXTRA_DAY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (intent.getBooleanExtra(EXTRA_NEW, false)) return Request.New(day)
         return when (intent.getStringExtra(EXTRA_TAB)) {
@@ -101,6 +114,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ITEM = "item"
         const val EXTRA_COUNTDOWN = "countdown"
         const val EXTRA_TAB = "tab"
+        const val EXTRA_EVENT_CALENDAR = "event_calendar"
+        const val EXTRA_EVENT_UID = "event_uid"
+        const val EXTRA_EVENT_OCCURRENCE = "event_occurrence"
     }
 }
 
@@ -132,9 +148,14 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     var editing by remember { mutableStateOf<Item?>(null) }
     var countdownSheet by rememberSaveable { mutableStateOf<String?>(null) }
     var calendarDay by rememberSaveable { mutableStateOf<String?>(null) }
+    var calendarsOpen by rememberSaveable { mutableStateOf(false) }
+    var event by remember { mutableStateOf<BgEntry?>(null) }
+    var taskFrom by remember { mutableStateOf<Draft?>(null) }
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         requests.collect { request ->
             when (request) {
+                is Request.OpenEvent -> event = repo.backgroundEntry(request.calendarId, request.uid, request.occurrence)
                 is Request.New -> { adding = true; addingDay = request.day?.toString() }
                 is Request.OpenItem -> editingId = request.id
                 is Request.OpenCountdown -> { tab = Tab.Countdowns; countdownSheet = request.id }
@@ -146,6 +167,26 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
         }
     }
     LaunchedEffect(editingId) { editing = editingId?.let { repo.item(it) }?.takeIf { it.deletedAt == null } }
+    val showEvent: (BgEntry) -> Unit = { event = it }
+    event?.let { entry ->
+        EventDetailSheet(
+            entry, onClose = { event = null },
+            onCreateTask = { taskFrom = draftForEvent(it, ZoneId.systemDefault()) },
+            onHide = {
+                repo.scope.launch {
+                    val problem = repo.updateCalendar(it.calendarId, CalendarFields(hidden = true)).exceptionOrNull()
+                    if (problem != null) withContext(Dispatchers.Main) {
+                        Toast.makeText(context, problemText(problem), Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+        )
+    }
+    taskFrom?.let { draft -> NewItemSheet(repo, onClose = { taskFrom = null }, start = draft) }
+    if (calendarsOpen) {
+        BackgroundCalendarsScreen(repo, onBack = { calendarsOpen = false })
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Scaffold(
         containerColor = colors.surface,
@@ -177,9 +218,10 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (tab) {
-            Tab.Agenda -> AgendaScreen(repo, onServerSettings = { editingServer = true }, onOpen = { editingId = it }, modifier = modifier)
+            Tab.Agenda -> AgendaScreen(repo, onServerSettings = { editingServer = true }, onCalendars = { calendarsOpen = true },
+                onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
             Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
-                onOpen = { editingId = it }, modifier = modifier)
+                onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
             Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, modifier = modifier)
         }
     }

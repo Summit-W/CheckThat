@@ -5,7 +5,7 @@ Self-hosted TickTick replacement for one user, public under MIT (English + Czech
 - `desktop/` KDE Plasma 6 plasmoid (`desktop/plasmoid`, QML + `contents/code/logic.js`) and its installer/updater (`desktop/packaging`). Next work: `docs/desktop.md`, design in `docs/desktop-design/`.
 - `android/` Kotlin/Compose/Glance app (`cz.checkthat`) – spec in `docs/android.md`, design in `docs/android-design/`, overview in `android/README.md`. Sync rules mirror `logic.js`.
 - `docs/navrh.md` – agreed design and decisions (Czech). Read it before changing behaviour.
-- **Next work:** background iCal calendars + the new week-scrolling calendar – `docs/podklady.md` (stage A server done; next B Android, then C desktop), design in `docs/podklady-design/`.
+- **Next work:** background iCal calendars + the new week-scrolling calendar – `docs/podklady.md` (stages A server and B Android done; next C desktop), design in `docs/podklady-design/`.
 
 ## Tests
 - Server: `cd server && go test ./...`

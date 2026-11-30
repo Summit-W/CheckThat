@@ -36,6 +36,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.LocalDateTime
+import cz.checkthat.logic.nextEnd
 import java.util.concurrent.TimeUnit
 
 /** What the Agenda widget shows, set in [WidgetConfigActivity] (docs/android-design/nastaveni-widgetu.html). */
@@ -82,11 +84,17 @@ object Widgets {
         scheduleMidnight(context)
     }
 
-    /** Redraws the widgets just after midnight, so they move on to the new day even without a network. */
-    fun scheduleMidnight(context: Context) {
+    /**
+     * Redraws the widgets just after midnight, so they move on to the new day even without a network,
+     * or sooner when a background event ends (it leaves the widgets then).
+     */
+    suspend fun scheduleMidnight(context: Context) {
         val manager = context.getSystemService(AlarmManager::class.java)
         val zone = ZoneId.systemDefault()
-        val at = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusSeconds(5).toInstant().toEpochMilli()
+        val midnight = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusSeconds(5)
+        val eventEnd = runCatching { nextEnd(context.repo.backgroundEntries(), LocalDateTime.now(zone), zone) }.getOrNull()
+            ?.atZone(zone)?.plusSeconds(5)
+        val at = (if (eventEnd != null && eventEnd < midnight) eventEnd else midnight).toInstant().toEpochMilli()
         val intent = PendingIntent.getBroadcast(
             context, 0, Intent(context, MidnightReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

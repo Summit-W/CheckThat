@@ -53,6 +53,12 @@ Piš normálně, datum a čas se poznají z textu:
 
 Datum, čas, připomínku i opakování jde před uložením vždycky upravit ručně.
 
+## Podkladové kalendáře
+
+Cizí kalendář – rozvrh, směny, svátky – se může zobrazovat vedle tvých položek, ve své barvě a jen pro čtení: **Agenda → ⋯ → Podkladové kalendáře → Přidat kalendář**. Vlož jeho adresu `.ics` (nebo `webcal://`), kterou server obnovuje každou hodinu, nebo nahraj soubor `.ics`. Ukládá je server, takže všechna zařízení vidí stejné.
+
+Klepnutí na událost ukáže detail s tlačítkem **Vytvořit úkol k této události**, které založí položku ve stejný čas. Proběhlé události zůstávají v kalendáři ztlumené, z Agendy a widgetů zmizí.
+
 ## Vývoj
 
 Sestavení a testy popisuje [`CONTRIBUTING.md`](../CONTRIBUTING.md). Mapa kódu je v [anglické verzi](README.md#development).
