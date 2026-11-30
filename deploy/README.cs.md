@@ -85,11 +85,29 @@ CheckThat 0.7.0
   Items       42 (18 open)
   Countdowns  13
   Devices     2
+  Calendars   ✓ Rozvrh           teal      url    214 events  updated 2026-11-24 14:00:12
+              ✗ Směny            orange    url     31 events  the address answered 404 Not Found (tried again every hour)
   Copies      ✓ nas          last 2026-11-24 14:32:05
               ✓ disk         last 2026-11-24 14:32:05
 ```
 
 (Správa serveru mluví anglicky.)
+
+## Podkladové kalendáře
+
+Cizí kalendáře ve formátu iCalendar (.ics) – rozvrh, směny, svátky – se zobrazují vedle vlastních položek ve své barvě, jen pro čtení. Přidávají se v aplikaci pro Android (Agenda → ⋯ → Podkladové kalendáře) nebo na serveru:
+
+```bash
+docker exec checkthat checkthat calendar add Rozvrh https://example.com/rozvrh.ics --color tyrkysová
+docker exec -i checkthat checkthat calendar add Směny - < smeny.ics      # soubor z tohoto počítače
+docker exec checkthat checkthat calendar list
+docker exec checkthat checkthat calendar refresh Rozvrh
+docker exec checkthat checkthat calendar remove Směny
+```
+
+- Adresa (`https://`, `http://` nebo `webcal://`) se stahuje znovu každou hodinu; když selže, zůstanou poslední funkční události a chybu ukáže `checkthat status`. Soubor zůstává, jak je, dokud do stejného kalendáře nenahraješ novější.
+- Barvy: `tyrkysová`, `oranžová`, `růžová`, `světlemodrá`, `zelená`, `červená`, `žlutá`, `šedá` (anglicky `teal`, `orange`, `pink`, `lightblue`, `green`, `red`, `yellow`, `grey`; modrá patří vlastním položkám). Bez `--color` se vezme první nepoužitá.
+- Opakované události se rozbalí rok dozadu a rok dopředu. Kalendáře jsou součástí živých kopií, záloh i obnovy.
 
 ## Živé kopie dat
 
@@ -106,7 +124,7 @@ Po `docker compose up -d` se do ní hned a pak po každé změně uloží:
 | Soubor | Obsah |
 |---|---|
 | `checkthat.db` | celá databáze, vždy kompletní a konzistentní |
-| `checkthat.json` | úkoly a odpočty v čitelné podobě |
+| `checkthat.json` | úkoly, odpočty a seznam kalendářů v čitelné podobě |
 | `historie/<datum>.db` | stav na konci každého dne se změnami, posledních 14 dní |
 
 Složku není potřeba předem zakládat ani nastavovat práva: soubory v ní patří uživateli z `PUID`/`PGID`. Když složka zrovna není dostupná, server běží dál, každou minutu to zkouší znovu a chybu ukáže `checkthat status`.
@@ -127,6 +145,11 @@ checkthat status                  přehled dat, zařízení a kopií
 checkthat token create <název>    token pro nové zařízení
 checkthat token list              seznam zařízení
 checkthat token revoke <název>    zrušit token zařízení
+checkthat calendar list           seznam podkladových kalendářů
+checkthat calendar add <název> <adresa|soubor|-> [--color <barva>]
+                                  odebírat adresu nebo nahrát soubor .ics (- čte ze vstupu)
+checkthat calendar refresh <název> stáhnout kalendář hned znovu
+checkthat calendar remove <název> smazat kalendář
 checkthat backup [soubor]         uložit zálohu
 checkthat restore <soubor>        obnovit data ze zálohy nebo z kopie
 checkthat serve                   spustit server (v kontejneru výchozí)

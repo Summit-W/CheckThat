@@ -85,9 +85,27 @@ CheckThat 0.7.0
   Items       42 (18 open)
   Countdowns  13
   Devices     2
+  Calendars   ✓ Timetable        teal      url    214 events  updated 2026-11-24 14:00:12
+              ✗ Shifts           orange    url     31 events  the address answered 404 Not Found (tried again every hour)
   Copies      ✓ nas          last 2026-11-24 14:32:05
               ✓ disk         last 2026-11-24 14:32:05
 ```
+
+## Background calendars
+
+Other people's calendars in iCalendar format (.ics) – a timetable, shifts, public holidays – appear beside your own items in their own colour, read-only. Add them in the Android app (Agenda → ⋯ → Background calendars) or on the server:
+
+```bash
+docker exec checkthat checkthat calendar add Timetable https://example.com/timetable.ics --color teal
+docker exec -i checkthat checkthat calendar add Shifts - < shifts.ics      # a file from this computer
+docker exec checkthat checkthat calendar list
+docker exec checkthat checkthat calendar refresh Timetable
+docker exec checkthat checkthat calendar remove Shifts
+```
+
+- An address (`https://`, `http://` or `webcal://`) is downloaded again every hour; when it fails, the last good events stay and `checkthat status` shows the error. A file stays as it is until you upload a newer one to the same calendar.
+- Colours: `teal`, `orange`, `pink`, `lightblue`, `green`, `red`, `yellow`, `grey` (blue belongs to your own items). Without `--color` the first unused one is taken.
+- Repeating events are expanded one year back and one year ahead. Calendars are part of the live copies, backups and restores.
 
 ## Live copies of the data
 
@@ -104,7 +122,7 @@ After `docker compose up -d` the folder gets, right away and then after every ch
 | File | Contents |
 |---|---|
 | `checkthat.db` | the whole database, always complete and consistent |
-| `checkthat.json` | tasks and countdowns in readable form |
+| `checkthat.json` | tasks, countdowns and the list of calendars in readable form |
 | `historie/<date>.db` | the state at the end of every day with changes, for the last 14 days |
 
 The folder doesn't need to exist or have special permissions: its files belong to `PUID`/`PGID`. When the folder is unavailable, the server keeps running, retries every minute and `checkthat status` shows the error.
@@ -125,6 +143,11 @@ checkthat status                  overview of data, devices and copies
 checkthat token create <name>     create a token for a new device
 checkthat token list              list devices
 checkthat token revoke <name>     revoke a device's token
+checkthat calendar list           list background calendars
+checkthat calendar add <name> <url|file|-> [--color <colour>]
+                                  subscribe to an address or load a .ics file (- reads stdin)
+checkthat calendar refresh <name> download a calendar again now
+checkthat calendar remove <name>  delete a calendar
 checkthat backup [file]           save a backup
 checkthat restore <file>          restore data from a backup or a live copy
 checkthat serve                   run the server (default in the container)
