@@ -56,6 +56,7 @@ import cz.checkthat.R
 import cz.checkthat.logic.T
 import cz.checkthat.logic.DayEntry
 import cz.checkthat.logic.daysWith
+import cz.checkthat.logic.fitDay
 import cz.checkthat.logic.notOver
 import cz.checkthat.ui.OnBgColor
 import androidx.compose.ui.graphics.Color
@@ -200,7 +201,7 @@ private fun DayColumn(day: LocalDate, entries: List<DayEntry>, isToday: Boolean,
             Spacer(GlanceModifier.defaultWeight())
             if (weekLabel.isNotEmpty()) Text(weekLabel, style = TextStyle(color = ColorProvider(look.muted), fontSize = 10.sp))
         }
-        val shown = if (entries.size > chips) entries.take(chips - 1) else entries
+        val (shown, hidden) = fitDay(entries, chips)
         shown.forEach { entry ->
             Box(GlanceModifier.fillMaxWidth().padding(bottom = 3.dp)) {
                 val bg = entry.bg
@@ -212,7 +213,7 @@ private fun DayColumn(day: LocalDate, entries: List<DayEntry>, isToday: Boolean,
                     maxLines = 1, style = TextStyle(color = if (bg != null) ColorProvider(OnBgColor) else GlanceTheme.colors.onPrimary, fontSize = 11.sp))
             }
         }
-        if (entries.size > chips) Text("+${entries.size - chips + 1}", style = TextStyle(color = ColorProvider(look.muted), fontSize = 11.sp))
+        if (hidden > 0) Text("+$hidden", style = TextStyle(color = ColorProvider(look.muted), fontSize = 11.sp))
     }
     }
 }
