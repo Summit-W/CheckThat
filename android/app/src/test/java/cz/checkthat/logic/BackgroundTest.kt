@@ -157,4 +157,19 @@ class BackgroundTest {
         assertEquals("#E08A3C", firstFreeColor(listOf(timetable)))
         assertEquals("#2FA39A", firstFreeColor(listOf(timetable.copy(deletedAt = "x"))))
     }
+
+    @Test fun ownItemsAlwaysShow() {
+        // A busy day of events and one item of the user's own, added last in the day
+        val busy = bgEntries(listOf(timetable), mapOf("t" to (8..12).map { h ->
+            event("Hodina $h", "2026-12-02T%02d:00:00+01:00".format(h), "2026-12-02T%02d:45:00+01:00".format(h))
+        }))
+        val own = listOf(item("Vyzvednout balík", "2026-12-02T18:00:00+01:00"))
+        val bars = weekBars(own, zone, LocalDate.of(2026, 11, 30), busy, now)
+        assertEquals(0, bars.single { it.bg == null }.lane)
+        val day = daysWith(own, zone, LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 2), busy)[LocalDate.of(2026, 12, 2)]!!
+        val (shown, more) = fitDay(day, 3)
+        assertEquals(listOf("Hodina 8", "Vyzvednout balík"), shown.map { it.title }) // in the day's order
+        assertEquals(4, more)
+        assertEquals(day to 0, fitDay(day, 6))
+    }
 }

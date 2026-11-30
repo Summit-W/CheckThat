@@ -273,9 +273,14 @@ private fun WeekRow(
         bars.filter { bar -> bar.lane < LANES - 1 || (bar.lane == LANES - 1 && (bar.from..bar.to).none { more[it] > 0 }) }
             .forEach { bar -> BarChip(bar, cell) }
         more.forEachIndexed { i, count ->
+            // Something of the user's own among the hidden ones: the '+N' stands out in their colour
+            val ownHidden = count > 0 && bars.any { it.bg == null && it.lane >= LANES - 1 && i in it.from..it.to }
             if (count > 0) Text("+$count",
-                Modifier.offset(x = cell * i, y = CHIPS_TOP + (CHIP_HEIGHT + CHIP_GAP) * (LANES - 1)).width(cell).height(CHIP_HEIGHT),
-                textAlign = TextAlign.Center, fontSize = 11.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
+                Modifier.offset(x = cell * i, y = CHIPS_TOP + (CHIP_HEIGHT + CHIP_GAP) * (LANES - 1)).width(cell).height(CHIP_HEIGHT)
+                    .let { if (ownHidden) it.padding(horizontal = 2.dp).background(colors.primaryContainer, RoundedCornerShape(4.dp)) else it },
+                textAlign = TextAlign.Center, fontSize = 11.sp, lineHeight = 18.sp,
+                fontWeight = if (ownHidden) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (ownHidden) colors.onPrimaryContainer else colors.onSurfaceVariant)
         }
     }
 }
