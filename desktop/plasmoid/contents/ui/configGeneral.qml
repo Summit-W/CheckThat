@@ -5,13 +5,15 @@ import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 
 // Widget settings: server address, device token and language (the installer
-// fills these in), where it sits on the desktop and how see-through it is.
+// fills these in), where it sits on the desktop and how see-through it is, and
+// whether the background calendars show (they are added in the phone app).
 KCM.SimpleKCM {
     property alias cfg_serverUrl: serverField.text
     property alias cfg_token: tokenField.text
     property string cfg_language
     property alias cfg_backgroundOpacity: opacitySlider.value
     property alias cfg_keepInCorner: cornerBox.checked
+    property alias cfg_showBackground: backgroundBox.checked
     property alias cfg_cornerWidth: widthBox.value
     property alias cfg_cornerHeight: heightBox.value
     property string cfg_serverUrlDefault
@@ -19,6 +21,7 @@ KCM.SimpleKCM {
     property string cfg_languageDefault
     property int cfg_backgroundOpacityDefault
     property bool cfg_keepInCornerDefault
+    property bool cfg_showBackgroundDefault
     property int cfg_cornerWidthDefault
     property int cfg_cornerHeightDefault
 
@@ -72,6 +75,12 @@ KCM.SimpleKCM {
             QQC2.Label {
                 text: "px"
             }
+        }
+
+        QQC2.CheckBox {
+            id: backgroundBox
+            Kirigami.FormData.label: "Podklad / Background calendars:"
+            text: "Zobrazovat podkladové kalendáře / Show background calendars"
         }
 
         RowLayout {

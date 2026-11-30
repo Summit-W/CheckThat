@@ -58,6 +58,8 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            // The user's own items only; a day with nothing but background events shows none
+            visible: (header.counts[header.section] || 0) > 0
             text: header.counts[header.section] || 0
             color: Look.fade(Kirigami.Theme.textColor, 0.4)
             font.family: Kirigami.Theme.defaultFont.family

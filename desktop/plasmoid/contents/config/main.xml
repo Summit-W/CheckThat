@@ -29,6 +29,9 @@
         <entry name="view" type="String">
             <default>tasks</default>
         </entry>
+        <entry name="showBackground" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="backgroundOpacity" type="Int">
             <default>85</default>
             <min>0</min>

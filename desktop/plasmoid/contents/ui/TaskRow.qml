@@ -6,6 +6,8 @@ import "../code/look.js" as Look
 
 // One item, as in TickTick: a square checkbox, the title (and a short note),
 // the date on the right, a hairline under it. Plain Text items keep it light.
+// A background event (stripe set) has a stripe in its calendar's colour instead of
+// the checkbox and a slightly dimmer title; a click opens its read-only detail.
 Item {
     id: row
     objectName: "taskRow-" + taskId
@@ -16,14 +18,17 @@ Item {
     required property string tone
     required property string note
     required property bool placeholder   // the stand-in row of a folded group
+    required property string stripe      // a background event's colour, "" for an item
+    readonly property bool event: stripe !== ""
     property string lang: "cs"
     property bool ticked: false
 
     signal completeRequested(string taskId)
     signal openRequested(string taskId)
+    signal eventRequested(string key)
 
     function tick() {
-        if (ticked)
+        if (ticked || event)
             return
         ticked = true
         completeRequested(taskId)
@@ -42,7 +47,9 @@ Item {
     TapHandler {
         onTapped: (point) => {
             var inBox = checkArea.mapFromItem(row, point.position)
-            if (checkArea.contains(inBox))
+            if (row.event)
+                row.eventRequested(row.taskId)
+            else if (checkArea.contains(inBox))
                 row.tick()
             else if (!row.ticked)
                 row.openRequested(row.taskId)
@@ -65,8 +72,8 @@ Item {
         anchors.left: parent.left
         // level with the title's line (anchors can't reach into the column)
         y: texts.y + titleText.y + (titleText.height - height) / 2
-        Accessible.role: Accessible.CheckBox
-        Accessible.name: Logic.t(row.lang, "mark_done") + ": " + row.title
+        Accessible.role: row.event ? Accessible.NoRole : Accessible.CheckBox
+        Accessible.name: row.event ? "" : Logic.t(row.lang, "mark_done") + ": " + row.title
         Accessible.checked: row.ticked
 
         HoverHandler {
@@ -74,8 +81,20 @@ Item {
             cursorShape: Qt.PointingHandCursor
         }
 
+        // A background event: the stripe in its calendar's colour
+        Rectangle {
+            objectName: "stripe"
+            anchors.centerIn: parent
+            visible: row.event
+            width: 4
+            height: Math.round(Kirigami.Units.gridUnit * 0.95)
+            radius: 2
+            color: row.event ? row.stripe : "transparent"
+        }
+
         Rectangle {
             anchors.centerIn: parent
+            visible: !row.event
             width: Math.round(Kirigami.Units.gridUnit * 0.95)
             height: width
             radius: 3
@@ -112,7 +131,8 @@ Item {
             text: row.title
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: row.ticked ? Look.fade(Kirigami.Theme.textColor, 0.45) : Kirigami.Theme.textColor
+            color: row.ticked ? Look.fade(Kirigami.Theme.textColor, 0.45)
+                 : row.event ? Look.fade(Kirigami.Theme.textColor, 0.8) : Kirigami.Theme.textColor
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.08
             font.strikeout: row.ticked
