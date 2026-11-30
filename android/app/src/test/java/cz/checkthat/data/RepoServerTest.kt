@@ -185,4 +185,66 @@ class RepoServerTest {
         assertNotNull(other().pull(0).items.single().deletedAt)
         assertTrue(repo.openItems().isEmpty())
     }
+
+    private fun ics(name: String, title: String, day: java.time.LocalDate, rrule: String = "FREQ=WEEKLY;COUNT=3") = """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        X-WR-CALNAME:$name
+        BEGIN:VEVENT
+        UID:$title@example.com
+        DTSTART;TZID=Europe/Prague:${day.toString().replace("-", "")}T091500
+        DTEND;TZID=Europe/Prague:${day.toString().replace("-", "")}T104500
+        RRULE:$rrule
+        SUMMARY:$title
+        LOCATION:B005
+        END:VEVENT
+        END:VCALENDAR
+    """.trimIndent().replace("\n", "\r\n")
+
+    @Test fun backgroundCalendars() = runBlocking {
+        assertTrue(repo.connect(url, token).isSuccess)
+        val day = java.time.LocalDate.now(ZoneId.of("Europe/Prague")).plusDays(1)
+        // One added on the server (CLI) comes down with the sync, events and all
+        File(dir, "rozvrh.ics").writeText(ics("Rozvrh", "Matematika", day))
+        run("calendar", "add", "Rozvrh", "$dir/rozvrh.ics")
+        assertTrue(repo.sync())
+        assertEquals(listOf("Rozvrh"), repo.calendars().map { it.name })
+        val math = repo.backgroundEntries()
+        assertEquals(3, math.size)
+        assertEquals(setOf("Matematika"), math.map { it.title }.toSet())
+        assertEquals("B005", math.first().event.location)
+        assertEquals("#2FA39A", math.first().let { e -> repo.calendars().single { it.id == e.calendarId }.color })
+
+        // One uploaded from here: the server names it from the file and gives it the next colour
+        val shifts = repo.addCalendarFile(null, null, "smeny.ics", ics("Směny", "Směna", day.plusDays(1), "FREQ=DAILY;COUNT=2").toByteArray())
+            .getOrThrow()
+        assertEquals("Směny" to "#E08A3C", shifts.name to shifts.color)
+        assertEquals(5, repo.backgroundEntries().size)
+        val one = repo.backgroundEntries().first { it.calendarId == shifts.id }
+        assertEquals(one, repo.backgroundEntry(shifts.id, one.event.uid, one.event.occurrence))
+
+        // Refused: not a calendar; a name already taken
+        val bad = repo.addCalendarFile("Nic", null, "nic.ics", "hello".toByteArray()).exceptionOrNull() as ApiException
+        assertEquals("not_ical", bad.code)
+        val taken = repo.addCalendarFile("Rozvrh", null, "x.ics", ics("X", "X", day).toByteArray()).exceptionOrNull() as ApiException
+        assertEquals("name_taken", taken.code)
+
+        // A newer file replaces the events (and they come down once more)
+        val newer = repo.uploadCalendarFile(shifts.id, ics("Směny", "Noční", day, "FREQ=DAILY;COUNT=4").toByteArray()).getOrThrow()
+        assertTrue(newer.eventsRev > shifts.eventsRev)
+        assertEquals(4, repo.backgroundEntries().count { it.title == "Noční" })
+
+        // Hidden: kept, but its events are not shown; the server keeps the setting for the other devices
+        repo.updateCalendar(shifts.id, CalendarFields(hidden = true)).getOrThrow()
+        assertEquals(3, repo.backgroundEntries().size)
+        assertTrue(other().pull(0).calendars.single { it.id == shifts.id }.hidden)
+
+        // Deleted elsewhere: gone here after a sync
+        run("calendar", "remove", "Rozvrh")
+        assertTrue(repo.sync())
+        assertEquals(listOf("Směny"), repo.calendars().map { it.name })
+        assertTrue(repo.backgroundEntries().isEmpty())
+        repo.deleteCalendar(shifts.id).getOrThrow()
+        assertTrue(repo.calendars().isEmpty())
+    }
 }

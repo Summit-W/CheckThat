@@ -29,8 +29,8 @@ fun normalizeServer(input: String): String? {
     return "${uri.scheme}://${uri.host}$port$path"
 }
 
-/** A problem talking to the server. status 0 = no connection at all. */
-class ApiException(val status: Int, message: String) : IOException(message)
+/** A problem talking to the server. status 0 = no connection at all; [code] the server's reason, such as "not_ical". */
+class ApiException(val status: Int, message: String, val code: String? = null) : IOException(message)
 
 /** The sync API over plain HttpURLConnection, http or https. */
 class Api(private val baseUrl: String, private val token: String) {
@@ -44,16 +44,50 @@ class Api(private val baseUrl: String, private val token: String) {
                 SyncPush(items.map { it.copy(rev = null) }, countdowns.map { it.copy(rev = null) })))
         )
 
-    /** Once more after a broken connection: a kept-alive one may have died with a server restart. Safe, a push can repeat. */
+    // ── background calendars ──
+
+    fun calendarEvents(id: String): BgEvents =
+        CheckThatJson.decodeFromString(request("GET", "/api/v1/calendars/${enc(id)}/events", null))
+
+    /** A subscription; the server downloads it at once and refuses a bad address (422 with a code). */
+    fun addCalendar(name: String?, color: String?, url: String): BgCalendar =
+        CheckThatJson.decodeFromString(request("POST", "/api/v1/calendars",
+            CheckThatJson.encodeToString(CalendarFields(name, color, url = url))))
+
+    /** An uploaded .ics file. */
+    fun addCalendarFile(name: String?, color: String?, filename: String, ics: ByteArray): BgCalendar {
+        val query = listOfNotNull(name?.let { "name=${enc(it)}" }, color?.let { "color=${enc(it)}" }, "filename=${enc(filename)}")
+        return CheckThatJson.decodeFromString(request("POST", "/api/v1/calendars?" + query.joinToString("&"), ics, "text/calendar"))
+    }
+
+    /** POST, the same as PATCH on the server: HttpURLConnection can't send PATCH everywhere. */
+    fun updateCalendar(id: String, fields: CalendarFields): BgCalendar =
+        CheckThatJson.decodeFromString(request("POST", "/api/v1/calendars/${enc(id)}", CheckThatJson.encodeToString(fields)))
+
+    fun uploadCalendarFile(id: String, ics: ByteArray): BgCalendar =
+        CheckThatJson.decodeFromString(request("PUT", "/api/v1/calendars/${enc(id)}/file", ics, "text/calendar"))
+
+    fun refreshCalendar(id: String): BgCalendar =
+        CheckThatJson.decodeFromString(request("POST", "/api/v1/calendars/${enc(id)}/refresh", null))
+
+    fun deleteCalendar(id: String): BgCalendar =
+        CheckThatJson.decodeFromString(request("DELETE", "/api/v1/calendars/${enc(id)}", null))
+
+    private fun enc(text: String) = java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+
     private fun request(method: String, path: String, body: String?): String =
+        request(method, path, body?.toByteArray(), "application/json")
+
+    /** Once more after a broken connection: a kept-alive one may have died with a server restart. Safe, a push can repeat. */
+    private fun request(method: String, path: String, body: ByteArray?, contentType: String): String =
         try {
-            requestOnce(method, path, body)
+            requestOnce(method, path, body, contentType)
         } catch (e: ApiException) {
-            if (e.status != 0) throw e
-            requestOnce(method, path, body)
+            if (e.status != 0 || method == "POST" && body != null && path.startsWith("/api/v1/calendars")) throw e
+            requestOnce(method, path, body, contentType)
         }
 
-    private fun requestOnce(method: String, path: String, body: String?): String {
+    private fun requestOnce(method: String, path: String, body: ByteArray?, contentType: String): String {
         val connection = try {
             (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
                 requestMethod = method
@@ -68,14 +102,15 @@ class Api(private val baseUrl: String, private val token: String) {
         try {
             if (body != null) {
                 connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.outputStream.use { it.write(body.toByteArray()) }
+                connection.setRequestProperty("Content-Type", contentType)
+                connection.outputStream.use { it.write(body) }
             }
             val status = connection.responseCode
             if (status !in 200..299) {
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val message = Regex("\"detail\"\\s*:\\s*\"([^\"]*)\"").find(detail)?.groupValues?.get(1) ?: ""
-                throw ApiException(status, message)
+                val code = Regex("\"code\"\\s*:\\s*\"([^\"]*)\"").find(detail)?.groupValues?.get(1)
+                throw ApiException(status, message, code)
             }
             return connection.inputStream.bufferedReader().use { it.readText() }
         } catch (e: ApiException) {
@@ -87,3 +122,12 @@ class Api(private val baseUrl: String, private val token: String) {
         }
     }
 }
+
+/** What can change on a background calendar; null fields stay as they are. */
+@kotlinx.serialization.Serializable
+data class CalendarFields(
+    val name: String? = null,
+    val color: String? = null,
+    val hidden: Boolean? = null,
+    val url: String? = null,
+)

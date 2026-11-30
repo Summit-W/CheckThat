@@ -295,7 +295,7 @@ func TestEditingHidingAndDeleting(t *testing.T) {
 	changed := list(e.pull(since)["calendars"])
 	eq(t, len(changed), 1)
 
-	code, out = e.request("PATCH", "/api/v1/calendars/"+id, e.token, map[string]any{"name": "b"})
+	code, out = e.request("POST", "/api/v1/calendars/"+id, e.token, map[string]any{"name": "b"}) // POST works as PATCH too
 	if code != 409 || out["code"] != "name_taken" {
 		t.Fatalf("want name_taken, got %d %v", code, out)
 	}

@@ -2,7 +2,9 @@ package cz.checkthat.data
 
 import android.content.Context
 import androidx.room.withTransaction
+import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.addToOutbox
+import cz.checkthat.logic.bgEntries
 import cz.checkthat.logic.afterSent
 import cz.checkthat.logic.completedVersion
 import cz.checkthat.logic.doneVersion
@@ -71,6 +73,92 @@ class Repo(context: Context) {
     suspend fun countdowns(): List<Countdown> = withContext(Dispatchers.IO) { dao.openCountdownJson().map { it.toCountdown() } }
 
     suspend fun countdown(id: String): Countdown? = withContext(Dispatchers.IO) { dao.countdownJson(id)?.toCountdown() }
+
+    /** Ticked-off items (not deleted), for the history in the calendar. */
+    suspend fun doneItems(): List<Item> = withContext(Dispatchers.IO) {
+        dao.closedJson().map { it.toItem() }.filter { it.deletedAt == null && it.doneAt != null }
+    }
+
+    /** The background calendars, hidden ones too, in the order they were added. */
+    suspend fun calendars(): List<BgCalendar> = withContext(Dispatchers.IO) {
+        dao.calendarJson().map { it.toBgCalendar() }.filter { it.deletedAt == null }.sortedBy { it.createdAt }
+    }
+
+    /** The events of the background calendars that are shown. */
+    suspend fun backgroundEntries(): List<BgEntry> = withContext(Dispatchers.IO) {
+        bgEntries(calendars(), loadEvents())
+    }
+
+    /** One event, as a widget names it. */
+    suspend fun backgroundEntry(calendarId: String, uid: String, occurrence: String): BgEntry? = withContext(Dispatchers.IO) {
+        val calendar = calendars().firstOrNull { it.id == calendarId } ?: return@withContext null
+        loadEvents()[calendarId]?.firstOrNull { it.uid == uid && it.occurrence == occurrence }
+            ?.let { BgEntry(calendar.id, calendar.name, calendar.argb, it) }
+    }
+
+    /** The events as parsed last time, kept while their rows are the same. */
+    @Volatile private var eventsCache: Pair<Map<String, Long>, Map<String, List<BgEvent>>>? = null
+
+    private suspend fun loadEvents(): Map<String, List<BgEvent>> {
+        val rows = dao.allEvents()
+        val revs = rows.associate { it.calendarId to it.eventsRev }
+        eventsCache?.let { (cachedRevs, events) -> if (cachedRevs == revs) return events }
+        val events = rows.associate { row ->
+            row.calendarId to runCatching { CheckThatJson.decodeFromString<BgEvents>(row.json).events }.getOrDefault(emptyList())
+        }
+        eventsCache = revs to events
+        return events
+    }
+
+    // ── background calendars: changed on the server right away (it owns them) ──
+
+    /** Adds a subscription. A failure carries the server's reason in [ApiException.code]. */
+    suspend fun addCalendar(name: String?, color: String?, url: String): Result<BgCalendar> =
+        calendarCall { it.addCalendar(name, color, url) }
+
+    suspend fun addCalendarFile(name: String?, color: String?, filename: String, ics: ByteArray): Result<BgCalendar> =
+        calendarCall { it.addCalendarFile(name, color, filename, ics) }
+
+    suspend fun updateCalendar(id: String, fields: CalendarFields): Result<BgCalendar> =
+        calendarCall { it.updateCalendar(id, fields) }
+
+    suspend fun uploadCalendarFile(id: String, ics: ByteArray): Result<BgCalendar> =
+        calendarCall { it.uploadCalendarFile(id, ics) }
+
+    suspend fun refreshCalendar(id: String): Result<BgCalendar> = calendarCall { it.refreshCalendar(id) }
+
+    suspend fun deleteCalendar(id: String): Result<BgCalendar> = calendarCall { it.deleteCalendar(id) }
+
+    /** Runs a change on the server, keeps the calendar it returns and fetches its events if they changed. */
+    private suspend fun calendarCall(call: (Api) -> BgCalendar): Result<BgCalendar> = withContext(Dispatchers.IO) {
+        val result = runCatching {
+            val api = Api(serverUrl, token)
+            val calendar = call(api)
+            syncLock.withLock { storeCalendars(api, listOf(calendar)) }
+            calendar
+        }
+        if (result.isSuccess) changed()
+        result
+    }
+
+    /** Keeps the calendars and downloads the events of those whose events changed; drops the deleted ones. */
+    private suspend fun storeCalendars(api: Api, calendars: List<BgCalendar>) {
+        for (calendar in calendars) {
+            if (calendar.deletedAt != null) {
+                db.withTransaction {
+                    dao.deleteCalendar(calendar.id)
+                    dao.deleteEvents(calendar.id)
+                }
+                continue
+            }
+            val events = if (dao.eventsRev(calendar.id) != calendar.eventsRev) api.calendarEvents(calendar.id) else null
+            db.withTransaction {
+                dao.putCalendars(listOf(calendar.toRow()))
+                if (events != null) dao.putEvents(BgEventsRow(calendar.id, events.eventsRev,
+                    CheckThatJson.encodeToString(BgEvents.serializer(), events)))
+            }
+        }
+    }
 
     // ── changes made here ───────────────────────────────────────
 
@@ -148,6 +236,8 @@ class Repo(context: Context) {
                         dao.clearOutbox()
                         dao.clearCountdowns()
                         dao.clearCountdownOutbox()
+                        dao.clearCalendars()
+                        dao.clearEvents()
                         dao.clearMeta()
                     }
                 }
@@ -252,6 +342,8 @@ class Repo(context: Context) {
                 val countdownOutbox = loadCountdownOutbox()
                 dao.clear()
                 dao.clearCountdowns()
+                dao.clearCalendars()
+                dao.clearEvents()
                 dao.put(outbox.map { it.toRow() })
                 dao.putCountdowns(countdownOutbox.map { it.toRow() })
                 dao.putMeta(MetaRow("rev", "0"))
@@ -261,14 +353,18 @@ class Repo(context: Context) {
         db.withTransaction {
             dao.put(incoming(changes.items, loadOutbox()).map { it.toRow() })
             dao.putCountdowns(incoming(changes.countdowns, loadCountdownOutbox()).map { it.toRow() })
+        }
+        // The events come apart, a whole calendar at once; the rev is kept only once they are all here
+        storeCalendars(api, changes.calendars)
+        db.withTransaction {
             dao.putMeta(MetaRow("rev", changes.rev.toString()))
             dao.putMeta(MetaRow("data", DATA_VERSION))
         }
     }
 
     private companion object {
-        /** Grows when the local copy must be fetched again in full (it lacked something). */
-        const val DATA_VERSION = "2"
+        /** Grows when the local copy must be fetched again in full (it lacked something): 3 = background calendars. */
+        const val DATA_VERSION = "3"
     }
 
     private suspend fun changed() {

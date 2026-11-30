@@ -60,8 +60,73 @@ data class Countdown(
     val isBirthday: Boolean get() = kind != "other"
 }
 
+/**
+ * A background calendar (docs/podklady.md): someone else's .ics calendar the server keeps and refreshes.
+ * Its events show beside the items, read-only. The server owns them: they are never sent back in a sync.
+ */
 @Serializable
-data class SyncPull(val rev: Long, val items: List<Item> = emptyList(), val countdowns: List<Countdown> = emptyList())
+data class BgCalendar(
+    val id: String,
+    val name: String,
+    /** '#2FA39A', one of [BG_COLORS] */
+    val color: String,
+    /** "url" or "file" */
+    val source: String = "url",
+    val url: String? = null,
+    val hidden: Boolean = false,
+    /** The last successful download, or the upload */
+    @SerialName("last_fetch_at") val lastFetchAt: String? = null,
+    @SerialName("last_error") val lastError: String? = null,
+    /** unreachable, http_status, not_ical, too_large, too_many_events; null when fine */
+    @SerialName("error_code") val errorCode: String? = null,
+    @SerialName("event_count") val eventCount: Int = 0,
+    /** Grows when the events change: then they are downloaded again */
+    @SerialName("events_rev") val eventsRev: Long = 0,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("updated_at") val updatedAt: String = "",
+    @SerialName("deleted_at") val deletedAt: String? = null,
+    val rev: Long? = null,
+) {
+    val isUrl: Boolean get() = source == "url"
+    /** The colour as ARGB */
+    val argb: Long get() = bgArgb(color)
+}
+
+/** The colours a background calendar can have, in this order. Blue is left to the user's own items. */
+val BG_COLORS = listOf("#2FA39A", "#E08A3C", "#C26ACF", "#5BB8E8", "#6DAE4F", "#D9605A", "#C9A43A", "#8F889B")
+
+fun bgArgb(hex: String): Long = 0xFF000000 or (hex.removePrefix("#").toLongOrNull(16) ?: 0x8F889B)
+
+/** One occurrence of a background event; repeats are already unfolded by the server. [start]/[end] as in [Item]. */
+@Serializable
+data class BgEvent(
+    val uid: String,
+    val occurrence: String,
+    val title: String = "",
+    val notes: String = "",
+    val location: String = "",
+    val start: String,
+    val end: String? = null,
+    @SerialName("all_day") val allDay: Boolean = false,
+    val tz: String = "",
+    /** The original rule, only to describe the repeat */
+    val rrule: String? = null,
+)
+
+@Serializable
+data class BgEvents(
+    @SerialName("calendar_id") val calendarId: String,
+    @SerialName("events_rev") val eventsRev: Long,
+    val events: List<BgEvent> = emptyList(),
+)
+
+@Serializable
+data class SyncPull(
+    val rev: Long,
+    val items: List<Item> = emptyList(),
+    val countdowns: List<Countdown> = emptyList(),
+    val calendars: List<BgCalendar> = emptyList(),
+)
 
 @Serializable
 data class SyncPush(val items: List<Item>, val countdowns: List<Countdown> = emptyList())
