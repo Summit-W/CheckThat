@@ -100,7 +100,8 @@ CheckThat/
 6. Opakování, úpravy a mazání položek, odložení připomínek, odpočty, widgety Odpočty a Týden, kalendář (rozpis v android.md, etapa B).
 7. Automatické aktualizace serveru.
 8. Desktop widget: přepínač Úkoly / Odpočty, přidávání a úpravy odpočtů, úprava a mazání úkolů s popiskem (rozpis v desktop.md).
-9. Zveřejnění: MIT, obecná adresa a port serveru, angličtina a čeština, návody pro ostatní.
+9. ✅ Zveřejnění: MIT, obecná adresa a port serveru, angličtina a čeština, návody pro ostatní.
+10. Podkladové kalendáře (iCal) a nový kalendář s posouváním po týdnech ([podklady.md](podklady.md)).
 
 ## Rozhodnutí
 

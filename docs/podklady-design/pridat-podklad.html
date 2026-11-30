@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Přidat podklad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C9D2FF}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 412px; height: 892px; box-sizing: border-box; background: #0E0D11; font-family: Inter, system-ui, sans-serif; color: #F4F2F7; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden">
+<div style="background: #2A2631; border-radius: 28px 28px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 16px">
+<span style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #5A5464"></span>
+<div style="display: flex; align-items: center">
+<h1 style="margin: 0; flex: 1; font-size: 20px; font-weight: 700">Přidat kalendář</h1>
+<button style="border: 0; background: transparent; color: #9AABFF; font-size: 15px; padding: 8px">Zrušit</button>
+</div>
+
+<div role="radiogroup" aria-label="Zdroj" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #1E1B22; border-radius: 14px; padding: 4px">
+<button role="radio" aria-checked="{{isUrl}}" onClick="{{pickUrl}}" style="height: 40px; border: 0; border-radius: 10px; font-size: 14px; background: {{urlBg}}; color: {{urlFg}}">Odběr z adresy</button>
+<button role="radio" aria-checked="{{isFile}}" onClick="{{pickFile}}" style="height: 40px; border: 0; border-radius: 10px; font-size: 14px; background: {{fileBg}}; color: {{fileFg}}">Nahrát soubor</button>
+</div>
+
+<sc-if value="{{isUrl}}" hint-placeholder-val="{{ true }}">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #ADA7B8">Adresa kalendáře (.ics)
+<input value="https://kalendar.example.cz/rozvrh/abc123.ics" style="height: 52px; box-sizing: border-box; border: 1px solid #4A4458; border-radius: 14px; background: #17151B; color: #F4F2F7; font: inherit; font-size: 15px; padding: 0 14px"></input>
+</label>
+<span style="font-size: 12px; line-height: 1.45; color: #7E7889; margin-top: -8px">Funguje i webcal:// odkaz. Server ho stáhne hned a pak každou hodinu.</span>
+</sc-if>
+<sc-if value="{{isFile}}" hint-placeholder-val="{{ false }}">
+<button style="height: 96px; border: 1px dashed #4A4458; border-radius: 14px; background: #17151B; color: #C9D2FF; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg>Vybrat soubor .ics</button>
+<span style="font-size: 12px; line-height: 1.45; color: #7E7889; margin-top: -8px">Události se uloží, jak jsou. Novější soubor jde později nahrát přes ten samý kalendář.</span>
+</sc-if>
+
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #ADA7B8">Název
+<input value="Rozvrh" style="height: 52px; box-sizing: border-box; border: 1px solid #4A4458; border-radius: 14px; background: #17151B; color: #F4F2F7; font: inherit; font-size: 15px; padding: 0 14px"></input>
+</label>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: #ADA7B8">Barva</span>
+<div role="radiogroup" aria-label="Barva" style="display: flex; gap: 12px">
+<sc-for list="{{colors}}" as="c" hint-placeholder-count="8">
+<button role="radio" aria-checked="{{c.on}}" aria-label="{{c.name}}" onClick="{{c.pick}}" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: {{c.hex}}; box-shadow: {{c.ring}}"></button>
+</sc-for>
+</div>
+<span style="font-size: 12px; color: #7E7889">Modrá patří tvým vlastním položkám, proto v nabídce není.</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; background: #1E1B22; border-radius: 14px; padding: 12px 14px">
+<span style="width: 18px; display: flex; justify-content: center"><span style="width: 5px; height: 24px; border-radius: 3px; background: {{picked}}"></span></span>
+<span style="flex: 1; font-size: 15px; color: #DAD5E2">Matematika – přednáška</span>
+<span style="font-size: 13px; color: #ADA7B8">9:15–10:45</span>
+</div>
+
+<button style="height: 52px; border: 0; border-radius: 16px; background: #5865E0; color: #FFFFFF; font-size: 16px; font-weight: 600">Přidat</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":892}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { src: 'url', color: '#2FA39A' }; }
+renderVals() {
+const list = [['Tyrkysová','#2FA39A'],['Oranžová','#E08A3C'],['Růžová','#C26ACF'],['Světle modrá','#5BB8E8'],['Zelená','#6DAE4F'],['Červená','#D9605A'],['Žlutá','#C9A43A'],['Šedá','#8F889B']];
+const isUrl = this.state.src === 'url';
+return {
+isUrl, isFile: !isUrl,
+urlBg: isUrl ? '#3A3560' : 'transparent', urlFg: isUrl ? '#F4F2F7' : '#ADA7B8',
+fileBg: !isUrl ? '#3A3560' : 'transparent', fileFg: !isUrl ? '#F4F2F7' : '#ADA7B8',
+pickUrl: () => this.setState({ src: 'url' }), pickFile: () => this.setState({ src: 'file' }),
+picked: this.state.color,
+colors: list.map(([name, hex]) => ({ name, hex, on: hex === this.state.color, ring: hex === this.state.color ? '0 0 0 3px #2A2631, 0 0 0 5px #F4F2F7' : 'none', pick: () => this.setState({ color: hex }) }))
+};
+}
+}
+</script>
+</body>
+</html>

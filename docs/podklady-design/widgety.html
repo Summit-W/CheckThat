@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Widgety Agenda a Týden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C9D2FF}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 904px; height: 560px; box-sizing: border-box; background: #2B2730; font-family: Inter, system-ui, sans-serif; color: #F4F2F7; display: flex; gap: 32px; padding: 40px 32px; align-items: flex-start">
+
+<section aria-label="Widget Agenda" style="width: 400px; box-sizing: border-box; background: rgba(23,21,27,0.72); border-radius: 26px; padding: 8px 10px 14px 18px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; height: 46px">
+<span style="flex: 1; font-size: 21px; font-weight: 700">Agenda</span>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4F2F7" stroke-width="2" aria-hidden="true" style="margin-right: 10px"><path d="M12 5v14M5 12h14"></path></svg>
+</div>
+<span style="font-size: 13px; color: #ADA7B8; margin: 2px 0 2px">Dnes</span>
+<div style="display: flex; align-items: center; gap: 12px; height: 38px"><span style="width: 16px; display: flex; justify-content: center"><span style="width: 4px; height: 20px; border-radius: 2px; background: #2FA39A"></span></span><span style="flex: 1; font-size: 16px; color: #DAD5E2">Matematika – přednáška</span><span style="font-size: 14px; color: #ADA7B8; margin-right: 6px">9:15</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 38px"><span style="width: 16px; height: 16px; box-sizing: border-box; border: 1.6px solid #F4F2F7; border-radius: 5px"></span><span style="flex: 1; font-size: 16px">Konzultace – projekt</span><span style="font-size: 14px; color: #ADA7B8; margin-right: 6px">13:30</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 38px"><span style="width: 16px; display: flex; justify-content: center"><span style="width: 4px; height: 20px; border-radius: 2px; background: #2FA39A"></span></span><span style="flex: 1; font-size: 16px; color: #DAD5E2">Fyzika – cvičení</span><span style="font-size: 14px; color: #ADA7B8; margin-right: 6px">14:30</span></div>
+<span style="font-size: 13px; color: #ADA7B8; margin: 8px 0 2px">Zítra · út 1. 12.</span>
+<div style="display: flex; align-items: center; gap: 12px; height: 38px"><span style="width: 16px; display: flex; justify-content: center"><span style="width: 4px; height: 20px; border-radius: 2px; background: #E08A3C"></span></span><span style="flex: 1; font-size: 16px; color: #DAD5E2">Směna</span><span style="font-size: 14px; color: #ADA7B8; margin-right: 6px">7:00</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 38px"><span style="width: 16px; height: 16px; box-sizing: border-box; border: 1.6px solid #F4F2F7; border-radius: 5px"></span><span style="flex: 1; font-size: 16px">Napsat Petrovi</span><span style="font-size: 14px; color: #ADA7B8; margin-right: 6px">19:00</span></div>
+<p style="margin: 12px 0 0; font-size: 12px; line-height: 1.45; color: #ADA7B8">Podklad má místo čtverečku proužek ve své barvě, klepnutí otevře detail. Proběhlý podklad i odškrtnutá položka z widgetu hned zmizí – historie je jen v kalendáři v aplikaci.</p>
+</section>
+
+<section aria-label="Widget Týden" style="width: 408px; box-sizing: border-box; background: rgba(23,21,27,0.72); border-radius: 26px; padding: 6px 12px 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; height: 44px; gap: 6px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ADA7B8" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+<span style="flex: 1; text-align: center; font-size: 18px; font-weight: 700">listopad – prosinec</span>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ADA7B8" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-height: 230px"><span style="text-align: center; font-size: 11px; color: #ADA7B8">po</span><span style="align-self: center; width: 24px; height: 24px; border-radius: 50%; background: #5865E0; color: #FFF; font-size: 13px; display: flex; align-items: center; justify-content: center">30</span><span style="font-size: 10px; background: #2FA39A; color: #0E1A19; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Matematika</span><span style="font-size: 10px; background: #2B57B5; color: #FFF; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Konzultace</span><span style="font-size: 10px; background: #2FA39A; color: #0E1A19; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Fyzika</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="text-align: center; font-size: 11px; color: #ADA7B8">út</span><span style="align-self: center; font-size: 13px; height: 24px; display: flex; align-items: center">1</span><span style="font-size: 10px; background: #E08A3C; color: #1E1206; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Směna</span><span style="font-size: 10px; background: #2B57B5; color: #FFF; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Napsat P</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="text-align: center; font-size: 11px; color: #ADA7B8">st</span><span style="align-self: center; font-size: 13px; height: 24px; display: flex; align-items: center">2</span><span style="font-size: 10px; background: #2FA39A; color: #0E1A19; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Matematika</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="text-align: center; font-size: 11px; color: #ADA7B8">čt</span><span style="align-self: center; font-size: 13px; height: 24px; display: flex; align-items: center">3</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="text-align: center; font-size: 11px; color: #ADA7B8">pá</span><span style="align-self: center; font-size: 13px; height: 24px; display: flex; align-items: center">4</span><span style="font-size: 10px; background: #C26ACF; color: #1D0E20; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Den otevř</span><span style="font-size: 10px; background: #2B57B5; color: #FFF; border-radius: 4px; padding: 2px 3px; white-space: nowrap; overflow: hidden">Zubař</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="text-align: center; font-size: 11px; color: #ADA7B8">so</span><span style="align-self: center; font-size: 13px; height: 24px; display: flex; align-items: center">5</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="text-align: center; font-size: 11px; color: #ADA7B8">ne</span><span style="align-self: center; font-size: 13px; height: 24px; display: flex; align-items: center">6</span></div>
+</div>
+<p style="margin: 10px 4px 0; font-size: 12px; line-height: 1.45; color: #ADA7B8">Štítky mají barvu svého kalendáře, vlastní položky zůstávají modré. Proběhlé a odškrtnuté se nezobrazují. Proti tmavému textu na světlé tapetě se barvy jen ztmaví.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":904,"height":560}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
