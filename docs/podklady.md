@@ -59,9 +59,17 @@ Uživatel si přidá cizí kalendáře ve formátu iCalendar (.ics) – rozvrh, 
 - Živé kopie (`/mirrors`) a záloha obsahují i kalendáře (soubor .ics uložený v DB, aby šel obnovit).
 - Testy: parser na vzorových .ics (celodenní, TZID, UTC, RRULE+EXDATE+RECURRENCE-ID, zalomené řádky, zrušené), obnova s httptest serverem (304, chyba, timeout), API.
 
+### Hotové API (etapa A) – podklad pro klienty
+
+- `GET /api/v1/sync` → navíc `calendars: [Calendar]` podle `rev` (smazané s `deleted_at`). Kalendáře vlastní server, do `POST /api/v1/sync` se neposílají.
+- **Calendar:** `id`, `name`, `color` (hex ze sady), `source` (`url`|`file`), `url`, `hidden`, `last_fetch_at` (poslední úspěšné stažení / nahrání), `last_error` (anglický detail, `null` = v pořádku), `error_code` (`unreachable`, `http_status`, `not_ical`, `too_large`, `too_many_events`), `event_count`, `events_rev`, `created_at`, `updated_at`, `deleted_at`, `rev`. Klient texty chyb lokalizuje podle `error_code`.
+- **Události:** `GET /api/v1/calendars/{id}/events` → `{calendar_id, events_rev, events: [{uid, occurrence, title, notes, location, start, end, all_day, tz, rrule}]}`. `start`/`end` stejně jako u položek: celodenní data (`end` = poslední den včetně, `null` u jednodenní), časované RFC 3339 s offsetem (`end` `null` u události bez délky). `rrule` = původní pravidlo (jen pro popis v detailu), výskyty už jsou rozbalené. `title` může být prázdný (klient ukáže „bez názvu“). Stahovat znovu, když se `events_rev` v sync liší od uloženého.
+- **Správa:** `GET /api/v1/calendars`; `POST /api/v1/calendars` (JSON `{name?, color?, url}`, multipart `name`/`color`/`url`/`file`, nebo tělo `text/calendar` s `?name=&color=&filename=`) → 201; `PATCH /api/v1/calendars/{id}` (`name`, `color`, `hidden`, `url`); `PUT /api/v1/calendars/{id}/file` (tělo nebo multipart `file`; z odběru udělá soubor); `POST …/{id}/refresh` (vrací kalendář, chyba je v `last_error`); `DELETE …/{id}` (vrací kalendář s `deleted_at`). Bez názvu se vezme `X-WR-CALNAME`, jinak název souboru / adresy; bez barvy první nepoužitá.
+- **Chyby** pro uživatele: 422 (409 u `name_taken`) s `{detail, code}`, `code` = `invalid_url`, `unreachable`, `http_status`, `not_ical`, `too_large`, `too_many_events`, `invalid_name`, `invalid_color`, `name_taken`. Neplatnou adresu nebo soubor server odmítne hned při přidání (nic neuloží) → ukázat u pole.
+
 ## Etapy (každá v nové konverzaci)
 
-**A – server:** model, parser, rozbalení opakování, obnovování, API, CLI, sync pole `calendars`, testy. Dokumentace `deploy/README*.md` (CLI kalendářů).
+**A – server (hotovo):** model, parser, rozbalení opakování, obnovování, API, CLI, sync pole `calendars`, testy. Dokumentace `deploy/README*.md` (CLI kalendářů).
 
 **B – Android:**
 1. Data: Room tabulky kalendářů a výskytů, stažení při změně `events_rev`, mazání.

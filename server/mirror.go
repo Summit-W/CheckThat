@@ -5,7 +5,7 @@ package main
 // Every folder mounted into /mirrors/<name> receives, a moment after each change:
 //
 //	checkthat.db        a consistent copy of the whole database
-//	checkthat.json      the same tasks and countdowns as readable JSON
+//	checkthat.json      the same tasks, countdowns and calendars as readable JSON
 //	historie/<day>.db   the state at the end of each day with changes, kept for 14 days
 //
 // Copying runs in its own goroutine, so a slow or unavailable folder (an
@@ -304,6 +304,7 @@ func exportJSON(db *sql.DB) ([]byte, error) {
 		Rev        int64       `json:"rev"`
 		Items      []Item      `json:"items"`
 		Countdowns []Countdown `json:"countdowns"`
+		Calendars  []Calendar  `json:"calendars"` // without events; the .ics itself is in the database copy
 	}
 	data.ExportedAt = utcNow()
 	if data.Rev, err = currentRev(tx); err != nil {
@@ -313,6 +314,9 @@ func exportJSON(db *sql.DB) ([]byte, error) {
 		return nil, err
 	}
 	if data.Countdowns, err = queryCountdowns(tx, "ORDER BY substr(date, 6), name"); err != nil {
+		return nil, err
+	}
+	if data.Calendars, err = queryCalendars(tx, "ORDER BY created_at, id"); err != nil {
 		return nil, err
 	}
 	var buf bytes.Buffer

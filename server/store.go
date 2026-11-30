@@ -65,11 +65,59 @@ var migrations = []string{`
 		last_seen_at TEXT,
 		revoked_at   TEXT
 	);
+`, `
+	-- Background calendars (read-only iCalendar feeds or uploaded files), see calendars.go.
+	-- data keeps the last good .ics, so events can be expanded again and restored.
+	CREATE TABLE calendars (
+		id              TEXT PRIMARY KEY,
+		name            TEXT NOT NULL,
+		color           TEXT NOT NULL,
+		source          TEXT NOT NULL,
+		url             TEXT,
+		hidden          INTEGER NOT NULL DEFAULT 0,
+		data            TEXT,
+		data_hash       TEXT,
+		etag            TEXT,
+		last_modified   TEXT,
+		last_attempt_at TEXT,
+		last_fetch_at   TEXT,
+		last_error      TEXT,
+		error_code      TEXT,
+		expanded_on     TEXT,
+		events_hash     TEXT,
+		event_count     INTEGER NOT NULL DEFAULT 0,
+		events_rev      INTEGER NOT NULL DEFAULT 0,
+		created_at      TEXT NOT NULL,
+		updated_at      TEXT NOT NULL,
+		deleted_at      TEXT,
+		rev             INTEGER NOT NULL
+	);
+	CREATE INDEX calendars_rev ON calendars (rev);
+
+	-- Occurrences in a window of one year back and one year ahead; repeats are expanded.
+	CREATE TABLE calendar_events (
+		calendar_id TEXT NOT NULL REFERENCES calendars (id) ON DELETE CASCADE,
+		uid         TEXT NOT NULL,
+		occurrence  TEXT NOT NULL,
+		title       TEXT NOT NULL,
+		notes       TEXT NOT NULL DEFAULT '',
+		location    TEXT NOT NULL DEFAULT '',
+		start       TEXT NOT NULL,
+		"end"       TEXT,
+		all_day     INTEGER NOT NULL DEFAULT 0,
+		tz          TEXT NOT NULL,
+		rrule       TEXT,
+		PRIMARY KEY (calendar_id, uid, occurrence)
+	);
 `}
 
 const (
 	itemColumns      = `id, title, notes, start, "end", all_day, tz, rrule, reminders, done_at, created_at, updated_at, deleted_at, rev`
 	countdownColumns = `id, name, date, year_known, kind, reminders, created_at, updated_at, deleted_at, rev`
+
+	calendarStoredColumns = `id, name, color, source, url, hidden, data, data_hash, etag, last_modified, last_attempt_at,
+		last_fetch_at, last_error, error_code, expanded_on, events_hash, event_count, events_rev, created_at, updated_at, deleted_at, rev`
+	calendarEventColumns = `calendar_id, uid, occurrence, title, notes, location, start, "end", all_day, tz, rrule`
 )
 
 // querier is what *sql.DB and *sql.Tx have in common.
@@ -158,7 +206,7 @@ func backupTo(db *sql.DB, target string) error {
 	return err
 }
 
-// restoreFrom replaces all tasks and countdowns with those in a backup copy.
+// restoreFrom replaces all tasks, countdowns and calendars with those in a backup copy.
 // The device tokens in use now are kept, so no device has to be set up again,
 // and every restored record gets a revision above anything a client has seen,
 // so all clients download the restored data again.
@@ -213,8 +261,29 @@ func restoreFrom(db *sql.DB, source string) error {
 			return err
 		}
 	}
+	// Background calendars too, when the backup has them (older ones do not:
+	// then the calendars in use now stay).
+	renumber := []string{"items", "countdowns"}
+	var hasCalendars int
+	if err := tx.QueryRow("SELECT COUNT(*) FROM src.sqlite_master WHERE type = 'table' AND name IN ('calendars', 'calendar_events')").
+		Scan(&hasCalendars); err != nil {
+		return err
+	}
+	if hasCalendars == 2 {
+		for _, step := range []string{
+			"DELETE FROM main.calendar_events",
+			"DELETE FROM main.calendars",
+			"INSERT INTO main.calendars (" + calendarStoredColumns + ") SELECT " + calendarStoredColumns + " FROM src.calendars",
+			"INSERT INTO main.calendar_events (" + calendarEventColumns + ") SELECT " + calendarEventColumns + " FROM src.calendar_events",
+		} {
+			if _, err := tx.Exec(step); err != nil {
+				return err
+			}
+		}
+		renumber = append(renumber, "calendars")
+	}
 	rev := max(oldRev, srcRev)
-	for _, table := range []string{"items", "countdowns"} {
+	for _, table := range renumber {
 		ids, err := columnStrings(tx, "SELECT id FROM main."+table+" ORDER BY rev")
 		if err != nil {
 			return err
@@ -225,6 +294,10 @@ func restoreFrom(db *sql.DB, source string) error {
 				return err
 			}
 		}
+	}
+	// Clients download every restored calendar's events again.
+	if _, err := tx.Exec("UPDATE main.calendars SET events_rev = rev"); err != nil {
+		return err
 	}
 	if _, err := tx.Exec("UPDATE main.sync_state SET rev = ? WHERE id = 1", rev); err != nil {
 		return err
