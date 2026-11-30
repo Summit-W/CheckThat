@@ -48,6 +48,7 @@ import cz.checkthat.R
 import cz.checkthat.data.Item
 import cz.checkthat.data.Repo
 import cz.checkthat.data.SyncStatus
+import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.T
 import cz.checkthat.logic.Row as AgendaRow
 import cz.checkthat.logic.Section
@@ -64,16 +65,27 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 @Composable
-fun AgendaScreen(repo: Repo, onServerSettings: () -> Unit, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun AgendaScreen(
+    repo: Repo,
+    onServerSettings: () -> Unit,
+    onCalendars: () -> Unit,
+    onOpen: (String) -> Unit,
+    onEvent: (BgEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val version by repo.version.collectAsState()
     val status by repo.status.collectAsState()
     var items by remember { mutableStateOf(emptyList<Item>()) }
+    var background by remember { mutableStateOf(emptyList<BgEntry>()) }
     val ticked = remember { mutableStateMapOf<String, Tick>() }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
 
-    LaunchedEffect(version) { items = repo.openItems() }
+    LaunchedEffect(version) {
+        items = repo.openItems()
+        background = repo.backgroundEntries()
+    }
     LaunchedEffect(Unit) {
         while (true) {
             delay(60_000)
@@ -88,7 +100,7 @@ fun AgendaScreen(repo: Repo, onServerSettings: () -> Unit, onOpen: (String) -> U
 
     AgendaContent(
         today = now.toLocalDate(),
-        sections = agenda(withTicks(items, ticked.values), now, zone),
+        sections = agenda(withTicks(items, ticked.values), now, zone, background = background),
         status = status,
         onToggle = { row ->
             scope.launch {
@@ -106,9 +118,15 @@ fun AgendaScreen(repo: Repo, onServerSettings: () -> Unit, onOpen: (String) -> U
                 repo.sync()
             }
         },
-        onOpen = { row -> ticked[row.id]?.let { onOpen(it.previous.id) } ?: onOpen(row.itemId) },
+        onOpen = { row ->
+            when {
+                row.bg != null -> onEvent(row.bg)
+                else -> ticked[row.id]?.let { onOpen(it.previous.id) } ?: onOpen(row.itemId)
+            }
+        },
         onSync = { scope.launch { repo.sync() } },
         onServerSettings = onServerSettings,
+        onCalendars = onCalendars,
         modifier = modifier,
     )
 }
@@ -123,6 +141,7 @@ fun AgendaContent(
     onSync: () -> Unit,
     onServerSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onCalendars: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxSize()) {
@@ -136,6 +155,7 @@ fun AgendaContent(
                 }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(T.sync) }, onClick = { menu = false; onSync() })
+                    DropdownMenuItem(text = { Text(T.backgroundCalendars) }, onClick = { menu = false; onCalendars() })
                     DropdownMenuItem(text = { Text(T.serverAndToken) }, onClick = { menu = false; onServerSettings() })
                 }
             }
@@ -196,7 +216,9 @@ private fun StatusPill(status: SyncStatus, onClick: () -> Unit) {
 private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onOpen(row) }, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
+        // A background event: a stripe in its calendar's colour, nothing to tick
+        if (row.bg != null) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { BgStripe(row.bg.color) }
+        else Box(Modifier.size(44.dp).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
             if (row.done) {
                 Box(Modifier.size(20.dp).background(colors.primary, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_check), T.done, Modifier.size(14.dp), tint = colors.onPrimary)
@@ -208,7 +230,11 @@ private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (A
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
                 row.title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = if (row.done) colors.outline else colors.onSurface,
+                color = when {
+                    row.done -> colors.outline
+                    row.bg != null -> colors.onSurface.copy(alpha = 0.82f)
+                    else -> colors.onSurface
+                },
                 textDecoration = if (row.done) TextDecoration.LineThrough else null,
             )
             if (row.note.isNotEmpty())

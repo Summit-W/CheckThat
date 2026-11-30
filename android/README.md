@@ -52,6 +52,12 @@ Type naturally, and the date and time are taken from the text:
 
 You can always adjust the date, time, reminder and repeat by hand before saving.
 
+## Background calendars
+
+Someone else's calendar – a timetable, shifts, holidays – can show beside your items, in its own colour and read-only: **Agenda → ⋯ → Background calendars → Add calendar**. Paste its `.ics` (or `webcal://`) address, which the server refreshes every hour, or upload an `.ics` file. The server keeps them, so every device sees the same ones.
+
+Tapping an event shows its details, with **Create a task for this event** to add an item at the same time. Past events stay faded in the calendar, and leave the Agenda and the widgets.
+
 ## Development
 
 See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for building and testing. A map of the code:
@@ -62,7 +68,8 @@ See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for building and testing. A map of t
 | `logic/Agenda.kt` | groups by day and month, time labels, occurrences of repeating items |
 | `logic/Repeat.kt` | repeats (RRULE): occurrences; checking one off moves to the next – same as the desktop (`logic.js`) |
 | `logic/Calendar.kt`, `logic/Countdowns.kt` | what is on which day (calendar, Week widget); countdowns, ages and their reminders |
+| `logic/Background.kt` | background calendars: their events beside the items, when one is over, texts of the settings and the detail |
 | `logic/Outbox.kt`, `data/Repo.kt` | local copy, queue of changes and sync – same rules as the desktop (`logic.js`) |
 | `logic/Reminders.kt`, `reminder/` | computing and scheduling reminders; notifications with "Done" and snooze |
 | `widget/` | the Agenda, Countdowns and Week widgets and their settings |
-| `ui/` | the screens: Agenda, Calendar, Countdowns, new/edit item, server connection |
+| `ui/` | the screens: Agenda, Calendar, Countdowns, new/edit item, server connection, background calendars (`BackgroundScreens.kt`) |

@@ -70,8 +70,6 @@ interface Texts {
     val done: String
     val markDone: String
     val undo: String
-    val previousMonth: String
-    val nextMonth: String
     val previousWeek: String
     val nextWeek: String
     val openCalendar: String
@@ -200,6 +198,52 @@ interface Texts {
     val rangeAll: String
     val sampleItems: List<String>
     val sampleCountdowns: List<String>
+
+    // ── background calendars ──
+    /** 'LED' / 'JAN', above the 1st of a month in the calendar */
+    val monthsShort: List<String>
+    val backgroundCalendars: String
+    val backgroundIntro: String
+    val backgroundHint: String
+    val noCalendars: String
+    val addCalendar: String
+    val editCalendar: String
+    val subscription: String
+    val uploadedFile: String
+    val uploadedFileChoice: String
+    val calendarUrl: String
+    val calendarUrlHint: String
+    val pickFile: String
+    val fileHint: String
+    val nameFromCalendar: String
+    val color: String
+    val colorNames: List<String>
+    val colorHint: String
+    val sampleEvent: String
+    val uploadNewer: String
+    val refreshNow: String
+    val deleteCalendar: String
+    val deleteCalendarHint: String
+    fun showCalendar(name: String): String
+    fun updated(ago: String): String
+    val justNow: String
+    fun minutesAgo(n: Int): String
+    fun hoursAgo(n: Int): String
+    val retryInAnHour: String
+    fun events(n: Int): String
+    fun eventsFrom(count: String, date: String): String
+    val hiddenLower: String
+    /** The server's reason (its error code) in words */
+    fun calendarError(code: String?): String
+    val needsServer: String
+    fun readOnly(calendar: String): String
+    val over: String
+    val createTask: String
+    val createTaskHint: String
+    fun hideCalendar(name: String): String
+    val untitled: String
+    val doneLower: String
+    val close: String
 }
 
 object EnTexts : Texts {
@@ -238,8 +282,6 @@ object EnTexts : Texts {
     override val done = "Done"
     override val markDone = "Mark as done"
     override val undo = "Undo"
-    override val previousMonth = "Previous month"
-    override val nextMonth = "Next month"
     override val previousWeek = "Previous week"
     override val nextWeek = "Next week"
     override val openCalendar = "Open the calendar"
@@ -375,6 +417,62 @@ object EnTexts : Texts {
     override val rangeAll = "All"
     override val sampleItems = listOf("Meeting", "Shopping", "Prepare", "Lecture")
     override val sampleCountdowns = listOf("Peter (21 years)", "New Year", "Jane")
+
+    override val monthsShort = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+    override val backgroundCalendars = "Background calendars"
+    override val backgroundIntro = "Events from other calendars (.ics) show beside your items in their own colour. " +
+        "They can't be ticked off, only read. The server keeps them, so all your devices see them."
+    override val backgroundHint = "Tap a calendar to change its name, colour or address, upload a newer file or delete it. " +
+        "The server refreshes subscriptions every hour."
+    override val noCalendars = "No calendars yet"
+    override val addCalendar = "Add calendar"
+    override val editCalendar = "Edit calendar"
+    override val subscription = "Subscription"
+    override val uploadedFile = "Uploaded file"
+    override val uploadedFileChoice = "Upload a file"
+    override val calendarUrl = "Calendar address (.ics)"
+    override val calendarUrlHint = "A webcal:// link works too. The server downloads it now and then every hour."
+    override val pickFile = "Choose an .ics file"
+    override val fileHint = "The events are kept as they are. A newer file can be uploaded later to the same calendar."
+    override val nameFromCalendar = "From the calendar"
+    override val color = "Colour"
+    override val colorNames = listOf("Teal", "Orange", "Pink", "Light blue", "Green", "Red", "Yellow", "Grey")
+    override val colorHint = "Blue belongs to your own items, so it isn't offered."
+    override val sampleEvent = "Maths lecture"
+    override val uploadNewer = "Upload a newer file"
+    override val refreshNow = "Refresh now"
+    override val deleteCalendar = "Delete the calendar?"
+    override val deleteCalendarHint = "Its events disappear from all your devices."
+    override fun showCalendar(name: String) = "Show $name"
+    override fun updated(ago: String) = "updated $ago"
+    override val justNow = "just now"
+    override fun minutesAgo(n: Int) = "$n min ago"
+    override fun hoursAgo(n: Int) = "$n h ago"
+    override val retryInAnHour = "retrying in an hour"
+    override fun events(n: Int) = if (n == 1) "1 event" else "$n events"
+    override fun eventsFrom(count: String, date: String) = "$count from $date"
+    override val hiddenLower = "hidden"
+    override fun calendarError(code: String?) = when (code) {
+        "invalid_url" -> "Not a calendar address"
+        "unreachable" -> "The address doesn't answer"
+        "http_status" -> "The address answers with an error"
+        "not_ical" -> "Not an .ics calendar"
+        "too_large" -> "The calendar is too big"
+        "too_many_events" -> "The calendar has too many events"
+        "invalid_name" -> "Write a name"
+        "invalid_color" -> "Pick a colour"
+        "name_taken" -> "A calendar with this name exists"
+        else -> "It didn't work"
+    }
+    override val needsServer = "Can't reach the server. Try again when connected."
+    override fun readOnly(calendar: String) = "$calendar · read-only"
+    override val over = "over"
+    override val createTask = "Create a task for this event"
+    override val createTaskHint = "Adds an ordinary item with the same time and title. The event itself stays as it is."
+    override fun hideCalendar(name: String) = "Hide calendar $name"
+    override val untitled = "untitled"
+    override val doneLower = "done"
+    override val close = "Close"
 }
 
 object CsTexts : Texts {
@@ -410,8 +508,6 @@ object CsTexts : Texts {
     override val done = "Hotovo"
     override val markDone = "Označit jako hotové"
     override val undo = "Vrátit"
-    override val previousMonth = "Předchozí měsíc"
-    override val nextMonth = "Další měsíc"
     override val previousWeek = "Předchozí týden"
     override val nextWeek = "Další týden"
     override val openCalendar = "Otevřít kalendář"
@@ -556,4 +652,64 @@ object CsTexts : Texts {
     override val rangeAll = "Vše"
     override val sampleItems = listOf("Konzultace", "Nákup", "Příprava", "Přednáška")
     override val sampleCountdowns = listOf("Petr (21 let)", "Nový rok", "Jana")
+
+    override val monthsShort = listOf("LED", "ÚNO", "BŘE", "DUB", "KVĚ", "ČVN", "ČVC", "SRP", "ZÁŘ", "ŘÍJ", "LIS", "PRO")
+    override val backgroundCalendars = "Podkladové kalendáře"
+    override val backgroundIntro = "Události z cizích kalendářů (.ics) se zobrazují vedle tvých položek ve své barvě. " +
+        "Neodškrtávají se a jde je jen číst. Ukládá je server, takže je uvidí všechna tvoje zařízení."
+    override val backgroundHint = "Klepnutím na kalendář změníš název, barvu nebo adresu, nahraješ novější soubor nebo ho smažeš. " +
+        "Odběry z adresy server obnovuje každou hodinu."
+    override val noCalendars = "Zatím žádný kalendář"
+    override val addCalendar = "Přidat kalendář"
+    override val editCalendar = "Upravit kalendář"
+    override val subscription = "Odběr z adresy"
+    override val uploadedFile = "Nahraný soubor"
+    override val uploadedFileChoice = "Nahrát soubor"
+    override val calendarUrl = "Adresa kalendáře (.ics)"
+    override val calendarUrlHint = "Funguje i webcal:// odkaz. Server ho stáhne hned a pak každou hodinu."
+    override val pickFile = "Vybrat soubor .ics"
+    override val fileHint = "Události se uloží, jak jsou. Novější soubor jde později nahrát přes ten samý kalendář."
+    override val nameFromCalendar = "Podle kalendáře"
+    override val color = "Barva"
+    override val colorNames = listOf("Tyrkysová", "Oranžová", "Růžová", "Světle modrá", "Zelená", "Červená", "Žlutá", "Šedá")
+    override val colorHint = "Modrá patří tvým vlastním položkám, proto v nabídce není."
+    override val sampleEvent = "Matematika – přednáška"
+    override val uploadNewer = "Nahrát novější soubor"
+    override val refreshNow = "Obnovit teď"
+    override val deleteCalendar = "Smazat kalendář?"
+    override val deleteCalendarHint = "Jeho události zmizí ze všech zařízení."
+    override fun showCalendar(name: String) = "Zobrazovat $name"
+    override fun updated(ago: String) = "aktualizováno $ago"
+    override val justNow = "právě teď"
+    override fun minutesAgo(n: Int) = "před $n min"
+    override fun hoursAgo(n: Int) = "před $n h"
+    override val retryInAnHour = "zkusí se znovu za hodinu"
+    override fun events(n: Int) = when {
+        n == 1 -> "1 událost"
+        n in 2..4 -> "$n události"
+        else -> "$n událostí"
+    }
+    override fun eventsFrom(count: String, date: String) = "$count z $date"
+    override val hiddenLower = "skryto"
+    override fun calendarError(code: String?) = when (code) {
+        "invalid_url" -> "Tohle není adresa kalendáře"
+        "unreachable" -> "Adresa neodpovídá"
+        "http_status" -> "Adresa odpověděla chybou"
+        "not_ical" -> "Není to kalendář .ics"
+        "too_large" -> "Kalendář je moc velký"
+        "too_many_events" -> "Kalendář má moc událostí"
+        "invalid_name" -> "Napiš název"
+        "invalid_color" -> "Vyber barvu"
+        "name_taken" -> "Kalendář s tímhle názvem už je"
+        else -> "Nepovedlo se"
+    }
+    override val needsServer = "Server není k zastižení. Zkus to znovu, až bude spojení."
+    override fun readOnly(calendar: String) = "$calendar · jen pro čtení"
+    override val over = "proběhlo"
+    override val createTask = "Vytvořit úkol k této události"
+    override val createTaskHint = "Založí běžnou položku se stejným časem a názvem. Podklad sám zůstává beze změny."
+    override fun hideCalendar(name: String) = "Skrýt kalendář $name"
+    override val untitled = "bez názvu"
+    override val doneLower = "hotovo"
+    override val close = "Zavřít"
 }

@@ -6,6 +6,7 @@ package main
 //	POST   /api/v1/calendars                 add: JSON {name, color, url}, multipart (name, color, url or file)
 //	                                         or a .ics body (text/calendar) with ?name=&color=&filename=
 //	PATCH  /api/v1/calendars/{id}            JSON {name, color, hidden, url}, each optional
+//	POST   /api/v1/calendars/{id}            the same (Java's HttpURLConnection can't send PATCH)
 //	PUT    /api/v1/calendars/{id}/file       a newer file (body or multipart "file")
 //	POST   /api/v1/calendars/{id}/refresh    download again now
 //	DELETE /api/v1/calendars/{id}
@@ -30,6 +31,7 @@ func (s *server) calendarRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/calendars", s.withDevice(s.listCalendars))
 	mux.HandleFunc("POST /api/v1/calendars", s.withDevice(s.addCalendar))
 	mux.HandleFunc("PATCH /api/v1/calendars/{id}", s.withDevice(s.patchCalendar))
+	mux.HandleFunc("POST /api/v1/calendars/{id}", s.withDevice(s.patchCalendar))
 	mux.HandleFunc("PUT /api/v1/calendars/{id}/file", s.withDevice(s.uploadCalendar))
 	mux.HandleFunc("POST /api/v1/calendars/{id}/refresh", s.withDevice(s.refreshCalendar))
 	mux.HandleFunc("DELETE /api/v1/calendars/{id}", s.withDevice(s.deleteCalendar))

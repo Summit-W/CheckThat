@@ -46,6 +46,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.text.TextDecoration
+import androidx.compose.ui.graphics.Color
+import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.T
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.withTicks
@@ -69,15 +71,21 @@ class AgendaWidget : CheckThatWidget(WidgetKind.Agenda)
 internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
         val repo = context.repo
         val first = repo.openItems()
+        val firstBackground = repo.backgroundEntries()
         val configured = repo.isConfigured
         provideContent {
             val version by repo.version.collectAsState()
             var items by remember { mutableStateOf(first) }
-            LaunchedEffect(version) { items = repo.openItems() }
+            var background by remember { mutableStateOf(firstBackground) }
+            LaunchedEffect(version) {
+                items = repo.openItems()
+                background = repo.backgroundEntries()
+            }
             val look = WidgetLook.from(currentState())
             val now = LocalDateTime.now()
             val shown = withTicks(items, WidgetTicks.current(context))
-            val sections = agenda(shown, now, ZoneId.systemDefault(), look.range.lastDay(now.toLocalDate()))
+            // Past events are left out by agenda(); ticked items go once their tick can no longer be taken back
+            val sections = agenda(shown, now, ZoneId.systemDefault(), look.range.lastDay(now.toLocalDate()), background)
             AgendaContent(sections, look, configured)
         }
 }
@@ -117,6 +125,14 @@ class SyncNow : ActionCallback {
 
 private fun openApp(context: Context, newItem: Boolean) =
     Widgets.openApp(context) { putExtra(MainActivity.EXTRA_NEW, newItem) }
+
+private fun openEvent(context: Context, bg: BgEntry) =
+    Widgets.openApp(context) {
+        setData(android.net.Uri.parse("checkthat://open/e/${android.net.Uri.encode(bg.id)}"))
+            .putExtra(MainActivity.EXTRA_EVENT_CALENDAR, bg.calendarId)
+            .putExtra(MainActivity.EXTRA_EVENT_UID, bg.event.uid)
+            .putExtra(MainActivity.EXTRA_EVENT_OCCURRENCE, bg.event.occurrence)
+    }
 
 private fun openItem(context: Context, id: String) =
     Widgets.openApp(context) { setData(android.net.Uri.parse("checkthat://open/i/$id")).putExtra(MainActivity.EXTRA_ITEM, id) }
@@ -166,8 +182,24 @@ private fun Hint(text: String, color: ColorProvider) {
     }
 }
 
+/** A background event: a stripe in its calendar's colour in place of the box, a tap opens its detail. */
+@Composable
+private fun EventRow(row: AgendaRow, bg: BgEntry, look: WidgetLook, context: Context) {
+    Row(GlanceModifier.fillMaxWidth().height(44.dp).clickable(actionStartActivity(openEvent(context, bg))),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(GlanceModifier.width(40.dp).height(44.dp), contentAlignment = Alignment.Center) {
+            Box(GlanceModifier.width(4.dp).height(20.dp).cornerRadius(2.dp).background(Color(bg.color))) {}
+        }
+        Text(row.title, GlanceModifier.defaultWeight(), maxLines = 1,
+            style = TextStyle(color = ColorProvider(look.text.copy(alpha = 0.85f)), fontSize = 17.sp))
+        Text(row.time, GlanceModifier.padding(start = 10.dp, end = 10.dp), maxLines = 1,
+            style = TextStyle(color = ColorProvider(look.muted), fontSize = 15.sp))
+    }
+}
+
 @Composable
 private fun ItemRow(row: AgendaRow, look: WidgetLook, context: Context) {
+    if (row.bg != null) return EventRow(row, row.bg, look, context)
     val color = ColorProvider(if (row.done) look.muted else look.text)
     val toggle = actionRunCallback<ToggleDone>(actionParametersOf(
         rowKey to row.id, itemKey to row.itemId, dayKey to (row.day?.toString() ?: ""),
