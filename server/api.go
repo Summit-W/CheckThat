@@ -7,6 +7,10 @@ package main
 // with GET /api/v1/sync?since=<rev>; deletions arrive as records with
 // deleted_at set. Clients send their changes with POST /api/v1/sync. When two
 // versions of a record meet, the one with the later updated_at wins.
+//
+// Background calendars come along as "calendars" (metadata only, server-owned,
+// changed through /api/v1/calendars); their events are fetched per calendar
+// when events_rev changes. Older clients simply ignore the field.
 
 import (
 	"database/sql"
@@ -25,6 +29,8 @@ type server struct {
 	db      *sql.DB
 	mirrors *Mirrors
 	desktop fs.FS // the desktop widget this server hands out, see desktop.go
+
+	calendars *calendarService // background calendars, see calendars.go
 }
 
 type health struct {
@@ -34,10 +40,14 @@ type health struct {
 }
 
 func (s *server) routes() http.Handler {
+	if s.calendars == nil {
+		s.calendars = newCalendarService(s.db, s.mirrors.Notify)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", s.health)
 	mux.HandleFunc("GET /api/v1/sync", s.withDevice(s.pull))
 	mux.HandleFunc("POST /api/v1/sync", s.withDevice(s.push))
+	s.calendarRoutes(mux)
 	s.desktopRoutes(mux)
 	return mux
 }
@@ -99,7 +109,9 @@ func (s *server) pull(w http.ResponseWriter, r *http.Request) {
 	var out syncPull
 	if out.Rev, err = currentRev(tx); err == nil {
 		if out.Items, err = queryItems(tx, "WHERE rev > ? ORDER BY rev", since); err == nil {
-			out.Countdowns, err = queryCountdowns(tx, "WHERE rev > ? ORDER BY rev", since)
+			if out.Countdowns, err = queryCountdowns(tx, "WHERE rev > ? ORDER BY rev", since); err == nil {
+				out.Calendars, err = queryCalendars(tx, "WHERE rev > ? ORDER BY rev", since)
+			}
 		}
 	}
 	if err != nil {
