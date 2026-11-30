@@ -87,6 +87,14 @@ var TEXTS = {
         cancel: "Zrušit",
         save: "Uložit",
         reminder_other: "Jiná (z TickTicku)",
+        untitled: "bez názvu",
+        all_day: "celý den",
+        read_only: "{calendar} · jen pro čtení",
+        hide_calendar: "Skrýt kalendář {name}",
+        hide_failed: "Kalendář se nepodařilo skrýt: {error}",
+        close: "Zavřít",
+        weekdays_long: ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"],
+        months_of: ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"],
         weekdays: ["po", "út", "st", "čt", "pá", "so", "ne"],
         months: ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"]
     },
@@ -173,6 +181,14 @@ var TEXTS = {
         cancel: "Cancel",
         save: "Save",
         reminder_other: "Other (from TickTick)",
+        untitled: "untitled",
+        all_day: "all day",
+        read_only: "{calendar} · read-only",
+        hide_calendar: "Hide calendar {name}",
+        hide_failed: "Couldn't hide the calendar: {error}",
+        close: "Close",
+        weekdays_long: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        months_of: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
         weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
         months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
     }
@@ -347,7 +363,8 @@ function isOpen(item) {
     return !item.done_at && !item.deleted_at;
 }
 
-// The rows of the list, in order: [{taskId, title, date, tone, note, group}]
+// The rows of the list, in order: [{taskId, title, date, tone, note, group, stripe}]
+// (stripe: the colour of a background event's calendar, "" for the user's own items)
 function openTasks(items, now, lang) {
     var rows = [];
     for (var id in items) {
@@ -363,15 +380,26 @@ function openTasks(items, now, lang) {
             tone: label.tone,
             note: String(item.notes || "").split("\n")[0].trim(),
             group: groupOf(item, now),
-            order: when ? when.getTime() : Infinity
+            order: when ? when.getTime() : Infinity,
+            stripe: ""
         });
     }
+    return sortRows(rows);
+}
+
+function sortRows(rows) {
     rows.sort(function (a, b) {
         return GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group)
             || (a.order === b.order ? 0 : a.order < b.order ? -1 : 1)
             || a.title.localeCompare(b.title);
     });
     return rows;
+}
+
+// The list: the open items and, when shown, the background events still to come
+function listRows(items, calendars, events, now, lang, showBackground) {
+    var rows = openTasks(items, now, lang);
+    return showBackground ? sortRows(rows.concat(backgroundRows(calendars, events, now, lang))) : rows;
 }
 
 // For the tooltip: 'Prošlé 1 · Dnes 2'
@@ -394,20 +422,23 @@ function visibleRows(rows, collapsed) {
         if (collapsed && collapsed[row.group]) {
             if (!standIn[row.group]) {
                 standIn[row.group] = true;
-                shown.push({ taskId: "", title: "", date: "", tone: "", note: "", group: row.group, placeholder: true });
+                shown.push({ taskId: "", title: "", date: "", tone: "", note: "", group: row.group, stripe: "",
+                             placeholder: true });
             }
             continue;
         }
         shown.push({ taskId: row.taskId, title: row.title, date: row.date, tone: row.tone, note: row.note,
-                     group: row.group, placeholder: false });
+                     group: row.group, stripe: row.stripe || "", placeholder: false });
     }
     return shown;
 }
 
+// The user's own items per group (background events don't count: not in the badge, not in the headings)
 function groupCounts(rows) {
     var counts = { overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0 };
     for (var i = 0; i < rows.length; i++)
-        counts[rows[i].group] += 1;
+        if (!rows[i].stripe)
+            counts[rows[i].group] += 1;
     return counts;
 }
 
@@ -709,13 +740,14 @@ function applyLocal(cache, outbox, item, kind) {
 }
 
 // Grows when the local copy must be downloaded again in full, because older
-// versions left something out (before 2, the countdowns were dropped)
-var DATA_VERSION = 2;
+// versions left something out (before 2, the countdowns were dropped; before 3, the background calendars)
+var DATA_VERSION = 3;
 
 // A copy as saved by any version, in today's shape
 function upgradeCache(cache) {
     cache = cache || {};
-    return { rev: cache.rev || 0, items: cache.items || {}, countdowns: cache.countdowns || {}, data: cache.data || 0 };
+    return { rev: cache.rev || 0, items: cache.items || {}, countdowns: cache.countdowns || {},
+             calendars: cache.calendars || {}, data: cache.data || 0 };
 }
 
 // Where the next download starts: everything once after an update that needs it
@@ -738,7 +770,7 @@ function afterSent(outbox, sent) {
 // A fresh local copy holding only what waits to be sent, for when the server went
 // back in time (restored from an old copy) and everything must come down again
 function restart(outbox, countdownOutbox) {
-    var cache = { rev: 0, items: {}, countdowns: {}, data: DATA_VERSION };
+    var cache = { rev: 0, items: {}, countdowns: {}, calendars: {}, data: DATA_VERSION };
     for (var i = 0; i < outbox.length; i++)
         cache.items[outbox[i].id] = outbox[i];
     countdownOutbox = countdownOutbox || [];
@@ -760,6 +792,8 @@ function mergeChanges(cache, changes, outbox, countdownOutbox) {
     cache = upgradeCache(cache);
     mergeInto(cache.items, changes.items, outbox);
     mergeInto(cache.countdowns, changes.countdowns, countdownOutbox || []);
+    // The server's own: nothing waits to be sent
+    mergeInto(cache.calendars, changes.calendars, []);
     cache.rev = changes.rev;
     cache.data = DATA_VERSION;
     return cache;
@@ -1002,6 +1036,143 @@ function countdownDayLabel(day, withYear, lang) {
         return t(lang, "pick_date");
     var date = parseDay(day);
     return shortDate(date, lang) + (withYear ? (lang === "cs" ? " " : ", ") + date.getFullYear() : "");
+}
+
+// ── background calendars (docs/podklady.md), the same rules as android/…/logic/Background.kt ──
+//
+// Events of someone else's .ics calendars, kept by the server. The widget shows the
+// ones still to come beside the user's items, with a stripe in the calendar's colour;
+// they are read-only and never ticked. The local copy of the events:
+// {calendarId: {events_rev, events: [...]}}, downloaded again when events_rev changes.
+
+// The calendars whose events must be downloaded: new ones and those whose events changed
+function calendarsToFetch(calendars, events) {
+    var ids = [];
+    for (var id in calendars) {
+        var calendar = calendars[id];
+        if (calendar.deleted_at)
+            continue;
+        var kept = events[id];
+        if (!kept || kept.events_rev !== calendar.events_rev)
+            ids.push(id);
+    }
+    return ids.sort();
+}
+
+// The downloaded events without those of calendars that are gone
+function keptEvents(calendars, events) {
+    var kept = {};
+    for (var id in events)
+        if (calendars[id] && !calendars[id].deleted_at)
+            kept[id] = events[id];
+    return kept;
+}
+
+// Unique among the items and the other events; never sent anywhere
+function eventKey(calendarId, event) {
+    return "bg|" + calendarId + "|" + event.occurrence + "|" + event.uid;
+}
+
+// The event as an item, for the date rules shared with the user's own items
+function eventItem(calendarId, event, lang) {
+    return { id: eventKey(calendarId, event), title: String(event.title || "").trim() || t(lang, "untitled"),
+             notes: event.notes || "", start: event.start || null, end: event.end || null, all_day: !!event.all_day };
+}
+
+// When something is over: its end; the end of its last day when all-day; its start when it has no end
+function endsAt(m) {
+    if (m.allDay)
+        return addDays(m.end || m.start, 1);
+    return m.end && m.end > m.start ? m.end : m.start;
+}
+
+function isOver(item, now) {
+    var m = moments(item);
+    return !m || endsAt(m) <= now;
+}
+
+function shownCalendars(calendars) {
+    var shown = [];
+    for (var id in calendars)
+        if (!calendars[id].deleted_at && !calendars[id].hidden)
+            shown.push(calendars[id]);
+    return shown;
+}
+
+// The rows of the events still to come or under way. Only in the day groups (today,
+// tomorrow, the next 7 days): never overdue, and a timetable mustn't flood 'Later'.
+function backgroundRows(calendars, events, now, lang) {
+    var rows = [];
+    shownCalendars(calendars).forEach(function (calendar) {
+        var list = events[calendar.id] ? events[calendar.id].events || [] : [];
+        for (var i = 0; i < list.length; i++) {
+            var item = eventItem(calendar.id, list[i], lang);
+            if (isOver(item, now))
+                continue;
+            var group = groupOf(item, now);
+            if (group !== "today" && group !== "tomorrow" && group !== "week")
+                continue;
+            var label = shortLabel(item, now, lang);
+            rows.push({ taskId: item.id, title: item.title, date: label.text, tone: label.tone, note: "",
+                        group: group, order: whenOf(item, now).getTime(), stripe: calendar.color || "#8F889B" });
+        }
+    });
+    return rows;
+}
+
+// {calendar, event} for a row's key, or null when it is gone
+function findEvent(calendars, events, key) {
+    for (var id in events) {
+        var calendar = calendars[id];
+        if (!calendar || calendar.deleted_at)
+            continue;
+        var list = events[id].events || [];
+        for (var i = 0; i < list.length; i++)
+            if (eventKey(id, list[i]) === key)
+                return { calendar: calendar, event: list[i] };
+    }
+    return null;
+}
+
+// 'pondělí 30. listopadu' / 'Monday 30 November'
+function longDate(date, lang) {
+    return t(lang, "weekdays_long")[(date.getDay() + 6) % 7] + " " + date.getDate()
+        + (lang === "cs" ? ". " : " ") + t(lang, "months_of")[date.getMonth()];
+}
+
+// 'pondělí 30. listopadu · 9:15–10:45', 'čtvrtek 24. prosince – sobota 26. prosince', …
+function eventWhen(item, lang) {
+    var m = moments(item);
+    if (!m)
+        return "";
+    var start = longDate(m.start, lang);
+    var sameDay = m.end && isoDay(m.end) === isoDay(m.start);
+    if (m.allDay)
+        return m.end && !sameDay ? start + " – " + longDate(m.end, lang) : start + " · " + t(lang, "all_day");
+    if (!m.end || m.end - m.start === 0)
+        return start + " · " + clockOf(m.start);
+    if (sameDay)
+        return start + " · " + clockOf(m.start) + "–" + clockOf(m.end);
+    return start + " " + clockOf(m.start) + " → " + longDate(m.end, lang) + " " + clockOf(m.end);
+}
+
+// What the read-only detail shows: {calendarId, calendarName, color, title, label, when, location, repeat, notes}
+function eventDetail(calendars, events, key, lang) {
+    var found = findEvent(calendars, events, key);
+    if (!found)
+        return null;
+    var item = eventItem(found.calendar.id, found.event, lang);
+    return {
+        calendarId: found.calendar.id,
+        calendarName: found.calendar.name || "",
+        color: found.calendar.color || "#8F889B",
+        title: item.title,
+        label: t(lang, "read_only", { calendar: found.calendar.name || "" }),
+        when: eventWhen(item, lang),
+        location: String(found.event.location || "").trim(),
+        repeat: found.event.rrule ? repeatLabel(found.event.rrule, lang) : "",
+        notes: String(found.event.notes || "").trim()
+    };
 }
 
 // ── the calendar ───────────────────────────────────────────────

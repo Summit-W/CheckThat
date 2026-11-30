@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, time as dtime, timedelta
 from pathlib import Path
@@ -501,7 +502,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         # As an older version saved it: no countdowns, the counter already at the top
         widget.call(widget.store, "save", "cache", {"rev": cache["rev"], "items": cache["items"]})
         widget.call(widget.store, "reload")
-        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "cache").get("data") == 2))
+        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "cache").get("data") == 3))
         self.assertTrue(widget.wait(lambda: self.countdown_names(widget) == ["Nela"]))
         self.assertEqual(self.titles(widget), ["A"])
         self.assertNoWarnings(widget)
@@ -523,6 +524,76 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertTrue(widget.wait(lambda: self.countdown_names(widget) == ["Nela"]))
         self.assertEqual(widget.get(widget.store, "countdownsShown")[0]["sub"], "Jan 6")
 
+
+    # ── background calendars ──
+
+    def add_calendar(self, name, ics):
+        req = urllib.request.Request(f"{self.url}/api/v1/calendars?name={urllib.parse.quote(name)}", data=ics.encode(),
+                                     method="POST", headers={"Authorization": f"Bearer {self.token}",
+                                                             "Content-Type": "text/calendar"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return json.load(resp)
+
+    def calendar_ics(self):
+        today = date.today()
+        tomorrow, yesterday = today + timedelta(days=1), today - timedelta(days=1)
+        day = lambda d: d.strftime("%Y%m%d")
+        return "\r\n".join([
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//test//EN",
+            "BEGIN:VEVENT", "UID:open@test", f"DTSTART;VALUE=DATE:{day(tomorrow)}", "SUMMARY:Den otevřených dveří",
+            "LOCATION:Aula", "DESCRIPTION:Prohlídka", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:past@test", f"DTSTART:{day(yesterday)}T080000Z", f"DTEND:{day(yesterday)}T090000Z",
+            "SUMMARY:Proběhlo", "END:VEVENT",
+            "END:VCALENDAR", ""])
+
+    def test_background_events_show_with_a_stripe_and_open_read_only(self):
+        today = date.today()
+        self.push({"id": "a", "title": "Úkol", "start": today.isoformat(), "all_day": True})
+        calendar = self.add_calendar("Rozvrh", self.calendar_ics())
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Úkol", "Den otevřených dveří"]))
+        event = widget.rows()[1]
+        self.assertEqual((event["group"], event["stripe"].upper()), ("tomorrow", "#2FA39A"))
+        # Not in the badge, not in the heading's count
+        self.assertEqual(widget.get(widget.store, "dueCount"), 1)
+        self.assertEqual(widget.get(widget.store, "counts")["tomorrow"], 0)
+        row = self.item_named(widget.window.contentItem(), "taskRow-" + event["taskId"])
+        self.assertTrue(self.item_named(row, "stripe").property("visible"))
+        # A click anywhere, the stripe too, opens the detail; nothing is ticked
+        stripe = self.item_named(row, "stripe")
+        point = stripe.mapToScene(QPointF(2, 2)).toPoint()
+        QTest.mouseClick(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+        self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "eventDialog") is not None))
+        dialog = widget.find("eventDialog")
+        self.assertTrue(dialog.property("visible"))
+        self.assertEqual(widget.find("eventTitle").property("text"), "Den otevřených dveří")
+        self.assertEqual(widget.find("eventCalendar").property("text"), "Rozvrh · jen pro čtení")
+        self.assertIn("celý den", widget.find("eventWhen").property("text"))
+        self.assertEqual(widget.find("hideCalendar").property("text"), "Skrýt kalendář Rozvrh")
+        self.assertEqual(len(self.on_server()), 1)
+        # Hiding is kept on the server, for every device
+        QMetaObject.invokeMethod(widget.find("hideCalendar"), "clicked")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Úkol"]))
+        hidden = self.call_api("GET", "/api/v1/calendars")
+        hidden = hidden.get("calendars", hidden) if isinstance(hidden, dict) else hidden
+        self.assertTrue(next(c for c in hidden if c["id"] == calendar["id"])["hidden"])
+        self.assertNoWarnings(widget)
+
+    def test_background_calendars_can_be_switched_off_and_follow_the_server(self):
+        self.push({"id": "a", "title": "Úkol"})
+        calendar = self.add_calendar("Rozvrh", self.calendar_ics())
+        widget = self.widget(language="en")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Den otevřených dveří", "Úkol"]))
+        widget.set_config("showBackground", False)
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Úkol"]))
+        widget.set_config("showBackground", True)
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Den otevřených dveří", "Úkol"]))
+        # Deleted on the server (from the phone): gone here with the next sync
+        self.call_api("DELETE", f"/api/v1/calendars/{calendar['id']}")
+        widget.call(widget.store, "refresh")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Úkol"]))
+        self.assertEqual(widget.get(widget.store, "events"), {})
+        self.assertNoWarnings(widget)
 
 if __name__ == "__main__":
     unittest.main()
