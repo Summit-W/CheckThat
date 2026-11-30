@@ -106,7 +106,10 @@ data class Bar(
     val dim: Boolean = false,
 )
 
-/** The bars of the week from [monday]: longer items first, each in the lowest free row. */
+/**
+ * The bars of the week from [monday], each in the lowest free row: the user's own items first (so background
+ * events never push them out of sight), then longer ones before shorter.
+ */
 fun weekBars(
     items: List<Item>, zone: ZoneId, monday: LocalDate,
     background: List<BgEntry> = emptyList(), now: java.time.LocalDateTime? = null,
@@ -125,7 +128,7 @@ fun weekBars(
         if (last < monday || first > sunday) return@mapNotNull null
         Span(occ, java.time.temporal.ChronoUnit.DAYS.between(monday, maxOf(first, monday)).toInt(),
             java.time.temporal.ChronoUnit.DAYS.between(monday, minOf(last, sunday)).toInt(), (first < monday), (last > sunday), m)
-    }.sortedWith(compareBy<Span>({ -(it.to - it.from) }, { it.from }, { if (it.m.allDay) 0 else 1 }, { it.m.start }, { it.item.title.lowercase() }))
+    }.sortedWith(compareBy<Span>({ if (events.containsKey(it.item.id)) 1 else 0 }, { -(it.to - it.from) }, { it.from }, { if (it.m.allDay) 0 else 1 }, { it.m.start }, { it.item.title.lowercase() }))
     val taken = mutableListOf<BooleanArray>()
     return spans.map { span ->
         var lane = taken.indexOfFirst { row -> (span.from..span.to).none { row[it] } }
@@ -143,3 +146,16 @@ fun dayTitle(day: LocalDate, today: LocalDate): String =
 
 /** 'Listopad 2026' */
 fun monthTitle(month: YearMonth): String = T.monthTitle(month)
+
+/**
+ * What fits in a day with room for [room] chips: all when they fit, else [room] - 1 of them and a '+N' (the count
+ * returned). The user's own items get the room first, so a background calendar never hides them; the order stays.
+ */
+fun fitDay(entries: List<DayEntry>, room: Int): Pair<List<DayEntry>, Int> {
+    if (entries.size <= room) return entries to 0
+    val keep = (room - 1).coerceAtLeast(0)
+    val own = entries.filter { it.bg == null }.take(keep).toSet()
+    val events = entries.filter { it.bg != null }.take(keep - own.size).toSet()
+    val shown = entries.filter { it in own || it in events }
+    return shown to entries.size - shown.size
+}
