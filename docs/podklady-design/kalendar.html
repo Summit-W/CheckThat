@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Kalendář – plynulé týdny</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C9D2FF}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+.weeks::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 412px; height: 892px; box-sizing: border-box; background: #1B1A1F; font-family: Inter, system-ui, sans-serif; color: #F4F2F7; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 30px 12px 10px 20px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">{{title}}</h1>
+<button onClick="{{goToday}}" style="height: 36px; border: 1px solid #3A3542; border-radius: 18px; background: transparent; color: #D9D4E2; font-size: 14px; padding: 0 16px">Dnes</button>
+</header>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 2px 4px">
+<sc-for list="{{weekdays}}" as="w" hint-placeholder-count="7">
+<span style="text-align: center; font-size: 13px; color: #ADA7B8">{{w}}</span>
+</sc-for>
+</div>
+<div class="weeks" ref="{{scroller}}" onScroll="{{onScroll}}" style="flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none">
+<sc-for list="{{weeks}}" as="wk" hint-placeholder-count="5">
+<div style="height: 124px; box-sizing: border-box; scroll-snap-align: start; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: min-content; row-gap: 3px; padding: 4px 2px 0; border-top: 1px solid {{wk.line}}; align-content: start">
+<sc-for list="{{wk.days}}" as="d" hint-placeholder-count="7">
+<button aria-label="{{d.aria}}" onClick="{{d.pick}}" style="grid-row: 1; grid-column: {{d.col}}; height: 50px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; padding: 0; color: {{d.fg}}">
+<span style="height: 12px; font-size: 9px; font-weight: 700; letter-spacing: 0.05em; color: #9AABFF">{{d.month}}</span>
+<span style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; background: {{d.bg}}; color: {{d.numFg}}; box-shadow: {{d.ring}}">{{d.n}}</span>
+<span style="height: 8px; font-size: 10px; line-height: 8px; color: #8F889B">{{d.week}}</span>
+</button>
+</sc-for>
+<sc-for list="{{wk.chips}}" as="c" hint-placeholder-count="3">
+<span style="grid-row: {{c.row}}; grid-column: {{c.col}}; margin: 0 2px; height: 18px; border-radius: 4px; padding: 0 4px; font-size: 11px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: clip; background: {{c.bg}}; color: {{c.fg}}; opacity: {{c.op}}; text-decoration: {{c.deco}}">{{c.title}}</span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Vybraný den" style="position: absolute; left: 0; right: 0; bottom: 78px; background: #2A2631; border-radius: 24px 24px 0 0; padding: 8px 16px 12px 8px; box-shadow: 0 -8px 24px rgba(0,0,0,0.4)">
+<div style="display: flex; align-items: center; padding-left: 12px">
+<h2 style="flex: 1; margin: 8px 0 4px; font-size: 15px; font-weight: 600">{{selLabel}}</h2>
+<button aria-label="Zavřít" onClick="{{closeSel}}" style="width: 40px; height: 40px; border: 0; background: transparent; color: #ADA7B8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<sc-for list="{{selItems}}" as="it" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 14px; min-height: 46px; padding-left: 12px; opacity: {{it.op}}">
+<span style="width: 84px; flex: none; font-size: 14px; color: #ADA7B8">{{it.time}}</span>
+<sc-if value="{{it.own}}" hint-placeholder-val="{{ false }}">
+<span style="width: 18px; height: 18px; flex: none; box-sizing: border-box; border-radius: 5px; border: 2px solid {{it.box}}; background: {{it.fill}}; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{it.tick}}" stroke-width="3.5" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+</sc-if>
+<sc-if value="{{it.bgEv}}" hint-placeholder-val="{{ true }}">
+<span style="width: 18px; flex: none; display: flex; justify-content: center"><span style="width: 5px; height: 24px; border-radius: 3px; background: {{it.bar}}"></span></span>
+</sc-if>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: {{it.deco}}">{{it.title}}</span>
+<span style="font-size: 12px; color: #8F889B">{{it.source}}</span>
+</span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<nav aria-label="Hlavní navigace" style="display: flex; justify-content: space-around; padding: 10px 0 18px; background: #232129; position: relative">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #ADA7B8"><span style="padding: 4px 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ADA7B8" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg></span>Agenda</span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px"><span style="background: #3A3F5A; border-radius: 16px; padding: 4px 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4F2F7" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>Kalendář</span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #ADA7B8"><span style="padding: 4px 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ADA7B8" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path></svg></span>Odpočty</span>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":892}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { top: 4, sel: null };
+this.scroller = (el) => { if (el && !this.didScroll) { this.didScroll = true; el.scrollTop = 4 * 124; } this.el = el; };
+}
+renderVals() {
+const months = ['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
+const short = ['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+const wd = ['pondělí','úterý','středa','čtvrtek','pátek','sobota','neděle'];
+const OWN = '#2B57B5', TEACH = '#2FA39A', SHIFT = '#E08A3C', FEST = '#C26ACF';
+const TODAY = '2026-11-30';
+// [start, end(inclusive), time, title, color, calendar('' = own), done, overToday]
+const ev = [
+['2026-11-17','2026-11-17','celý den','Den boje za svobodu',FEST,'Svátky'],
+['2026-11-23','2026-11-23','9:15–10:45','Matematika – přednáška',TEACH,'Rozvrh'],
+['2026-11-23','2026-11-23','16:00','Koupit lístky',OWN,'',1],
+['2026-11-25','2026-11-25','9:15–10:45','Matematika – přednáška',TEACH,'Rozvrh'],
+['2026-11-26','2026-11-26','7:00–15:30','Směna',SHIFT,'Práce'],
+['2026-11-27','2026-11-27','8:00–9:30','Matematika – cvičení',TEACH,'Rozvrh'],
+['2026-11-27','2026-11-27','10:00','Odevzdat projekt',OWN,'',1],
+['2026-11-27','2026-11-27','18:00','Zaplatit nájem',OWN,'',0],
+['2026-11-28','2026-11-29','so 8:00 → ne 16:00','Výlet',OWN,'',1],
+['2026-11-30','2026-11-30','9:15–10:45','Matematika – přednáška',TEACH,'Rozvrh',0,1],
+['2026-11-30','2026-11-30','11:00','Vyzvednout balík',OWN,'',1],
+['2026-11-30','2026-11-30','13:30','Konzultace – projekt',OWN,''],
+['2026-11-30','2026-11-30','14:30–16:00','Fyzika – cvičení',TEACH,'Rozvrh'],
+['2026-12-01','2026-12-01','7:00–15:30','Směna',SHIFT,'Práce'],
+['2026-12-01','2026-12-01','19:00','Napsat Petrovi',OWN,''],
+['2026-12-02','2026-12-02','9:15–10:45','Matematika – přednáška',TEACH,'Rozvrh'],
+['2026-12-04','2026-12-04','celý den','Den otevřených dveří',FEST,'Fakulta'],
+['2026-12-04','2026-12-04','10:00','Zubař',OWN,''],
+['2026-12-07','2026-12-07','9:15–10:45','Matematika – přednáška',TEACH,'Rozvrh'],
+['2026-12-08','2026-12-08','7:00–15:30','Směna',SHIFT,'Práce'],
+['2026-12-09','2026-12-09','9:15–10:45','Matematika – přednáška',TEACH,'Rozvrh'],
+['2026-12-09','2026-12-09','11:00','Prezentace',OWN,''],
+['2026-12-11','2026-12-11','16:00','Vánoční trhy',OWN,''],
+['2026-12-24','2026-12-26','celý den','Vánoce',FEST,'Svátky'],
+['2026-12-27','2026-12-31','celý den','Prázdniny',OWN,''],
+['2027-01-01','2027-01-01','celý den','Nový rok',FEST,'Svátky']
+];
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const start = new Date(2026, 9, 26);
+const at = (w, i) => new Date(2026, 9, 26 + w*7 + i);
+const topThu = at(this.state.top, 3);
+const look = (e) => {
+const bg = !!e[5], past = e[1] < TODAY || e[7] === 1, done = !bg && e[6] === 1;
+return { dim: bg ? past : done, done };
+};
+const weeks = [];
+for (let w = 0; w < 14; w++) {
+const days = []; let hasFirst = false;
+const keys = [];
+for (let i = 0; i < 7; i++) {
+const d = at(w, i), k = iso(d); keys.push(k);
+if (d.getDate() === 1) hasFirst = true;
+const today = k === TODAY, sel = k === this.state.sel;
+days.push({
+col: i + 1, n: d.getDate(), month: d.getDate() === 1 ? short[d.getMonth()].toUpperCase() : '',
+week: i === 0 ? 'T' + (44 + w) : '',
+aria: d.getDate() + '. ' + (d.getMonth()+1) + '.',
+fg: '#F4F2F7', numFg: today ? '#0E1A3A' : (d.getMonth() === topThu.getMonth() ? '#F4F2F7' : '#8F889B'),
+bg: today ? '#9DBBFF' : 'transparent', ring: sel && !today ? 'inset 0 0 0 2px #9DBBFF' : 'none',
+pick: () => this.setState({ sel: k })
+});
+}
+// chips: multi-day first, then single days; greedy lanes, max 3 lanes
+const inWeek = ev.filter(e => e[0] <= keys[6] && e[1] >= keys[0])
+.map(e => ({ e, c0: Math.max(0, keys.indexOf(e[0] < keys[0] ? keys[0] : e[0])), c1: keys.indexOf(e[1] > keys[6] ? keys[6] : e[1]) }))
+.sort((a, b) => (b.c1 - b.c0) - (a.c1 - a.c0) || a.c0 - b.c0);
+const lanes = [];
+const chips = [];
+const hidden = [0,0,0,0,0,0,0];
+for (const x of inWeek) {
+let lane = 0;
+while (lane < 3 && (lanes[lane] || []).some(([a, b]) => !(x.c1 < a || x.c0 > b))) lane++;
+if (lane >= 3) { for (let c = x.c0; c <= x.c1; c++) hidden[c]++; continue; }
+(lanes[lane] = lanes[lane] || []).push([x.c0, x.c1]);
+const l = look(x.e);
+chips.push({ row: lane + 2, col: (x.c0 + 1) + ' / span ' + (x.c1 - x.c0 + 1), title: x.e[3], bg: x.e[4], fg: x.e[5] ? '#101014' : '#FFFFFF', op: l.dim ? 0.4 : 1, deco: 'none' });
+}
+hidden.forEach((n, c) => { if (n) chips.push({ row: 5, col: (c + 1) + ' / span 1', title: '+' + n, bg: 'transparent', fg: '#ADA7B8', op: 1, deco: 'none' }); });
+weeks.push({ days, chips, line: hasFirst ? '#4A4458' : '#26242C' });
+}
+const sel = this.state.sel;
+const selItems = sel ? ev.filter(e => e[0] <= sel && e[1] >= sel).map(e => {
+const bgEv = !!e[5], l = look(e), missed = !bgEv && e[1] < TODAY && !l.done;
+return {
+time: e[2], title: e[3], bar: e[4], own: !bgEv, bgEv, op: l.dim ? 0.45 : 1, deco: 'none',
+source: bgEv ? e[5] + (l.dim ? ' · proběhlo' : '') : (l.done ? 'hotovo' : (missed ? 'nehotové – v Agendě mezi prošlými' : 'vlastní položka')),
+box: l.done ? OWN : (missed ? '#E5848A' : '#ADA7B8'), fill: l.done ? OWN : 'transparent', tick: l.done ? '#FFFFFF' : 'transparent'
+};
+}) : [];
+const sd = sel ? new Date(sel + 'T12:00:00') : null;
+return {
+title: months[topThu.getMonth()] + ' ' + topThu.getFullYear(),
+weekdays: ['po','út','st','čt','pá','so','ne'],
+weeks, scroller: this.scroller,
+onScroll: (e) => { const t = Math.round(e.currentTarget.scrollTop / 124); if (t !== this.state.top) this.setState({ top: t }); },
+goToday: () => { if (this.el) this.el.scrollTo({ top: 4*124, behavior: 'smooth' }); },
+hasSel: !!sel, closeSel: () => this.setState({ sel: null }),
+selLabel: sd ? wd[(sd.getDay()+6)%7].replace(/^./, c => c.toUpperCase()) + ' ' + sd.getDate() + '. ' + (sd.getMonth()+1) + '.' + (sel === TODAY ? ' · dnes, 12:00' : '') : '',
+selItems
+};
+}
+}
+</script>
+</body>
+</html>
