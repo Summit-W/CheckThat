@@ -1,0 +1,68 @@
+# CheckThat for Android
+
+[Česky](README.cs.md)
+
+Agenda, calendar and countdowns on your phone, with three home-screen widgets and reminders that work offline. Android 12 or newer.
+
+## Install
+
+**With [Obtainium](https://github.com/ImranR98/Obtainium) (recommended – updates arrive by themselves):**
+
+1. In Obtainium: **Add app** → `https://github.com/Summit-W/CheckThat`
+2. Under *Filter APKs by regular expression* enter `checkthat-.*\.apk` → **Add** → **Install**.
+
+**Or by hand:** download `checkthat-<version>.apk` from the [latest release](https://github.com/Summit-W/CheckThat/releases/latest) and open it on the phone (allow installing from your browser or file manager when asked).
+
+## Connect to your server
+
+1. On the server, create a token for the phone:
+   ```bash
+   docker exec checkthat checkthat token create phone
+   ```
+2. Open CheckThat and enter:
+   - **Server address** – how the phone reaches your server, e.g. `http://192.168.1.5:16384`, `http://my-server:16384` over a VPN, or `https://tasks.example.com` behind a reverse proxy. If you type just a name or an IP, `http://` and port 16384 are added.
+   - **Device token** – the one from step 1.
+3. Allow notifications, so reminders can ring.
+4. Some phones (Samsung One UI, Xiaomi and others) delay alarms of apps in the background. If reminders come late, go to **Settings → Apps → CheckThat → Battery** and choose **Unrestricted**.
+
+You can change the server later in the app's menu.
+
+## Widgets
+
+Long-press the home screen → **Widgets** → **CheckThat**:
+
+| Widget | Shows |
+|---|---|
+| **Agenda** | what's coming, grouped by day, with check boxes |
+| **Countdowns** | birthdays and other dates, with the days left |
+| **Week** | seven days side by side |
+
+All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and the range for Agenda).
+
+## Adding items
+
+Type naturally, and the date and time are taken from the text:
+
+| You type | You get |
+|---|---|
+| `Dentist tomorrow 9:00` | tomorrow at 9:00 |
+| `Meeting on Wednesday 14:00–15:30` | next Wednesday, 14:00 to 15:30 |
+| `Trip Sat 8:00 – Sun 16:00` | a weekend event with times |
+| `Holidays 27.–31. 12.` | an all-day event over five days |
+
+You can always adjust the date, time, reminder and repeat by hand before saving.
+
+## Development
+
+See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for building and testing. A map of the code:
+
+| File | What it does |
+|---|---|
+| `logic/Recognize.kt` | dates and times from text |
+| `logic/Agenda.kt` | groups by day and month, time labels, occurrences of repeating items |
+| `logic/Repeat.kt` | repeats (RRULE): occurrences; checking one off moves to the next – same as the desktop (`logic.js`) |
+| `logic/Calendar.kt`, `logic/Countdowns.kt` | what is on which day (calendar, Week widget); countdowns, ages and their reminders |
+| `logic/Outbox.kt`, `data/Repo.kt` | local copy, queue of changes and sync – same rules as the desktop (`logic.js`) |
+| `logic/Reminders.kt`, `reminder/` | computing and scheduling reminders; notifications with "Done" and snooze |
+| `widget/` | the Agenda, Countdowns and Week widgets and their settings |
+| `ui/` | the screens: Agenda, Calendar, Countdowns, new/edit item, server connection |

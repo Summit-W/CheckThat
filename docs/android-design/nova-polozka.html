@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Nová položka</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C9D2FF;text-decoration:none}a:hover{color:#FFFFFF}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 412px; height: 892px; box-sizing: border-box; background: #0E0D11; font-family: Inter, system-ui, sans-serif; color: #F4F2F7; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden">
+
+<section aria-label="Nová položka" style="background: #221F28; border-radius: 28px 28px 0 0; padding: 10px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<span style="width: 36px; height: 4px; border-radius: 2px; background: #4A4552; align-self: center"></span>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 20px; font-weight: 700">Nová položka</h1>
+<a href="Agenda.dc.html" style="font-size: 15px; padding: 12px 4px">Zrušit</a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="nazev" style="font-size: 13px; color: #ADA7B8">Co a kdy</label>
+<input id="nazev" value="Víkendová akce so 8:00 – ne 16:00" style="height: 52px; box-sizing: border-box; border: 1.5px solid {{accent}}; border-radius: 14px; background: #17151B; color: #F4F2F7; font-size: 17px; padding: 0 14px; outline: none">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 2px">
+<span style="font-size: 13px; color: #ADA7B8">Rozpoznáno:</span>
+<span style="font-size: 13px; padding: 4px 10px; border-radius: 10px; background: #343A66; color: #DCE2FF">so 28. 11. 8:00</span>
+<span style="font-size: 13px; color: #ADA7B8">→</span>
+<span style="font-size: 13px; padding: 4px 10px; border-radius: 10px; background: #343A66; color: #DCE2FF">ne 29. 11. 16:00</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; border-top: 1px solid #2E2A35">
+<div style="height: 52px; border-bottom: 1px solid #2E2A35; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 16px">
+<span>Celý den</span>
+<button aria-label="Celý den" aria-pressed="{{allDayAria}}" onClick="{{toggleAllDay}}" style="width: 52px; height: 32px; border: 0; border-radius: 16px; background: {{trackBg}}; position: relative; padding: 0"><span style="position: absolute; top: 4px; left: {{knobLeft}}; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF"></span></button>
+</div>
+<div style="height: 60px; border-bottom: 1px solid #2E2A35; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 16px">
+<span>Začátek</span>
+<div style="display: flex; gap: 8px">
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #2E2A35; color: #F4F2F7; font-size: 15px">so 28. 11.</button>
+<sc-if value="{{showTime}}" hint-placeholder-val="{{ true }}">
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #2E2A35; color: #F4F2F7; font-size: 15px">8:00</button>
+</sc-if>
+</div>
+</div>
+<div style="height: 60px; border-bottom: 1px solid #2E2A35; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 16px">
+<span>Konec</span>
+<div style="display: flex; gap: 8px; align-items: center">
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #2E2A35; color: #F4F2F7; font-size: 15px">ne 29. 11.</button>
+<sc-if value="{{showTime}}" hint-placeholder-val="{{ true }}">
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #2E2A35; color: #F4F2F7; font-size: 15px">16:00</button>
+</sc-if>
+<button aria-label="Odebrat konec" style="width: 36px; height: 44px; border: 0; background: transparent; color: #ADA7B8; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+</div>
+<button style="height: 52px; border: 0; border-bottom: 1px solid #2E2A35; background: transparent; color: #F4F2F7; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 16px"><span>Opakovat</span><span style="color: #ADA7B8">Nikdy</span></button>
+<button style="height: 52px; border: 0; border-bottom: 1px solid #2E2A35; background: transparent; color: #F4F2F7; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 16px"><span>Připomínka</span><span style="color: #ADA7B8">Bez připomínky</span></button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="poznamka" style="font-size: 13px; color: #ADA7B8">Poznámka</label>
+<textarea id="poznamka" placeholder="Místnost, odkaz…" style="height: 64px; box-sizing: border-box; border: 1px solid #3A3641; border-radius: 14px; background: #17151B; color: #F4F2F7; font-size: 15px; padding: 12px 14px; resize: none; outline: none"></textarea>
+</div>
+
+<a href="Agenda.dc.html" style="height: 52px; border-radius: 16px; background: {{accent}}; color: #FFFFFF; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">Uložit</a>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4A5FD0","options":["#4A5FD0","#0F7A70","#B8466F","#8A5A12"]},"$preview":{"width":412,"height":892}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { allDay: false };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#4A5FD0';
+    const allDay = this.state.allDay;
+    return {
+      accent,
+      showTime: !allDay,
+      allDayAria: allDay ? 'true' : 'false',
+      trackBg: allDay ? accent : '#4A4552',
+      knobLeft: allDay ? '24px' : '4px',
+      toggleAllDay: () => this.setState({ allDay: !this.state.allDay })
+    };
+  }
+}
+</script>
+</body>
+</html>

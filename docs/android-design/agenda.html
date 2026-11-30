@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Agenda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C9D2FF;text-decoration:none}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 412px; height: 892px; box-sizing: border-box; background: #17151B; font-family: Inter, system-ui, sans-serif; color: #F4F2F7; display: flex; flex-direction: column; position: relative; overflow: hidden">
+
+<header style="display: flex; align-items: flex-start; justify-content: space-between; padding: 28px 12px 8px 20px">
+<div>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Agenda</h1>
+<p style="margin: 2px 0 0; font-size: 14px; color: #ADA7B8">úterý 24. listopadu</p>
+</div>
+<button aria-label="Synchronizovat" style="height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: #221F28; color: #ADA7B8; display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3FB68B"></span>Synchronizováno</button>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow: hidden; padding: 0 16px 0 8px">
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
+<h2 style="margin: 14px 0 2px 12px; font-size: 13px; font-weight: 600; color: #ADA7B8">{{sec.label}}</h2>
+<sc-for list="{{sec.items}}" as="it" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; min-height: 52px">
+<button aria-label="Hotovo" onClick="{{it.toggle}}" style="width: 44px; height: 44px; flex: none; border: 0; background: transparent; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{it.done}}" hint-placeholder-val="{{ false }}">
+<span style="width: 20px; height: 20px; border-radius: 6px; background: {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+</sc-if>
+<sc-if value="{{it.open}}" hint-placeholder-val="{{ true }}">
+<span style="width: 20px; height: 20px; box-sizing: border-box; border: 1.8px solid #8F889B; border-radius: 6px"></span>
+</sc-if>
+</button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 0">
+<sc-if value="{{it.done}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 16px; color: #8F889B; text-decoration: line-through; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.title}}</span>
+</sc-if>
+<sc-if value="{{it.open}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.title}}</span>
+</sc-if>
+<sc-if value="{{it.hasNote}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 13px; color: #ADA7B8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.note}}</span>
+</sc-if>
+</div>
+<span style="font-size: 14px; color: #ADA7B8; padding-left: 12px; white-space: nowrap">{{it.time}}</span>
+</div>
+</sc-for>
+</sc-for>
+</main>
+
+<a href="Novy.dc.html" aria-label="Nová položka" style="position: absolute; right: 20px; bottom: 100px; width: 60px; height: 60px; border-radius: 18px; background: {{accent}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+
+<nav aria-label="Hlavní navigace" style="height: 80px; flex: none; background: #1F1C24; display: flex; align-items: center; justify-content: space-around; padding: 0 8px">
+<a href="Agenda.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #F4F2F7; font-size: 12px; font-weight: 600; min-width: 88px">
+<span style="width: 60px; height: 30px; border-radius: 15px; background: #343A66; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span>Agenda</a>
+<a href="Kalendar.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #ADA7B8; font-size: 12px; min-width: 88px">
+<span style="width: 60px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>Kalendář</a>
+<a href="Odpocty.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #ADA7B8; font-size: 12px; min-width: 88px">
+<span style="width: 60px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M5 16c2.3 1.4 4.7 1.4 7 0s4.7-1.4 7 0M12 8v4M12 4.5v.5"/></svg></span>Odpočty</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4A5FD0","options":["#4A5FD0","#0F7A70","#B8466F","#8A5A12"]},"$preview":{"width":412,"height":892}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { done: {} };
+  }
+  renderVals() {
+    const done = this.state.done;
+    const raw = [
+      { label: 'Dnes', items: [
+        { id: 'a1', title: 'Konzultace – projekt', time: '13:30' },
+        { id: 'a2', title: 'Vyzvednout balík', time: '18:00' } ] },
+      { label: 'Zítra · st 25. 11.', items: [
+        { id: 'b1', title: 'Příprava var. A', time: '9:00' },
+        { id: 'b2', title: 'Odevzdat projekt', time: 'celý den' } ] },
+      { label: 'Pátek 27. 11.', items: [
+        { id: 'c1', title: 'Zubař', time: '10:00' } ] },
+      { label: 'Sobota 28. 11.', items: [
+        { id: 'c2', title: 'Víkendová akce', time: '8:00 → ne 16:00' } ] },
+      { label: 'Pondělí 30. 11.', items: [
+        { id: 'd1', title: 'Konzultace – projekt', time: '14:00' } ] },
+      { label: 'Prosinec', items: [
+        { id: 'e1', title: 'Prázdniny', note: 'chata', time: '27.–31. 12.' } ] },
+      { label: 'Leden', items: [
+        { id: 'f1', title: 'Prezentace', time: '4. 1. · 11:30' },
+        { id: 'f2', title: 'Zkouška – matematika', note: 'Místnost B005', time: '8. 1. · 9:00' } ] }
+    ];
+    const sections = raw.map((s) => ({
+      label: s.label,
+      items: s.items.map((it) => ({
+        ...it,
+        note: it.note || '',
+        hasNote: !!it.note,
+        done: !!done[it.id],
+        open: !done[it.id],
+        toggle: () => this.setState({ done: { ...this.state.done, [it.id]: !this.state.done[it.id] } })
+      }))
+    }));
+    return { accent: this.props.accent ?? '#4A5FD0', sections };
+  }
+}
+</script>
+</body>
+</html>

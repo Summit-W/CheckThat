@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget picker shows (the widget itself is drawn by Glance). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" tools:ignore="HardcodedText"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_preview_bg"
+    android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <TextView android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center" android:text="@string/preview_month"
+        android:textColor="#F4F2F7" android:textSize="19sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/preview_weekdays"
+        android:gravity="center" android:textColor="#B9B4C2" android:textSize="13sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="23    24    25    26    27    28    29"
+        android:gravity="center" android:textColor="#F4F2F7" android:textSize="14sp" android:paddingTop="6dp" />
+</LinearLayout>

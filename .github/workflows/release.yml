@@ -1,0 +1,89 @@
+name: Release
+
+# Publishing a release on GitHub (Releases → Draft a new release → tag such as
+# v0.2.0 → Publish) builds every part of CheckThat with that version:
+#   - server image   ghcr.io/<owner>/checkthat-server:<version> and :latest
+#   - the compose file, attached to the release
+#   - the Android app, signed with the key from the repository's secrets
+#     (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD), attached as checkthat-<version>.apk for Obtainium
+# The server image carries the desktop widget too, so computers update it from the server.
+# The devices then pick the new version up on their own.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Two easy slips when creating a release on the web, caught here with a clear message
+      - name: Check the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Tag '${GITHUB_REF_NAME}' is not of the form vX.Y.Z (e.g. v0.5.0). Delete the release and the tag and publish it again."
+            exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+            echo "::error::Tag '${GITHUB_REF_NAME}' points at $(git rev-parse --short HEAD), but main is at $(git rev-parse --short origin/main) – probably created before a pull request was merged. Delete the release and the tag and publish it again from main."
+            exit 1
+          fi
+
+      - name: Read the version from the tag
+        run: |
+          echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/checkthat-server" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      # First, so a missing key stops the release before anything is published.
+      # Always the same key, or Android refuses the update
+      - name: Build the signed Android app
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          CHECKTHAT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$CHECKTHAT_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD are missing (see CONTRIBUTING.md). Add them and re-run the jobs."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/checkthat.jks"
+          export CHECKTHAT_KEYSTORE="$RUNNER_TEMP/checkthat.jks"
+          mkdir -p dist
+          cd android
+          ./gradlew --no-daemon assembleRelease -PcheckthatVersion="${VERSION}"
+          cp app/build/outputs/apk/release/app-release.apk "../dist/checkthat-${VERSION}.apk"
+
+      - uses: docker/setup-buildx-action@v3
+
+      # amd64 and arm64 (Raspberry Pi, ARM servers); Go cross-compiles, no emulation needed
+      - name: Build and push the server image
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx build --platform linux/amd64,linux/arm64 --build-arg "VERSION=${VERSION}" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            -f server/Dockerfile -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" --push .
+
+      - name: Compose file
+        run: mkdir -p dist && cp deploy/docker-compose.yml dist/docker-compose.yml
+
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" --clobber dist/docker-compose.yml "dist/checkthat-${VERSION}.apk"

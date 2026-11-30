@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CheckThat</string>
+    <string name="widget_agenda">Agenda</string>
+    <string name="widget_agenda_description">Co tě čeká, s odškrtáváním</string>
+    <string name="widget_countdowns">Odpočty</string>
+    <string name="widget_countdowns_description">Narozeniny a další data, počet dní do nich</string>
+    <string name="widget_week">Týden</string>
+    <string name="widget_week_description">Sedm dní vedle sebe</string>
+    <string name="preview_today">Dnes</string>
+    <string name="preview_item1">☐  Konzultace</string>
+    <string name="preview_item2">☐  Nákup</string>
+    <string name="preview_countdown1">🎂  Petr (21 let)</string>
+    <string name="preview_countdown2">🎉  Nový rok</string>
+    <string name="preview_month">listopad</string>
+    <string name="preview_weekdays">po    út    st    čt    pá    so    ne</string>
+</resources>

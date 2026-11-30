@@ -1,0 +1,264 @@
+package cz.checkthat.ui
+
+import cz.checkthat.logic.T
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cz.checkthat.R
+import cz.checkthat.data.ApiException
+import cz.checkthat.data.Item
+import java.time.LocalDate
+import cz.checkthat.data.Repo
+import cz.checkthat.data.normalizeServer
+import cz.checkthat.repo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/** What the app was opened for from outside: a new item, an item or a countdown (from a reminder), a tab. */
+sealed interface Request {
+    data class New(val day: LocalDate? = null) : Request
+    data class OpenItem(val id: String) : Request
+    data class OpenCountdown(val id: String) : Request
+    data class Calendar(val day: LocalDate? = null) : Request
+    data object Countdowns : Request
+}
+
+class MainActivity : ComponentActivity() {
+    private val requests = MutableStateFlow<Request?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) requests.value = request(intent)
+        setContent { CheckThatTheme { AppRoot(repo, requests) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        request(intent)?.let { requests.value = it }
+    }
+
+    private fun request(intent: Intent): Request? {
+        intent.getStringExtra(EXTRA_ITEM)?.let { return Request.OpenItem(it) }
+        intent.getStringExtra(EXTRA_COUNTDOWN)?.let { return Request.OpenCountdown(it) }
+        val day = intent.getStringExtra(EXTRA_DAY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (intent.getBooleanExtra(EXTRA_NEW, false)) return Request.New(day)
+        return when (intent.getStringExtra(EXTRA_TAB)) {
+            "calendar" -> Request.Calendar(day)
+            "countdowns" -> Request.Countdowns
+            else -> null
+        }
+    }
+
+    companion object {
+        const val EXTRA_NEW = "new"
+        const val EXTRA_DAY = "day"
+        const val EXTRA_ITEM = "item"
+        const val EXTRA_COUNTDOWN = "countdown"
+        const val EXTRA_TAB = "tab"
+    }
+}
+
+private enum class Tab(val icon: Int) {
+    Agenda(R.drawable.ic_agenda),
+    Calendar(R.drawable.ic_calendar),
+    Countdowns(R.drawable.ic_countdown);
+
+    val label: String get() = when (this) {
+        Agenda -> T.agenda
+        Calendar -> T.calendar
+        Countdowns -> T.countdowns
+    }
+}
+
+@Composable
+private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
+    var configured by remember { mutableStateOf(repo.isConfigured) }
+    var editingServer by remember { mutableStateOf(false) }
+    if (!configured || editingServer) {
+        SetupScreen(repo, canGoBack = configured, onDone = { configured = true; editingServer = false })
+        return
+    }
+    AskForNotifications()
+    var tab by rememberSaveable { mutableStateOf(Tab.Agenda) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var addingDay by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<Item?>(null) }
+    var countdownSheet by rememberSaveable { mutableStateOf<String?>(null) }
+    var calendarDay by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        requests.collect { request ->
+            when (request) {
+                is Request.New -> { adding = true; addingDay = request.day?.toString() }
+                is Request.OpenItem -> editingId = request.id
+                is Request.OpenCountdown -> { tab = Tab.Countdowns; countdownSheet = request.id }
+                is Request.Calendar -> { tab = Tab.Calendar; request.day?.let { calendarDay = it.toString() } }
+                Request.Countdowns -> tab = Tab.Countdowns
+                null -> {}
+            }
+            if (request != null) requests.value = null
+        }
+    }
+    LaunchedEffect(editingId) { editing = editingId?.let { repo.item(it) }?.takeIf { it.deletedAt == null } }
+    val colors = MaterialTheme.colorScheme
+    Scaffold(
+        containerColor = colors.surface,
+        bottomBar = {
+            NavigationBar(containerColor = colors.surfaceContainer) {
+                Tab.entries.forEach { t ->
+                    NavigationBarItem(
+                        selected = tab == t, onClick = { tab = t },
+                        icon = { Icon(painterResource(t.icon), null, Modifier.size(22.dp)) },
+                        label = { Text(t.label, fontSize = 12.sp) },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = colors.secondaryContainer),
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    when (tab) {
+                        Tab.Countdowns -> countdownSheet = ""
+                        Tab.Calendar -> { adding = true; addingDay = calendarDay }
+                        Tab.Agenda -> { adding = true; addingDay = null }
+                    }
+                }, shape = RoundedCornerShape(18.dp),
+                containerColor = colors.primary, contentColor = colors.onPrimary,
+                modifier = Modifier.size(60.dp),
+            ) { Icon(painterResource(R.drawable.ic_add), if (tab == Tab.Countdowns) T.newCountdown else T.newItem, Modifier.size(26.dp)) }
+        },
+    ) { padding ->
+        val modifier = Modifier.padding(padding)
+        when (tab) {
+            Tab.Agenda -> AgendaScreen(repo, onServerSettings = { editingServer = true }, onOpen = { editingId = it }, modifier = modifier)
+            Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
+                onOpen = { editingId = it }, modifier = modifier)
+            Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, modifier = modifier)
+        }
+    }
+    if (adding) NewItemSheet(repo, onClose = { adding = false; addingDay = null }, day = addingDay?.let(LocalDate::parse))
+    editing?.let { item -> NewItemSheet(repo, onClose = { editingId = null; editing = null }, editing = item) }
+    countdownSheet?.let { id -> CountdownSheet(repo, id.ifEmpty { null }, onClose = { countdownSheet = null }) }
+}
+
+@Composable
+private fun AskForNotifications() {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+@Composable
+fun SetupScreen(repo: Repo, canGoBack: Boolean, onDone: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    var address by rememberSaveable { mutableStateOf(repo.serverUrl) }
+    var token by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text("CheckThat", Modifier.padding(top = 24.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(T.connectIntro, color = colors.onSurfaceVariant)
+        OutlinedTextField(
+            address, { address = it }, Modifier.fillMaxWidth(), label = { Text(T.serverAddress) },
+            placeholder = { Text("http://192.168.1.5:16384") }, supportingText = { Text(T.serverAddressHint) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+        OutlinedTextField(
+            token, { token = it.trim() }, Modifier.fillMaxWidth(), label = { Text(T.deviceToken) }, singleLine = true,
+            supportingText = { Text(T.deviceTokenHint) },
+        )
+        if (error.isNotEmpty()) Text(error, color = colors.error)
+        Button(
+            onClick = {
+                val server = normalizeServer(address)
+                if (server == null) {
+                    error = T.notAnAddress
+                    return@Button
+                }
+                busy = true
+                error = ""
+                scope.launch {
+                    val result = repo.connect(server, token)
+                    val problem = result.exceptionOrNull()
+                    if (problem == null) {
+                        repo.sync()
+                        onDone()
+                    } else {
+                        busy = false
+                        error = when ((problem as? ApiException)?.status) {
+                            0 -> T.cannotReach
+                            401 -> T.tokenRejected
+                            null -> T.failed(problem.message)
+                            else -> T.serverAnswered(problem.status)
+                        }
+                    }
+                }
+            },
+            enabled = !busy && address.isNotBlank() && token.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(T.connect, fontSize = 16.sp)
+        }
+        if (canGoBack) TextButton(onDone, Modifier.fillMaxWidth()) { Text(T.back) }
+        Text(
+            T.batteryHint,
+            fontSize = 13.sp, color = colors.onSurfaceVariant,
+        )
+    }
+}

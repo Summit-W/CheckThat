@@ -1,0 +1,208 @@
+"""Install, update, hand-over from 0.4 and uninstall, in a scratch home folder.
+
+Plasma's tools (kpackagetool6, gdbus to plasmashell, systemctl) are stand-ins that
+record what they were asked; a small HTTP server plays the CheckThat server with
+archives packed by packaging/pack.sh.
+"""
+
+import http.server
+import os
+import shutil
+import socketserver
+import subprocess
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+DESKTOP = Path(__file__).resolve().parents[1]
+PLUGIN = "cz.checkthat.tasks"
+
+STUBS = {
+    "kpackagetool6": r'''#!/bin/sh
+echo "kpackagetool6 $*" >> "$LOG"
+dest="$XDG_DATA_HOME/plasma/plasmoids/cz.checkthat.tasks"
+case "$3" in
+  --install) [ -d "$dest" ] && exit 1; mkdir -p "$(dirname "$dest")"; cp -r "$4" "$dest" ;;
+  --upgrade) rm -rf "$dest"; cp -r "$4" "$dest" ;;
+  --remove) rm -rf "$dest" ;;
+esac
+''',
+    "gdbus": r'''#!/bin/sh
+for last; do :; done
+case "$last" in "var ready = true;") exit 0 ;; esac
+printf '%s\n----\n' "$last" >> "$SCRIPTS"
+''',
+    "systemctl": r'''#!/bin/sh
+echo "systemctl $*" >> "$LOG"
+case "$*" in
+  *"is-active --quiet checkthat-widget.service"*) [ -f "$XDG_CONFIG_HOME/systemd/user/checkthat-widget.service" ] ;;
+  *"restart checkthat-widget.service"*) (timeout 3 "$HOME/.local/share/checkthat/current/checkthat-widget" >> "$LOG" 2>&1 &) ;;
+esac
+exit 0
+''',
+    "plasmashell": "#!/bin/sh\n",
+    "pkill": "#!/bin/sh\n",
+    "kquitapp6": "#!/bin/sh\n",
+    "kstart": "#!/bin/sh\n",
+}
+
+
+class FakeServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
+
+def serve(dist):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            base = f"http://127.0.0.1:{self.server.server_address[1]}"
+            if self.path == "/desktop/install":
+                body = (dist["dir"] / "install.sh").read_bytes().replace(b"{{SERVER}}", base.encode())
+            elif self.path == "/desktop/version":
+                body = dist["version"].encode()
+            elif self.path == "/desktop/checkthat-desktop.tar.gz":
+                body = (dist["dir"] / "checkthat-desktop.tar.gz").read_bytes()
+            elif self.path.startswith("/api/v1/sync"):
+                body = b'{"rev":0,"items":[],"countdowns":[]}'
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = FakeServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+class Packaging(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.home = self.tmp / "home"
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir(parents=True)
+        for name, script in STUBS.items():
+            (bin_dir / name).write_text(script)
+            (bin_dir / name).chmod(0o755)
+        self.env = {
+            "HOME": str(self.home),
+            "XDG_CONFIG_HOME": str(self.home / ".config"),
+            "XDG_DATA_HOME": str(self.home / ".local/share"),
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "LOG": str(self.tmp / "log"),
+            "SCRIPTS": str(self.tmp / "scripts"),
+        }
+        self.dist = {"dir": self.tmp / "dist", "version": ""}
+        self.pack("0.5.0")
+        self.server = serve(self.dist)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.app = self.home / ".local/share/checkthat"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        shutil.rmtree(self.tmp)
+
+    def pack(self, version):
+        shutil.rmtree(self.dist["dir"], ignore_errors=True)
+        subprocess.run(["sh", str(DESKTOP / "packaging/pack.sh"), version, str(self.dist["dir"])], check=True)
+        self.dist["version"] = version
+
+    def sh(self, command):
+        return subprocess.run(["sh", "-c", command], env=self.env, capture_output=True, text=True, timeout=60)
+
+    def installed_version(self):
+        metadata = self.home / ".local/share/plasma/plasmoids" / PLUGIN / "metadata.json"
+        return metadata.read_text().split('"Version": "')[1].split('"')[0] if metadata.exists() else None
+
+    def log(self):
+        path = Path(self.env["LOG"])
+        return path.read_text() if path.exists() else ""
+
+    def scripts(self):
+        path = Path(self.env["SCRIPTS"])
+        return path.read_text().split("----\n")[:-1] if path.exists() else []
+
+    def install(self, *args):
+        result = self.sh(f"curl -fsSL {self.url}/desktop/install | sh -s {' '.join(args)}")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def test_install_puts_the_widget_on_the_desktop_with_its_settings(self):
+        self.install("secret-token", "en")
+        self.assertEqual(self.installed_version(), "0.5.0")
+        script = self.scripts()[-1]
+        self.assertIn(f'serverUrl: "{self.url}"', script)
+        self.assertIn('token: "secret-token"', script)
+        self.assertIn('language: "en"', script)
+        self.assertIn("addWidget(plugin", script)
+        env_file = (self.home / ".config/checkthat/desktop.env").read_text()
+        self.assertIn("CHECKTHAT_TOKEN=secret-token", env_file)
+        self.assertEqual(oct((self.home / ".config/checkthat/desktop.env").stat().st_mode & 0o777), "0o600")
+        units = sorted(p.name for p in (self.home / ".config/systemd/user").iterdir())
+        self.assertEqual(units, ["checkthat-update.service", "checkthat-update.timer"])
+
+    def test_running_the_installer_again_keeps_the_token(self):
+        self.install("secret-token")
+        self.install("en")
+        self.assertIn('token: "secret-token"', self.scripts()[-1])
+        self.assertIn('language: "en"', self.scripts()[-1])
+
+    def test_update_upgrades_the_widget_and_restarts_plasma(self):
+        self.install("secret-token")
+        self.pack("0.5.1")
+        Path(self.env["LOG"]).write_text("")
+        result = self.sh(f"{self.app}/current/checkthat-update")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.installed_version(), "0.5.1")
+        self.assertIn("--upgrade", self.log())
+        self.assertIn("restart plasma-plasmashell.service", self.log())
+        self.assertEqual(os.readlink(self.app / "current"), "versions/0.5.1")
+        # Nothing new: nothing happens
+        Path(self.env["LOG"]).write_text("")
+        self.assertEqual(self.sh(f"{self.app}/current/checkthat-update").returncode, 0)
+        self.assertEqual(self.log(), "")
+
+    def test_a_computer_on_0_4_moves_to_the_plasma_widget_by_itself(self):
+        # What 0.4.1 left behind: its updater, settings, and the widget service
+        old = self.app / "versions/0.4.1"
+        old.mkdir(parents=True)
+        shutil.copy(DESKTOP / "tests/fixtures/checkthat-update-0.4", old / "checkthat-update")
+        (old / "checkthat-update").chmod(0o755)
+        (old / "VERSION").write_text("0.4.1\n")
+        (self.app / "current").symlink_to("versions/0.4.1")
+        config = self.home / ".config/checkthat"
+        config.mkdir(parents=True)
+        (config / "desktop.env").write_text(f"CHECKTHAT_URL={self.url}\nCHECKTHAT_TOKEN=old-token\nCHECKTHAT_LANG=cs\n")
+        units = self.home / ".config/systemd/user"
+        units.mkdir(parents=True)
+        (units / "checkthat-widget.service").write_text("")
+        (units / "checkthat-update.timer").write_text("")
+
+        # The old updater installs 0.5.0 and restarts the widget service, which now sets up the plasmoid
+        result = self.sh(f"{self.app}/current/checkthat-update")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(os.readlink(self.app / "current"), "versions/0.5.0")
+        self.assertEqual(self.installed_version(), "0.5.0")
+        self.assertIn('token: "old-token"', self.scripts()[-1])
+
+        # The new updater, an hour later, removes the old service
+        self.sh(f"{self.app}/current/checkthat-update")
+        self.assertFalse((units / "checkthat-widget.service").exists())
+        self.assertIn("disable --now checkthat-widget.service", self.log())
+
+    def test_uninstall_removes_everything(self):
+        self.install("secret-token")
+        self.sh(f"{self.app}/current/checkthat-uninstall")
+        self.assertIsNone(self.installed_version())
+        self.assertFalse(self.app.exists())
+        self.assertFalse((self.home / ".config/checkthat").exists())
+        self.assertIn("w.remove()", self.scripts()[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()

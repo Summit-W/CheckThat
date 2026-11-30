@@ -1,0 +1,27 @@
+#!/bin/sh
+# Removes the CheckThat widget: from the desktop and panels, from Plasma, its
+# settings, its local copy of the items and its automatic updates.
+set -u
+PLUGIN=cz.checkthat.tasks
+UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+
+script="desktops().concat(panels()).forEach(function (c) { c.widgets('$PLUGIN').forEach(function (w) { w.remove(); }); });"
+gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+    --method org.kde.PlasmaShell.evaluateScript "$script" >/dev/null 2>&1 \
+    || qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$script" >/dev/null 2>&1 \
+    || true
+kpackagetool6 --type Plasma/Applet --remove "$PLUGIN" >/dev/null 2>&1 || true
+
+# The widget's local copy (Qt keeps it under a hashed name next to a .ini naming it)
+for ini in "${XDG_DATA_HOME:-$HOME/.local/share}"/plasmashell/QML/OfflineStorage/Databases/*.ini; do
+    [ -f "$ini" ] && grep -qx 'Name=CheckThat' "$ini" && rm -f "$ini" "${ini%.ini}.sqlite"
+done
+
+systemctl --user disable --now checkthat-widget.service checkthat-update.timer >/dev/null 2>&1
+rm -f "$UNITS/checkthat-widget.service" "$UNITS/checkthat-update.service" "$UNITS/checkthat-update.timer"
+systemctl --user daemon-reload
+rm -rf "$HOME/.local/share/checkthat" \
+       "${XDG_CONFIG_HOME:-$HOME/.config}/checkthat" \
+       "${XDG_STATE_HOME:-$HOME/.local/state}/checkthat"
+printf '\n  CheckThat widget removed. Revoke its device token on the server:\n'
+printf '  checkthat token revoke <device name>\n\n'

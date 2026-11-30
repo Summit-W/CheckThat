@@ -1,0 +1,153 @@
+package cz.checkthat.logic
+
+import cz.checkthat.data.Item
+import cz.checkthat.data.Reminder
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+
+/**
+ * The new item form (docs/android-design/nova-polozka.html). Until the user sets the
+ * date by hand ([manual]), the date fields follow what is recognised in the text.
+ */
+data class Draft(
+    val text: String = "",
+    val allDay: Boolean = true,
+    val day: LocalDate? = null,
+    val time: LocalTime? = null,
+    val hasEnd: Boolean = false,
+    val endDay: LocalDate? = null,
+    val endTime: LocalTime? = null,
+    val reminder: Reminder? = null,
+    /** Further reminders of an item being edited (from TickTick); kept until the reminder is changed. */
+    val moreReminders: List<Reminder> = emptyList(),
+    /** iCalendar RRULE, or null for no repeat. */
+    val rrule: String? = null,
+    val notes: String = "",
+    val manual: Boolean = false,
+    val recognized: Recognized? = null,
+    /** The item being edited; its text is taken as it is, without looking for dates in it. */
+    val editing: Item? = null,
+    /** The day when the text names none (a new item from a day in the calendar). */
+    val defaultDay: LocalDate? = null,
+) {
+    val title: String get() = recognized?.takeIf { it.found && it.title.isNotEmpty() }?.title ?: text.trim()
+
+    fun withText(value: String, now: LocalDateTime): Draft {
+        if (editing != null) return copy(text = value)
+        val found = recognize(value, now).takeIf { it.found }
+        val next = copy(text = value, recognized = found)
+        if (manual) return next
+        if (found == null) return next.copy(day = defaultDay, time = null, allDay = true, hasEnd = false, endDay = null, endTime = null)
+            .fitReminder()
+        val allDay = found.startTime == null
+        return next.copy(
+            day = found.startDay,
+            time = found.startTime,
+            allDay = allDay,
+            hasEnd = found.hasEnd,
+            endDay = found.endDay,
+            endTime = found.endTime ?: if (found.hasEnd) found.startTime else null,
+        ).fitReminder()
+    }
+
+    /** A change of the date fields by hand; from then on the text no longer moves them. */
+    fun edit(change: Draft.() -> Draft): Draft = change(this).copy(manual = true).fitReminder()
+
+    fun withAllDay(value: Boolean, now: LocalDateTime) = edit {
+        if (value) copy(allDay = true)
+        else copy(
+            allDay = false,
+            day = day ?: now.toLocalDate(),
+            time = time ?: nextHour(now),
+            endTime = endTime ?: (time ?: nextHour(now)).plusHours(1),
+        )
+    }
+
+    fun withEnd(value: Boolean) = edit {
+        if (!value) copy(hasEnd = false)
+        else copy(hasEnd = true, endDay = endDay ?: day, endTime = endTime ?: time?.plusHours(1))
+    }
+
+    fun withReminder(value: Reminder?) = copy(reminder = value, moreReminders = emptyList())
+
+    /** A reminder of the wrong kind for all-day / timed is dropped. */
+    private fun fitReminder(): Draft {
+        val kind = if (allDay || day == null) "day" else "before"
+        return if (reminder == null || (reminder.kind == kind && moreReminders.all { it.kind == kind })) this
+            else copy(reminder = null, moreReminders = emptyList())
+    }
+
+    /** Why it can't be saved yet, or null. */
+    fun problem(zone: ZoneId): String? {
+        if (title.isEmpty()) return if (editing != null) T.writeTitle else T.writeWhatAndWhen
+        if (hasEnd && day != null) {
+            val start = startAt(zone) ?: return null
+            val end = endAt(zone) ?: return null
+            if (end < start) return T.endBeforeStart
+        }
+        return null
+    }
+
+    private fun startAt(zone: ZoneId): ZonedDateTime? =
+        day?.let { ZonedDateTime.of(it, if (allDay) LocalTime.MIDNIGHT else time ?: LocalTime.MIDNIGHT, zone) }
+
+    private fun endAt(zone: ZoneId): ZonedDateTime? =
+        endDay?.let { ZonedDateTime.of(it, if (allDay) LocalTime.MIDNIGHT else endTime ?: time ?: LocalTime.MIDNIGHT, zone) }
+
+    fun toItem(zone: ZoneId, now: Instant, id: String = newId()): Item {
+        val at = stamp(now)
+        val start = startAt(zone)
+        val end = if (hasEnd) endAt(zone) else null
+        fun text(t: ZonedDateTime) = if (allDay) t.toLocalDate().toString() else t.format(OFFSET_FORMAT)
+        val fields = Item(
+            id = editing?.id ?: id,
+            title = title,
+            notes = notes.trim(),
+            start = start?.let(::text),
+            end = if (start != null) end?.let(::text) else null,
+            allDay = start != null && allDay,
+            tz = zone.id,
+            rrule = if (start != null) rrule else null,
+            reminders = if (start != null) listOfNotNull(reminder) + moreReminders else emptyList(),
+            createdAt = at,
+            updatedAt = at,
+        )
+        val base = editing ?: return fields
+        return base.copy(
+            title = fields.title, notes = fields.notes, start = fields.start, end = fields.end, allDay = fields.allDay,
+            tz = fields.tz, rrule = fields.rrule, reminders = fields.reminders,
+            updatedAt = stampAfter(base.updatedAt, now), rev = null,
+        )
+    }
+
+    companion object {
+        /** The form for changing [item]. */
+        fun of(item: Item, zone: ZoneId): Draft {
+            val m = moments(item, zone)
+            val endDay = m?.end?.toLocalDate()?.takeIf { m.end != m.start || item.allDay }
+            return Draft(
+                text = item.title,
+                allDay = m?.allDay ?: true,
+                day = m?.start?.toLocalDate(),
+                time = m?.takeIf { !it.allDay }?.start?.toLocalTime(),
+                hasEnd = endDay != null,
+                endDay = endDay,
+                endTime = if (endDay != null && m?.allDay == false) m.end?.toLocalTime() else null,
+                reminder = item.reminders.firstOrNull(),
+                moreReminders = item.reminders.drop(1),
+                rrule = item.rrule,
+                notes = item.notes,
+                manual = true,
+                editing = item,
+            )
+        }
+
+        val OFFSET_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
+        fun nextHour(now: LocalDateTime): LocalTime = now.toLocalTime().withMinute(0).withSecond(0).withNano(0).plusHours(1)
+    }
+}

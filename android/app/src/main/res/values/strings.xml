@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself shows (launcher, widget picker). The app's own texts are in logic/Texts.kt. -->
+<resources>
+    <string name="app_name">CheckThat</string>
+    <string name="widget_agenda">Agenda</string>
+    <string name="widget_agenda_description">What\'s coming, with check boxes</string>
+    <string name="widget_countdowns">Countdowns</string>
+    <string name="widget_countdowns_description">Birthdays and other dates, with the days left</string>
+    <string name="widget_week">Week</string>
+    <string name="widget_week_description">Seven days side by side</string>
+    <string name="preview_today">Today</string>
+    <string name="preview_item1">☐  Meeting</string>
+    <string name="preview_item2">☐  Shopping</string>
+    <string name="preview_countdown1">🎂  Peter (21 years)</string>
+    <string name="preview_countdown2">🎉  New Year</string>
+    <string name="preview_month">November</string>
+    <string name="preview_weekdays">Mo    Tu    We    Th    Fr    Sa    Su</string>
+</resources>

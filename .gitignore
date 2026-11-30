@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+
+# Secrets and local data
+.env
+*.db
+*.db-shm
+*.db-wal
+
+# Editors
+.idea/
+.vscode/
+
+# Android
+.gradle/
+local.properties
+*.jks
+*.keystore
+.kotlin/

@@ -1,0 +1,112 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.roborazzi)
+}
+
+// The version comes from the release tag: ./gradlew assembleRelease -PcheckthatVersion=0.6.0
+val appVersion = (findProperty("checkthatVersion") as String?)?.removePrefix("v") ?: "0.0.1"
+val versionParts = appVersion.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 } + listOf(0, 0, 0)
+
+// Signing: the release workflow decodes the keystore from GitHub Secrets and passes its path here.
+// Without it the release build is signed with the debug key, so it still installs for a try.
+val keystorePath: String? = System.getenv("CHECKTHAT_KEYSTORE")
+val keystorePassword: String? = System.getenv("CHECKTHAT_KEYSTORE_PASSWORD")
+
+android {
+    namespace = "cz.checkthat"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "cz.checkthat"
+        minSdk = 31
+        targetSdk = 35
+        versionName = appVersion
+        versionCode = (versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]).coerceAtLeast(1)
+    }
+
+    signingConfigs {
+        if (keystorePath != null && keystorePassword != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+                keyAlias = "checkthat"
+                keyPassword = keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            test.systemProperty("robolectric.graphicsMode", "NATIVE")
+            // Sample data is in Prague time; new items take the device's zone
+            test.systemProperty("user.timezone", "Europe/Prague")
+            // Logic tests check the Czech texts unless a test pins English (Tx.forced)
+            test.systemProperty("user.language", "cs")
+            test.systemProperty("user.country", "CZ")
+            test.environment("CHECKTHAT_SERVER_BIN", System.getenv("CHECKTHAT_SERVER_BIN") ?: "")
+            // Where Maven Central can't be reached, a folder with the android-all jars Robolectric needs
+            System.getenv("ROBOLECTRIC_DEPS_DIR")?.let {
+                test.systemProperty("robolectric.offline", "true")
+                test.systemProperty("robolectric.dependency.dir", it)
+            }
+        }
+    }
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+kotlin {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.activity.compose)
+    implementation(libs.core.ktx)
+    implementation(libs.lifecycle.runtime)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.work)
+    implementation(libs.glance)
+    implementation(libs.glance.material3)
+    implementation(libs.serialization.json)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
+}
