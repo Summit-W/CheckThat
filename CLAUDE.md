@@ -6,7 +6,7 @@ Self-hosted TickTick replacement for one user, public under MIT (English + Czech
 - `android/` Kotlin/Compose/Glance app (`cz.checkthat`) – spec in `docs/android.md`, design in `docs/android-design/`, overview in `android/README.md`. Sync rules mirror `logic.js`.
 - `docs/navrh.md` – agreed design and decisions (Czech). Read it before changing behaviour.
 - Background iCal calendars + the week-scrolling calendar: `docs/podklady.md` (all stages done), design in `docs/podklady-design/`.
-- **Next work:** automatic server updates (`docs/navrh.md` → Postup, step 7).
+- **Next work:** more desktops – GNOME extension, Cinnamon desklet, Windows (WinUI 3): `docs/platformy.md` (stages E, F, G). Still open: automatic server updates (`docs/navrh.md` → Postup, step 7).
 
 ## Tests
 - Server: `cd server && go test ./...`
