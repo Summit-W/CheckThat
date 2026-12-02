@@ -27,6 +27,13 @@ Agenda, kalendář a odpočty v telefonu, se třemi widgety na plochu a připom�
 
 Server jde později změnit v menu aplikace.
 
+## V aplikaci
+
+- **Agenda** – vše, co tě čeká, po dnech; položku odškrtneš (chvíli jde vrátit), klepnutím ji upravíš nebo smažeš.
+- **Kalendář** – posouvá se po týdnech; klepnutí na den ukáže jeho seznam i se ztlumenou historií.
+- **Odpočty** – seřazené podle zbývajících dní; nové dostanou připomínky 3 dny předem a v den v 9:00.
+- **Připomínky** – oznámení s tlačítky **Hotovo**, **Za 10 min** a **Za 1 h**; klepnutí otevře položku.
+
 ## Widgety
 
 Dlouze podrž plochu → **Widgety** → **CheckThat**:

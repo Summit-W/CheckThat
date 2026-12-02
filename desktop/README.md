@@ -48,10 +48,13 @@ Automatic. Once an hour the computer asks your server whether it has a newer ver
 
 | | |
 |---|---|
+| **Tasks** / **Countdowns** | switches the view (remembered) |
 | **Add a task…** and Enter | new item |
 | calendar icon | day, time and reminder for the new item (Cancel / OK); the choice shows in the field in blue |
 | Esc | discards the item you are typing |
 | check box | the item is done (on the phone too) |
+| a row | edit: title, date, time, reminder, notes; Delete |
+| **Add a countdown…** | name, then the calendar icon: date, birthday, known year, reminders |
 | group heading | folds / unfolds the group |
 | a row with a coloured stripe | detail of a background calendar's event |
 | ⋯ | refresh now (otherwise every minute), settings |

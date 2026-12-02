@@ -10,7 +10,8 @@ CheckThat keeps tasks, events and birthday countdowns on a server you run yourse
 
 - **Tasks and events with dates:** all-day, timed, or spanning several days ("Sat 8:00 → Sun 16:00"), with notes, reminders and repeats.
 - **Countdowns:** birthdays (with the age) and other yearly dates, with reminders.
-- **Android app:** agenda, calendar and countdowns; type "Dentist tomorrow 9:00" and the date is picked up from the text; reminders work offline; three home-screen widgets (Agenda, Countdowns, Week).
+- **Background calendars:** subscribe to other .ics calendars – a timetable, shifts, holidays – and see them beside your items in their own colour, read-only.
+- **Android app:** agenda, a calendar that scrolls week by week, and countdowns; type "Dentist tomorrow 9:00" and the date is picked up from the text; reminders work offline; three home-screen widgets (Agenda, Countdowns, Week).
 - **KDE Plasma 6 widget:** your open tasks on the desktop or in a panel; add, check off and edit tasks and countdowns.
 - **Works offline everywhere:** changes wait on the device and sync when the server is reachable again.
 - **Tiny server:** one ~12 MB container, around 10–20 MB of RAM, SQLite inside.
