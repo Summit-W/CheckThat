@@ -60,6 +60,7 @@ The apps are in English and Czech and follow the system language.
 - **Android:** `android/app/src/main/res/values/strings.xml` (English) and `values-cs/strings.xml` (Czech).
 - **Desktop widget:** the `TEXTS` table at the top of `desktop/plasmoid/contents/code/logic.js`.
 - **Installer:** the `m "English" "Česky"` calls in `desktop/packaging/install.sh`.
+- **Windows widget:** the shared texts come from `TEXTS` in `logic.js` (regenerate with `node windows/tools/texts.mjs > windows/CheckThat.Core/Texts.g.cs`); its own few are in `windows/CheckThat.Core/Texts.cs`, the installer's in the `M 'English' 'Česky'` calls in `windows/packaging/install.ps1`.
 
 When you add a text, add it in both languages. Check that longer translations still fit (the screenshot tests render the Android screens in both languages). A new language is welcome too – open an issue first.
 

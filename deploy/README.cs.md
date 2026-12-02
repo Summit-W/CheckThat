@@ -63,7 +63,7 @@ docker exec checkthat checkthat token list
 docker exec checkthat checkthat token revoke telefon
 ```
 
-Pak připoj [Android aplikaci](../android/README.cs.md) a [widget pro Plasmu](../desktop/README.cs.md). Pro widget vypíše `token create` celý instalační příkaz.
+Pak připoj [Android aplikaci](../android/README.cs.md), [widget pro Plasmu](../desktop/README.cs.md) a [widget pro Windows](../windows/README.cs.md). Pro widgety vypíše `token create` celý instalační příkaz.
 
 ## Aktualizace
 
