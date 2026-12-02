@@ -27,6 +27,13 @@ Agenda, calendar and countdowns on your phone, with three home-screen widgets an
 
 You can change the server later in the app's menu.
 
+## In the app
+
+- **Agenda** – everything ahead, by day; tick an item off (undo is offered for a moment), tap it to edit or delete it.
+- **Calendar** – scrolls week by week; tap a day for its list, including faded history.
+- **Countdowns** – sorted by the days left; new ones get reminders 3 days before and on the day at 9:00.
+- **Reminders** – a notification with **Done**, **In 10 min** and **In 1 h**; tapping it opens the item.
+
 ## Widgets
 
 Long-press the home screen → **Widgets** → **CheckThat**:
@@ -35,7 +42,7 @@ Long-press the home screen → **Widgets** → **CheckThat**:
 |---|---|
 | **Agenda** | what's coming, grouped by day, with check boxes |
 | **Countdowns** | birthdays and other dates, with the days left |
-| **Week** | seven days side by side |
+| **Week** | seven days side by side; ‹ › move by a week, the calendar icon (or the month name) jumps back to this week, a day opens it in the calendar |
 
 All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and the range for Agenda).
 
@@ -49,6 +56,7 @@ Type naturally, and the date and time are taken from the text:
 | `Meeting on Wednesday 14:00–15:30` | next Wednesday, 14:00 to 15:30 |
 | `Trip Sat 8:00 – Sun 16:00` | a weekend event with times |
 | `Holidays 27.–31. 12.` | an all-day event over five days |
+| `Submit the report by Friday` | all day, on Friday |
 
 You can always adjust the date, time, reminder and repeat by hand before saving.
 
