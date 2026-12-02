@@ -102,6 +102,7 @@ CheckThat/
 8. ✅ Desktop widget: přepínač Úkoly / Odpočty, přidávání a úpravy odpočtů, úprava a mazání úkolů s popiskem (rozpis v desktop.md).
 9. ✅ Zveřejnění: MIT, obecná adresa a port serveru, angličtina a čeština, návody pro ostatní.
 10. ✅ Podkladové kalendáře (iCal) a nový kalendář s posouváním po týdnech ([podklady.md](podklady.md)).
+11. Další prostředí: rozšíření pro GNOME, desklet pro Cinnamon, widget pro Windows (WinUI 3) – [platformy.md](platformy.md). Před propagací projektu.
 
 ## Rozhodnutí
 
@@ -109,3 +110,4 @@ CheckThat/
 - Android aplikace má barvy podle tapety (Material You).
 - Desktop widget je česky i anglicky, jazyk se bere z jazyka systému nebo se zvolí při instalaci (`CHECKTHAT_LANG`), změna `curl … /desktop/install | sh -s en|cs`.
 - Desktop widget je plasmoid, ne samostatný program: vypadá jako ostatní widgety Plasmy a nemá vlastní motivy. Přidává se v něm název, datum, čas, připomínka a popisek; úkoly i odpočty jde upravit a smazat (desktop.md). Opakování jen zobrazuje (nastavuje se na telefonu); štítky ani přílohy ne.
+- Každé prostředí dostane vlastní nativní widget (Plasma plasmoid, GNOME rozšíření v horní liště, Cinnamon desklet, Windows WinUI 3), ne jeden společný program. Žádný webview ani webové rozhraní – lehkost má přednost.
