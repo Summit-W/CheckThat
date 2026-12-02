@@ -5,7 +5,9 @@ Self-hosted TickTick replacement for one user, public under MIT (English + Czech
 - `desktop/` KDE Plasma 6 plasmoid (`desktop/plasmoid`, QML + `contents/code/logic.js`) and its installer/updater (`desktop/packaging`). Stage D (`docs/desktop.md`) is done; design in `docs/desktop-design/`.
 - `android/` Kotlin/Compose/Glance app (`cz.checkthat`) – spec in `docs/android.md`, design in `docs/android-design/`, overview in `android/README.md`. Sync rules mirror `logic.js`.
 - `docs/navrh.md` – agreed design and decisions (Czech). Read it before changing behaviour.
+- `windows/` WinUI 3 widget for Windows (C#, .NET 8): `CheckThat.Core` (rules rewritten from `logic.js`, local copy, sync, updates; no UI), `CheckThat` (the app, UI in C# without XAML), `packaging/` (`pack.ps1` → `checkthat-windows.zip`, `install.ps1` served at `/windows/install`). Overview in `windows/README.md`.
 - Background iCal calendars + the week-scrolling calendar: `docs/podklady.md` (all stages done), design in `docs/podklady-design/`.
+- More desktops: `docs/platformy.md` – stage G (Windows) done; E (GNOME) and F (Cinnamon) to do.
 - **Next work:** automatic server updates (`docs/navrh.md` → Postup, step 7).
 
 ## Tests
@@ -13,6 +15,7 @@ Self-hosted TickTick replacement for one user, public under MIT (English + Czech
 - Desktop logic: `node --test desktop/tests/*.test.mjs`
 - Android: `cd android && CHECKTHAT_SERVER_BIN=<built server> ./gradlew -q testDebugUnitTest` (logic + sync against the real server); screens as PNGs with `./gradlew -q recordRoborazziDebug` → `app/build/outputs/roborazzi/`.
 - Desktop QML (PySide6 harness): `cd desktop && CHECKTHAT_SERVER_BIN=<built server> python -m unittest discover -s tests` (`pip install pyside6-essentials`)
+- Windows: `CHECKTHAT_SERVER_BIN=<built server> dotnet test windows/CheckThat.Core.Tests` (runs on Linux; .NET 8 SDK via `dotnet-install.sh --channel 8.0`). The app only builds on Windows (CI job "Windows widget" also starts it against a server and prints its memory); on Linux `dotnet build windows/CheckThat -t:Compile` checks the C#. After changing `logic.js`: `node desktop/tests/logic-cases.mjs > desktop/tests/fixtures/logic-cases.json` and `node windows/tools/texts.mjs > windows/CheckThat.Core/Texts.g.cs`, then make the C# match.
 
 ## Workflow
 - Work on a feature branch; never commit to main. Open PRs with `gh api repos/Summit-W/checkthat/pulls -f title=… -f head=… -f base=main -F body=@file` (`gh pr create` is blocked). Wait for CI (`gh api repos/Summit-W/checkthat/commits/<branch>/check-runs`).

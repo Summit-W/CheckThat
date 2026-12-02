@@ -43,6 +43,5 @@
   <ItemGroup>
     <ProjectReference Include="..\CheckThat.Core\CheckThat.Core.csproj" />
     <Content Include="Assets\CheckThat.ico" CopyToOutputDirectory="PreserveNewest" />
-    <PRIResource Include="Strings\en-US\Resources.resw" />
   </ItemGroup>
 </Project>

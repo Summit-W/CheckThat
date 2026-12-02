@@ -32,13 +32,21 @@ Oba běží v GJS, takže sdílejí jednu logiku s plasmoidem. `logic.js` zůst�
 4. Nastavení přes `settings-schema.json` (adresa, token, jazyk, průhlednost, podkladové kalendáře).
 5. Instalace do `~/.local/share/cinnamon/desklets/` stejným příkazem ze serveru (rozpozná Cinnamon), přidání na plochu přes `gsettings` (`enabled-desklets`), aktualizace timerem.
 
-**G – Windows (WinUI 3):**
+**G – Windows (WinUI 3) (hotovo):**
 1. `windows/` – C#, .NET 8+, Windows App SDK, Windows 10 1809+ / 11. Neprodukovat MSIX (vyžaduje podpisový certifikát) – samostatná (self-contained) složka v zipu.
 2. Okno bez rámečku s Desktop Acrylic (na Win 11, jinak plná barva), zaoblené rohy, v pravém horním rohu pracovní plochy, přidržené pod ostatními okny, ne na hlavním panelu ani v Alt+Tab; po změně monitoru nebo DPI se vrátí do rohu. Volitelně ikona v oznamovací oblasti s počtem.
 3. Ovládací prvky nativní (TextBox, CalendarDatePicker, TimePicker, CheckBox, MenuFlyout, ContentDialog), akcent a motiv ze systému, Segoe UI Variable.
 4. Logika přepsaná do C# podle `logic.js`; testy (xUnit) běží nad stejnými případy jako `desktop/tests` (ideálně sdílené JSON fixtures, ať se pravidla nerozejdou). Místní kopie jako JSON v `%LOCALAPPDATA%\CheckThat`.
 5. Instalace jedním příkazem v PowerShellu ze serveru: `irm http://<server>:16384/windows/install | iex` – stáhne zip ze serveru, rozbalí do `%LOCALAPPDATA%\CheckThat`, uloží adresu a token, zapne spuštění po přihlášení. Aktualizace: program se jednou za hodinu zeptá serveru (`/windows/version`), stáhne novou verzi a při příštím spuštění ji použije. Server dostane build z release workflow stejně jako widget pro Plasmu.
 6. CI: job na `windows-latest` (sestavení + testy), release připojí zip k obrazu serveru.
+
+Rozhodnutí z etapy G (popis pro další práci v [windows/README.cs.md](../windows/README.cs.md)):
+- UI je napsané v C# bez XAML souborů, takže C# jde přeložit i na Linuxu (`dotnet build windows/CheckThat -t:Compile`); program celý se sestavuje jen na Windows (CI). Aby build zapsal `CheckThat.pri` (nese i styly WinUI, bez něj program hned spadne), má projekt jeden soubor prostředků `Strings/en-US/Resources.resw`.
+- Pravidla jsou přepsaná z `logic.js` funkci po funkci (`windows/CheckThat.Core/Rules.cs`). `desktop/tests/logic-cases.mjs` z `logic.js` spočítá ~400 případů do `desktop/tests/fixtures/logic-cases.json`; Node test hlídá, že soubor odpovídá `logic.js`, xUnit, že C# dává totéž. Texty se z `TEXTS` generují (`windows/tools/texts.mjs`), Node test hlídá, že jsou aktuální. Po změně `logic.js` obojí přegenerovat.
+- Dvě odchylky od `logic.js`: záznam změněný znovu ve stejné vteřině, kdy se odesílal (`updated_at` má celé vteřiny), zůstane ve frontě (Store.StillWaiting); nečitelné datum se bere jako žádné (`logic.js` by ukázal „NaN“).
+- Okno: bez rámečku, `OverlappedPresenter` bez lišty, `IsShownInSwitchers = false`, zaoblené rohy přes DWM, akryl jen na Windows 11. Pod ostatními okny ho drží `WM_WINDOWPOSCHANGING`; když se do popředí dostane plocha (`Progman`/`WorkerW`, např. Win+D), vynoří se nad ni. Pevná velikost 360×560 (DIP), v rohu hlavní obrazovky; po `WM_DISPLAYCHANGE`, `WM_DPICHANGED` a změně pracovní plochy se vrátí. Ikona v oznamovací oblasti zatím není; ukončit jde přes ⋯, znovu spustit z nabídky Start.
+- Instalace do `%LOCALAPPDATA%\CheckThat\versions\<verze>` (jen x64; ARM64 Windows ho spustí v emulaci), `settings.json` a `data.json` vedle. Spouštění po přihlášení klíčem `HKCU\…\Run`, zástupce v nabídce Start, odinstalace v Nastavení → Aplikace (`CheckThat.exe --uninstall`). Nová verze se nepoužije až při příštím spuštění, ale hned: stáhne se vedle, Run/zástupce/odinstalace se přepnou na ni, spustí se s `--replace` a stará skončí (jako restart Plasmy). Ponechá se běžící a předchozí verze.
+- Server rozdává zip ze složky `CHECKTHAT_WINDOWS_DIR` (`/usr/share/checkthat/windows` v obrazu), ne z binárky: má ~45 MB a server ho streamuje bez načtení do paměti. Release ho sestaví na `windows-latest` a vloží do obrazu (obraz je o tolik větší), přiloží ho i k releasu. Server se kvůli testům sestavuje i pro Windows (`droproot_unix.go`).
 
 ## Jak ověřovat
 
