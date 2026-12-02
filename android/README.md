@@ -35,7 +35,7 @@ Long-press the home screen → **Widgets** → **CheckThat**:
 |---|---|
 | **Agenda** | what's coming, grouped by day, with check boxes |
 | **Countdowns** | birthdays and other dates, with the days left |
-| **Week** | seven days side by side |
+| **Week** | seven days side by side; ‹ › move by a week, the calendar icon (or the month name) jumps back to this week, a day opens it in the calendar |
 
 All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and the range for Agenda).
 

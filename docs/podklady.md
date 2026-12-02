@@ -45,7 +45,7 @@ Uživatel si přidá cizí kalendáře ve formátu iCalendar (.ics) – rozvrh, 
 - Rozsah: rozumně do minulosti i budoucnosti (např. ±1 rok kolem dneška), `LazyColumn` se snap chováním (`rememberSnapFlingBehavior` po položkách = týdnech).
 - **Klepnutí na den** vysune zespodu panel se seznamem položek dne (čas, čtvereček / proužek, název, pod ním zdroj nebo „hotovo“), včetně ztlumené historie; zavírá se křížkem nebo tažením. Klepnutí na položku v panelu: vlastní → úprava jako dnes, podklad → detail.
 - Odškrtnuté vlastní položky v kalendáři **nepřeškrtávat**, jen ztlumit (dnes se přeškrtávají).
-- Widget Týden zůstává, jak je (šipky po týdnech), jen barvy podkladu a skrývání proběhlého/odškrtnutého.
+- Widget Týden zůstává, jak je (šipky po týdnech), jen barvy podkladu a skrývání proběhlého/odškrtnutého. Ikona kalendáře vlevo nahoře i název měsíce vrátí widget na aktuální týden; do kalendáře aplikace se jde klepnutím na den.
 
 ## Server
 
