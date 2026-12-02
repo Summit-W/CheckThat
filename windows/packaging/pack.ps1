@@ -10,8 +10,12 @@ $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $publish = Join-Path ([IO.Path]::GetTempPath()) "checkthat-windows-$([Guid]::NewGuid())"
 dotnet publish (Join-Path $root 'windows\CheckThat\CheckThat.csproj') -c Release -r win-x64 --self-contained `
-    "-p:InformationalVersion=$Version" -o $publish
+    "-p:InformationalVersion=$Version" -p:DebugType=none -o $publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+
+# The Windows App SDK brings its messages in ~90 languages; the widget speaks English and Czech
+Get-ChildItem -Directory $publish | Where-Object { $_.Name -match '^[a-z]{2,3}(-[A-Za-z]+)+$' -and $_.Name -notin 'en-us', 'en-GB', 'cs-CZ' } |
+    Remove-Item -Recurse -Force
 
 Set-Content -NoNewline -Encoding ascii (Join-Path $publish 'VERSION') $Version
 Copy-Item (Join-Path $root 'LICENSE') $publish
