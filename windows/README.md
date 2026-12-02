@@ -1,0 +1,71 @@
+# CheckThat · Windows widget
+
+[Česky](README.cs.md)
+
+A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). Events of your background calendars show for today and the next 7 days with a stripe in the calendar's colour; a click shows the detail with a link that hides the whole calendar.
+
+It is a native WinUI 3 program: the blurred desktop behind it (acrylic) on Windows 11, Windows' own date and time pickers, menus and dialogs, your accent colour, light or dark as Windows is, Segoe UI Variable. It sits in the top-right corner of the main screen, under your windows, not on the taskbar or in Alt+Tab, and comes back above the desktop when you show the desktop (Win+D). After a change of monitor, resolution or scale it moves back into the corner. It works offline: changes wait and go up when the server is reachable again.
+
+## Requirements
+
+- Windows 11, or Windows 10 version 1809 or newer, 64-bit (on Windows 10 the card has a plain background instead of the blur)
+- a running [CheckThat server](../deploy/README.md) the computer can reach, from a release that includes the Windows widget
+- nothing else: the widget brings its own .NET and Windows App SDK; no administrator rights
+
+## Install
+
+**1. On the server,** create a token for the computer:
+
+```bash
+docker exec checkthat checkthat token create laptop
+```
+
+**2. On the computer,** open PowerShell (Start → type *PowerShell*) and run the command the server printed:
+
+```powershell
+& ([scriptblock]::Create((irm http://<server>:16384/windows/install))) <token>
+```
+
+or the short one, which asks for the token:
+
+```powershell
+irm http://<server>:16384/windows/install | iex
+```
+
+The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (about 80 MB), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. It follows your Windows language; to pick one, add it after the token (`… <token> en` or `cs`), or change it in the settings.
+
+## Updates
+
+Automatic. Once an hour the widget asks your server whether it has another version; if so, it downloads it and switches to it on its own (the widget disappears for a second). If the download fails, the old version stays. No GitHub access is needed: new versions come with server updates.
+
+## Controls
+
+| | |
+|---|---|
+| **Tasks** / **Countdowns** | switches the view (remembered) |
+| **Add a task…** and Enter | new task; Esc discards it |
+| calendar icon in the field | Today / Tomorrow / Next Monday / No date, a calendar, the time and the reminder (Cancel / OK); the choice shows in the field in your accent colour |
+| check box | the task is done (on the phone too); a repeating one moves on to its next date |
+| a row | edit: title, date, time, reminder, notes; Delete |
+| group heading | folds / unfolds the group |
+| a row with a coloured stripe | detail of a background calendar's event |
+| **Add a countdown…** and Enter | name, date, birthday, known year, reminders |
+| ⋯ | refresh now (otherwise every minute), settings, quit |
+
+In the settings: server address, token, language, background calendars on or off, starting after sign-in. Start the widget again from the Start menu (*CheckThat*).
+
+## Uninstall
+
+*Settings → Apps → Installed apps → CheckThat → Uninstall.* It removes the program, its settings and the local copy (your data stays on the server).
+
+## Memory and size
+
+The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma: around 60–100 MB of memory while it runs (the CI measures it on every change, see the *Start the widget* step of the *Windows widget* job). The download is about 80 MB, which also makes the server image larger.
+
+## How it is built
+
+- `CheckThat.Core/` – the rules (date labels and groups, the new task from the add field, ticking off repeating items, edits, countdowns, background calendars), the local copy with its outbox and the sync, the settings and the updates; no UI. The rules are rewritten from the Plasma widget's `logic.js` function by function, and `CheckThat.Core.Tests` checks them against the answers `logic.js` gives (`desktop/tests/fixtures/logic-cases.json`, made by `desktop/tests/logic-cases.mjs`), so the two can't drift apart. The texts in both languages are generated from `logic.js` too (`tools/texts.mjs`).
+- `CheckThat/` – the WinUI 3 program, unpackaged (no MSIX and no certificate) and self-contained. The UI is written in C# without XAML files.
+- `packaging/` – `pack.ps1` builds `checkthat-windows.zip`; `install.ps1` is what the server hands out at `/windows/install`.
+
+Tests (they run on Linux too): `CHECKTHAT_SERVER_BIN=<built server> dotnet test windows/CheckThat.Core.Tests` – without the server binary the sync tests are skipped. The program itself builds on Windows: `pwsh windows/packaging/pack.ps1 dev dist`. On Linux `dotnet build windows/CheckThat -t:Compile` at least compiles its C#.

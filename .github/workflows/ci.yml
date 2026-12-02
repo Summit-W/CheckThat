@@ -106,6 +106,71 @@ jobs:
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
       - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" python -m unittest discover -s desktop/tests -v
 
+  windows:
+    name: Windows widget
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: cd server; go build -o "$env:RUNNER_TEMP\checkthat.exe" .
+
+      # The rules against the answers logic.js gives (desktop/tests/fixtures), the sync against a real server
+      - name: Logic and sync tests
+        env:
+          CHECKTHAT_SERVER_BIN: ${{ runner.temp }}\checkthat.exe
+        run: dotnet test windows/CheckThat.Core.Tests -c Release --logger "console;verbosity=minimal"
+
+      - name: The installer is valid PowerShell
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\windows\packaging\install.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors; exit 1 }
+
+      - name: Build the widget
+        run: ./windows/packaging/pack.ps1 ci dist
+
+      # The real program, unpacked as the installer does, against the server: it must start,
+      # stay up and download the items into its local copy
+      - name: Start the widget
+        run: |
+          $data = "$env:RUNNER_TEMP\server"; New-Item -ItemType Directory -Force $data | Out-Null
+          $env:CHECKTHAT_DB = "$data\checkthat.db"; $env:CHECKTHAT_ADDR = "127.0.0.1:16384"; $env:CHECKTHAT_MIRRORS_DIR = "$data\mirrors"
+          $server = Start-Process "$env:RUNNER_TEMP\checkthat.exe" -ArgumentList serve -PassThru -NoNewWindow
+          Start-Sleep 2
+          $token = (& "$env:RUNNER_TEMP\checkthat.exe" token create ci | Select-Object -Last 1).Trim()
+          $body = '{"items":[{"id":"ci1","title":"Zkouška – Statika","start":"2030-01-07T09:00:00+01:00","created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z"}]}'
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:16384/api/v1/sync -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body $body | Out-Null
+
+          $home_ = "$env:RUNNER_TEMP\widget-home"; New-Item -ItemType Directory -Force $home_ | Out-Null
+          @{ server = 'http://127.0.0.1:16384'; token = $token; language = 'cs' } | ConvertTo-Json | Set-Content -Encoding utf8 "$home_\settings.json"
+          Expand-Archive dist/checkthat-windows.zip "$env:RUNNER_TEMP\widget"
+          if ((Get-Content -Raw "$env:RUNNER_TEMP\widget\VERSION").Trim() -ne 'ci') { throw 'VERSION' }
+          $env:CHECKTHAT_HOME = $home_
+          $widget = Start-Process "$env:RUNNER_TEMP\widget\CheckThat.exe" -PassThru
+          Start-Sleep 20
+          $widget.Refresh()
+          if ($widget.HasExited) { Get-WinEvent -LogName Application -MaxEvents 10 | Format-List TimeCreated, ProviderName, Message; throw "the widget quit (exit code $($widget.ExitCode))" }
+          "memory: working set $([Math]::Round($widget.WorkingSet64 / 1MB)) MB, private $([Math]::Round($widget.PrivateMemorySize64 / 1MB)) MB"
+          if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'ci1')) { throw 'the widget did not sync' }
+          "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"
+          Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: dist/checkthat-windows.zip
+          if-no-files-found: ignore
+
   android:
     name: Android app
     runs-on: ubuntu-latest
