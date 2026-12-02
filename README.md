@@ -1,6 +1,6 @@
 # CheckThat
 
-**A small, self-hosted to-do list and calendar for one person: your own server, an Android app with home-screen widgets, and a KDE Plasma widget.**
+**A small, self-hosted to-do list and calendar for one person: your own server, an Android app with home-screen widgets, and desktop widgets for KDE Plasma and Windows.**
 
 [Česky](README.cs.md)
 
@@ -13,6 +13,7 @@ CheckThat keeps tasks, events and birthday countdowns on a server you run yourse
 - **Background calendars:** subscribe to other .ics calendars – a timetable, shifts, holidays – and see them beside your items in their own colour, read-only.
 - **Android app:** agenda, a calendar that scrolls week by week, and countdowns; type "Dentist tomorrow 9:00" and the date is picked up from the text; reminders work offline; three home-screen widgets (Agenda, Countdowns, Week).
 - **KDE Plasma 6 widget:** your open tasks on the desktop or in a panel; add, check off and edit tasks and countdowns.
+- **Windows widget:** the same on Windows 11 and 10, a native WinUI 3 card in the corner of the desktop.
 - **Works offline everywhere:** changes wait on the device and sync when the server is reachable again.
 - **Tiny server:** one ~12 MB container, around 10–20 MB of RAM, SQLite inside.
 - **Live copies of your data:** after every change the server writes the whole database and a readable JSON export into any folders you mount (a NAS, a second disk), with 14 days of history. Restore with one command.
@@ -21,10 +22,10 @@ CheckThat keeps tasks, events and birthday countdowns on a server you run yourse
 ## How it fits together
 
 ```
- Android app ─┐
-              ├──  http(s)  ──►  CheckThat server (Docker)  ──►  live copies
- Plasma widget┘                         │
-                                        └── also serves the Plasma widget and its updates
+ Android app ──┐
+ Plasma widget ├──  http(s)  ──►  CheckThat server (Docker)  ──►  live copies
+ Windows widget┘                        │
+                                        └── also serves both widgets and their updates
 ```
 
 The server speaks plain HTTP on port 16384 by default. Reach it the way that suits you: on your home network, over a VPN such as Tailscale or WireGuard, or through a reverse proxy with HTTPS. Every device has its own token.
@@ -33,7 +34,7 @@ The server speaks plain HTTP on port 16384 by default. Reach it the way that sui
 
 1. **Server:** run the container with Docker Compose – see [`deploy/README.md`](deploy/README.md).
 2. **Phone:** install the app from the [releases](https://github.com/Summit-W/CheckThat/releases) (or with Obtainium for automatic updates) – see [`android/README.md`](android/README.md).
-3. **Desktop:** one command installs the Plasma widget from your server – see [`desktop/README.md`](desktop/README.md).
+3. **Desktop:** one command installs the widget from your server – for Plasma see [`desktop/README.md`](desktop/README.md), for Windows [`windows/README.md`](windows/README.md).
 
 ## Status
 
