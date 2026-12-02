@@ -158,7 +158,11 @@ jobs:
           $widget = Start-Process "$env:RUNNER_TEMP\widget\CheckThat.exe" -PassThru
           Start-Sleep 20
           $widget.Refresh()
-          if ($widget.HasExited) { Get-WinEvent -LogName Application -MaxEvents 10 | Format-List TimeCreated, ProviderName, Message; throw "the widget quit (exit code $($widget.ExitCode))" }
+          if ($widget.HasExited) {
+            if (Test-Path "$home_\crash.log") { Get-Content "$home_\crash.log" }
+            Get-WinEvent -LogName Application -MaxEvents 3 | Format-List TimeCreated, ProviderName, Message
+            throw "the widget quit (exit code $($widget.ExitCode))"
+          }
           "memory: working set $([Math]::Round($widget.WorkingSet64 / 1MB)) MB, private $([Math]::Round($widget.PrivateMemorySize64 / 1MB)) MB"
           if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'ci1')) { throw 'the widget did not sync' }
           "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"

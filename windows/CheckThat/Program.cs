@@ -37,6 +37,12 @@ static class Program
         if (from != null && Updater.IsVersionName(from))
             Updater.Prune(Paths.Versions, Widget.Version, from);  // keep this version and the one before it
 
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Crash.Log(e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Crash.Log(e.Exception);
+            e.SetObserved();
+        };
         WinRT.ComWrappersSupport.InitializeComWrappers();
         Application.Start(start =>
         {
@@ -58,10 +64,43 @@ sealed class App : Application
 {
     Widget? widget;
 
+    public App()
+    {
+        UnhandledException += (_, e) => Crash.Log(e.Exception, e.Message);
+    }
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Resources.MergedDictionaries.Add(new XamlControlsResources());
-        widget = new Widget();
-        widget.Show();
+        try
+        {
+            Resources.MergedDictionaries.Add(new XamlControlsResources());
+            widget = new Widget();
+            widget.Show();
+        }
+        catch (Exception e)
+        {
+            Crash.Log(e);
+            throw;
+        }
+    }
+}
+
+/// <summary>What went wrong, for a bug report: crash.log beside the settings (the last few kept).</summary>
+static class Crash
+{
+    public static void Log(Exception? e, string? message = null)
+    {
+        try
+        {
+            Directory.CreateDirectory(Paths.Home);
+            var file = Path.Combine(Paths.Home, "crash.log");
+            if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024)
+                File.Delete(file);
+            File.AppendAllText(file, $"{DateTimeOffset.Now:O} CheckThat {Widget.Version}\n{message}\n{e}\n\n");
+        }
+        catch (Exception)
+        {
+            // nowhere to write it
+        }
     }
 }
