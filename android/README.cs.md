@@ -35,7 +35,7 @@ Dlouze podrž plochu → **Widgety** → **CheckThat**:
 |---|---|
 | **Agenda** | co tě čeká, po dnech, s odškrtáváním |
 | **Odpočty** | narozeniny a další data s počtem dní |
-| **Týden** | sedm dní vedle sebe |
+| **Týden** | sedm dní vedle sebe; ‹ › posunou o týden, ikona kalendáře (nebo název měsíce) vrátí aktuální týden, den se otevře v kalendáři |
 
 Všechny začínají na 4×2 a jdou roztáhnout dolů. Po přidání se otevře jejich nastavení (pozadí, tmavý text, u Agendy rozsah).
 
