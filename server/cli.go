@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -88,6 +89,10 @@ func runAdmin(args []string, stdout io.Writer) error {
 		// The token stays the last line, so scripts can take it with `tail -n 1`.
 		fmt.Fprintf(stdout, "Install the desktop widget with it on a computer:\n  curl -fsSL %s/desktop/install | sh -s %s\n\n",
 			publicURL(), token)
+		if _, err := fs.Stat(windowsDist(), windowsArchive); err == nil {
+			fmt.Fprintf(stdout, "On Windows, in PowerShell:\n  & ([scriptblock]::Create((irm %s/windows/install))) %s\n\n",
+				publicURL(), token)
+		}
 		fmt.Fprintf(stdout, "Token for '%s' (shown only now):\n%s\n", args[2], token)
 	case args[0] == "token" && len(args) == 2 && args[1] == "list":
 		devices, err := listDevices(db)

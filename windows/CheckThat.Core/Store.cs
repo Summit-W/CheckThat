@@ -1,0 +1,503 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json.Nodes;
+
+namespace CheckThat.Core;
+
+/// <summary>
+/// The local copy of the items, kept in step with the server – the same as the Plasma
+/// widget's Store.qml. Every change made here shows at once and waits in an outbox until
+/// the server has it, so the widget works offline too. Once a minute the outbox goes up
+/// and the server's changes since the last sync come down (GET /api/v1/sync?since=rev).
+/// Background calendars come with the sync; their events are downloaded per calendar
+/// whenever its events_rev changes, and kept apart from the copy.
+///
+/// Copy and outbox are a JSON file (written atomically through a temporary file); a
+/// different server address starts a fresh copy. Call everything from one thread (the UI's):
+/// awaits come back to it.
+/// </summary>
+public sealed class Store : IDisposable
+{
+    readonly Rules rules;
+    readonly string dataFile;
+    readonly HttpClient http;
+    readonly Func<DateTimeOffset> clock;
+
+    public Store(Rules rules, string dataFile, HttpMessageHandler? handler = null, Func<DateTimeOffset>? clock = null)
+    {
+        this.rules = rules;
+        this.dataFile = dataFile;
+        this.clock = clock ?? (() => DateTimeOffset.Now);
+        http = handler != null ? new HttpClient(handler) : new HttpClient();
+        // Gives up on a request the server doesn't answer within 15 s
+        http.Timeout = TimeSpan.FromSeconds(15);
+    }
+
+    public string ServerUrl { get; private set; } = "";
+    public string Token { get; private set; } = "";
+    public string Lang { get; private set; } = "cs";
+    public bool ShowBackground { get; private set; } = true;
+    public bool Configured => ServerUrl != "" && Token != "";
+
+    public Cache Cache { get; private set; } = new();
+    public List<JsonObject> Outbox { get; private set; } = [];
+    public List<JsonObject> CountdownOutbox { get; private set; } = [];
+    public Dictionary<string, CalendarEvents> Events { get; private set; } = new();
+    public Dictionary<string, bool> Collapsed { get; private set; } = new();
+
+    public bool Busy { get; private set; }
+    bool again;
+    public bool Offline { get; private set; }
+    public string Error { get; private set; } = "";
+    public string Notice { get; private set; } = "";
+    public string LastUpdate { get; private set; } = "";
+
+    // What the list shows, rebuilt after every change and once a minute
+    public List<Row> Rows { get; private set; } = [];
+    public Dictionary<string, int> Counts { get; private set; } = Rules.GroupCounts([]);
+    public List<CountdownRow> CountdownRows { get; private set; } = [];
+    public int CountdownsToday { get; private set; }
+
+    /// <summary>The badge: overdue and today's tasks, and today's countdowns.</summary>
+    public int DueCount => Counts["overdue"] + Counts["today"] + CountdownsToday;
+    public string Summary => Rules.Summary(Counts, Lang);
+    public int WaitingCount => Outbox.Count + CountdownOutbox.Count;
+
+    public string StatusText => Notice != "" ? Notice
+        : Offline ? Texts.T(Lang, "offline") + (WaitingCount > 0 ? " · " + Texts.T(Lang, "waiting", "n", WaitingCount) : "")
+        : Error;
+
+    /// <summary>Raised after anything shown changed.</summary>
+    public event Action? Changed;
+
+    // ── settings ────────────────────────────────────────────────
+
+    /// <summary>Takes the settings; another server address loads its own copy.</summary>
+    public void Configure(string serverUrl, string token, string lang, bool showBackground)
+    {
+        serverUrl = (serverUrl ?? "").Trim();
+        var serverChanged = serverUrl != ServerUrl;
+        ServerUrl = serverUrl;
+        Token = (token ?? "").Trim();
+        Lang = lang;
+        ShowBackground = showBackground;
+        if (serverChanged)
+            Reload();
+        else
+            Rebuild();
+    }
+
+    // ── storage ─────────────────────────────────────────────────
+
+    void Reload()
+    {
+        var saved = Load();
+        var sameServer = saved != null && J.Str(saved["server"]) == ServerUrl && ServerUrl != "";
+        Cache = Rules.UpgradeCache(sameServer ? Cache.FromJson(saved!["cache"]) : null);
+        Outbox = sameServer ? J.Objects(saved!["outbox"]) : [];
+        CountdownOutbox = sameServer ? J.Objects(saved!["countdownOutbox"]) : [];
+        Events = sameServer ? CalendarEvents.MapFromJson(saved!["events"]) : new();
+        Collapsed = (saved?["collapsed"] as JsonObject)?.ToDictionary(p => p.Key, p => J.Truthy(p.Value)) ?? new();
+        Offline = false;
+        Error = "";
+        Rebuild();
+    }
+
+    JsonObject? Load()
+    {
+        try
+        {
+            return File.Exists(dataFile) ? JsonNode.Parse(File.ReadAllText(dataFile)) as JsonObject : null;
+        }
+        catch (Exception)
+        {
+            return null;  // a broken copy: start again from the server
+        }
+    }
+
+    void Save()
+    {
+        var collapsed = new JsonObject();
+        foreach (var (group, folded) in Collapsed)
+            collapsed[group] = folded;
+        var data = new JsonObject
+        {
+            ["server"] = ServerUrl,
+            ["cache"] = Cache.ToJson(),
+            ["outbox"] = J.Array(Outbox),
+            ["countdownOutbox"] = J.Array(CountdownOutbox),
+            ["events"] = CalendarEvents.MapToJson(Events),
+            ["collapsed"] = collapsed
+        };
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(dataFile))!);
+            var temporary = dataFile + ".tmp";
+            File.WriteAllText(temporary, data.ToJsonString(), new UTF8Encoding(false));
+            File.Move(temporary, dataFile, overwrite: true);
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine("CheckThat: saving the local copy failed: " + e.Message);
+        }
+    }
+
+    // ── the list ────────────────────────────────────────────────
+
+    public void Rebuild()
+    {
+        var now = clock();
+        CountdownRows = rules.CountdownRows(Cache.Countdowns, now, Lang);
+        CountdownsToday = CountdownRows.Count(r => r.Days == 0);
+        var list = rules.ListRows(Cache.Items, Cache.Calendars, Events, now, Lang, ShowBackground);
+        Counts = Rules.GroupCounts(list);
+        Rows = Rules.VisibleRows(list, Collapsed);
+        Changed?.Invoke();
+    }
+
+    public void ToggleGroup(string group)
+    {
+        Collapsed = new Dictionary<string, bool>(Collapsed) { [group] = !Collapsed.GetValueOrDefault(group) };
+        Save();
+        Rebuild();
+    }
+
+    // ── changes made here ───────────────────────────────────────
+
+    public string Add(JsonObject fields)
+    {
+        if (string.IsNullOrEmpty(J.Str(fields["tz"])))
+            fields["tz"] = rules.ZoneName;
+        var item = rules.NewItem(fields, clock());
+        PutItem(item);
+        return J.Text(item["id"]);
+    }
+
+    // An edited or deleted item, shown at once and sent with the next upload
+    void PutItem(JsonObject item)
+    {
+        Outbox = Rules.ApplyLocal(Cache, Outbox, item);
+        Save();
+        Notice = "";
+        Rebuild();
+        _ = RefreshAsync();
+    }
+
+    public void EditItem(string id, ItemForm form)
+    {
+        if (Cache.Items.TryGetValue(id, out var item))
+            PutItem(rules.EditedItem(item, form, clock()));
+    }
+
+    public void DeleteItem(string id)
+    {
+        if (Cache.Items.TryGetValue(id, out var item))
+            PutItem(Rules.DeletedVersion(item, clock()));
+    }
+
+    /// <summary>Ticked off: the row goes a moment later, so the tick can be seen.</summary>
+    public async Task CompleteAsync(string id, int delayMs = 300)
+    {
+        if (!Cache.Items.TryGetValue(id, out var item))
+            return;
+        Outbox = Rules.ApplyLocal(Cache, Outbox, rules.DoneVersion(item, clock()));
+        Save();
+        Notice = "";
+        if (delayMs > 0)
+            await Task.Delay(delayMs);
+        Rebuild();
+        await RefreshAsync();
+    }
+
+    void PutCountdown(JsonObject cd)
+    {
+        CountdownOutbox = Rules.ApplyLocal(Cache, CountdownOutbox, cd, "countdowns");
+        Save();
+        Notice = "";
+        Rebuild();
+        _ = RefreshAsync();
+    }
+
+    /// <summary>From the countdown window; false when it lacks a name or a date.</summary>
+    public bool AddCountdown(CountdownForm form)
+    {
+        var fields = Rules.CountdownFields(form, null);
+        if (fields == null)
+            return false;
+        PutCountdown(Rules.NewCountdown(fields, clock()));
+        return true;
+    }
+
+    public bool EditCountdown(string id, CountdownForm form)
+    {
+        if (!Cache.Countdowns.TryGetValue(id, out var cd))
+            return false;
+        var fields = Rules.CountdownFields(form, cd);
+        if (fields == null)
+            return false;
+        PutCountdown(Rules.EditedCountdown(cd, fields, clock()));
+        return true;
+    }
+
+    public void DeleteCountdown(string id)
+    {
+        if (Cache.Countdowns.TryGetValue(id, out var cd))
+            PutCountdown(Rules.DeletedVersion(cd, clock()));
+    }
+
+    // ── talking to the server ───────────────────────────────────
+
+    /// <summary>A failed request: Status 0 when the server couldn't be reached.</summary>
+    public sealed class Problem(int status, string text) : Exception(status + " " + text)
+    {
+        public int Status { get; } = status;
+        public string Text { get; } = text;
+    }
+
+    async Task<JsonNode?> RequestAsync(HttpMethod method, string path, JsonNode? body = null)
+    {
+        using var request = new HttpRequestMessage(method, ServerUrl.TrimEnd('/') + path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        if (body != null)
+            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+        HttpResponseMessage response;
+        string text;
+        try
+        {
+            response = await http.SendAsync(request);
+            text = await response.Content.ReadAsStringAsync();
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
+        {
+            throw new Problem(0, "");
+        }
+        using (response)
+        {
+            var status = (int)response.StatusCode;
+            if (status >= 300)
+            {
+                text = text.Trim();
+                throw new Problem(status, text.Length > 200 ? text[..200] : text);
+            }
+            try
+            {
+                return JsonNode.Parse(text);
+            }
+            catch (Exception)
+            {
+                throw new Problem(status, "invalid JSON");
+            }
+        }
+    }
+
+    Task? running;
+
+    /// <summary>Sends what waits and downloads what changed. One at a time: a call while one
+    /// runs makes it go round once more, and its task ends with that round.</summary>
+    public Task RefreshAsync()
+    {
+        if (!Configured)
+            return Task.CompletedTask;
+        if (running != null)
+        {
+            again = true;
+            return running;
+        }
+        running = RunAsync();
+        return running;
+    }
+
+    async Task RunAsync()
+    {
+        Busy = true;
+        try
+        {
+            do
+            {
+                again = false;
+                try
+                {
+                    await SendOutboxAsync();
+                    await PullAsync();
+                }
+                catch (Problem problem)
+                {
+                    Fail(problem);
+                }
+                Rebuild();
+            } while (again && Configured);
+        }
+        finally
+        {
+            Busy = false;
+            running = null;
+        }
+    }
+
+    async Task PullAsync()
+    {
+        // Once after an update that keeps more than before: everything from 0
+        var since = Rules.SinceOf(Cache);
+        var changes = await RequestAsync(HttpMethod.Get, "/api/v1/sync?since=" + since) as JsonObject
+            ?? throw new Problem(200, "invalid JSON");
+        if (J.Long(changes["rev"]) < since)
+        {
+            // The server went back (restored from an old copy): download everything again
+            Cache = Rules.Restart(Outbox, CountdownOutbox);
+            await PullAsync();
+            return;
+        }
+        Cache = Rules.MergeChanges(Cache, changes, Outbox, CountdownOutbox);
+        Save();
+        Offline = false;
+        Error = "";
+        LastUpdate = rules.Local(clock()).ToString("H:mm", CultureInfo.InvariantCulture);
+        var kept = Rules.KeptEvents(Cache.Calendars, Events);
+        if (kept.Count != Events.Count)
+        {
+            Events = kept;
+            Save();
+        }
+        await FetchEventsAsync(Rules.CalendarsToFetch(Cache.Calendars, Events));
+    }
+
+    // The events of the calendars that changed, one after another. One that fails is
+    // tried again with the next sync (its events_rev still differs).
+    async Task FetchEventsAsync(List<string> ids)
+    {
+        foreach (var id in ids)
+        {
+            try
+            {
+                var answer = await RequestAsync(HttpMethod.Get, "/api/v1/calendars/" + Uri.EscapeDataString(id) + "/events");
+                Events = new Dictionary<string, CalendarEvents>(Events)
+                {
+                    [id] = new CalendarEvents(answer?["events_rev"]?.DeepClone(), J.Objects(answer?["events"]).Select(e => (JsonObject)e.DeepClone()).ToList())
+                };
+                Save();
+            }
+            catch (Problem problem) when (problem.Status == 0)
+            {
+                return;
+            }
+            catch (Problem problem)
+            {
+                System.Diagnostics.Debug.WriteLine("CheckThat: downloading the events of a calendar failed: " + problem.Status);
+            }
+        }
+    }
+
+    // ── background calendars ────────────────────────────────────
+
+    public EventDetail? EventDetail(string key) => rules.EventDetail(Cache.Calendars, Events, key, Lang);
+
+    /// <summary>Hidden everywhere: a setting kept on the server.</summary>
+    public async Task HideCalendarAsync(string id)
+    {
+        if (!Cache.Calendars.ContainsKey(id))
+            return;
+        try
+        {
+            var calendar = await RequestAsync(HttpMethod.Post, "/api/v1/calendars/" + Uri.EscapeDataString(id), new JsonObject { ["hidden"] = true });
+            if (calendar is JsonObject o && J.Str(o["id"]) == id)
+                Cache.Calendars[id] = (JsonObject)o.DeepClone();
+            else
+                Cache.Calendars[id]["hidden"] = true;
+            Save();
+            Rebuild();
+        }
+        catch (Problem problem)
+        {
+            ShowNotice(Texts.T(Lang, "hide_failed", "error", problem.Status == 0 ? Texts.T(Lang, "offline")
+                : problem.Status + (problem.Text != "" ? " " + problem.Text : "")));
+        }
+    }
+
+    void Fail(Problem problem)
+    {
+        if (problem.Status == 0)
+        {
+            Offline = true;
+        }
+        else
+        {
+            Offline = false;
+            Error = Texts.T(Lang, "error", "error", problem.Status + (problem.Text != "" ? " " + problem.Text : ""));
+        }
+    }
+
+    void Sent(List<JsonObject> items, List<JsonObject> countdowns)
+    {
+        Outbox = StillWaiting(Outbox, items);
+        CountdownOutbox = StillWaiting(CountdownOutbox, countdowns);
+        Save();
+    }
+
+    // Rules.AfterSent, which compares updated_at; that has whole seconds, so a record
+    // changed again within the same second as the one sent must stay too.
+    static List<JsonObject> StillWaiting(List<JsonObject> outbox, List<JsonObject> sent)
+    {
+        var kept = Rules.AfterSent(outbox, sent);
+        return outbox.Where(w => kept.Contains(w) || !sent.Any(s => J.Canonical(s) == J.Canonical(w))).ToList();
+    }
+
+    // Items and countdowns go up together, in one batch
+    async Task SendOutboxAsync()
+    {
+        if (Outbox.Count == 0 && CountdownOutbox.Count == 0)
+            return;
+        var items = Outbox.ToList();
+        var countdowns = CountdownOutbox.ToList();
+        try
+        {
+            await RequestAsync(HttpMethod.Post, "/api/v1/sync", Rules.UploadBody(items, countdowns));
+            Sent(items, countdowns);
+            return;
+        }
+        catch (Problem problem) when (problem.Status == 422)
+        {
+        }
+        // One the server refuses stops the whole batch: send them one by one
+        var refused = new List<(string Kind, JsonObject Record)>();
+        foreach (var (kind, record) in items.Select(i => ("items", i)).Concat(countdowns.Select(c => ("countdowns", c))))
+        {
+            try
+            {
+                await RequestAsync(HttpMethod.Post, "/api/v1/sync",
+                    kind == "items" ? Rules.UploadBody([record], []) : Rules.UploadBody([], [record]));
+            }
+            catch (Problem problem) when (problem.Status == 422)
+            {
+                refused.Add((kind, record));
+            }
+        }
+        Sent(items, countdowns);
+        foreach (var (kind, record) in refused)
+        {
+            // Never on the server, and never will be: take it off the list too
+            var id = J.Text(record["id"]);
+            if (Cache.Of(kind).TryGetValue(id, out var kept) && kept["rev"] is null)
+                Cache.Of(kind).Remove(id);
+        }
+        Save();
+        if (refused.Count > 0)
+            ShowNotice(Texts.T(Lang, "refused", "title",
+            string.Join(", ", refused.Select(e => J.Truthy(e.Record["title"]) ? J.Text(e.Record["title"]) : J.Text(e.Record["name"])))));
+    }
+
+    async void ShowNotice(string text)
+    {
+        Notice = text;
+        Rebuild();
+        await Task.Delay(10_000);
+        if (Notice == text)
+        {
+            Notice = "";
+            Rebuild();
+        }
+    }
+
+    public void Dispose() => http.Dispose();
+}

@@ -124,7 +124,7 @@ func serve(stdout io.Writer) error {
 	calendars.Start()
 	httpServer := &http.Server{
 		Addr:              listenAddr(),
-		Handler:           (&server{db: db, mirrors: mirrors, desktop: desktopDist(), calendars: calendars}).routes(),
+		Handler:           (&server{db: db, mirrors: mirrors, desktop: desktopDist(), windows: windowsDist(), calendars: calendars}).routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
