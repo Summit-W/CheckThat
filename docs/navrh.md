@@ -60,9 +60,9 @@ Seznamy, tagy ani priority v modelu nejsou; kdyby někdy byly potřeba, přidaj�
 
 ## Aplikace a widgety
 
-- **Widgety:** Agenda (odškrtávání přímo z widgetu), Odpočty („(21 let)“ + počet dní), Týden (číslo týdne, vícedenní akce jako pruh přes dny). Všechny začínají na 4×2 a jdou roztáhnout jen dolů (4×3, 4×4, …); nic nezačíná větší než 4×2.
+- **Widgety:** Agenda (odškrtávání přímo z widgetu), Odpočty („(21 let)“ + počet dní), Týden (číslo týdne, vícedenní akce jako pruh přes dny, ‹ › po týdnech, ikona kalendáře vrátí aktuální týden). Všechny začínají na 4×2 a jdou roztáhnout jen dolů (4×3, 4×4, …); nic nezačíná větší než 4×2.
 - Widgety jsou ve výchozím stavu průhledné. Při přidání na plochu se otevře nastavení: pozadí 0–80 %, tmavý text pro světlé tapety, rozsah zobrazení.
-- **Obrazovky:** Agenda (hlavní, seskupení po dnech), Kalendář (měsíc + seznam vybraného dne), Odpočty (seřazené podle zbývajících dní, výchozí připomínky), Nová položka (rozpoznání data a času z textu, Začátek/Konec s datem i časem, přepínač Celý den, opakování, připomínka, poznámka).
+- **Obrazovky:** Agenda (hlavní, seskupení po dnech), Kalendář (plynulé posouvání po týdnech, klepnutí na den otevře panel se seznamem dne), Odpočty (seřazené podle zbývajících dní, výchozí připomínky), Nová položka (rozpoznání data a času z textu, Začátek/Konec s datem i časem, přepínač Celý den, opakování, připomínka, poznámka).
 - Čeština a angličtina podle jazyka systému, tmavý motiv.
 
 ## Repozitář a vydávání
@@ -97,11 +97,11 @@ CheckThat/
 3. ✅ Nasazení serveru + jednorázový import z TickTicku.
 4. ✅ Desktop widget na vlastní server + instalace jedním příkazem ze serveru + automatické aktualizace; přidávání položek. Přestavěný na plasmoid kvůli vzhledu Plasmy.
 5. ✅ Android: agenda, přidání, odškrtnutí, widget Agenda, připomínky; distribuce přes Obtainium.
-6. Opakování, úpravy a mazání položek, odložení připomínek, odpočty, widgety Odpočty a Týden, kalendář (rozpis v android.md, etapa B).
+6. ✅ Opakování, úpravy a mazání položek, odložení připomínek, odpočty, widgety Odpočty a Týden, kalendář (rozpis v android.md, etapa B).
 7. Automatické aktualizace serveru.
-8. Desktop widget: přepínač Úkoly / Odpočty, přidávání a úpravy odpočtů, úprava a mazání úkolů s popiskem (rozpis v desktop.md).
+8. ✅ Desktop widget: přepínač Úkoly / Odpočty, přidávání a úpravy odpočtů, úprava a mazání úkolů s popiskem (rozpis v desktop.md).
 9. ✅ Zveřejnění: MIT, obecná adresa a port serveru, angličtina a čeština, návody pro ostatní.
-10. Podkladové kalendáře (iCal) a nový kalendář s posouváním po týdnech ([podklady.md](podklady.md)).
+10. ✅ Podkladové kalendáře (iCal) a nový kalendář s posouváním po týdnech ([podklady.md](podklady.md)).
 
 ## Rozhodnutí
 

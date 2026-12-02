@@ -2,10 +2,11 @@
 
 Self-hosted TickTick replacement for one user, public under MIT (English + Czech). Monorepo:
 - `server/` Go, Docker image `ghcr.io/summit-w/checkthat-server`, HTTP on port 16384 by default (`CHECKTHAT_PORT`); users reach it over LAN, VPN or an HTTPS reverse proxy. Also serves the desktop widget (`/desktop/install`, `/desktop/version`, tarball).
-- `desktop/` KDE Plasma 6 plasmoid (`desktop/plasmoid`, QML + `contents/code/logic.js`) and its installer/updater (`desktop/packaging`). Next work: `docs/desktop.md`, design in `docs/desktop-design/`.
+- `desktop/` KDE Plasma 6 plasmoid (`desktop/plasmoid`, QML + `contents/code/logic.js`) and its installer/updater (`desktop/packaging`). Stage D (`docs/desktop.md`) is done; design in `docs/desktop-design/`.
 - `android/` Kotlin/Compose/Glance app (`cz.checkthat`) – spec in `docs/android.md`, design in `docs/android-design/`, overview in `android/README.md`. Sync rules mirror `logic.js`.
 - `docs/navrh.md` – agreed design and decisions (Czech). Read it before changing behaviour.
-- **Next work:** background iCal calendars + the new week-scrolling calendar – `docs/podklady.md` (stages A server, B Android and C desktop done), design in `docs/podklady-design/`.
+- Background iCal calendars + the week-scrolling calendar: `docs/podklady.md` (all stages done), design in `docs/podklady-design/`.
+- **Next work:** automatic server updates (`docs/navrh.md` → Postup, step 7).
 
 ## Tests
 - Server: `cd server && go test ./...`

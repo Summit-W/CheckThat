@@ -141,10 +141,11 @@ private fun WeekContent(week: List<LocalDate>, days: Map<LocalDate, List<DayEntr
     ) {
         Row(GlanceModifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                GlanceModifier.size(44.dp).clickable(actionStartActivity(Widgets.openApp(context) { putExtra(MainActivity.EXTRA_TAB, "calendar") })),
+                // Back to this week (the days themselves open the app's calendar)
+                GlanceModifier.size(44.dp).clickable(actionRunCallback<ShiftWeek>(actionParametersOf(stepKey to 0))),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(ImageProvider(R.drawable.ic_calendar), contentDescription = T.openCalendar, GlanceModifier.size(24.dp),
+                Image(ImageProvider(R.drawable.ic_calendar), contentDescription = T.thisWeek, GlanceModifier.size(24.dp),
                     colorFilter = ColorFilter.tint(text))
                 Text(today.dayOfMonth.toString(), GlanceModifier.padding(top = 5.dp),
                     style = TextStyle(color = text, fontSize = 9.sp, fontWeight = FontWeight.Bold))

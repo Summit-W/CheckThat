@@ -10,7 +10,8 @@ CheckThat drží úkoly, události a narozeninové odpočty na serveru, který s
 
 - **Úkoly a události s datem:** celodenní, s časem i přes více dní („so 8:00 → ne 16:00“), s poznámkou, připomínkami a opakováním.
 - **Odpočty:** narozeniny (i s věkem) a další každoroční data, s připomínkami.
-- **Android aplikace:** agenda, kalendář a odpočty; napíšeš „Zubař zítra 9:00“ a datum se pozná z textu; připomínky fungují i offline; tři widgety na plochu (Agenda, Odpočty, Týden).
+- **Podkladové kalendáře:** odběr cizích kalendářů .ics – rozvrh, směny, svátky – vedle tvých položek ve vlastní barvě, jen pro čtení.
+- **Android aplikace:** agenda, kalendář posouvaný po týdnech a odpočty; napíšeš „Zubař zítra 9:00“ a datum se pozná z textu; připomínky fungují i offline; tři widgety na plochu (Agenda, Odpočty, Týden).
 - **Widget pro KDE Plasma 6:** otevřené úkoly na ploše nebo v panelu; přidávání, odškrtávání a úpravy úkolů i odpočtů.
 - **Všude funguje i offline:** změny počkají v zařízení a odešlou se, jakmile je server dostupný.
 - **Malý server:** jeden kontejner ~12 MB, kolem 10–20 MB RAM, uvnitř SQLite.

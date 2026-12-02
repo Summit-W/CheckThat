@@ -72,7 +72,7 @@ interface Texts {
     val undo: String
     val previousWeek: String
     val nextWeek: String
-    val openCalendar: String
+    val thisWeek: String
     val addItem: String
 
     // ── sync and the server ──
@@ -284,7 +284,7 @@ object EnTexts : Texts {
     override val undo = "Undo"
     override val previousWeek = "Previous week"
     override val nextWeek = "Next week"
-    override val openCalendar = "Open the calendar"
+    override val thisWeek = "This week"
     override val addItem = "Add an item"
 
     override val sync = "Sync"
@@ -510,7 +510,7 @@ object CsTexts : Texts {
     override val undo = "Vrátit"
     override val previousWeek = "Předchozí týden"
     override val nextWeek = "Další týden"
-    override val openCalendar = "Otevřít kalendář"
+    override val thisWeek = "Tento týden"
     override val addItem = "Přidat položku"
 
     override val sync = "Synchronizovat"

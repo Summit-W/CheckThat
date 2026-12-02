@@ -48,10 +48,13 @@ Samy. Jednou za hodinu se počítač zeptá tvého serveru, jestli nemá nověj�
 
 | | |
 |---|---|
+| **Úkoly** / **Odpočty** | přepne pohled (zapamatuje si ho) |
 | **Přidat úkol…** a Enter | nová položka |
 | ikona kalendáře | den, čas a připomínka pro novou položku (Zrušit / OK); vybrané se ukáže v poli modře |
 | Esc | zahodí rozepsanou položku |
 | čtvereček | položka je hotová (i na telefonu) |
+| řádek | úprava: název, datum, čas, připomínka, popisek; Smazat |
+| **Přidat odpočet…** | název, pak ikona kalendáře: datum, narozeniny, známý rok, připomínky |
 | nadpis skupiny | sbalí / rozbalí skupinu |
 | řádek s barevným proužkem | detail události z podkladového kalendáře |
 | ⋯ | obnovit hned (jinak každou minutu), nastavení |
