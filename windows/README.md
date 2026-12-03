@@ -32,7 +32,7 @@ or the short one, which asks for the token:
 irm http://<server>:16384/windows/install | iex
 ```
 
-The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (about 80 MB), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. It follows your Windows language; to pick one, add it after the token (`… <token> en` or `cs`), or change it in the settings.
+The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 65 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. It follows your Windows language; to pick one, add it after the token (`… <token> en` or `cs`), or change it in the settings.
 
 ## Updates
 
@@ -60,7 +60,7 @@ In the settings: server address, token, language, background calendars on or off
 
 ## Memory and size
 
-The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma: around 60–100 MB of memory while it runs (the CI measures it on every change, see the *Start the widget* step of the *Windows widget* job). The download is about 80 MB, which also makes the server image larger.
+The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma. Measured in CI (Windows Server, no graphics card) a while after the start: about 40 MB of memory of its own – roughly what Task Manager shows – and a working set of about 120 MB, most of it the Windows and .NET libraries other programs share. The CI measures it on every change (the *Start the widget* step of the *Windows widget* job). The download is 65 MB (160 MB unpacked), and the server image grows by as much.
 
 ## How it is built
 

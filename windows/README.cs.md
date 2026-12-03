@@ -32,7 +32,7 @@ nebo krátký, který se na token zeptá:
 irm http://<server>:16384/windows/install | iex
 ```
 
-Instalátor stáhne widget z tvého serveru do `%LOCALAPPDATA%\CheckThat` (asi 80 MB), uloží adresu serveru a token, zapne spouštění po přihlášení, přidá ho do nabídky Start a do *Nastavení → Aplikace* a spustí ho. Jazyk se bere z Windows; jiný zvolíš za tokenem (`… <token> en` nebo `cs`) nebo v nastavení.
+Instalátor stáhne widget z tvého serveru do `%LOCALAPPDATA%\CheckThat` (stahuje se 65 MB, rozbalené 160 MB), uloží adresu serveru a token, zapne spouštění po přihlášení, přidá ho do nabídky Start a do *Nastavení → Aplikace* a spustí ho. Jazyk se bere z Windows; jiný zvolíš za tokenem (`… <token> en` nebo `cs`) nebo v nastavení.
 
 ## Aktualizace
 
@@ -60,7 +60,7 @@ V nastavení: adresa serveru, token, jazyk, podkladové kalendáře zapnout/vypn
 
 ## Paměť a velikost
 
-Program si nese vlastní .NET a Windows App SDK, takže zabere víc než widget pro Plasmu, který běží uvnitř Plasmy: zhruba 60–100 MB paměti za běhu (CI to měří při každé změně, krok *Start the widget* v úloze *Windows widget*). Stažení má asi 80 MB a o tolik je větší i obraz serveru.
+Program si nese vlastní .NET a Windows App SDK, takže zabere víc než widget pro Plasmu, který běží uvnitř Plasmy. Naměřeno v CI (Windows Server bez grafické karty) chvíli po spuštění: asi 40 MB vlastní paměti – zhruba tolik ukazuje Správce úloh – a pracovní sada kolem 120 MB, z čehož většina jsou knihovny Windows a .NET sdílené s ostatními programy. CI to měří při každé změně (krok *Start the widget* v úloze *Windows widget*). Stahuje se 65 MB (rozbalené 160 MB) a o tolik je větší i obraz serveru.
 
 ## Jak je postavený
 

@@ -147,8 +147,23 @@ jobs:
           $server = Start-Process "$env:RUNNER_TEMP\checkthat.exe" -ArgumentList serve -PassThru -NoNewWindow
           Start-Sleep 2
           $token = (& "$env:RUNNER_TEMP\checkthat.exe" token create ci | Select-Object -Last 1).Trim()
-          $body = '{"items":[{"id":"ci1","title":"Zkouška – Statika","start":"2030-01-07T09:00:00+01:00","created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z"}]}'
-          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:16384/api/v1/sync -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body $body | Out-Null
+          # Made-up items around today (the runner's clock is UTC), a countdown and a background calendar
+          $day = { param($n) (Get-Date).Date.AddDays($n).ToString('yyyy-MM-dd') }
+          $stamp = '2026-12-01T10:00:00Z'
+          $items = @(
+            @{ id = 'ci1'; title = 'Zkouška – Statika'; start = "$(& $day 1)T09:00:00+00:00" },
+            @{ id = 'ci2'; title = 'Vrátit knihy do knihovny'; start = (& $day -2); all_day = $true },
+            @{ id = 'ci3'; title = 'Konzultace projektu'; notes = 'místnost B-201'; start = "$(& $day 0)T23:00:00+00:00" },
+            @{ id = 'ci4'; title = 'Nakoupit na víkend'; start = (& $day 0); all_day = $true },
+            @{ id = 'ci5'; title = 'Exkurze do depa'; start = (& $day 4); end = (& $day 5); all_day = $true },
+            @{ id = 'ci6'; title = 'Prodloužit kolej'; start = $null }
+          ) | ForEach-Object { $_.created_at = $stamp; $_.updated_at = $stamp; $_ }
+          $countdowns = @(@{ id = 'cd1'; name = 'Jana'; date = '2006-' + (Get-Date).AddDays(3).ToString('MM-dd'); year_known = $true; kind = 'birthday'; created_at = $stamp; updated_at = $stamp })
+          $body = @{ items = $items; countdowns = $countdowns } | ConvertTo-Json -Depth 5
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:16384/api/v1/sync -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
+          $tomorrow = (Get-Date).Date.AddDays(1).ToString('yyyyMMdd')
+          $ics = "BEGIN:VCALENDAR`r`nVERSION:2.0`r`nX-WR-CALNAME:Rozvrh`r`nBEGIN:VEVENT`r`nUID:p1`r`nDTSTART:${tomorrow}T080000Z`r`nDTEND:${tomorrow}T094000Z`r`nSUMMARY:Přednáška – Dynamika`r`nLOCATION:K-120`r`nEND:VEVENT`r`nEND:VCALENDAR`r`n"
+          Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:16384/api/v1/calendars?filename=rozvrh.ics" -Headers @{ Authorization = "Bearer $token" } -ContentType 'text/calendar; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($ics)) | Out-Null
 
           $home_ = "$env:RUNNER_TEMP\widget-home"; New-Item -ItemType Directory -Force $home_ | Out-Null
           @{ server = 'http://127.0.0.1:16384'; token = $token; language = 'cs' } | ConvertTo-Json | Set-Content -Encoding utf8 "$home_\settings.json"
@@ -167,13 +182,21 @@ jobs:
           "memory: working set $([Math]::Round($widget.WorkingSet64 / 1MB)) MB, private $([Math]::Round($widget.PrivateMemorySize64 / 1MB)) MB"
           if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'ci1')) { throw 'the widget did not sync' }
           "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"
+          # What it looks like (Windows Server, no acrylic): the screen into the artifact
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+          $shot.Save("$PWD\dist\screen.png")
           Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: windows
-          path: dist/checkthat-windows.zip
+          path: |
+            dist/checkthat-windows.zip
+            dist/screen.png
           if-no-files-found: ignore
 
   android:
