@@ -1,9 +1,25 @@
 #!/bin/sh
-# Removes the CheckThat widget: from the desktop and panels, from Plasma, its
-# settings, its local copy of the items and its automatic updates.
+# Removes the CheckThat widget: from the desktop and panels, from Plasma (or the
+# GNOME Shell extension), its settings, its local copy of the items and its automatic updates.
 set -u
 PLUGIN=cz.checkthat.tasks
+UUID=checkthat@summit-w
 UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+EXTENSION="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
+
+# GNOME: its settings (the token too), switched off, removed
+if [ -d "$EXTENSION" ]; then
+    gsettings --schemadir "$EXTENSION/schemas" reset-recursively org.gnome.shell.extensions.checkthat >/dev/null 2>&1 || true
+    gnome-extensions disable "$UUID" >/dev/null 2>&1 || true
+    enabled="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)"
+    case "$enabled" in
+        *"'$UUID'"*)
+            gsettings set org.gnome.shell enabled-extensions \
+                "$(printf '%s' "$enabled" | sed "s/'$UUID'\(, \)\{0,1\}//; s/, \]/]/; s/^\[\]\$/@as []/")" ;;
+    esac
+    gnome-extensions uninstall "$UUID" >/dev/null 2>&1 || true
+    rm -rf "$EXTENSION"
+fi
 
 script="desktops().concat(panels()).forEach(function (c) { c.widgets('$PLUGIN').forEach(function (w) { w.remove(); }); });"
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \

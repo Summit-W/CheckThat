@@ -1,0 +1,393 @@
+// Small pieces the panel's pages are built from: boxes, labels, buttons, the month
+// to pick a day from, rows that fold out a choice, and the day/time/reminder state.
+// Colours come from the Shell theme (light or dark); only the accent is set here.
+
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import St from 'gi://St';
+
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+
+import * as Logic from './logic.js';
+
+// ── the accent colour (GNOME 47+: the user's choice; 46: Adwaita blue) ──
+
+const ACCENTS = {
+    blue: '#3584e4', teal: '#2190a4', green: '#3a944a', yellow: '#c88800', orange: '#ed5b00',
+    red: '#e62d42', pink: '#d56199', purple: '#9141ac', slate: '#6f8396',
+};
+export const Look = {accent: ACCENTS.blue, overdue: '#e5484d'};
+
+// Gio.Settings of org.gnome.desktop.interface when it has accent-color, else null
+export function accentSettings() {
+    const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.desktop.interface', true);
+    if (!schema || !schema.has_key('accent-color'))
+        return null;
+    return new Gio.Settings({settings_schema: schema});
+}
+
+export function readAccent(settings) {
+    Look.accent = (settings && ACCENTS[settings.get_string('accent-color')]) || ACCENTS.blue;
+}
+
+// ── boxes and labels ─────────────────────────────────────────
+
+const HAS_ORIENTATION = !!St.BoxLayout.find_property?.('orientation');
+
+export function box(vertical, props = {}) {
+    const layout = new St.BoxLayout(props);
+    if (HAS_ORIENTATION)
+        layout.orientation = vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
+    else
+        layout.vertical = vertical;
+    return layout;
+}
+
+export const vbox = (props = {}) => box(true, props);
+export const hbox = (props = {}) => box(false, props);
+
+// Secondary text is the menu's own text colour, fainter (so it suits light and dark)
+const DIM = ['checkthat-dim', 'checkthat-row-note', 'checkthat-row-date', 'checkthat-setting-value', 'checkthat-days-word',
+    'checkthat-group-count', 'checkthat-group-name', 'checkthat-status', 'checkthat-hint', 'checkthat-weekday'];
+export const DIM_OPACITY = 170;
+
+function dimmed(l, props) {
+    const classes = String(props.style_class || '').split(' ');
+    if (classes.some(c => DIM.includes(c)))
+        l.opacity = DIM_OPACITY;
+    return l;
+}
+
+export function label(text, props = {}) {
+    const l = new St.Label(Object.assign({text: String(text ?? ''), y_align: Clutter.ActorAlign.CENTER}, props));
+    l.clutter_text.ellipsize = 3;  // Pango.EllipsizeMode.END
+    return dimmed(l, props);
+}
+
+// A label that wraps instead of cutting off
+export function para(text, props = {}) {
+    const l = new St.Label(Object.assign({text: String(text ?? '')}, props));
+    l.clutter_text.line_wrap = true;
+    l.clutter_text.ellipsize = 0;
+    return dimmed(l, props);
+}
+
+export function icon(name, size = 16, props = {}) {
+    return new St.Icon(Object.assign({icon_name: name, icon_size: size}, props));
+}
+
+export function fileIcon(dir, name, size = 16, props = {}) {
+    return new St.Icon(Object.assign({gicon: Gio.icon_new_for_string(`${dir}/icons/${name}.svg`), icon_size: size}, props));
+}
+
+export function spacer() {
+    return new St.Widget({x_expand: true});
+}
+
+// ── buttons ─────────────────────────────────────────────────
+
+export function button(text, onClick, props = {}) {
+    const b = new St.Button(Object.assign({label: text, style_class: 'button checkthat-button', can_focus: true}, props));
+    b.connect('clicked', () => onClick());
+    return b;
+}
+
+// The main button of a page (OK, Save): in the accent colour
+export function primaryButton(text, onClick) {
+    const b = button(text, onClick, {style_class: 'button checkthat-button checkthat-primary'});
+    b.style = `background-color: ${Look.accent}; color: #ffffff;`;
+    return b;
+}
+
+export function iconButton(name, accessibleName, onClick, props = {}) {
+    const b = new St.Button(Object.assign({
+        style_class: 'checkthat-icon-button', can_focus: true, accessible_name: accessibleName,
+        child: icon(name), y_align: Clutter.ActorAlign.CENTER,
+    }, props));
+    b.connect('clicked', () => onClick());
+    return b;
+}
+
+// A whole row that reacts to the mouse (the list's rows, the settings rows)
+export function rowButton(child, onClick, styleClass = 'checkthat-row') {
+    const b = new St.Button({style_class: styleClass, child, x_expand: true, can_focus: true, x_align: Clutter.ActorAlign.FILL});
+    b.connect('clicked', () => onClick());
+    return b;
+}
+
+// Small round-cornered choices that wrap onto more lines
+export function chips(options, onPick) {
+    const flow = new St.Widget({
+        layout_manager: new Clutter.FlowLayout({column_spacing: 6, row_spacing: 6, homogeneous: false, snap_to_grid: false}),
+        x_expand: true, style_class: 'checkthat-chips',
+    });
+    for (const option of options) {
+        const chip = new St.Button({label: option.label, style_class: 'checkthat-chip', can_focus: true});
+        if (option.selected)
+            chip.style = `background-color: ${Look.accent}; color: #ffffff;`;
+        chip.connect('clicked', () => onPick(option.value));
+        flow.add_child(chip);
+    }
+    return flow;
+}
+
+// A one-line field; onActivate on Enter
+export function entry(hint, text = '', onActivate = null, props = {}) {
+    const e = new St.Entry(Object.assign({hint_text: hint, text, can_focus: true, x_expand: true, style_class: 'checkthat-entry'}, props));
+    if (onActivate)
+        e.clutter_text.connect('activate', () => onActivate());
+    return e;
+}
+
+// ── a row that folds out its choices ─────────────────────────
+
+// 'Datum   út 24. 11.   ›' with the choices under it once clicked
+export class FoldRow {
+    constructor(iconName, title, build) {
+        this._build = build;
+        this.actor = vbox({x_expand: true});
+        const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
+        line.add_child(icon(iconName, 16, {style_class: 'checkthat-setting-icon'}));
+        line.add_child(label(title, {style_class: 'checkthat-setting-title'}));
+        line.add_child(spacer());
+        this._value = label('', {style_class: 'checkthat-setting-value'});
+        line.add_child(this._value);
+        this._arrow = icon('pan-end-symbolic', 12, {style_class: 'checkthat-setting-icon'});
+        line.add_child(this._arrow);
+        this.button = rowButton(line, () => this.toggle(), 'checkthat-row checkthat-setting');
+        this.actor.add_child(this.button);
+        this._body = vbox({style_class: 'checkthat-fold', x_expand: true, visible: false});
+        this.actor.add_child(this._body);
+    }
+
+    setValue(text, enabled = true) {
+        this._value.text = text;
+        this.button.reactive = enabled;
+        this.button.opacity = enabled ? 255 : 128;
+        if (!enabled)
+            this.close();
+    }
+
+    get open() {
+        return this._body.visible;
+    }
+
+    toggle() {
+        if (this.open)
+            this.close();
+        else
+            this.show();
+    }
+
+    show() {
+        this._body.destroy_all_children();
+        this._body.add_child(this._build(this));
+        this._body.show();
+        this._arrow.icon_name = 'pan-down-symbolic';
+    }
+
+    // Fills the open body again (after a choice changed what it shows)
+    update() {
+        if (this.open)
+            this.show();
+    }
+
+    close() {
+        this._body.hide();
+        this._body.destroy_all_children();
+        this._arrow.icon_name = 'pan-end-symbolic';
+    }
+}
+
+// A row with the Shell's own switch on the right
+export function switchRow(title, value, onToggle, sub = '') {
+    const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
+    const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+    texts.add_child(label(title, {style_class: 'checkthat-setting-title'}));
+    if (sub)
+        texts.add_child(label(sub, {style_class: 'checkthat-dim checkthat-small'}));
+    line.add_child(texts);
+    const toggle = new PopupMenu.Switch(value);
+    toggle.y_align = Clutter.ActorAlign.CENTER;
+    line.add_child(toggle);
+    const row = {get on() {
+        return toggle.state;
+    }};
+    const b = rowButton(line, () => {
+        toggle.toggle();
+        b.accessible_name = `${title}: ${toggle.state ? '✓' : '✗'}`;
+        onToggle(toggle.state);
+    }, 'checkthat-row checkthat-setting');
+    b.accessible_name = `${title}: ${value ? '✓' : '✗'}`;
+    row.actor = b;
+    return row;
+}
+
+// ── the month ───────────────────────────────────────────────
+
+// A month to pick a day from; ‹ › page through the months, the year can be typed
+export class MonthGrid {
+    constructor(lang, day, onPick, withYear = false) {
+        this.lang = lang;
+        this.day = day;
+        this.onPick = onPick;
+        const shown = day ? Logic.parseDay(day) : new Date();
+        this.year = shown.getFullYear();
+        this.month = shown.getMonth() + 1;
+        this.withYear = withYear;
+        this.actor = vbox({style_class: 'checkthat-month', x_expand: true});
+        this._fill();
+    }
+
+    shift(months) {
+        const index = this.year * 12 + this.month - 1 + months;
+        this.year = Math.floor(index / 12);
+        this.month = index % 12 + 1;
+        this._fill();
+    }
+
+    _fill() {
+        this.actor.destroy_all_children();
+        const head = hbox({x_expand: true, style_class: 'checkthat-month-head'});
+        head.add_child(iconButton('go-previous-symbolic', '‹', () => this.shift(-1)));
+        const title = Logic.monthTitle(this.year, this.month, this.lang);
+        if (this.withYear) {
+            const monthName = Logic.t(this.lang, 'months')[this.month - 1];
+            head.add_child(label(monthName, {x_expand: true, style_class: 'checkthat-month-title', x_align: Clutter.ActorAlign.CENTER}));
+            const year = entry('', String(this.year), null, {x_expand: false, style_class: 'checkthat-entry checkthat-year'});
+            const setYear = () => {
+                const value = parseInt(year.text, 10);
+                if (value >= 1900 && value <= 2200 && value !== this.year) {
+                    this.year = value;
+                    this._fill();
+                }
+            };
+            year.clutter_text.connect('activate', setYear);
+            year.clutter_text.connect('key-focus-out', setYear);
+            year.connect('scroll-event', (actor, event) => {
+                const dir = event.get_scroll_direction();
+                if (dir === Clutter.ScrollDirection.UP || dir === Clutter.ScrollDirection.DOWN) {
+                    this.year += dir === Clutter.ScrollDirection.UP ? 1 : -1;
+                    this._fill();
+                }
+                return Clutter.EVENT_STOP;
+            });
+            head.add_child(year);
+        } else {
+            head.add_child(label(title, {x_expand: true, style_class: 'checkthat-month-title', x_align: Clutter.ActorAlign.CENTER}));
+        }
+        head.add_child(iconButton('go-next-symbolic', '›', () => this.shift(1)));
+        this.actor.add_child(head);
+
+        const names = hbox({style_class: 'checkthat-week'});
+        for (const name of Logic.t(this.lang, 'weekdays'))
+            names.add_child(label(name, {style_class: 'checkthat-weekday', x_align: Clutter.ActorAlign.CENTER}));
+        this.actor.add_child(names);
+
+        const today = Logic.isoDay(new Date());
+        const days = Logic.monthDays(this.year, this.month);
+        for (let w = 0; w < 6; w++) {
+            const week = hbox({style_class: 'checkthat-week'});
+            for (const d of days.slice(w * 7, w * 7 + 7)) {
+                const b = new St.Button({label: String(d.number), style_class: 'checkthat-day', can_focus: true});
+                if (!d.inMonth)
+                    b.add_style_class_name('checkthat-other-month');
+                if (d.day === this.day)
+                    b.style = `background-color: ${Look.accent}; color: #ffffff;`;
+                else if (d.day === today)
+                    b.style = `color: ${Look.accent}; font-weight: bold;`;
+                b.connect('clicked', () => this.onPick(d.day));
+                week.add_child(b);
+            }
+            this.actor.add_child(week);
+        }
+    }
+}
+
+// ── day, time and reminder, as the add field and the edit page hold them ──
+
+export class When {
+    constructor(day = '', minutes = -1, reminder = 'none') {
+        this.day = day;
+        this.minutes = minutes;
+        this.reminder = reminder;
+        // As the item came: 'other' (a reminder from TickTick) can stay while the time kind does
+        this.first = reminder;
+        this.firstHasTime = minutes >= 0;
+    }
+
+    fits(key) {
+        if (key === 'other')
+            return this.first === 'other' && this.firstHasTime === (this.minutes >= 0);
+        return Logic.validReminder(key, this.minutes >= 0);
+    }
+
+    options() {
+        const list = Logic.reminderOptions(this.minutes >= 0);
+        return this.fits('other') ? list.concat(['other']) : list;
+    }
+
+    setDay(value) {
+        this.day = value;
+        if (value === '') {
+            this.minutes = -1;
+            this.reminder = 'none';
+        } else if (!this.fits(this.reminder)) {
+            this.reminder = 'none';
+        }
+    }
+
+    setMinutes(value) {
+        if (value >= 0 && this.day === '')
+            this.day = Logic.dayForClock(value, new Date());
+        this.minutes = value;
+        if (!this.fits(this.reminder))
+            this.reminder = this.fits('other') ? 'other' : 'none';
+    }
+}
+
+// The choices of a time: no time, the usual ones, and a field for any other
+export function timeChooser(lang, when, onChanged) {
+    const body = vbox({x_expand: true, style_class: 'checkthat-fold-body'});
+    const options = [-1].concat(Logic.commonTimes()).map(m => ({
+        value: m, selected: m === when.minutes,
+        label: m >= 0 ? Logic.clockText(m) : Logic.t(lang, 'no_time'),
+    }));
+    body.add_child(chips(options, value => {
+        when.setMinutes(value);
+        onChanged();
+    }));
+    const other = hbox({x_expand: true, style_class: 'checkthat-other-time'});
+    const field = entry(`${Logic.t(lang, 'other_time')}…`, when.minutes >= 0 && !Logic.commonTimes().includes(when.minutes)
+        ? Logic.clockText(when.minutes) : '');
+    const ok = button(Logic.t(lang, 'ok'), () => confirm());
+    const confirm = () => {
+        const value = Logic.parseClock(field.text);
+        if (value >= 0) {
+            when.setMinutes(value);
+            onChanged();
+        }
+    };
+    const check = () => {
+        ok.reactive = Logic.parseClock(field.text) >= 0;
+        ok.opacity = ok.reactive ? 255 : 128;
+    };
+    field.clutter_text.connect('activate', confirm);
+    field.clutter_text.connect('text-changed', check);
+    check();
+    other.add_child(field);
+    other.add_child(ok);
+    body.add_child(other);
+    return body;
+}
+
+export function reminderChooser(lang, when, onChanged) {
+    const body = vbox({x_expand: true, style_class: 'checkthat-fold-body'});
+    body.add_child(chips(when.options().map(key => ({
+        value: key, selected: key === when.reminder, label: Logic.reminderLabel(key, lang),
+    })), value => {
+        when.reminder = value;
+        onChanged();
+    }));
+    return body;
+}

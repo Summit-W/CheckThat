@@ -64,6 +64,9 @@ jobs:
           test -x checkthat-desktop/checkthat-setup && test -x checkthat-desktop/checkthat-update && test -x checkthat-desktop/checkthat-widget
           grep -q '"Version": "ci"' checkthat-desktop/plasmoid/metadata.json
           test -f checkthat-desktop/plasmoid/contents/ui/main.qml
+          grep -q '"version-name": "ci"' 'checkthat-desktop/gnome/checkthat@summit-w/metadata.json'
+          grep -q '^export {' 'checkthat-desktop/gnome/checkthat@summit-w/logic.js'
+          test -x checkthat-desktop/checkthat-setup-gnome
 
       - name: Restore from a live copy
         run: docker exec checkthat checkthat restore /mirrors/nas/checkthat.db
@@ -95,8 +98,8 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - run: for f in desktop/packaging/*.sh desktop/packaging/checkthat-*; do sh -n "$f"; done
-      - run: python -c "import json; json.load(open('desktop/plasmoid/metadata.json'))"
+      - run: for f in desktop/packaging/*.sh desktop/packaging/checkthat-* desktop/tests/gnome-shell/run.sh; do sh -n "$f"; done
+      - run: python -c "import json; json.load(open('desktop/plasmoid/metadata.json')); json.load(open('desktop/gnome/metadata.json'))"
       # The widget's logic (dates, groups, new items, outbox) under Node
       - run: node --test desktop/tests/*.test.mjs
       # The widget itself against a real server, off screen with Qt from pip and
@@ -105,6 +108,31 @@ jobs:
       - run: pip install pyside6-essentials
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
       - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" python -m unittest discover -s desktop/tests -v
+
+  gnome:
+    name: GNOME extension
+    # 24.04 has GNOME Shell 46, the oldest the extension supports
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gnome-shell gnome-shell-extension-prefs gjs gir1.2-soup-3.0 \
+            adwaita-icon-theme librsvg2-common dbus-daemon
+      - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
+      # The store against a real server under gjs, then the extension inside a headless
+      # GNOME Shell, installed as checkthat-setup installs it and driven by a test probe
+      - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=gnome-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_gnome -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gnome-screenshots
+          path: gnome-screenshots/
+          if-no-files-found: ignore
 
   windows:
     name: Windows widget
