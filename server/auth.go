@@ -47,6 +47,16 @@ func revokeDevice(db *sql.DB, name string) (bool, error) {
 	return n == 1, err
 }
 
+// deleteDevice removes a device for good (revoked or not), so its name is free again.
+func deleteDevice(db *sql.DB, name string) (bool, error) {
+	res, err := db.Exec("DELETE FROM devices WHERE name = ?", name)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
+}
+
 type device struct {
 	Name       string
 	LastSeenAt *string

@@ -299,6 +299,31 @@ func TestCLITokens(t *testing.T) {
 	if run([]string{"token", "revoke", "telefon"}, &out, &errOut) != 1 {
 		t.Fatal("second revoke should fail")
 	}
+	// Deleted, the revoked device is gone from the list and its name can be used again
+	if run([]string{"token", "delete", "telefon"}, &out, &errOut) != 0 {
+		t.Fatal("delete failed: " + errOut.String())
+	}
+	out.Reset()
+	run([]string{"token", "list"}, &out, &errOut)
+	if strings.Contains(out.String(), "telefon") {
+		t.Fatal(out.String())
+	}
+	if run([]string{"token", "delete", "telefon"}, &out, &errOut) != 1 {
+		t.Fatal("deleting a missing device should fail")
+	}
+	if run([]string{"token", "create", "telefon"}, &out, &errOut) != 0 {
+		t.Fatal("the name is not free again: " + errOut.String())
+	}
+}
+
+func TestDeletedTokenIsRefused(t *testing.T) {
+	e := newTestEnv(t)
+	if ok, _ := deleteDevice(e.db, "test"); !ok {
+		t.Fatal("delete failed")
+	}
+	if code, _ := e.request("GET", "/api/v1/sync", e.token, nil); code != 401 {
+		t.Fatalf("deleted token: %d", code)
+	}
 }
 
 func TestUnknownCommandShowsUsage(t *testing.T) {

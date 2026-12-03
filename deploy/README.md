@@ -61,6 +61,7 @@ docker exec checkthat checkthat token create phone
 docker exec checkthat checkthat token create laptop
 docker exec checkthat checkthat token list
 docker exec checkthat checkthat token revoke phone
+docker exec checkthat checkthat token delete phone    # gone from the list, the name is free again
 ```
 
 Then connect the [Android app](../android/README.md), the [Plasma widget](../desktop/README.md) and the [Windows widget](../windows/README.md). For the widgets, `token create` prints the whole install command.
@@ -143,6 +144,7 @@ checkthat status                  overview of data, devices and copies
 checkthat token create <name>     create a token for a new device
 checkthat token list              list devices
 checkthat token revoke <name>     revoke a device's token
+checkthat token delete <name>     remove a device and its token (the name is free again)
 checkthat calendar list           list background calendars
 checkthat calendar add <name> <url|file|-> [--color <colour>]
                                   subscribe to an address or load a .ics file (- reads stdin)
