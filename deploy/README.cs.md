@@ -61,6 +61,7 @@ docker exec checkthat checkthat token create telefon
 docker exec checkthat checkthat token create notebook
 docker exec checkthat checkthat token list
 docker exec checkthat checkthat token revoke telefon
+docker exec checkthat checkthat token delete telefon   # zmizí ze seznamu, jméno jde použít znovu
 ```
 
 Pak připoj [Android aplikaci](../android/README.cs.md), [widget pro Plasmu](../desktop/README.cs.md) a [widget pro Windows](../windows/README.cs.md). Pro widgety vypíše `token create` celý instalační příkaz.
@@ -145,6 +146,7 @@ checkthat status                  přehled dat, zařízení a kopií
 checkthat token create <název>    token pro nové zařízení
 checkthat token list              seznam zařízení
 checkthat token revoke <název>    zrušit token zařízení
+checkthat token delete <název>    smazat zařízení i s tokenem (jméno jde použít znovu)
 checkthat calendar list           seznam podkladových kalendářů
 checkthat calendar add <název> <adresa|soubor|-> [--color <barva>]
                                   odebírat adresu nebo nahrát soubor .ics (- čte ze vstupu)
