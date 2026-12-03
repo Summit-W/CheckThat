@@ -154,7 +154,7 @@ jobs:
           @{ server = 'http://127.0.0.1:16384'; token = $token; language = 'cs' } | ConvertTo-Json | Set-Content -Encoding utf8 "$home_\settings.json"
           Expand-Archive dist/checkthat-windows.zip "$env:RUNNER_TEMP\widget"
           if ((Get-Content -Raw "$env:RUNNER_TEMP\widget\VERSION").Trim() -ne 'ci') { throw 'VERSION' }
-          if (-not (Test-Path "$env:RUNNER_TEMP\widget\CheckThat.pri")) { throw 'CheckThat.pri is missing (WinUI needs it for its styles)' }
+          if (-not (Test-Path "$env:RUNNER_TEMP\widget\resources.pri")) { throw 'resources.pri is missing (WinUI needs it for its styles)' }
           $env:CHECKTHAT_HOME = $home_
           $widget = Start-Process "$env:RUNNER_TEMP\widget\CheckThat.exe" -PassThru
           Start-Sleep 20
