@@ -1,0 +1,9 @@
+{
+    "uuid": "checkthat@summit-w",
+    "name": "CheckThat",
+    "description": "Your open tasks and countdowns from your own CheckThat server, in the top bar. Tick off, add, edit and delete them; works offline.",
+    "shell-version": ["46", "47", "48", "49", "50", "51"],
+    "settings-schema": "org.gnome.shell.extensions.checkthat",
+    "url": "https://github.com/Summit-W/checkthat",
+    "version-name": "dev"
+}

@@ -1,0 +1,58 @@
+#!/bin/sh
+# Installs the CheckThat GNOME Shell extension from this version, or upgrades it
+# (checkthat-setup runs this when ~/.config/checkthat/desktop.env says CHECKTHAT_DESKTOP=gnome).
+#
+#   checkthat-setup-gnome            install or upgrade only (what updates run)
+#   checkthat-setup-gnome --place    also give it the settings and switch it on
+#
+# GNOME Shell loads a newly installed extension, and a new version of one, only at
+# the next login (on Wayland it can't restart), so an update shows after logging in again.
+set -eu
+
+here="$(dirname "$(readlink -f "$0")")"
+UUID=checkthat@summit-w
+SCHEMA=org.gnome.shell.extensions.checkthat
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/checkthat/desktop.env"
+SOURCE="$here/gnome/$UUID"
+INSTALLED="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
+
+setting() { sed -n "s/^$1=//p" "$CONFIG" 2>/dev/null | head -n 1; }
+version_of() { sed -n 's/^ *"version-name": *"\([^"]*\)".*/\1/p' "$1/metadata.json" 2>/dev/null | head -n 1; }
+
+# ── install or upgrade ───────────────────────────────────────
+if [ "$(version_of "$INSTALLED")" != "$(version_of "$SOURCE")" ]; then
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    # The zip GNOME's own tool makes (and installing it compiles the settings schema)
+    ( cd "$SOURCE" && gnome-extensions pack . --force --out-dir "$tmp" \
+        --extra-source=logic.js --extra-source=store.js --extra-source=widget.js \
+        --extra-source=pages.js --extra-source=parts.js --extra-source=icons ) >/dev/null
+    gnome-extensions install --force "$tmp/$UUID.shell-extension.zip"
+    echo "CheckThat: GNOME extension $(version_of "$SOURCE")"
+fi
+
+[ "${1:-}" = "--place" ] || exit 0
+
+# ── settings (GSettings, read by the extension and its settings window) ──
+schema() { gsettings --schemadir "$INSTALLED/schemas" "$@"; }
+schema set "$SCHEMA" server-url "$(setting CHECKTHAT_URL)"
+schema set "$SCHEMA" token "$(setting CHECKTHAT_TOKEN)"
+schema set "$SCHEMA" language "$(setting CHECKTHAT_LANG)"
+
+# ── switched on ─────────────────────────────────────────────
+# The running Shell knows only extensions it found at login; for a new one the
+# list of switched-on extensions is written directly and it loads at the next login.
+if ! gnome-extensions enable "$UUID" >/dev/null 2>&1; then
+    enabled="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || echo '@as []')"
+    case "$enabled" in
+        *"'$UUID'"*) ;;
+        "@as []"|"[]"|"") gsettings set org.gnome.shell enabled-extensions "['$UUID']" ;;
+        *) gsettings set org.gnome.shell enabled-extensions "$(printf '%s' "$enabled" | sed "s/]\$/, '$UUID']/")" ;;
+    esac
+fi
+disabled="$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null || echo '@as []')"
+case "$disabled" in
+    *"'$UUID'"*)
+        gsettings set org.gnome.shell disabled-extensions \
+            "$(printf '%s' "$disabled" | sed "s/'$UUID'\(, \)\{0,1\}//; s/, \]/]/")" ;;
+esac

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Updates the CheckThat Plasma widget from the user's own CheckThat server (run
+# Updates the CheckThat Plasma widget or GNOME extension from the user's own CheckThat server (run
 # hourly by checkthat-update.timer). Keeps the previous version and stays on it
 # when the new one can't be installed.
 set -eu

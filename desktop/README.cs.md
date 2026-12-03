@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+Pro GNOME Shell je rozšíření se stejnými funkcemi, instaluje se stejným příkazem: [`gnome/README.cs.md`](gnome/README.cs.md).
+
 Widget pro Plasmu 6 (plasmoid), který ukazuje otevřené úkoly a odpočty z CheckThat serveru. Úkoly umí odškrtnout, přidat, upravit (klik na řádek: název, datum, čas, připomínka, popisek) a smazat; odpočty (narozeniny a jiná každoroční data) přidat, upravit a smazat – připomínky odpočtů ale zvoní jen na telefonu.
 
 Nahoře je tučný nadpis s přepínačem Úkoly / Odpočty a menu ⋯, pole „Přidat úkol…“ s kalendářem, pod ním řádky se čtverečkem vlevo a datem vpravo, ve skupinách Prošlé / Dnes / Zítra / Příštích 7 dní / Později / Bez data (kliknutím se sbalí). Na ploše leží na vlastní zaoblené průhledné kartě (průhlednost jde nastavit), barvy a písmo bere z tvého motivu Plasmy. V panelu je to ikona s počtem prošlých a dnešních úkolů a dnešních odpočtů, která seznam otevře.
