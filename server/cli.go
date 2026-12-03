@@ -21,6 +21,7 @@ const usage = `CheckThat – server administration
   checkthat token create <name>     create a token for a new device
   checkthat token list              list devices
   checkthat token revoke <name>     revoke a device's token
+  checkthat token delete <name>     remove a device and its token (the name is free again)
   checkthat calendar list           list background calendars
   checkthat calendar add <name> <url|file|-> [--color <colour>]
                                     subscribe to an address or load a .ics file (- reads stdin)
@@ -118,6 +119,15 @@ func runAdmin(args []string, stdout io.Writer) error {
 			return fmt.Errorf("no active device named '%s'", args[2])
 		}
 		fmt.Fprintf(stdout, "Token of '%s' revoked.\n", args[2])
+	case args[0] == "token" && len(args) == 3 && args[1] == "delete":
+		ok, err := deleteDevice(db, args[2])
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("no device named '%s'", args[2])
+		}
+		fmt.Fprintf(stdout, "Device '%s' deleted.\n", args[2])
 	case args[0] == "calendar":
 		return calendarCommand(db, args[1:], stdout)
 	case args[0] == "backup" && len(args) <= 2:
