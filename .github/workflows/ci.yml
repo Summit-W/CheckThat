@@ -182,12 +182,34 @@ jobs:
           "memory: working set $([Math]::Round($widget.WorkingSet64 / 1MB)) MB, private $([Math]::Round($widget.PrivateMemorySize64 / 1MB)) MB"
           if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'ci1')) { throw 'the widget did not sync' }
           "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"
-          # What it looks like (Windows Server, no acrylic): the screen into the artifact
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $shot = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
-          $shot.Save("$PWD\dist\screen.png")
+          # What it looks like (Windows Server, no acrylic): its window into the artifact, even
+          # though it sits under the runner's console
+          try {
+          Add-Type -ReferencedAssemblies System.Drawing.Common, System.Drawing.Primitives -TypeDefinition @'
+          using System; using System.Drawing; using System.Runtime.InteropServices;
+          public static class Shot {
+              delegate bool EnumProc(IntPtr hwnd, IntPtr data);
+              [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr data);
+              [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+              [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+              [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+              [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+              public struct Rect { public int Left, Top, Right, Bottom; }
+              public static string Take(int pid, string file) {
+                  IntPtr found = IntPtr.Zero;
+                  EnumWindows((h, d) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { found = h; return false; } return true; }, IntPtr.Zero);
+                  if (found == IntPtr.Zero) return "no window";
+                  Rect r; GetWindowRect(found, out r);
+                  using (var bitmap = new Bitmap(r.Right - r.Left, r.Bottom - r.Top)) {
+                      using (var g = Graphics.FromImage(bitmap)) { var hdc = g.GetHdc(); PrintWindow(found, hdc, 2); g.ReleaseHdc(hdc); }
+                      bitmap.Save(file);
+                  }
+                  return "window at " + r.Left + "," + r.Top + ", " + (r.Right - r.Left) + "x" + (r.Bottom - r.Top);
+              }
+          }
+          '@
+          [Shot]::Take($widget.Id, "$PWD\dist\screen.png")
+          } catch { "no screenshot: $_" }
           Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
 
       - uses: actions/upload-artifact@v4
