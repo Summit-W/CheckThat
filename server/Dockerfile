@@ -21,6 +21,10 @@ FROM scratch
 COPY --from=build /checkthat /usr/local/bin/checkthat
 # root certificates, so background calendars can be downloaded over https
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+# The widget for Windows this server hands out (see windows.go); the release workflow
+# puts checkthat-windows.zip into server/windowsdist/ first, otherwise only a note is there
+COPY server/windowsdist/ /usr/share/checkthat/windows/
+COPY windows/packaging/install.ps1 /usr/share/checkthat/windows/install.ps1
 
 ENV PATH=/usr/local/bin \
     CHECKTHAT_DB=/data/checkthat.db \

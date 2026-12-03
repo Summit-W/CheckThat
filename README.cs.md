@@ -1,6 +1,6 @@
 # CheckThat
 
-**Malý úkolníček a kalendář pro jednoho člověka na vlastním serveru: server, Android aplikace s widgety na plochu a widget pro KDE Plasma.**
+**Malý úkolníček a kalendář pro jednoho člověka na vlastním serveru: server, Android aplikace s widgety na plochu a widgety pro KDE Plasma a Windows.**
 
 [English](README.md)
 
@@ -13,6 +13,7 @@ CheckThat drží úkoly, události a narozeninové odpočty na serveru, který s
 - **Podkladové kalendáře:** odběr cizích kalendářů .ics – rozvrh, směny, svátky – vedle tvých položek ve vlastní barvě, jen pro čtení.
 - **Android aplikace:** agenda, kalendář posouvaný po týdnech a odpočty; napíšeš „Zubař zítra 9:00“ a datum se pozná z textu; připomínky fungují i offline; tři widgety na plochu (Agenda, Odpočty, Týden).
 - **Widget pro KDE Plasma 6:** otevřené úkoly na ploše nebo v panelu; přidávání, odškrtávání a úpravy úkolů i odpočtů.
+- **Widget pro Windows:** totéž na Windows 11 a 10, nativní karta WinUI 3 v rohu plochy.
 - **Všude funguje i offline:** změny počkají v zařízení a odešlou se, jakmile je server dostupný.
 - **Malý server:** jeden kontejner ~12 MB, kolem 10–20 MB RAM, uvnitř SQLite.
 - **Živé kopie dat:** po každé změně server uloží celou databázi a čitelný JSON export do libovolných připojených složek (NAS, druhý disk), včetně historie za 14 dní. Obnova jedním příkazem.
@@ -21,10 +22,10 @@ CheckThat drží úkoly, události a narozeninové odpočty na serveru, který s
 ## Jak to do sebe zapadá
 
 ```
- Android aplikace ─┐
-                   ├──  http(s)  ──►  CheckThat server (Docker)  ──►  živé kopie
- widget pro Plasmu ┘                         │
-                                             └── rozdává i widget pro Plasmu a jeho aktualizace
+ Android aplikace  ─┐
+ widget pro Plasmu  ├──  http(s)  ──►  CheckThat server (Docker)  ──►  živé kopie
+ widget pro Windows ┘                         │
+                                              └── rozdává i oba widgety a jejich aktualizace
 ```
 
 Server ve výchozím stavu mluví obyčejným HTTP na portu 16384. Dostaneš se k němu, jak ti vyhovuje: v domácí síti, přes VPN jako Tailscale nebo WireGuard, nebo přes reverse proxy s HTTPS. Každé zařízení má vlastní token.
@@ -33,7 +34,7 @@ Server ve výchozím stavu mluví obyčejným HTTP na portu 16384. Dostaneš se 
 
 1. **Server:** spusť kontejner přes Docker Compose – viz [`deploy/README.cs.md`](deploy/README.cs.md).
 2. **Telefon:** nainstaluj aplikaci z [releasů](https://github.com/Summit-W/CheckThat/releases) (nebo přes Obtainium kvůli automatickým aktualizacím) – viz [`android/README.cs.md`](android/README.cs.md).
-3. **Počítač:** widget pro Plasmu nainstaluje jeden příkaz z tvého serveru – viz [`desktop/README.cs.md`](desktop/README.cs.md).
+3. **Počítač:** widget nainstaluje jeden příkaz z tvého serveru – pro Plasmu viz [`desktop/README.cs.md`](desktop/README.cs.md), pro Windows [`windows/README.cs.md`](windows/README.cs.md).
 
 ## Stav
 

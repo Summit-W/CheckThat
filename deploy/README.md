@@ -63,7 +63,7 @@ docker exec checkthat checkthat token list
 docker exec checkthat checkthat token revoke phone
 ```
 
-Then connect the [Android app](../android/README.md) and the [Plasma widget](../desktop/README.md). For the widget, `token create` prints the whole install command.
+Then connect the [Android app](../android/README.md), the [Plasma widget](../desktop/README.md) and the [Windows widget](../windows/README.md). For the widgets, `token create` prints the whole install command.
 
 ## Updates
 
