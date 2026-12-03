@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.checkthat" path="/org/gnome/shell/extensions/checkthat/">
+    <key name="server-url" type="s">
+      <default>''</default>
+      <summary>Server address</summary>
+      <description>The CheckThat server, e.g. http://server:16384</description>
+    </key>
+    <key name="token" type="s">
+      <default>''</default>
+      <summary>Device token</summary>
+      <description>Created on the server: checkthat token create &lt;device&gt;</description>
+    </key>
+    <key name="language" type="s">
+      <choices>
+        <choice value=''/>
+        <choice value='cs'/>
+        <choice value='en'/>
+      </choices>
+      <default>''</default>
+      <summary>Language</summary>
+      <description>cs, en, or empty for the system language</description>
+    </key>
+    <key name="show-background" type="b">
+      <default>true</default>
+      <summary>Background calendars</summary>
+      <description>Show the events of background calendars between the tasks</description>
+    </key>
+    <key name="view" type="s">
+      <choices>
+        <choice value='tasks'/>
+        <choice value='countdowns'/>
+      </choices>
+      <default>'tasks'</default>
+      <summary>The list shown: tasks or countdowns</summary>
+    </key>
+  </schema>
+</schemalist>

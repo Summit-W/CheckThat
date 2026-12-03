@@ -1,0 +1,6 @@
+{
+    "uuid": "probe@checkthat-tests",
+    "name": "CheckThat test probe",
+    "description": "Only for desktop/tests/test_gnome.py: drives the CheckThat extension inside a headless GNOME Shell and reports what it shows.",
+    "shell-version": ["46", "47", "48", "49", "50", "51"]
+}

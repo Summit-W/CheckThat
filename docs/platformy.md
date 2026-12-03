@@ -17,7 +17,7 @@ Oba běží v GJS, takže sdílejí jednu logiku s plasmoidem. `logic.js` zůst�
 
 ## Etapy (každá v nové konverzaci)
 
-**E – GNOME Shell (rozšíření):**
+**E – GNOME Shell (rozšíření) (hotovo):**
 1. `desktop/gnome/` – rozšíření `checkthat@summit-w`, GNOME 46 a novější (ES moduly).
 2. Ikona v horní liště (zaškrtnutí v rámečku) s počtem prošlých a dnešních úkolů; bez nich jen ikona.
 3. Kliknutí otevře rozbalovací okno jako na plátně (C): přepínač Úkoly / Odpočty jako dvojtlačítko, ⋯ (obnovit, nastavení), pole „Přidat úkol…“ s ikonou kalendáře, seznam po skupinách s odškrtáváním. Úprava a detail události uvnitř okna (vysune se jako podstránka), ne samostatné okno.
@@ -49,8 +49,18 @@ Rozhodnutí z etapy G (popis pro další práci v [windows/README.cs.md](../wind
 - Paměť (CI, Windows Server bez GPU): ~40 MB vlastní paměti, pracovní sada ~120 MB včetně sdílených knihoven; cíl pod 100 MB tedy platí pro to, co ukazuje Správce úloh.
 - Server rozdává zip ze složky `CHECKTHAT_WINDOWS_DIR` (`/usr/share/checkthat/windows` v obrazu), ne z binárky: má ~65 MB a server ho streamuje bez načtení do paměti. Release ho sestaví na `windows-latest` a vloží do obrazu (obraz je o tolik větší), přiloží ho i k releasu. Server se kvůli testům sestavuje i pro Windows (`droproot_unix.go`).
 
+Rozhodnutí z etapy E (popis pro další práci v [desktop/gnome/README.cs.md](../desktop/gnome/README.cs.md)):
+- `desktop/packaging/logic-variant.sh es|script` udělá z `logic.js` ES modul (smaže `.pragma library`, přidá `export { … }` všech funkcí a proměnných nejvyšší úrovně) nebo prostý skript pro Cinnamon (`imports.*`, etapa F ho jen použije). Jen sh/sed/grep, aby běžel i při sestavení obrazu (alpine). Node test (`logic-variants.test.mjs`) hlídá, že obě varianty dávají na sdílených případech totéž co `logic.js`. `desktop/gnome/logic.js` se v gitu nedrží.
+- Rozšíření je ve stejném archivu jako plasmoid (`checkthat-desktop/gnome/checkthat@summit-w`), server se proto nemění. Instalátor pozná prostředí podle `XDG_CURRENT_DESKTOP` (KDE / GNOME / X-Cinnamon → zatím odmítne), bez něj (ssh) podle nainstalovaných programů; jde i vynutit argumentem `gnome`/`plasma`. Volba se uloží do `desktop.env` (`CHECKTHAT_DESKTOP`), `checkthat-setup` podle ní předá práci `checkthat-setup-gnome`. Aktualizace, odinstalace a timer jsou společné.
+- Instalace: `gnome-extensions pack` + `install --force` (zkompiluje i schéma), nastavení přes `gsettings --schemadir`. Běžící Shell nové rozšíření nezná, takže `gnome-extensions enable` selže; pak se UUID připíše rovnou do `org.gnome.shell enabled-extensions` (a smaže z `disabled-extensions`) a rozšíření se načte po dalším přihlášení. Nová verze rozšíření se za běhu načíst nedá (ani na X11 bez restartu Shellu), takže aktualizace se projeví po přihlášení – instalátor i README to říkají.
+- Místní kopie: jeden JSON na server v `~/.local/share/checkthat/data/<sha256 adresy>.json` (kopie, obě fronty, události podkladů, sbalené skupiny), zápis `GLib.file_set_contents_full` (dočasný soubor + přejmenování, práva 0600). `store.js` nepoužívá nic ze Shellu, takže ho testy pouštějí v čistém gjs proti skutečnému serveru.
+- UI: St widgety v `PopupMenuSection` nabídky panelu; podstránky (datum nového úkolu, úprava, odpočet, detail události) se vysouvají přes seznam (`ease` translation_x). Výběr času, připomínky a data se rozbaluje přímo v řádku (žádná vnořená menu – v nabídce panelu nejdou). Esc: nabídka Shellu ho zachytává ve fázi capture a zavírá se, proto se rozšíření připojí na `captured-event` dřív a Esc nejdřív vrátí podstránku / smaže rozepsaný text. Barvy textu bere z nabídky Shellu (světlá i tmavá), pozadí jsou neutrální šedé s průhledností, akcent z `org.gnome.desktop.interface accent-color` (GNOME 47+, na 46 modrá Adwaity), přepínače jsou `PopupMenu.Switch` Shellu. Pozor: St neumí záporné okraje (`margin-top: -4px` udělal výšku 2³²).
+- `metadata.json` uvádí GNOME 46–51; vyzkoušené je jen 46 (Ubuntu 24.04, CI). Na novějších verzích se může projevit změna API Shellu – kód se drží věcí, které v 46–49 platí (`St.BoxLayout` orientation/vertical se volí podle toho, co verze má).
+- Testy: `desktop/tests/test_gnome.py` – balík (metadata, schéma, syntaxe), `store.js` v gjs proti serveru (přidání, odškrtnutí, úpravy, mazání, offline, chyba serveru) a celé rozšíření v GNOME Shellu bez obrazovky (`--headless --virtual-monitor`), nainstalované přes `checkthat-setup-gnome` a ovládané testovacím rozšířením `tests/gnome-shell/probe@checkthat-tests` (přidá, odškrtne, Esc, sbalí skupinu, přepne jazyk, otevře nastavení, vyfotí nabídku). CI job „GNOME extension“ na ubuntu-24.04, snímky jako artefakt `gnome-screenshots`.
+
 ## Jak ověřovat
 
 - Logika: unit testy (Node pro `logic.js` a jeho varianty, xUnit pro Windows).
-- GNOME/Cinnamon: tady jen logika a sestavení balíčku; skutečná zkouška u uživatele ve virtuálce nebo na druhém sezení (GNOME 46+, Linux Mint s Cinnamonem).
+- GNOME: logika, `store.js` v gjs a celé rozšíření v GNOME Shellu 46 bez obrazovky (CI); skutečná zkouška (vzhled, Wayland, přihlášení) u uživatele.
+- Cinnamon: tady jen logika a sestavení balíčku; skutečná zkouška u uživatele (Linux Mint s Cinnamonem).
 - Windows: sestavení a testy v CI; vzhled a paměť u uživatele ve virtuálce s Windows 11.

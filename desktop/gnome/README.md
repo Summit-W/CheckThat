@@ -1,0 +1,75 @@
+# CheckThat · GNOME Shell extension
+
+[Česky](README.cs.md)
+
+An extension for GNOME Shell 46 and newer that shows your open tasks and countdowns from a CheckThat server. An icon in the top bar (a tick in a box) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the list in a menu of the top bar.
+
+The menu has a Tasks / Countdowns switch and a ⋯ button (refresh, settings), an "Add a task…" field with a calendar for the day, time and reminder, and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done. Clicking a row opens it for editing (title, date, time, reminder, notes; Delete). Editing, the date of a new task, countdowns and the detail of a background calendar's event slide in as a page inside the same menu, not as separate windows. Esc goes back to the list, and from the list it closes the menu.
+
+It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 and newer; on 46 it is Adwaita blue) and the Shell's own switches.
+
+Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with a link that hides the whole calendar on all devices. They never count in the top-bar number, and the settings can switch them off.
+
+It runs inside GNOME Shell, with no process of its own.
+
+## Install
+
+Use the same command as for Plasma (see [`../README.md`](../README.md)). The installer finds GNOME by itself (`XDG_CURRENT_DESKTOP`):
+
+```bash
+curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+```
+
+It installs the extension with `gnome-extensions install`, stores the server address, token and language in its settings (GSettings), switches it on and turns on automatic updates. **GNOME Shell loads a new extension only at the next login**, so log out and back in once. To pick the language, add `cs` or `en` after the token. If the installer is run outside the desktop (over ssh, for example), add `gnome` to be sure.
+
+## Settings
+
+Under ⋯ → Configure… (or in the Extensions app): server address, token, language (system, Czech, English) and whether background calendars are shown. Changes apply at once.
+
+## Updates
+
+Automatic, like the Plasma widget: once an hour the computer asks your server whether it has a newer version and installs it. GNOME Shell can't load a new version of an extension while it is running, so **a new version shows after the next login**. Until then the running one keeps working.
+
+## Where things are
+
+| | |
+|---|---|
+| `~/.local/share/gnome-shell/extensions/checkthat@summit-w/` | the extension |
+| `~/.local/share/checkthat/` | the install package (current and previous version) and scripts |
+| `~/.local/share/checkthat/data/` | the local copy of the tasks and the changes waiting to be sent (one JSON file per server) |
+| `~/.config/checkthat/desktop.env` | server address, token, language and desktop for installs and updates |
+| GSettings `org.gnome.shell.extensions.checkthat` | the extension's settings |
+
+Check for an update by hand: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update` · the extension's own messages: `journalctl --user -b /usr/bin/gnome-shell | grep -i checkthat`
+
+## Uninstall
+
+```bash
+~/.local/share/checkthat/current/checkthat-uninstall
+```
+
+Then revoke the device's token on the server: `docker exec checkthat checkthat token revoke laptop`.
+
+## Development
+
+```
+extension.js     the top-bar icon and its menu
+widget.js        the list: switch, add fields, rows; the pages slide in over it
+pages.js         the pages: date of a new task, editing a task, a countdown, an event's detail
+parts.js         small pieces: boxes, buttons, the month, rows that fold out choices
+store.js         the local copy and the sync (GLib, Gio and Soup only, so it runs under plain gjs)
+prefs.js         the settings window (Adwaita)
+logic.js         made from ../plasmoid/contents/code/logic.js by ../packaging/logic-variant.sh – not kept in git
+```
+
+The rules (dates, groups, new items, the outbox, countdowns, background calendars) are the Plasma widget's `logic.js`; the packing makes an ES module of it, so nothing is copied by hand. To try your working copy:
+
+```bash
+sh desktop/packaging/logic-variant.sh es > desktop/gnome/logic.js
+cd desktop/gnome && gnome-extensions pack . --force --extra-source={logic,store,widget,pages,parts}.js --extra-source=icons \
+  && gnome-extensions install --force checkthat@summit-w.shell-extension.zip
+```
+
+then log out and back in (or run a nested Shell: `dbus-run-session gnome-shell --devkit --wayland` on GNOME 49+, `--nested` before).
+
+Tests (see [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md)): `desktop/tests/test_gnome.py` runs `store.js` under gjs against a real server, then the whole extension inside a headless GNOME Shell (`desktop/tests/gnome-shell/`), installed the way the installer installs it and driven by a small test extension that also takes screenshots of the menu (CI keeps them as the `gnome-screenshots` artifact).

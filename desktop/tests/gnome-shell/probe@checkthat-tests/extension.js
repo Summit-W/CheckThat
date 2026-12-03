@@ -1,0 +1,181 @@
+// Only for the tests (test_gnome.py → run.sh): inside a headless GNOME Shell, drives
+// the CheckThat extension the way a user would, takes screenshots of the menu, and
+// writes what it saw to the log as 'PROBE RESULT {json}', then 'PROBE DONE'.
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
+
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+const SHOTS = GLib.getenv('CHECKTHAT_SHOTS') || '';
+const wait = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+    resolve();
+    return GLib.SOURCE_REMOVE;
+}));
+
+async function shot(name, indicator) {
+    if (!SHOTS)
+        return;
+    const [x, y] = indicator.menu.actor.get_transformed_position();
+    const [w, h] = indicator.menu.actor.get_transformed_size();
+    const file = Gio.File.new_for_path(`${SHOTS}/${name}.png`);
+    const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
+    const shooter = new Shell.Screenshot();
+    await new Promise((resolve, reject) => shooter.screenshot_area(Math.max(0, x - 8), 0, w + 16, y + h + 8, stream, (o, res) => {
+        try {
+            shooter.screenshot_area_finish(res);
+            resolve();
+        } catch (e) {
+            reject(e);
+        }
+    }));
+    stream.close(null);
+}
+
+function press(keyval) {
+    const keyboard = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+    keyboard.notify_keyval(GLib.get_monotonic_time(), keyval, Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(GLib.get_monotonic_time(), keyval, Clutter.KeyState.RELEASED);
+}
+
+// A real click of the mouse in the middle of an actor
+async function click(actor) {
+    const [x, y] = actor.get_transformed_position();
+    const [w, h] = actor.get_transformed_size();
+    const pointer = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+    pointer.notify_absolute_motion(GLib.get_monotonic_time(), x + w / 2, y + h / 2);
+    await wait(100);
+    pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+    await wait(50);
+    pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+    await wait(100);
+}
+
+const titles = indicator => indicator.store.rows.filter(r => !r.placeholder).map(r => r.title);
+
+async function run() {
+    let indicator = null;
+    for (let i = 0; i < 60 && !indicator; i++) {
+        await wait(500);
+        indicator = Main.panel.statusArea['checkthat@summit-w'] ?? null;
+    }
+    if (!indicator)
+        throw new Error('no CheckThat icon in the top bar');
+    for (let i = 0; i < 40 && !indicator.store.lastUpdate; i++)
+        await wait(250);
+    const view = indicator.view;
+    const seen = {
+        badge: indicator._count.visible ? indicator._count.text : '',
+        rows: titles(indicator),
+        groups: indicator.store.rows.map(r => r.group),
+    };
+
+    indicator.menu.open();
+    await wait(1200);
+    await shot('1-list', indicator);
+
+    // A new task from the add field, with Enter
+    view._taskAdd.entry.text = 'Z GNOME Shellu';
+    view._taskAdd.entry.clutter_text.emit('activate');
+    await wait(1500);
+    seen.afterAdd = titles(indicator);
+    seen.outboxAfterAdd = indicator.store.outbox.length;
+
+    // Ticking the first one off, with the mouse (the row itself must not open)
+    const firstRow = view._list.get_children().find(c => c.has_style_class_name('checkthat-row'));
+    const check = firstRow.child.get_children()[0];
+    seen.ticked = indicator.store.rows.find(r => !r.placeholder && !r.stripe)?.title;
+    await click(check);
+    seen.pageAfterTick = !!view._sub;
+    await wait(1500);
+    seen.afterTick = titles(indicator);
+    seen.badgeAfterTick = indicator._count.visible ? indicator._count.text : '';
+
+    // A click on a row opens it for editing
+    const row = view._list.get_children().find(c => c.has_style_class_name('checkthat-row'));
+    await click(row);
+    await wait(500);
+    seen.rowOpens = !!view._sub;
+    view.back();
+    await wait(500);
+
+    // The date page, then Esc: back to the list, the menu stays open
+    view._openDate();
+    await wait(700);
+    await shot('2-date', indicator);
+    press(Clutter.KEY_Escape);
+    await wait(700);
+    seen.escBack = !view._sub && indicator.menu.isOpen;
+
+    const task = indicator.store.rows.find(r => !r.stripe && !r.placeholder);
+    view._openTask(task.taskId);
+    await wait(700);
+    await shot('3-task', indicator);
+    view.back();
+    await wait(500);
+
+    const event = indicator.store.rows.find(r => r.stripe);
+    if (event) {
+        view._openEvent(event.taskId);
+        await wait(700);
+        await shot('4-event', indicator);
+        view.back();
+        await wait(500);
+    }
+
+    view._toggleMore();
+    await wait(400);
+    await shot('5-more', indicator);
+    view._toggleMore();
+    await wait(400);
+
+    // Folding a group away
+    await click(view._list.get_children()[0]);
+    await wait(400);
+    seen.folded = indicator.store.collapsed;
+    view._list.get_children()[0].emit('clicked', 1);
+
+    indicator._settings.set_string('view', 'countdowns');
+    await wait(500);
+    seen.countdowns = indicator.store.countdownList.map(c => `${c.name} ${c.days}`);
+    await shot('6-countdowns', indicator);
+    view._openCountdown('', 'Nový odpočet');
+    await wait(700);
+    await shot('7-countdown', indicator);
+    view.back();
+    indicator._settings.set_string('view', 'tasks');
+
+    // English, from the settings
+    indicator._settings.set_string('language', 'en');
+    await wait(400);
+    seen.english = view._tabs.tasks.label;
+    await shot('8-english', indicator);
+    indicator.menu.close();
+
+    // The settings window (prefs.js, in the Extensions app's own process)
+    indicator._settings.set_string('language', 'cs');
+    indicator._extension.openPreferences();
+    for (let i = 0; i < 40 && !seen.prefs; i++) {
+        await wait(250);
+        seen.prefs = global.get_window_actors().map(a => a.meta_window.get_title()).find(t => t && t.includes('CheckThat')) ?? '';
+    }
+    await wait(1000);
+    if (SHOTS) {
+        const [w, h] = [global.stage.width, global.stage.height];
+        const stream = Gio.File.new_for_path(`${SHOTS}/9-settings.png`).replace(null, false, Gio.FileCreateFlags.NONE, null);
+        const shooter = new Shell.Screenshot();
+        await new Promise(resolve => shooter.screenshot_area(0, 0, w, h, stream, () => resolve()));
+        stream.close(null);
+    }
+    console.log(`PROBE RESULT ${JSON.stringify(seen)}`);
+}
+
+export default class Probe extends Extension {
+    enable() {
+        run().catch(e => console.log(`PROBE ERROR ${e}\n${e.stack}`)).finally(() => console.log('PROBE DONE'));
+    }
+
+    disable() {}
+}
