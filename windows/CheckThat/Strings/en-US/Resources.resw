@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Not used by the code: with no XAML files, a resource of its own is what makes the build
-     write CheckThat.pri, which also carries WinUI's styles (XamlControlsResources) -->
+     write resources.pri, which also carries WinUI's styles (XamlControlsResources) -->
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
