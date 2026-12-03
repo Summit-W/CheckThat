@@ -1,0 +1,177 @@
+using System.Text.Json.Nodes;
+using CheckThat.Core;
+using Xunit;
+
+namespace CheckThat.Core.Tests;
+
+/// <summary>
+/// The rules give the same answers as the Plasma widget's logic.js: every case in
+/// desktop/tests/fixtures/logic-cases.json (computed by logic.js in Europe/Prague) runs
+/// through the C# function of the same name.
+/// </summary>
+public class SharedCasesTest
+{
+    static readonly JsonObject Fixture = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "logic-cases.json")))!.AsObject();
+    static readonly Rules R = new(Zone(Fixture["zone"]!.GetValue<string>()), Fixture["zone"]!.GetValue<string>());
+
+    static TimeZoneInfo Zone(string name) => TimeZoneInfo.FindSystemTimeZoneById(name);
+
+    public static IEnumerable<object[]> Cases() =>
+        Enumerable.Range(0, Fixture["cases"]!.AsArray().Count).Select(i => new object[] { i });
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void SameAsLogicJs(int index)
+    {
+        var c = Fixture["cases"]![index]!.AsObject();
+        var fn = c["fn"]!.GetValue<string>();
+        var args = c["args"]!.AsArray();
+        var got = Run(fn, args);
+        var want = c["result"];
+        if (fn == "keptEvents")  // which calendars' events stay
+            want = new JsonArray(want!.AsObject().Select(p => (JsonNode)p.Key).ToArray());
+        Assert.True(J.Canonical(want) == J.Canonical(got),
+            $"{fn}({J.Canonical(args)})\n  logic.js: {J.Canonical(want)}\n  C#:       {J.Canonical(got)}");
+    }
+
+    [Fact]
+    public void EveryFunctionIsCovered() => Assert.True(Fixture["cases"]!.AsArray().Count > 300);
+
+    // ── arguments as logic.js got them ───────────────────────────
+
+    static DateTimeOffset Now(JsonNode? a) => DateTimeOffset.Parse(a!["$date"]!.GetValue<string>());
+    static JsonObject Obj(JsonNode? a) => (JsonObject)a!.DeepClone();
+    static Dictionary<string, JsonObject> Map(JsonNode? a) => J.Map(a);
+    static string Str(JsonNode? a) => a?.GetValue<string>() ?? "";
+    static int Int(JsonNode? a) => (int)J.Num(a);
+    static bool Bool(JsonNode? a) => J.Truthy(a);
+    static List<JsonObject> List(JsonNode? a) => J.Objects(a).Select(o => (JsonObject)o.DeepClone()).ToList();
+    static Dictionary<string, CalendarEvents> Events(JsonNode? a) => CalendarEvents.MapFromJson(a);
+
+    static Row RowOf(JsonNode? a) => new()
+    {
+        TaskId = J.Text(a!["taskId"]), Title = J.Text(a["title"]), Date = J.Text(a["date"]), Tone = J.Text(a["tone"]),
+        Note = J.Text(a["note"]), Group = J.Text(a["group"]), Order = a["order"] is null ? double.PositiveInfinity : J.Num(a["order"]),
+        Stripe = J.Text(a["stripe"])
+    };
+
+    static ItemForm ItemFormOf(JsonNode? a) => new()
+    {
+        Title = J.Text(a!["title"]), Day = J.Text(a["day"]), Minutes = Int(a["minutes"]), Reminder = J.Text(a["reminder"]), Notes = J.Text(a["notes"])
+    };
+
+    static CountdownForm CountdownFormOf(JsonNode? a) => new()
+    {
+        Name = J.Text(a!["name"]), Day = J.Text(a["day"]), Birthday = Bool(a["birthday"]), YearKnown = Bool(a["yearKnown"]), Reminders = Bool(a["reminders"])
+    };
+
+    // ── answers in logic.js's shape ──────────────────────────────
+
+    static JsonNode Label(Label l) => new JsonObject { ["text"] = l.Text, ["tone"] = l.Tone };
+
+    static JsonNode ListRow(Row r) => new JsonObject
+    {
+        ["taskId"] = r.TaskId, ["title"] = r.Title, ["date"] = r.Date, ["tone"] = r.Tone, ["note"] = r.Note, ["group"] = r.Group,
+        ["order"] = double.IsFinite(r.Order) ? r.Order : null, ["stripe"] = r.Stripe
+    };
+
+    static JsonNode VisibleRow(Row r) => new JsonObject
+    {
+        ["taskId"] = r.TaskId, ["title"] = r.Title, ["date"] = r.Date, ["tone"] = r.Tone, ["note"] = r.Note, ["group"] = r.Group,
+        ["stripe"] = r.Stripe, ["placeholder"] = r.Placeholder
+    };
+
+    static JsonArray Arr<T>(IEnumerable<T> list, Func<T, JsonNode?> f) => new(list.Select(f).ToArray());
+
+    static JsonNode? JsDate(DateTime? local) =>
+        local == null ? null : R.Moment(local.Value).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'");
+
+    static JsonNode? Run(string fn, JsonArray a)
+    {
+        switch (fn)
+        {
+            case "shortLabel": return Label(R.ShortLabel(Obj(a[0]), Now(a[1]), Str(a[2])));
+            case "groupOf": return R.GroupOf(Obj(a[0]), Now(a[1]));
+            case "listRows":
+                return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Bool(a[5])), ListRow);
+            case "visibleRows":
+                return Arr(Rules.VisibleRows(a[0]!.AsArray().Select(RowOf),
+                    a[1]!.AsObject().ToDictionary(p => p.Key, p => Bool(p.Value))), VisibleRow);
+            case "groupCounts":
+            {
+                var o = new JsonObject();
+                foreach (var (k, v) in Rules.GroupCounts(a[0]!.AsArray().Select(RowOf)))
+                    o[k] = v;
+                return o;
+            }
+            case "summary":
+                return Rules.Summary(a[0]!.AsObject().ToDictionary(p => p.Key, p => Int(p.Value)), Str(a[1]));
+            case "countdownRows":
+                return Arr(R.CountdownRows(Map(a[0]), Now(a[1]), Str(a[2])), r => new JsonObject
+                {
+                    ["countdownId"] = r.CountdownId, ["name"] = r.Name, ["sub"] = r.Sub, ["days"] = r.Days, ["word"] = r.Word, ["birthday"] = r.Birthday
+                });
+            case "eventDetail":
+            {
+                var d = R.EventDetail(Map(a[0]), Events(a[1]), Str(a[2]), Str(a[3]));
+                return d == null ? null : new JsonObject
+                {
+                    ["calendarId"] = d.CalendarId, ["calendarName"] = d.CalendarName, ["color"] = d.Color, ["title"] = d.Title,
+                    ["label"] = d.Label, ["when"] = d.When, ["location"] = d.Location, ["repeat"] = d.Repeat, ["notes"] = d.Notes
+                };
+            }
+            case "repeatLabel": return R.RepeatLabel(a[0]?.GetValue<string>(), Str(a[1]));
+            case "reminderLabel": return Rules.ReminderLabel(Str(a[0]), Str(a[1]));
+            case "pickedLabel": return R.PickedLabel(Str(a[0]), Int(a[1]), Now(a[2]), Str(a[3]));
+            case "countdownDayLabel": return Rules.CountdownDayLabel(Str(a[0]), Bool(a[1]), Str(a[2]));
+            case "itemForm":
+            {
+                var f = R.ItemForm(Obj(a[0]), Str(a[1]));
+                return new JsonObject
+                {
+                    ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["reminder"] = f.Reminder, ["notes"] = f.Notes, ["repeat"] = f.Repeat
+                };
+            }
+            case "t":
+                return Texts.T(Str(a[0]), Str(a[1]), a[2]!.AsObject().ToDictionary(p => p.Key, p => (object)J.Text(p.Value)));
+            case "daysWord": return Rules.DaysWord(Int(a[0]), Str(a[1]));
+            case "quickDays": return Arr(R.QuickDays(Now(a[0])), d => new JsonObject { ["key"] = d.Key, ["day"] = d.Day });
+            case "dayForClock": return R.DayForClock(Int(a[0]), Now(a[1]));
+            case "parseClock": return Rules.ParseClock(Str(a[0]));
+            case "reminderOptions": return Arr(Rules.ReminderOptions(Bool(a[0])), k => k);
+            case "validReminder": return Rules.ValidReminder(Str(a[0]), Bool(a[1]));
+            case "buildFields": return R.BuildFields(Str(a[0]), Str(a[1]), Int(a[2]), Str(a[3]), a[4]?.GetValue<string>());
+            case "doneVersion": return R.DoneVersion(Obj(a[0]), Now(a[1]));
+            case "nextOccurrence": return R.NextOccurrence(Obj(a[0]));
+            case "editedItem": return R.EditedItem(Obj(a[0]), ItemFormOf(a[1]), Now(a[2]));
+            case "deletedVersion": return Rules.DeletedVersion(Obj(a[0]), Now(a[1]));
+            case "upgradeCache": return Rules.UpgradeCache(a[0] == null ? null : Cache.FromJson(a[0])).ToJson();
+            case "sinceOf": return Rules.SinceOf(Cache.FromJson(a[0]));
+            case "uploadBody": return Rules.UploadBody(List(a[0]), a[1] == null ? null : List(a[1]));
+            case "afterSent": return J.Array(Rules.AfterSent(List(a[0]), List(a[1])));
+            case "restart": return Rules.Restart(List(a[0]), List(a[1])).ToJson();
+            case "mergeChanges": return Rules.MergeChanges(Cache.FromJson(a[0]), Obj(a[1]), List(a[2]), List(a[3])).ToJson();
+            case "applyLocal":
+                return J.Array(Rules.ApplyLocal(Cache.FromJson(a[0]), List(a[1]), Obj(a[2]), a[3]?.GetValue<string>() ?? "items"));
+            case "forServer": return Rules.ForServer(Obj(a[0]));
+            case "countdownForm":
+            {
+                var f = Rules.CountdownForm(Obj(a[0]));
+                return new JsonObject
+                {
+                    ["name"] = f.Name, ["day"] = f.Day, ["birthday"] = f.Birthday, ["yearKnown"] = f.YearKnown, ["reminders"] = f.Reminders
+                };
+            }
+            case "nextCountdownDay": return JsDate(R.NextCountdownDay(Obj(a[0]), Now(a[1])));
+            case "countdownsToday": return R.CountdownsToday(Map(a[0]), Now(a[1]));
+            case "countdownFields": return Rules.CountdownFields(CountdownFormOf(a[0]), a[1] as JsonObject);
+            case "editedCountdown": return Rules.EditedCountdown(Obj(a[0]), Obj(a[1]), Now(a[2]));
+            case "calendarsToFetch":
+                return Arr(Rules.CalendarsToFetch(Map(a[0]), Events(a[1])), id => id);
+            case "keptEvents":
+                return new JsonArray(Rules.KeptEvents(Map(a[0]), Events(a[1])).Keys.Select(k => (JsonNode)k).ToArray());
+            default:
+                throw new InvalidOperationException("no C# counterpart for " + fn);
+        }
+    }
+}

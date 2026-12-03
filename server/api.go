@@ -29,6 +29,7 @@ type server struct {
 	db      *sql.DB
 	mirrors *Mirrors
 	desktop fs.FS // the desktop widget this server hands out, see desktop.go
+	windows fs.FS // the widget for Windows, see windows.go (nil: none)
 
 	calendars *calendarService // background calendars, see calendars.go
 }
@@ -49,6 +50,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/sync", s.withDevice(s.push))
 	s.calendarRoutes(mux)
 	s.desktopRoutes(mux)
+	s.windowsRoutes(mux)
 	return mux
 }
 
