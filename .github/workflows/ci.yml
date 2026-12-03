@@ -184,8 +184,10 @@ jobs:
           "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"
           # What it looks like (Windows Server, no acrylic): its window into the artifact, even
           # though it sits under the runner's console
-          try {
-          Add-Type -ReferencedAssemblies System.Drawing.Common, System.Drawing.Primitives -TypeDefinition @'
+          # (in Windows PowerShell, whose .NET Framework has System.Drawing at hand)
+          powershell.exe -NoProfile -Command {
+          param($id, $file)
+          Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
           using System; using System.Drawing; using System.Runtime.InteropServices;
           public static class Shot {
               delegate bool EnumProc(IntPtr hwnd, IntPtr data);
@@ -208,8 +210,8 @@ jobs:
               }
           }
           '@
-          [Shot]::Take($widget.Id, "$PWD\dist\screen.png")
-          } catch { "no screenshot: $_" }
+          [Shot]::Take($id, $file)
+          } -args $widget.Id, "$PWD\dist\screen.png"
           Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
 
       - uses: actions/upload-artifact@v4
