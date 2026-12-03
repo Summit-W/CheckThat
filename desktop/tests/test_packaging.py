@@ -6,6 +6,7 @@ archives packed by packaging/pack.sh.
 """
 
 import http.server
+import json
 import os
 import shutil
 import socketserver
@@ -42,6 +43,32 @@ esac
 exit 0
 ''',
     "plasmashell": "#!/bin/sh\n",
+    # GNOME: the extension tool, the Shell's version and GSettings (one file per key)
+    "gnome-shell": "#!/bin/sh\necho 'GNOME Shell 46.0'\n",
+    "gnome-extensions": r'''#!/bin/sh
+echo "gnome-extensions $*" >> "$LOG"
+dest="$XDG_DATA_HOME/gnome-shell/extensions/checkthat@summit-w"
+case "$1" in
+  pack) for a; do case "$a" in --out-dir=*) out="${a#--out-dir=}" ;; esac; done
+        [ -n "${out:-}" ] || { shift; while [ $# -gt 0 ]; do [ "$1" = --out-dir ] && out="$2"; shift; done; }
+        cp -r . "$out/checkthat@summit-w.shell-extension.zip" ;;
+  install) rm -rf "$dest"; mkdir -p "$(dirname "$dest")"; cp -r "$3" "$dest" ;;
+  enable) [ -f "$XDG_DATA_HOME/shell-knows-it" ] || { echo "Extension does not exist" >&2; exit 2; } ;;
+  info) [ -f "$XDG_DATA_HOME/shell-knows-it" ] && echo "  State: ACTIVE" ;;
+  uninstall) rm -rf "$dest" ;;
+esac
+exit 0
+''',
+    "gsettings": r'''#!/bin/sh
+echo "gsettings $*" >> "$LOG"
+[ "$1" = --schemadir ] && shift 2
+mkdir -p "$GSETTINGS"
+case "$1" in
+  get) cat "$GSETTINGS/$2.$3" 2>/dev/null || case "$3" in *-extensions) echo "@as []" ;; *) echo "false" ;; esac ;;
+  set) printf '%s\n' "$4" > "$GSETTINGS/$2.$3" ;;
+  reset-recursively) rm -f "$GSETTINGS/$2".* ;;
+esac
+''',
     "pkill": "#!/bin/sh\n",
     "kquitapp6": "#!/bin/sh\n",
     "kstart": "#!/bin/sh\n",
@@ -95,6 +122,7 @@ class Packaging(unittest.TestCase):
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "LOG": str(self.tmp / "log"),
             "SCRIPTS": str(self.tmp / "scripts"),
+            "GSETTINGS": str(self.tmp / "gsettings"),
         }
         self.dist = {"dir": self.tmp / "dist", "version": ""}
         self.pack("0.5.0")
@@ -118,6 +146,14 @@ class Packaging(unittest.TestCase):
     def installed_version(self):
         metadata = self.home / ".local/share/plasma/plasmoids" / PLUGIN / "metadata.json"
         return metadata.read_text().split('"Version": "')[1].split('"')[0] if metadata.exists() else None
+
+    def gsetting(self, schema, key):
+        path = self.tmp / "gsettings" / f"{schema}.{key}"
+        return path.read_text().strip() if path.exists() else None
+
+    def extension_version(self):
+        metadata = self.home / ".local/share/gnome-shell/extensions/checkthat@summit-w/metadata.json"
+        return json.loads(metadata.read_text())["version-name"] if metadata.exists() else None
 
     def log(self):
         path = Path(self.env["LOG"])
@@ -202,6 +238,75 @@ class Packaging(unittest.TestCase):
         self.assertFalse(self.app.exists())
         self.assertFalse((self.home / ".config/checkthat").exists())
         self.assertIn("w.remove()", self.scripts()[-1])
+
+    # ── GNOME Shell ──────────────────────────────────────────
+
+    def test_on_gnome_installs_the_extension_with_its_settings(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
+        result = self.install("secret-token", "cs")
+        self.assertIn("rozšíření pro GNOME", result.stdout)
+        self.assertIn("po odhlášení", result.stdout)
+        self.assertEqual(self.extension_version(), "0.5.0")
+        self.assertIsNone(self.installed_version())  # nothing for Plasma
+        self.assertNotIn("kpackagetool6", self.log())
+        self.assertIn("gnome-extensions install --force", self.log())
+        schema = "org.gnome.shell.extensions.checkthat"
+        self.assertEqual(self.gsetting(schema, "server-url"), self.url)
+        self.assertEqual(self.gsetting(schema, "token"), "secret-token")
+        self.assertEqual(self.gsetting(schema, "language"), "cs")
+        # The Shell doesn't know a new extension yet: switched on in its list, loaded at the next login
+        self.assertEqual(self.gsetting("org.gnome.shell", "enabled-extensions"), "['checkthat@summit-w']")
+        self.assertIn("CHECKTHAT_DESKTOP=gnome", (self.home / ".config/checkthat/desktop.env").read_text())
+        units = sorted(p.name for p in (self.home / ".config/systemd/user").iterdir())
+        self.assertEqual(units, ["checkthat-update.service", "checkthat-update.timer"])
+
+    def test_on_gnome_other_extensions_stay_switched_on(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "GNOME"
+        (self.tmp / "gsettings").mkdir()
+        (self.tmp / "gsettings/org.gnome.shell.enabled-extensions").write_text("['other@someone']\n")
+        (self.tmp / "gsettings/org.gnome.shell.disabled-extensions").write_text("['checkthat@summit-w', 'x@y']\n")
+        self.install("secret-token")
+        self.assertEqual(self.gsetting("org.gnome.shell", "enabled-extensions"), "['other@someone', 'checkthat@summit-w']")
+        self.assertEqual(self.gsetting("org.gnome.shell", "disabled-extensions"), "['x@y']")
+        # Run again (the Shell runs it now): the settings change at once, nothing to log in for
+        (self.home / ".local/share/shell-knows-it").write_text("")
+        result = self.install("en")
+        self.assertIn("settings apply now", result.stdout)
+        self.assertEqual(self.gsetting("org.gnome.shell.extensions.checkthat", "token"), "secret-token")
+        self.assertEqual(self.gsetting("org.gnome.shell.extensions.checkthat", "language"), "en")
+        self.assertEqual(self.gsetting("org.gnome.shell", "enabled-extensions"), "['other@someone', 'checkthat@summit-w']")
+
+    def test_on_gnome_update_installs_the_new_version_without_touching_plasma(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "GNOME"
+        self.install("secret-token")
+        self.pack("0.5.1")
+        Path(self.env["LOG"]).write_text("")
+        result = self.sh(f"{self.app}/current/checkthat-update")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.extension_version(), "0.5.1")
+        self.assertNotIn("plasma", self.log())
+        self.assertNotIn("kpackagetool6", self.log())
+        # Nothing new: nothing installed
+        Path(self.env["LOG"]).write_text("")
+        self.sh(f"{self.app}/current/checkthat-update")
+        self.assertNotIn("gnome-extensions install", self.log())
+
+    def test_on_gnome_uninstall_removes_the_extension_and_its_settings(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "GNOME"
+        (self.tmp / "gsettings").mkdir()
+        (self.tmp / "gsettings/org.gnome.shell.enabled-extensions").write_text("['other@someone']\n")
+        self.install("secret-token")
+        self.sh(f"{self.app}/current/checkthat-uninstall")
+        self.assertIsNone(self.extension_version())
+        self.assertIsNone(self.gsetting("org.gnome.shell.extensions.checkthat", "token"))
+        self.assertEqual(self.gsetting("org.gnome.shell", "enabled-extensions"), "['other@someone']")
+        self.assertFalse(self.app.exists())
+
+    def test_cinnamon_is_not_supported_yet(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "X-Cinnamon"
+        result = self.sh(f"curl -fsSL {self.url}/desktop/install | sh -s secret-token en")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Cinnamon", result.stderr)
 
 
 if __name__ == "__main__":

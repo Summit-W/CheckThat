@@ -1,0 +1,111 @@
+/* CheckThat in GNOME Shell. Text colours come from the Shell's menu (light or dark);
+   backgrounds are a neutral grey over it, the accent is set from code (parts.js). */
+
+.checkthat-panel { spacing: 4px; }
+.checkthat-count { font-weight: bold; }
+
+.checkthat-menu { padding: 0; }
+.checkthat { width: 360px; padding: 6px; }
+.checkthat-main { spacing: 8px; }
+
+/* Úkoly / Odpočty and ⋯ */
+.checkthat-head { spacing: 8px; }
+.checkthat-switch { padding: 3px; border-radius: 12px; background-color: rgba(127, 127, 127, 0.16); spacing: 2px; }
+.checkthat-tab { height: 30px; border-radius: 9px; font-weight: 600; padding: 0 8px; color: inherit; }
+.checkthat-tab:hover { background-color: rgba(127, 127, 127, 0.14); }
+.checkthat-tab:checked { background-color: rgba(127, 127, 127, 0.32); font-weight: bold; }
+.checkthat-icon-button { width: 34px; height: 34px; border-radius: 17px; padding: 0; color: inherit; }
+.checkthat-icon-button:hover, .checkthat-icon-button:focus { background-color: rgba(127, 127, 127, 0.18); }
+.checkthat-more { background-color: rgba(127, 127, 127, 0.16); }
+.checkthat-more-box { border-radius: 12px; background-color: rgba(127, 127, 127, 0.12); padding: 4px; }
+.checkthat-menu-line { spacing: 10px; }
+
+/* the add field */
+.checkthat-add {
+    height: 38px; padding: 0 2px 0 12px; border-radius: 9px; spacing: 6px;
+    background-color: rgba(127, 127, 127, 0.16); border: 2px solid transparent;
+}
+.checkthat-add:focus { border-color: rgba(53, 132, 228, 0.7); }
+.checkthat-add-entry, .checkthat-add-entry:focus, .checkthat-add-entry:hover {
+    background-color: transparent; border: none; box-shadow: none; padding: 0; margin: 0;
+    min-height: 0; color: inherit;
+}
+.checkthat-add .checkthat-icon-button { width: 30px; height: 30px; border-radius: 15px; }
+.checkthat-picked { font-size: 0.9em; font-weight: 600; }
+.checkthat-hint { padding: 0 6px; }
+
+/* the list */
+.checkthat-list { max-height: 460px; }
+.checkthat-list-box { spacing: 2px; padding-bottom: 2px; }
+.checkthat-group { border-radius: 9px; padding: 6px 8px 2px; }
+.checkthat-group:hover { background-color: rgba(127, 127, 127, 0.1); }
+.checkthat-group-line { spacing: 6px; }
+.checkthat-group-name { font-size: 0.9em; font-weight: bold; }
+.checkthat-group-count { font-size: 0.85em; }
+.checkthat-row { border-radius: 9px; padding: 6px 8px; min-height: 26px; color: inherit; }
+.checkthat-row:hover, .checkthat-row:focus { background-color: rgba(127, 127, 127, 0.14); }
+.checkthat-row:active { background-color: rgba(127, 127, 127, 0.24); }
+.checkthat-row-line { spacing: 12px; }
+.checkthat-row-note { font-size: 0.85em; }
+.checkthat-row-date { font-size: 0.9em; }
+.checkthat-done { text-decoration: line-through; }
+.checkthat-check {
+    width: 18px; height: 18px; border-radius: 6px; padding: 0;
+    border: 2px solid rgba(127, 127, 127, 0.7); color: #ffffff;
+}
+.checkthat-check:hover { border-color: rgba(127, 127, 127, 1); background-color: rgba(127, 127, 127, 0.15); }
+.checkthat-stripe { width: 4px; height: 20px; border-radius: 2px; margin: 0 7px; }
+.checkthat-stripe-big { width: 4px; border-radius: 2px; min-height: 24px; margin-right: 4px; }
+.checkthat-countdown-icon { margin: 0 1px; }
+.checkthat-days { min-width: 40px; }
+.checkthat-days-number { font-size: 1.35em; font-weight: bold; }
+.checkthat-days-word { font-size: 0.8em; }
+.checkthat-empty { padding: 36px 16px; spacing: 10px; }
+.checkthat-empty-title { font-size: 1.05em; }
+.checkthat-status { font-size: 0.85em; padding: 0 6px 2px; }
+.checkthat-error { color: #e5484d; }
+.checkthat-small { font-size: 0.85em; }
+
+/* pages that slide in */
+.checkthat-page { spacing: 8px; }
+.checkthat-page-scroll { max-height: 520px; }
+.checkthat-page-head { spacing: 6px; }
+.checkthat-page-title { font-weight: bold; font-size: 1.1em; }
+.checkthat-page-body { spacing: 4px; padding: 0 2px 4px; }
+.checkthat-page-buttons { spacing: 8px; padding-top: 4px; }
+.checkthat-button { padding: 6px 14px; border-radius: 9px; }
+.checkthat-destructive { color: #e5484d; }
+.checkthat-entry { border-radius: 9px; padding: 7px 10px; }
+.checkthat-title-entry { font-size: 1.05em; margin-bottom: 4px; }
+.checkthat-notes { padding: 8px 10px; }
+.checkthat-field-title { font-size: 0.9em; font-weight: bold; padding: 6px 4px 2px; }
+.checkthat-setting { padding: 8px 8px; }
+.checkthat-setting-line { spacing: 10px; }
+.checkthat-static { padding: 8px 8px; }
+.checkthat-setting-value { font-size: 0.95em; }
+.checkthat-fold { padding: 2px 4px 8px 30px; }
+.checkthat-fold-body { spacing: 8px; }
+.checkthat-chips { padding: 2px 0; }
+.checkthat-chip {
+    padding: 5px 11px; border-radius: 15px; font-size: 0.92em; color: inherit;
+    background-color: rgba(127, 127, 127, 0.16);
+}
+.checkthat-chip:hover, .checkthat-chip:focus { background-color: rgba(127, 127, 127, 0.28); }
+.checkthat-other-time { spacing: 8px; }
+.checkthat-link { padding: 6px 4px; font-weight: 600; }
+.checkthat-link:hover { text-decoration: underline; }
+.checkthat-event-head { spacing: 8px; padding: 2px 4px 8px; }
+.checkthat-event-title { font-size: 1.15em; font-weight: bold; }
+.checkthat-event-line { spacing: 10px; padding: 4px; }
+
+/* the month */
+.checkthat-month { spacing: 2px; padding: 4px 0; }
+.checkthat-month-head { spacing: 4px; padding-bottom: 2px; }
+.checkthat-month-title { font-weight: bold; }
+.checkthat-year { width: 64px; padding: 4px 8px; }
+.checkthat-week { spacing: 2px; }
+.checkthat-weekday { width: 38px; font-size: 0.8em; font-weight: bold; text-align: center; }
+.checkthat-day { width: 38px; height: 32px; border-radius: 16px; color: inherit; }
+.checkthat-day:hover, .checkthat-day:focus { background-color: rgba(127, 127, 127, 0.2); }
+.checkthat-other-month { color: rgba(127, 127, 127, 0.9); }
+
