@@ -2,6 +2,8 @@ using CheckThat.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.XamlTypeInfo;
 
 namespace CheckThat;
 
@@ -60,9 +62,16 @@ static class Program
     }
 }
 
-sealed class App : Application
+// Without XAML files there is no generated type information, so the XAML parser (which
+// loads WinUI's own styles) learns its types from the controls' provider
+sealed class App : Application, IXamlMetadataProvider
 {
+    readonly XamlControlsXamlMetaDataProvider types = new();
     Widget? widget;
+
+    public IXamlType GetXamlType(Type type) => types.GetXamlType(type);
+    public IXamlType GetXamlType(string fullName) => types.GetXamlType(fullName);
+    public XmlnsDefinition[] GetXmlnsDefinitions() => types.GetXmlnsDefinitions();
 
     public App()
     {
