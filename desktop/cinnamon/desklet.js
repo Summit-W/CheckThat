@@ -10,6 +10,7 @@ const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;
 const St = imports.gi.St;
 const Desklet = imports.ui.desklet;
+const Extension = imports.ui.extension;
 const DeskletManager = imports.ui.deskletManager;
 const Main = imports.ui.main;
 const Settings = imports.ui.settings;
@@ -78,18 +79,17 @@ class CheckThatDesklet extends Desklet.Desklet {
         this.view = new View(this.store, new PageSetting(this.settings), this._dir, () => this.configureDesklet());
         this._card = new St.Bin({child: this.view.actor});
         this.setContent(this._card);
-        // Rows built anew under a pointer that stays put don't know it is over them, and
-        // Cinnamon's St.Button takes no click then: it is told again once they're laid out
-        this._relayoutId = this.view.actor.connect('queue-relayout', () => {
-            this._pointerId ||= GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                this._pointerId = 0;
-                global.sync_pointer();
+
+        this._theme = new Gio.Settings({schema_id: 'org.cinnamon.theme'});
+        // After a change of theme the card's text keeps its old colour (Cinnamon puts
+        // this desklet's stylesheet into the new theme only after restyling everything):
+        // Cinnamon loads the desklet again, as after an update
+        this._themeId = Main.themeManager.connect('theme-set', () => {
+            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                Extension.reloadExtension(UUID, Extension.Type.DESKLET);
                 return GLib.SOURCE_REMOVE;
             });
         });
-
-        this._theme = new Gio.Settings({schema_id: 'org.cinnamon.theme'});
-        this._themeId = this._theme.connect('changed::name', () => this._look());
         this._look();
 
         this.store.connect(() => this.view.update());
@@ -239,11 +239,8 @@ class CheckThatDesklet extends Desklet.Desklet {
 
     on_desklet_removed() {
         this._release();
-        if (this._pointerId)
-            GLib.source_remove(this._pointerId);
-        this.view.actor.disconnect(this._relayoutId);
         global.stage.disconnect(this._focusId);
-        this._theme.disconnect(this._themeId);
+        Main.themeManager.disconnect(this._themeId);
         for (const id of this._settingIds)
             this.settings.disconnect(id);
         this.settings.finalize();
