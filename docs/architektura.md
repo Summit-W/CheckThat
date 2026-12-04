@@ -1,0 +1,106 @@
+# CheckThat – architektura
+
+Jak CheckThat vypadá a funguje teď. Proč je co tak, je v [rozhodnuti.md](rozhodnuti.md), co přijde dál v [plan.md](plan.md). Synchronizační protokol, na kterém se shodnou všichni klienti, je v [../shared/sync.md](../shared/sync.md). Hotová zadání jednotlivých etap (s podrobnostmi, jak byly udělané) jsou v [archiv/](archiv/), odsouhlasené návrhy obrazovek v [design/](design/).
+
+## Cíl a zásady
+
+Jednoduchá náhrada TickTicku na vlastním serveru. Jeden uživatel, libovolný počet jeho zařízení. Server je dostupný jakkoli: v domácí síti, přes VPN (Tailscale, WireGuard) nebo přes HTTPS reverse proxy.
+
+- **Každá část je ucelený celek s co nejjednodušší instalací:** server = jeden blok v compose, telefon = Obtainium, počítač = jeden příkaz ze serveru.
+- **Lehkost:** server pár MB RAM, žádný webview, Electron ani webové rozhraní.
+- **Na každé platformě nativně:** widget vypadá jako součást svého prostředí (Plasma, GNOME, Windows), žádný společný multiplatformní program.
+- **Navenek přehledné:** málo nastavení, srozumitelné výchozí hodnoty, angličtina a čeština podle jazyka systému.
+
+**Rozsah:** jeden seznam (Inbox), téměř všechny položky mají datum (celodenní, s časem, vícedenní), občas krátká poznámka. Spousta položek jsou spíš události, odškrtávají se po proběhnutí. Opakování a připomínky jen výjimečně. Odpočty (hlavně narozeniny). Podkladové kalendáře z cizích .ics jen pro čtení. Bez priorit, tagů, podúkolů, checklistů, návyků, pomodora a kanbanu.
+
+## Části
+
+```
+CheckThat/
+├── server/     Go + SQLite, Docker image, CLI `checkthat`; rozdává i desktopové widgety
+├── android/    aplikace + 3 widgety (Kotlin, Compose, Glance, Room, WorkManager)
+├── desktop/    plasmoid/ (KDE Plasma 6), gnome/ (GNOME Shell 46+), packaging/ (instalace, aktualizace), tests/
+├── windows/    widget pro Windows (C#, WinUI 3, .NET 8)
+├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy)
+├── deploy/     docker-compose.yml + návod k nasazení
+├── docs/       tyto dokumenty, design/ (návrhy obrazovek), archiv/ (hotová zadání)
+└── .github/workflows/   ci.yml (testy), release.yml (sestavení a vydání)
+```
+
+### Server (`server/`)
+
+Jedna binárka v Go se SQLite (čistě Go driver, bez C). Image `ghcr.io/summit-w/checkthat-server` je `FROM scratch` (~18 MB, stahuje se ~5 MB), pro amd64 i arm64. V klidu ~10–12 MB RAM, po zátěži do ~20 MB (`GOMEMLIMIT=24MiB`). Výchozí port 16384 (`CHECKTHAT_PORT`), obyčejné HTTP – šifrování řeší VPN nebo reverse proxy. Běží pod `PUID`/`PGID`.
+
+| Soubor | Co dělá |
+| --- | --- |
+| `main.go`, `cli.go` | start serveru a CLI: `serve`, `health`, `version`, `status`, `token create/list/revoke/delete`, `calendar list/add/refresh/remove`, `backup`, `restore` |
+| `store.go` | SQLite (WAL, jedno spojení), migrace přes `PRAGMA user_version`, počítadlo `rev`, `data_id`, záloha (`VACUUM INTO`) a obnova |
+| `model.go`, `api.go`, `auth.go` | položky a odpočty, validace, `GET/POST /api/v1/sync`, tokeny zařízení (v DB jen SHA-256) |
+| `calendars*.go`, `ical.go`, `recur.go` | podkladové kalendáře: odběr z adresy (každou hodinu, ETag) nebo nahraný soubor, vlastní čtečka .ics, rozbalení opakování (RRULE, EXDATE, RECURRENCE-ID) do výskytů ±1 rok, REST `/api/v1/calendars` |
+| `mirror.go` | živé kopie: po každé změně do každé složky v `/mirrors/*` celá DB, čitelný JSON a denní historie (14 dní) |
+| `desktop.go` | `/desktop/install`, `/desktop/version` a archiv widgetu pro Plasmu i GNOME, zabudovaný v binárce |
+| `windows.go` | `/windows/install` (skript zabudovaný v binárce), `/windows/version`, zip (stáhne si ho z GitHub releasu své verze, ověří SHA-256 a drží v `/data/windows/`) |
+
+Tabulky: `sync_state` (`rev`, `data_id`), `items`, `countdowns`, `devices`, `calendars` (i s posledním .ics), `calendar_events` (rozbalené výskyty).
+
+### Android (`android/`)
+
+Android 12+ (Material You, barvy z tapety). `logic/` jsou čisté funkce testované na JVM (agenda, kalendář, opakování, odpočty, rozpoznání data z textu, fronta, texty), `data/` síť a Room (záznamy jako JSON + příznaky), `ui/` obrazovky v Compose, `widget/` widgety v Glance, `reminder/` přesné alarmy.
+
+- **Obrazovky:** Agenda (po dnech), Kalendář (plynulé posouvání po týdnech, panel dne), Odpočty, Nová položka (rozpoznání data a času z textu, začátek/konec, celý den, opakování, připomínka, poznámka), Podkladové kalendáře.
+- **Widgety:** Agenda (odškrtávání, vrácení do 8 s), Odpočty, Týden. Všechny začínají na 4×2 a jdou roztáhnout jen dolů, ve výchozím stavu průhledné, nastavení pozadí 0–80 % a tmavého textu.
+- **Připomínky** plánuje telefon sám přes AlarmManager (funguje offline): max. 200 alarmů, 400 dní dopředu, Hotovo / Odložit v oznámení. One UI alarmy zdržuje – baterie aplikace má být „Neomezeno“.
+- **Sync** při otevření, po změně a WorkManagerem ~15 min. Povolené HTTP bez šifrování (server v domácí síti / za VPN), https funguje taky.
+- Distribuce: podepsané APK v GitHub Release → Obtainium.
+
+### Desktop Linux (`desktop/`)
+
+Plasma i GNOME sdílejí jedna pravidla: `desktop/plasmoid/contents/code/logic.js` (texty, skupiny, rychlé přidání, fronta, opakování, odpočty, podklady). Pro GNOME z něj `packaging/logic-variant.sh es` udělá ES modul; varianta `script` je připravená pro Cinnamon.
+
+- **Plasma 6** (`plasmoid/`): v panelu ikona s počtem, na ploše karta, nebo připnutá v rohu obrazovky přes Wayland layer-shell (sleduje obrazovku). Místní kopie v QtQuick.LocalStorage (`Store.qml`).
+- **GNOME Shell 46+** (`gnome/`): ikona s počtem v horní liště, obsah v rozbalovací nabídce, úpravy jako vysouvací podstránky. Místní kopie jako JSON v `~/.local/share/checkthat/data/`, nastavení v GSettings.
+- **Funkce obou:** přepínač Úkoly / Odpočty, pole „Přidat úkol…“ (datum, čas, připomínka), skupiny Prošlé / Dnes / Zítra / Příštích 7 dní / Později / Bez data, odškrtnutí, úprava a smazání úkolů i odpočtů (opakování jen zobrazené), řádky podkladů s proužkem a detail jen pro čtení. Sync každou minutu, funguje offline.
+- **Instalace a aktualizace** (`packaging/`): `curl …/desktop/install | sh -s <token>` pozná prostředí (`XDG_CURRENT_DESKTOP`), uloží `~/.config/checkthat/desktop.env`, nainstaluje verzi do `~/.local/share/checkthat/versions/` a zapne systemd user timer, který jednou za hodinu porovná `/desktop/version` a při změně nainstaluje novou verzi (při neúspěchu zůstane předchozí).
+
+### Windows (`windows/`)
+
+WinUI 3, .NET 8, Windows 10 1809+ / 11, samostatná složka (bez MSIX). `CheckThat.Core` jsou pravidla přepsaná z `logic.js` (`Rules.cs`), místní kopie a sync (`Store.cs`) a aktualizace; `CheckThat` je okno v C# bez XAML: bez rámečku, akryl na Windows 11, v pravém horním rohu pod ostatními okny. Instalace `irm …/windows/install | iex` do `%LOCALAPPDATA%\CheckThat`, aktualizace jednou za hodinu ze serveru, nová verze se spustí hned. Paměť ~40 MB vlastní, pracovní sada ~120 MB.
+
+## Data a synchronizace
+
+Podrobně v [../shared/sync.md](../shared/sync.md). Ve zkratce:
+
+- **Položka:** `id` (tvoří klient, takže jde vytvářet offline), `title`, `notes`, `start`/`end` (datum u celodenních, RFC 3339 s offsetem u časovaných, i přes více dní), `all_day`, `tz`, `rrule` (iCalendar), `reminders`, `done_at`, `created_at`, `updated_at`, `deleted_at`, `rev`.
+- **Odpočet:** `id`, `name`, `date`, `year_known` (věk), `kind` (narozeniny / jiné), `reminders`. Nové dostanou výchozí připomínky 3 dny předem a v den v 9:00 (nastavuje klient).
+- **Připomínky:** `{"kind": "before", "minutes": 15}` u časovaných, `{"kind": "day", "days_before": 3, "at": "09:00"}` u celodenních a odpočtů.
+- **Podkladový kalendář:** metadata se synchronizují s ostatním, výskyty si klient stáhne celé, když se změní `events_rev`.
+- Každá změna na serveru dostane rostoucí `rev`, vyhrává pozdější `updated_at`, mazání jen přes `deleted_at`. Změny čekají ve frontě, takže všichni klienti fungují offline. Po obnově ze zálohy (nové `data_id`) klienti kopii zahodí a stáhnou vše znovu.
+- Opakování vlastních položek počítají klienti (opakovaná položka má v `start` nejbližší nesplněný výskyt, odškrtnutí ji posune), opakování podkladů rozbaluje server.
+- API se mění jen přidáváním, protože server a aplikace se aktualizují v různou dobu.
+
+## Vydávání a aktualizace
+
+Jedna verze pro celý projekt. Release se vydává na webu GitHubu (tag `vX.Y.Z` z `main`); `release.yml` pak sestaví:
+
+1. zip pro Windows (na `windows-latest`),
+2. podepsané APK (klíč v GitHub Secrets, záloha mimo GitHub – bez stejného klíče Android aktualizaci nepřijme),
+3. přiloží k releasu `docker-compose.yml`, APK a zip pro Windows,
+4. image serveru (`:verze` a `:latest`) se zabudovaným widgetem pro Plasmu a GNOME a kontrolním součtem zipu pro Windows.
+
+Zařízení si nové verze stahují sama, GitHub nepotřebuje přístup k serveru:
+
+- **Android:** Obtainium sleduje releasy.
+- **Linux a Windows:** jednou za hodinu se zeptají vlastního serveru (`/desktop/version`, `/windows/version`); nová verze widgetu přichází s image serveru.
+- **Server:** `docker compose pull && docker compose up -d` (automaticky zatím ne, viz [plan.md](plan.md)).
+
+## Testy
+
+| Část | Co se testuje | Kde |
+| --- | --- | --- |
+| Server | jednotky, API, kalendáře, kopie, obnova, rozdávání widgetů (`go test -race`) | `server/*_test.go`, CI „Server tests“ |
+| Image | start jako v compose, sync, kopie, obnova, paměť | CI „Server container“ |
+| Plasma, GNOME | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky | `desktop/tests/`, CI „Desktop widget“, „GNOME extension“ |
+| Windows | `Rules.cs` proti všem sdíleným případům, sync proti serveru, aktualizace; program se spustí a změří | `windows/CheckThat.Core.Tests/`, CI „Windows widget“ |
+| Android | logika (i proti sdíleným případům), sync proti skutečnému serveru, snímky obrazovek (Roborazzi), lint | `android/app/src/test/`, CI „Android app“ |
+
+CI spouští u pull requestu jen joby částí, kterých se změna týká (změna serveru, `shared/` nebo CI spustí všechno), na `main` všechno. Příkazy pro spuštění jsou v [../CONTRIBUTING.md](../CONTRIBUTING.md) a v `CLAUDE.md`.

@@ -11,7 +11,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * The new item form (docs/android-design/nova-polozka.html). Until the user sets the
+ * The new item form (docs/design/android/nova-polozka.html). Until the user sets the
  * date by hand ([manual]), the date fields follow what is recognised in the text.
  */
 data class Draft(

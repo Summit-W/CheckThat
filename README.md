@@ -44,7 +44,7 @@ CheckThat is young and built for one person's daily use. It works, but expect ro
 
 ## Contributing
 
-Pull requests are welcome – see [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to build and test each part. Design notes (in Czech) are in [`docs/`](docs/).
+Pull requests are welcome – see [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to build and test each part. How it fits together, the decisions and the plans (in Czech) are in [`docs/`](docs/), starting with [`docs/architektura.md`](docs/architektura.md).
 
 ## Acknowledgements
 

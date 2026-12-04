@@ -44,7 +44,7 @@ CheckThat je mladý projekt vzniklý pro každodenní používání jedním člo
 
 ## Přispívání
 
-Pull requesty jsou vítané – jak sestavit a otestovat jednotlivé části, popisuje [`CONTRIBUTING.md`](CONTRIBUTING.md) (anglicky). Poznámky k návrhu jsou v [`docs/`](docs/).
+Pull requesty jsou vítané – jak sestavit a otestovat jednotlivé části, popisuje [`CONTRIBUTING.md`](CONTRIBUTING.md) (anglicky). Jak to celé funguje, rozhodnutí a plány jsou v [`docs/`](docs/), začni [`docs/architektura.md`](docs/architektura.md).
 
 ## Poděkování
 

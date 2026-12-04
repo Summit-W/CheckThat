@@ -54,7 +54,7 @@ import cz.checkthat.ui.MainActivity
 import cz.checkthat.ui.OtherColor
 import java.time.LocalDate
 
-/** Countdowns (docs/android-design/widgety.html): the nearest dates, days left in large print. */
+/** Countdowns (docs/design/android/widgety.html): the nearest dates, days left in large print. */
 class CountdownsWidget : CheckThatWidget(WidgetKind.Countdowns)
 
 internal suspend fun GlanceAppWidget.provideCountdowns(context: Context) {

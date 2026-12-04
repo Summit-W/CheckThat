@@ -1,6 +1,6 @@
 # Podkladové kalendáře (iCal) a nový kalendář – zadání
 
-Navazuje na [navrh.md](navrh.md) (architektura, synchronizace, rozhodnutí). Vzhled je odsouhlasený v [podklady-design/](podklady-design/) – HTML návrhy z canvasu (originál: https://claude.ai/artifact/Fdo83eHGgW9YuEUtAJ3dwn). V návrzích jsou barvy aplikace jen ukázka (aplikace má Material You), **barvy podkladových kalendářů jsou ale závazné**.
+Navazuje na [navrh.md](navrh.md) (architektura, synchronizace, rozhodnutí). Vzhled je odsouhlasený v [design/podklady/](../design/podklady/) – HTML návrhy z canvasu (originál: https://claude.ai/artifact/Fdo83eHGgW9YuEUtAJ3dwn). V návrzích jsou barvy aplikace jen ukázka (aplikace má Material You), **barvy podkladových kalendářů jsou ale závazné**.
 
 ## Co to je
 
