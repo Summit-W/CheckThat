@@ -20,13 +20,26 @@ mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_LANG=cs\nCHECKTHAT_DESKTOP=cinnamon\n' \
     "$CHECKTHAT_URL" "$CHECKTHAT_TOKEN" > "$XDG_CONFIG_HOME/checkthat/desktop.env"
 
-# A free display: Xvfb writes its number once it is ready
-Xvfb -displayfd 3 -screen 0 1440x900x24 +extension GLX 3> "$scratch/display" >/dev/null 2>&1 &
-xvfb=$!
-for _ in $(seq 1 50); do
-    [ -s "$scratch/display" ] && break
-    sleep 0.1
-done
+# A free display: Xvfb writes its number once it is ready. On a busy CI runner it can
+# take a while or die on start, so wait up to 30 s, try once more, and stop with its
+# log instead of running Cinnamon on an empty DISPLAY.
+start_xvfb() {
+    : > "$scratch/display"
+    Xvfb -displayfd 3 -screen 0 1440x900x24 +extension GLX 3> "$scratch/display" >"$scratch/xvfb.log" 2>&1 &
+    xvfb=$!
+    for _ in $(seq 1 300); do
+        [ -s "$scratch/display" ] && return 0
+        kill -0 $xvfb 2>/dev/null || return 1
+        sleep 0.1
+    done
+    kill $xvfb 2>/dev/null || true
+    return 1
+}
+if ! start_xvfb && ! start_xvfb; then
+    echo "PROBE ERROR Xvfb did not start:"
+    cat "$scratch/xvfb.log"
+    exit 1
+fi
 export DISPLAY=":$(cat "$scratch/display")"
 
 # Inside its own session bus (so GSettings, Cinnamon and the probe share it)
