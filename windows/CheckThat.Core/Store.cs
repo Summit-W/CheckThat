@@ -342,9 +342,9 @@ public sealed class Store : IDisposable
         var since = Rules.SinceOf(Cache);
         var changes = await RequestAsync(HttpMethod.Get, "/api/v1/sync?since=" + since) as JsonObject
             ?? throw new Problem(200, "invalid JSON");
-        if (J.Long(changes["rev"]) < since)
+        if (Rules.MustRestart(Cache, since, changes))
         {
-            // The server went back (restored from an old copy): download everything again
+            // Restored from a backup or an older copy: download everything again
             Cache = Rules.Restart(Outbox, CountdownOutbox);
             await PullAsync();
             return;

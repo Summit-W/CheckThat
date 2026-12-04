@@ -135,7 +135,7 @@ docker exec checkthat checkthat backup                 # into /data/backups/
 docker exec checkthat checkthat restore /mirrors/nas/checkthat.db
 ```
 
-Restore works from a live copy, its history or a backup, while the server runs. Device tokens are kept, devices download the data again, and the state before the restore is saved to `/data/backups/before-restore.db`.
+Restore works from a live copy, its history or a backup, while the server runs. Device tokens are kept, devices drop their copy and download the data again (what the backup lacks disappears from them too), and the state before the restore is saved to `/data/backups/before-restore.db`.
 
 ## All commands
 

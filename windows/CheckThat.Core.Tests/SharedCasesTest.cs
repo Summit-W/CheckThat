@@ -150,6 +150,7 @@ public class SharedCasesTest
             case "sinceOf": return Rules.SinceOf(Cache.FromJson(a[0]));
             case "uploadBody": return Rules.UploadBody(List(a[0]), a[1] == null ? null : List(a[1]));
             case "afterSent": return J.Array(Rules.AfterSent(List(a[0]), List(a[1])));
+            case "mustRestart": return Rules.MustRestart(Cache.FromJson(a[0]), J.Long(a[1]), Obj(a[2]));
             case "restart": return Rules.Restart(List(a[0]), List(a[1])).ToJson();
             case "mergeChanges": return Rules.MergeChanges(Cache.FromJson(a[0]), Obj(a[1]), List(a[2]), List(a[3])).ToJson();
             case "applyLocal":

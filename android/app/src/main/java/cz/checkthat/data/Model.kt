@@ -123,6 +123,8 @@ data class BgEvents(
 @Serializable
 data class SyncPull(
     val rev: Long,
+    /** Which data the server holds: a new one after a restore (older servers send none). */
+    @SerialName("data_id") val dataId: String? = null,
     val items: List<Item> = emptyList(),
     val countdowns: List<Countdown> = emptyList(),
     val calendars: List<BgCalendar> = emptyList(),

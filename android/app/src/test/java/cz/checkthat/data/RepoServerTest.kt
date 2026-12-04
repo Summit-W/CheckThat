@@ -150,6 +150,24 @@ class RepoServerTest {
         assertEquals(listOf("A", "D"), repo.openItems().map { it.title }.sorted())
     }
 
+    @Test fun serverRestoredFromABackup() = runBlocking {
+        assertTrue(repo.connect(url, token).isSuccess)
+        val now = Instant.now()
+        val a = Draft().withText("A", LocalDateTime.now()).toItem(ZoneId.of("Europe/Prague"), now)
+        repo.save(a)
+        assertTrue(repo.sync())
+        run("backup", "$dir/old.db")
+        val b = a.copy(id = "b", title = "B")
+        repo.save(b)
+        assertTrue(repo.sync())
+        // `checkthat restore` numbers the restored data above everything (the rev grows),
+        // but gives it a new data_id: the app drops its copy, so B goes away here too
+        run("restore", "$dir/old.db")
+        repo.save(a.copy(id = "d", title = "D")) // waiting while it happens
+        assertTrue(repo.sync())
+        assertEquals(listOf("A", "D"), repo.openItems().map { it.title }.sorted())
+    }
+
     @Test fun countdownsRepeatsAndDeletes() = runBlocking {
         assertTrue(repo.connect(url, token).isSuccess)
         val stamp = cz.checkthat.logic.stamp(Instant.now())
