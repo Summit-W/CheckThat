@@ -32,6 +32,8 @@ export DISPLAY=":$(cat "$scratch/display")"
 # Inside its own session bus (so GSettings, Cinnamon and the probe share it)
 dbus-run-session -- sh -c '
     "$0/checkthat-setup" --place >&2
+    # No pop-ups over the card (here: about panel applets that miss parts of a full desktop)
+    gsettings set org.cinnamon.desktop.notifications display-notifications false
     cinnamon --replace > "$2/cinnamon.log" 2>&1 &
     cinnamon=$!
     python3 "$1/probe.py" > "$2/probe.log" 2>&1 || true

@@ -61,6 +61,8 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Cinnamon: obsah karty je kód rozšíření pro GNOME převedený při balení (`cinnamon-desklet.sh`), ne vlastní kopie; úpravy se vysouvají uvnitř karty jako v GNOME, ne v modálních dialozích. Klávesnici si karta bere jen při psaní (`pushModal`), Esc nebo klik mimo ji vrací. | Jedna kopie kódu pro obě prostředí; desklet nemá vlastní okno. |
+| 2026-12 | Cinnamon: nastavení v okně Cinnamonu (`settings-schema.json`), české popisky přes `settings-override.json`, které desklet sám nastaví podle jazyka; poprvé se sám přesune do pravého horního rohu; po změně motivu ho Cinnamon načte znovu. | Nativní nastavení bez překladových souborů; Cinnamon neumí přebarvit text karty za běhu. |
 | 2026-12 | Windows: WinUI 3, samostatná složka (bez MSIX), okno bez rámečku v pravém horním rohu pod ostatními okny. | Nativní vzhled bez podpisového certifikátu. |
 | 2026-12 | GNOME: rozšíření Shellu (ikona v liště + nabídka), Cinnamon: desklet. Sdílejí `logic.js` přes varianty z balicího skriptu, kopie se ručně neudržují. | Nativně v každém prostředí, jedna logika. |
 | 2026-11 | Plasma: plasmoid, ne samostatný program; bez vlastních motivů, barvy a písmo z Plasmy. V rohu obrazovky mírně odsazený, následuje přepnutí obrazovky. | Vypadá jako ostatní widgety Plasmy. |
