@@ -33,8 +33,8 @@ for ini in "${XDG_DATA_HOME:-$HOME/.local/share}"/plasmashell/QML/OfflineStorage
     [ -f "$ini" ] && grep -qx 'Name=CheckThat' "$ini" && rm -f "$ini" "${ini%.ini}.sqlite"
 done
 
-systemctl --user disable --now checkthat-widget.service checkthat-update.timer >/dev/null 2>&1
-rm -f "$UNITS/checkthat-widget.service" "$UNITS/checkthat-update.service" "$UNITS/checkthat-update.timer"
+systemctl --user disable --now checkthat-update.timer >/dev/null 2>&1
+rm -f "$UNITS/checkthat-update.service" "$UNITS/checkthat-update.timer"
 systemctl --user daemon-reload
 rm -rf "$HOME/.local/share/checkthat" \
        "${XDG_CONFIG_HOME:-$HOME/.config}/checkthat" \

@@ -130,12 +130,6 @@ umask 077
 printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_LANG=%s\nCHECKTHAT_DESKTOP=%s\n' "$SERVER" "$TOKEN" "$LANGUAGE" "$DESKTOP" > "$CONFIG/desktop.env"
 umask 022
 
-# ── CheckThat 0.4 and older ran the widget as a separate service ─
-if [ -f "$UNITS/checkthat-widget.service" ]; then
-    systemctl --user disable --now checkthat-widget.service >/dev/null 2>&1 || true
-    rm -f "$UNITS/checkthat-widget.service"
-fi
-
 # ── into Plasma or GNOME Shell ───────────────────────────────────
 if [ "$DESKTOP" = gnome ]; then
     extension="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/checkthat@summit-w"

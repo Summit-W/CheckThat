@@ -1,4 +1,4 @@
-"""Install, update, hand-over from 0.4 and uninstall, in a scratch home folder.
+"""Install, update and uninstall, in a scratch home folder.
 
 Plasma's tools (kpackagetool6, gdbus to plasmashell, systemctl) are stand-ins that
 record what they were asked; a small HTTP server plays the CheckThat server with
@@ -36,10 +36,6 @@ printf '%s\n----\n' "$last" >> "$SCRIPTS"
 ''',
     "systemctl": r'''#!/bin/sh
 echo "systemctl $*" >> "$LOG"
-case "$*" in
-  *"is-active --quiet checkthat-widget.service"*) [ -f "$XDG_CONFIG_HOME/systemd/user/checkthat-widget.service" ] ;;
-  *"restart checkthat-widget.service"*) (timeout 3 "$HOME/.local/share/checkthat/current/checkthat-widget" >> "$LOG" 2>&1 &) ;;
-esac
 exit 0
 ''',
     "plasmashell": "#!/bin/sh\n",
@@ -202,34 +198,6 @@ class Packaging(unittest.TestCase):
         Path(self.env["LOG"]).write_text("")
         self.assertEqual(self.sh(f"{self.app}/current/checkthat-update").returncode, 0)
         self.assertEqual(self.log(), "")
-
-    def test_a_computer_on_0_4_moves_to_the_plasma_widget_by_itself(self):
-        # What 0.4.1 left behind: its updater, settings, and the widget service
-        old = self.app / "versions/0.4.1"
-        old.mkdir(parents=True)
-        shutil.copy(DESKTOP / "tests/fixtures/checkthat-update-0.4", old / "checkthat-update")
-        (old / "checkthat-update").chmod(0o755)
-        (old / "VERSION").write_text("0.4.1\n")
-        (self.app / "current").symlink_to("versions/0.4.1")
-        config = self.home / ".config/checkthat"
-        config.mkdir(parents=True)
-        (config / "desktop.env").write_text(f"CHECKTHAT_URL={self.url}\nCHECKTHAT_TOKEN=old-token\nCHECKTHAT_LANG=cs\n")
-        units = self.home / ".config/systemd/user"
-        units.mkdir(parents=True)
-        (units / "checkthat-widget.service").write_text("")
-        (units / "checkthat-update.timer").write_text("")
-
-        # The old updater installs 0.5.0 and restarts the widget service, which now sets up the plasmoid
-        result = self.sh(f"{self.app}/current/checkthat-update")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(os.readlink(self.app / "current"), "versions/0.5.0")
-        self.assertEqual(self.installed_version(), "0.5.0")
-        self.assertIn('token: "old-token"', self.scripts()[-1])
-
-        # The new updater, an hour later, removes the old service
-        self.sh(f"{self.app}/current/checkthat-update")
-        self.assertFalse((units / "checkthat-widget.service").exists())
-        self.assertIn("disable --now checkthat-widget.service", self.log())
 
     def test_uninstall_removes_everything(self):
         self.install("secret-token")
