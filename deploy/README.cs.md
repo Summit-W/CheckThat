@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Celý server je jeden malý kontejner (jedna binárka, asi 12 MB, kolem 10–20 MB RAM) a jeden soubor: [`docker-compose.yml`](docker-compose.yml). Poběží na čemkoli s Dockerem – domácí server, NAS, Raspberry Pi (image pro amd64 i arm64) nebo VPS.
+Celý server je jeden malý kontejner (jedna binárka, asi 18 MB na disku a 5 MB ke stažení, kolem 10–20 MB RAM) a jeden soubor: [`docker-compose.yml`](docker-compose.yml). Poběží na čemkoli s Dockerem – domácí server, NAS, Raspberry Pi (image pro amd64 i arm64) nebo VPS.
 
 ## 1. Spuštění
 

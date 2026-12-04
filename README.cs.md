@@ -16,7 +16,7 @@ CheckThat drží úkoly, události a narozeninové odpočty na serveru, který s
 - **Rozšíření pro GNOME:** totéž v GNOME Shellu 46+, ikona s počtem v horní liště, která otevře seznam.
 - **Widget pro Windows:** totéž na Windows 11 a 10, nativní karta WinUI 3 v rohu plochy.
 - **Všude funguje i offline:** změny počkají v zařízení a odešlou se, jakmile je server dostupný.
-- **Malý server:** jeden kontejner ~12 MB, kolem 10–20 MB RAM, uvnitř SQLite.
+- **Malý server:** jeden kontejner (~18 MB, stahuje se 5 MB), kolem 10–20 MB RAM, uvnitř SQLite.
 - **Živé kopie dat:** po každé změně server uloží celou databázi a čitelný JSON export do libovolných připojených složek (NAS, druhý disk), včetně historie za 14 dní. Obnova jedním příkazem.
 - **Česky i anglicky** podle jazyka systému.
 
