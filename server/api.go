@@ -128,6 +128,11 @@ func (s *server) push(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&body); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			fail(w, http.StatusRequestEntityTooLarge, "request too large")
+			return
+		}
 		fail(w, http.StatusUnprocessableEntity, "invalid JSON: "+err.Error())
 		return
 	}
@@ -182,11 +187,6 @@ func (s *server) push(w http.ResponseWriter, r *http.Request) {
 		return tx.Commit()
 	}()
 	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			fail(w, http.StatusRequestEntityTooLarge, "request too large")
-			return
-		}
 		internalError(w, err)
 		return
 	}

@@ -88,7 +88,7 @@ CheckThat/
 - **Android:** Obtainium sleduje releasy a instaluje na pozadí (nebo ruční instalace APK z releasu).
 - **Desktop:** systemd user timer se jednou za hodinu zeptá vlastního serveru (`/desktop/version`), stáhne nový widget, nainstaluje ho do Plasmy (`kpackagetool6 --upgrade`) a Plasmu na okamžik restartuje. Když se nová verze nenainstaluje, zůstane předchozí. Žádný GitHub token na počítači – nová verze widgetu přichází s image serveru.
 - **Server:** `docker compose pull && docker compose up -d` (později automaticky timerem: nejdřív záloha, po aktualizaci kontrola `/api/v1/health`, při chybě návrat k předchozí verzi).
-- Každé zařízení má vlastní token jen pro čtení, aby šel zneplatnit samostatně.
+- Každé zařízení má vlastní token (čtení i zápis), aby šel zneplatnit samostatně.
 
 ## Postup
 
