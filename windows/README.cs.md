@@ -64,7 +64,7 @@ Program si nese vlastní .NET a Windows App SDK, takže zabere víc než widget 
 
 ## Jak je postavený
 
-- `CheckThat.Core/` – pravidla (popisky dat a skupiny, nový úkol z pole Přidat, odškrtnutí opakovaných položek, úpravy, odpočty, podkladové kalendáře), místní kopie s frontou změn a synchronizace, nastavení a aktualizace; bez UI. Pravidla jsou přepsaná z `logic.js` widgetu pro Plasmu funkci po funkci a `CheckThat.Core.Tests` je kontroluje proti odpovědím, které dává `logic.js` (`desktop/tests/fixtures/logic-cases.json`, vytváří `desktop/tests/logic-cases.mjs`), takže se nemůžou rozejít. Texty v obou jazycích se z `logic.js` generují také (`tools/texts.mjs`).
+- `CheckThat.Core/` – pravidla (popisky dat a skupiny, nový úkol z pole Přidat, odškrtnutí opakovaných položek, úpravy, odpočty, podkladové kalendáře), místní kopie s frontou změn a synchronizace, nastavení a aktualizace; bez UI. Pravidla jsou přepsaná z `logic.js` widgetu pro Plasmu funkci po funkci a `CheckThat.Core.Tests` je kontroluje proti odpovědím, které dává `logic.js` (`shared/logic-cases.json`, vytváří `desktop/tests/logic-cases.mjs`), takže se nemůžou rozejít. Texty v obou jazycích se z `logic.js` generují také (`tools/texts.mjs`).
 - `CheckThat/` – program ve WinUI 3, nebalený (bez MSIX a certifikátu) a samostatný. UI je napsané v C# bez XAML souborů.
 - `packaging/` – `pack.ps1` sestaví `checkthat-windows.zip`; `install.ps1` rozdává server na `/windows/install`.
 

@@ -151,7 +151,7 @@ jobs:
           cache-dependency-path: server/go.sum
       - run: cd server; go build -o "$env:RUNNER_TEMP\checkthat.exe" .
 
-      # The rules against the answers logic.js gives (desktop/tests/fixtures), the sync against a real server
+      # The rules against the answers logic.js gives (shared/logic-cases.json), the sync against a real server
       - name: Logic and sync tests
         env:
           CHECKTHAT_SERVER_BIN: ${{ runner.temp }}\checkthat.exe
