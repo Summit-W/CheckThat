@@ -28,8 +28,8 @@ const maxBody = 5 << 20 // 5 MB is far more than a full sync of one person's tas
 type server struct {
 	db      *sql.DB
 	mirrors *Mirrors
-	desktop fs.FS // the desktop widget this server hands out, see desktop.go
-	windows fs.FS // the widget for Windows, see windows.go (nil: none)
+	desktop fs.FS          // the desktop widget this server hands out, see desktop.go
+	windows *windowsWidget // the widget for Windows, see windows.go (nil: none)
 
 	calendars *calendarService // background calendars, see calendars.go
 }

@@ -8,23 +8,25 @@ RUN go mod download
 COPY server/*.go ./
 COPY desktop /desktop
 COPY LICENSE /LICENSE
+# The installer for Windows, built into the binary (see windows.go)
+COPY windows/packaging/install.ps1 windowsdist/install.ps1
 ARG VERSION=dev
+# The checksum of the release's checkthat-windows.zip, which the server downloads when a
+# Windows computer asks for it; empty: no Windows widget
+ARG WINDOWS_SHA256=
+ARG RELEASES_URL=https://github.com/Summit-W/CheckThat/releases
 ARG TARGETOS=linux
 ARG TARGETARCH
 
 # The desktop widget this server hands out (see desktop.go), then the binary itself
 RUN sh /desktop/packaging/pack.sh "${VERSION}" desktopdist \
- && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /checkthat .
+ && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.windowsSHA256=${WINDOWS_SHA256} -X main.releasesURL=${RELEASES_URL}" -o /checkthat .
 
 # ── run: nothing but the one binary (and root certificates) ──
 FROM scratch
 COPY --from=build /checkthat /usr/local/bin/checkthat
 # root certificates, so background calendars can be downloaded over https
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-# The widget for Windows this server hands out (see windows.go); the release workflow
-# puts checkthat-windows.zip into server/windowsdist/ first, otherwise only a note is there
-COPY server/windowsdist/ /usr/share/checkthat/windows/
-COPY windows/packaging/install.ps1 /usr/share/checkthat/windows/install.ps1
 
 ENV PATH=/usr/local/bin \
     CHECKTHAT_DB=/data/checkthat.db \

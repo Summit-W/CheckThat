@@ -60,7 +60,7 @@ V nastavení: adresa serveru, token, jazyk, podkladové kalendáře zapnout/vypn
 
 ## Paměť a velikost
 
-Program si nese vlastní .NET a Windows App SDK, takže zabere víc než widget pro Plasmu, který běží uvnitř Plasmy. Naměřeno v CI (Windows Server bez grafické karty) chvíli po spuštění: asi 40 MB vlastní paměti – zhruba tolik ukazuje Správce úloh – a pracovní sada kolem 120 MB, z čehož většina jsou knihovny Windows a .NET sdílené s ostatními programy. CI to měří při každé změně (krok *Start the widget* v úloze *Windows widget*). Stahuje se 65 MB (rozbalené 160 MB) a o tolik je větší i obraz serveru.
+Program si nese vlastní .NET a Windows App SDK, takže zabere víc než widget pro Plasmu, který běží uvnitř Plasmy. Naměřeno v CI (Windows Server bez grafické karty) chvíli po spuštění: asi 40 MB vlastní paměti – zhruba tolik ukazuje Správce úloh – a pracovní sada kolem 120 MB, z čehož většina jsou knihovny Windows a .NET sdílené s ostatními programy. CI to měří při každé změně (krok *Start the widget* v úloze *Windows widget*). Stahuje se 65 MB (rozbalené 160 MB). V obrazu serveru není: server si ho jednou stáhne z GitHub releasu a uloží si ho.
 
 ## Jak je postavený
 

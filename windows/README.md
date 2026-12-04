@@ -60,7 +60,7 @@ In the settings: server address, token, language, background calendars on or off
 
 ## Memory and size
 
-The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma. Measured in CI (Windows Server, no graphics card) a while after the start: about 40 MB of memory of its own – roughly what Task Manager shows – and a working set of about 120 MB, most of it the Windows and .NET libraries other programs share. The CI measures it on every change (the *Start the widget* step of the *Windows widget* job). The download is 65 MB (160 MB unpacked), and the server image grows by as much.
+The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma. Measured in CI (Windows Server, no graphics card) a while after the start: about 40 MB of memory of its own – roughly what Task Manager shows – and a working set of about 120 MB, most of it the Windows and .NET libraries other programs share. The CI measures it on every change (the *Start the widget* step of the *Windows widget* job). The download is 65 MB (160 MB unpacked). It is not in the server image: the server fetches it from the GitHub release once and keeps it.
 
 ## How it is built
 
