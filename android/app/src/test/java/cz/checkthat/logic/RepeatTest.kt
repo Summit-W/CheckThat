@@ -164,15 +164,12 @@ class CalendarTest {
             Item(id = "b", title = "Úklid", start = "2026-11-02", allDay = true, rrule = "FREQ=WEEKLY",
                 createdAt = "2026-11-01T00:00:00Z", updatedAt = "2026-11-01T00:00:00Z"),
         )
-        val grid = monthGrid(java.time.YearMonth.of(2026, 11))
-        assertEquals(LocalDate.of(2026, 10, 26), grid.first())
-        val days = daysWith(items, zone, grid.first(), grid.last())
+        val days = daysWith(items, zone, LocalDate.of(2026, 10, 26), LocalDate.of(2026, 12, 6))
         assertEquals(listOf("8:00 →"), days[LocalDate.of(2026, 11, 28)]!!.map { it.time })
         assertEquals(listOf("→"), days[LocalDate.of(2026, 11, 29)]!!.map { it.time })
         assertEquals(listOf("celý den", "→ 16:00"), days[LocalDate.of(2026, 11, 30)]!!.map { it.time })
         assertEquals(listOf(2, 9, 16, 23, 30), days.filterValues { l -> l.any { it.itemId == "b" } }.keys.sorted().map { it.dayOfMonth })
         // The month view: bars across days, each in the lowest free row
-        assertEquals(6, monthWeeks(java.time.YearMonth.of(2026, 11)).size) // 26. 10. – 6. 12.
         val bars = weekBars(items, zone, LocalDate.of(2026, 11, 23))
         assertEquals(listOf(Triple("a", 5, 6), Triple("b", 0, 0)), bars.map { Triple(it.itemId, it.from, it.to) })
         assertEquals(listOf(true, false), bars.map { it.openRight })

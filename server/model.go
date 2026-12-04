@@ -71,7 +71,6 @@ type syncPull struct {
 type syncPush struct {
 	Items      []Item      `json:"items"`
 	Countdowns []Countdown `json:"countdowns"`
-	Calendars  []Calendar  `json:"calendars"`
 }
 
 type syncPushResult struct {

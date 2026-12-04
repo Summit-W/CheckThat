@@ -1,20 +1,12 @@
 package cz.checkthat.logic
 
 import cz.checkthat.data.Item
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.temporal.TemporalAdjusters
 
 // The calendar (docs/android-design/kalendar.html) and the week widget: what is on
 // each day, repeating items included. Pure, so it runs in JVM tests.
-
-/** The 42 days of a month's grid, from the Monday on or before the 1st. */
-fun monthGrid(month: YearMonth): List<LocalDate> {
-    val first = month.atDay(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    return (0 until 42).map { first.plusDays(it.toLong()) }
-}
 
 data class DayEntry(
     val itemId: String,
@@ -78,13 +70,6 @@ fun daysWith(
         list.sortedWith(compareBy({ if (it.first.allDay || it.first.part == DayEntry.Part.Middle) 0 else 1 }, { it.second }, { it.first.title.lowercase() }))
             .map { it.first }
     }
-}
-
-/** The weeks of a month: from the Monday on or before the 1st to the Sunday on or after its last day. */
-fun monthWeeks(month: YearMonth): List<LocalDate> {
-    val first = month.atDay(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    val last = month.atEndOfMonth()
-    return generateSequence(first) { it.plusWeeks(1) }.takeWhile { it <= last }.toList()
 }
 
 /**
