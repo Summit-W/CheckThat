@@ -2,7 +2,7 @@
 // widget that rewrote the rules in its own language (windows/, C#) must give the
 // same answers. Regenerate after changing logic.js on purpose:
 //
-//   node desktop/tests/logic-cases.mjs > desktop/tests/fixtures/logic-cases.json
+//   node desktop/tests/logic-cases.mjs > shared/logic-cases.json
 //
 // logic-cases.test.mjs checks that the file still matches logic.js.
 process.env.TZ = "Europe/Prague";

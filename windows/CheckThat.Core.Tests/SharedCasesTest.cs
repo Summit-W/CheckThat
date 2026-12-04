@@ -6,7 +6,7 @@ namespace CheckThat.Core.Tests;
 
 /// <summary>
 /// The rules give the same answers as the Plasma widget's logic.js: every case in
-/// desktop/tests/fixtures/logic-cases.json (computed by logic.js in Europe/Prague) runs
+/// shared/logic-cases.json (computed by logic.js in Europe/Prague) runs
 /// through the C# function of the same name.
 /// </summary>
 public class SharedCasesTest

@@ -1,0 +1,66 @@
+# Sync protocol
+
+What every CheckThat client (Android, Plasma, GNOME, Windows) and the server agree on.
+The rules here are implemented once per language: `desktop/plasmoid/contents/code/logic.js`
+(Plasma and GNOME), `windows/CheckThat.Core/Rules.cs` and `android/…/logic/*.kt`. The answers
+`logic.js` gives are saved in [`logic-cases.json`](logic-cases.json); the Windows and Android
+tests check their rules against them (see [README](README.md)).
+
+## Endpoints
+
+Every request except `health` carries `Authorization: Bearer <device token>` (one token per
+device, read and write; `checkthat token create <name>`). Errors are JSON `{"detail": "…"}`.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/v1/health` | `{status, version, mirrors}`, no token |
+| `GET /api/v1/sync?since=<rev>` | `{rev, data_id, items, countdowns, calendars}`: every record with a rev above `since` |
+| `POST /api/v1/sync` `{items, countdowns}` | `{rev, applied: [id…], stale: [id…]}` |
+| `GET /api/v1/calendars/{id}/events` | `{calendar_id, events_rev, events}` of one background calendar |
+| `GET/POST/PATCH/DELETE /api/v1/calendars…` | managing background calendars (`docs/podklady.md`) |
+
+Limits on POST: 5 MB (413) and 1000 items + 1000 countdowns (422). One invalid record refuses
+the whole request with 422; clients then send their records one by one and drop the refused ones.
+401 means the token is unknown or revoked.
+
+## Records
+
+- **Item:** `id` (made by the client), `title`, `notes`, `start` and `end` (a date `2026-11-24`
+  for whole days, or RFC 3339 with an offset), `all_day`, `tz`, `rrule`, `reminders`,
+  `done_at`, `created_at`, `updated_at`, `deleted_at`, `rev`.
+- **Countdown:** `id`, `name`, `date`, `year_known`, `kind`, `reminders`, `created_at`,
+  `updated_at`, `deleted_at`, `rev`.
+- **Calendar** (background, owned by the server; never sent up): metadata with `events_rev`.
+  Its occurrences come from the events endpoint, already expanded.
+- Nothing is ever removed: deleting sets `deleted_at`, so the deletion syncs.
+
+## Rules
+
+1. **Revisions.** The server keeps one counter `rev` for all records. Every stored change gets
+   the next value. A client keeps the highest `rev` it has seen and asks for `since=<that>`.
+2. **Last write wins.** The server stores an incoming record unless its own copy has a later
+   `updated_at` (then the id is `stale`). The same `updated_at` with the same content is a
+   repeated send: `applied`, no new rev. With other content the incoming one is stored.
+3. **Stamps.** `updated_at` has whole seconds (`2026-11-24T11:00:00Z`). A record's next version
+   is always stamped later than its last change: one second later when that was within this
+   second (`stampAfter`). Two versions with the same stamp would be taken for one.
+4. **Outbox.** A change is applied to the local copy at once and waits in the outbox; a newer
+   change of the same record replaces the waiting one. After a POST the records the server took
+   leave the outbox unless they changed again meanwhile (`afterSent`: same id and `updated_at`).
+   Downloaded records never overwrite one that waits in the outbox.
+5. **Order of a sync.** POST the outbox, then GET `since`, then fetch the events of every
+   calendar whose `events_rev` differs from the one kept.
+6. **Starting over.** The local copy is dropped and everything downloaded from `since=0`, keeping
+   the outbox (`mustRestart` + `restart`), when:
+   - the server sends another `data_id` than the copy came from (a restore from a backup gives
+     the data a new one), or
+   - the server's `rev` is lower than the client's (its database was replaced by an older copy).
+7. **Local format.** Each client keeps a `DATA_VERSION` with its copy (now 3). An update that
+   needs more than the copy holds raises it, and the client downloads from 0 once.
+
+## Changing the protocol
+
+Old clients must keep working with a new server and the other way round, because the server and
+the apps are updated separately: add fields, never rename or remove them; servers ignore
+unknown fields they don't need, clients ignore unknown fields. After changing a rule in
+`logic.js`, regenerate `logic-cases.json` and make `Rules.cs` and the Kotlin rules match.
