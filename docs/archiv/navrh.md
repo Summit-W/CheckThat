@@ -76,7 +76,7 @@ CheckThat/
 ├── server/        Go + SQLite, Dockerfile (FROM scratch)
 ├── android/       Kotlin + Compose + Glance
 ├── desktop/       widget pro Plasmu (plasmoid, QML)
-├── deploy/        docker-compose.yml, později systemd jednotky pro aktualizace
+├── deploy/        docker-compose.yml
 ├── docs/
 └── .github/workflows/
     ├── ci.yml       testy při každém pushi a PR
@@ -89,7 +89,7 @@ CheckThat/
 **Automatické aktualizace – každé zařízení si nové verze stahuje samo, GitHub nepotřebuje přístup k serveru:**
 - **Android:** Obtainium sleduje releasy a instaluje na pozadí (nebo ruční instalace APK z releasu).
 - **Desktop:** systemd user timer se jednou za hodinu zeptá vlastního serveru (`/desktop/version`), stáhne nový widget, nainstaluje ho do Plasmy (`kpackagetool6 --upgrade`) a Plasmu na okamžik restartuje. Když se nová verze nenainstaluje, zůstane předchozí. Žádný GitHub token na počítači – nová verze widgetu přichází s image serveru.
-- **Server:** `docker compose pull && docker compose up -d` (později automaticky timerem: nejdřív záloha, po aktualizaci kontrola `/api/v1/health`, při chybě návrat k předchozí verzi).
+- **Server:** `docker compose pull && docker compose up -d`.
 - Každé zařízení má vlastní token (čtení i zápis), aby šel zneplatnit samostatně.
 
 ## Postup
@@ -100,7 +100,6 @@ CheckThat/
 4. ✅ Desktop widget na vlastní server + instalace jedním příkazem ze serveru + automatické aktualizace; přidávání položek. Přestavěný na plasmoid kvůli vzhledu Plasmy.
 5. ✅ Android: agenda, přidání, odškrtnutí, widget Agenda, připomínky; distribuce přes Obtainium.
 6. ✅ Opakování, úpravy a mazání položek, odložení připomínek, odpočty, widgety Odpočty a Týden, kalendář (rozpis v android.md, etapa B).
-7. Automatické aktualizace serveru.
 8. ✅ Desktop widget: přepínač Úkoly / Odpočty, přidávání a úpravy odpočtů, úprava a mazání úkolů s popiskem (rozpis v desktop.md).
 9. ✅ Zveřejnění: MIT, obecná adresa a port serveru, angličtina a čeština, návody pro ostatní.
 10. ✅ Podkladové kalendáře (iCal) a nový kalendář s posouváním po týdnech ([podklady.md](podklady.md)).

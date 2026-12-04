@@ -152,10 +152,11 @@ interface Texts {
     val yearly: String
     val customChoice: String
     val custom: String
-    /** 'denně', 'každé 2 týdny' / 'daily', 'every 2 weeks' – unit: 0 day, 1 week, 2 month, 3 year */
+    /** 'denně', 'každý 2. týden' / 'daily', 'every 2 weeks' – unit: 0 day, 1 week, 2 month, 3 year */
     fun every(n: Int, unit: Int): String
-    /** The custom repeat dialog: 'Každé' + '2' + 'týdny' / 'Every' + '2' + 'weeks' */
+    /** The custom repeat dialog: 'Každý' + '2' + '.' + 'týden' / 'Every' + '2' + '' + 'weeks' */
     fun everyWord(n: Int): String
+    val afterInterval: String
     fun unitWord(n: Int, unit: Int): String
     /** '2. po' / '2nd Mon', -1 = last */
     fun nthWeekday(nth: Int, weekdayShort: String): String
@@ -362,6 +363,7 @@ object EnTexts : Texts {
     override fun every(n: Int, unit: Int) =
         if (n == 1) listOf("daily", "weekly", "monthly", "yearly")[unit] else "every $n ${unitWord(n, unit)}"
     override fun everyWord(n: Int) = "Every"
+    override val afterInterval = ""
     override fun unitWord(n: Int, unit: Int) = listOf("day", "week", "month", "year")[unit] + if (n == 1) "" else "s"
     override fun nthWeekday(nth: Int, weekdayShort: String) = when {
         nth == -1 -> "last $weekdayShort"
@@ -585,23 +587,12 @@ object CsTexts : Texts {
     override val customChoice = "Vlastní…"
     override val custom = "Vlastní"
     private val once = listOf("denně", "týdně", "měsíčně", "ročně")
-    private val few = listOf("dny", "týdny", "měsíce", "roky")
-    private val many = listOf("dní", "týdnů", "měsíců", "let")
-    override fun every(n: Int, unit: Int) = when (n) {
-        1 -> once[unit]
-        in 2..4 -> "každé $n ${few[unit]}"
-        else -> "každých $n ${many[unit]}"
-    }
-    override fun everyWord(n: Int) = when {
-        n == 1 -> "Každý"
-        n in 2..4 -> "Každé"
-        else -> "Každých"
-    }
-    override fun unitWord(n: Int, unit: Int) = when (n) {
-        1 -> listOf("den", "týden", "měsíc", "rok")[unit]
-        in 2..4 -> few[unit]
-        else -> many[unit]
-    }
+    private val units = listOf("den", "týden", "měsíc", "rok")
+    // 'Každý 2. týden', worded as on the desktop
+    override fun every(n: Int, unit: Int) = if (n == 1) once[unit] else "každý $n. ${units[unit]}"
+    override fun everyWord(n: Int) = "Každý"
+    override val afterInterval = "."
+    override fun unitWord(n: Int, unit: Int) = units[unit]
     override fun nthWeekday(nth: Int, weekdayShort: String) =
         (if (nth > 0) "$nth. " else if (nth == -1) "posl. " else "") + weekdayShort
     override fun monthDay(n: Int) = if (n > 0) "$n." else "posl."
