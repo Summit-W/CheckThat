@@ -164,10 +164,12 @@ def main():
     seen["englishSettings"] = not (FOLDER / "settings-override.json").exists()
     change_setting("opacity", 50)
     wait_for("return String(d._card.style).includes('0.5)')", 10)
+    change_setting("opacity", 90)
 
     # A light theme: a light card
     subprocess.run(["gsettings", "set", "org.cinnamon.theme", "name", "Mint-Y-Aqua"], check=True)
-    wait_for("return d._card.has_style_class_name('checkthat-light')", 10)
+    time.sleep(1)  # Cinnamon loads the desklet again
+    wait_for("return d._card.has_style_class_name('checkthat-light') && !!d.store.lastUpdate", 20)
     seen["light"] = True
     time.sleep(0.5)
     shot("9-light")

@@ -8,7 +8,7 @@ Jednoduchá náhrada TickTicku na vlastním serveru. Jeden uživatel, libovolný
 
 - **Každá část je ucelený celek s co nejjednodušší instalací:** server = jeden blok v compose, telefon = Obtainium, počítač = jeden příkaz ze serveru.
 - **Lehkost:** server pár MB RAM, žádný webview, Electron ani webové rozhraní.
-- **Na každé platformě nativně:** widget vypadá jako součást svého prostředí (Plasma, GNOME, Windows), žádný společný multiplatformní program.
+- **Na každé platformě nativně:** widget vypadá jako součást svého prostředí (Plasma, GNOME, Cinnamon, Windows), žádný společný multiplatformní program.
 - **Navenek přehledné:** málo nastavení, srozumitelné výchozí hodnoty, angličtina a čeština podle jazyka systému.
 
 **Rozsah:** jeden seznam (Inbox), téměř všechny položky mají datum (celodenní, s časem, vícedenní), občas krátká poznámka. Spousta položek jsou spíš události, odškrtávají se po proběhnutí. Opakování a připomínky jen výjimečně. Odpočty (hlavně narozeniny). Podkladové kalendáře z cizích .ics jen pro čtení. Bez priorit, tagů, podúkolů, checklistů, návyků, pomodora a kanbanu.
@@ -19,7 +19,7 @@ Jednoduchá náhrada TickTicku na vlastním serveru. Jeden uživatel, libovolný
 CheckThat/
 ├── server/     Go + SQLite, Docker image, CLI `checkthat`; rozdává i desktopové widgety
 ├── android/    aplikace + 3 widgety (Kotlin, Compose, Glance, Room, WorkManager)
-├── desktop/    plasmoid/ (KDE Plasma 6), gnome/ (GNOME Shell 46+), packaging/ (instalace, aktualizace), tests/
+├── desktop/    plasmoid/ (KDE Plasma 6), gnome/ (GNOME Shell 46+), cinnamon/ (Cinnamon 6+), packaging/ (instalace, aktualizace), tests/
 ├── windows/    widget pro Windows (C#, WinUI 3, .NET 8)
 ├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy)
 ├── deploy/     docker-compose.yml + návod k nasazení
@@ -38,7 +38,7 @@ Jedna binárka v Go se SQLite (čistě Go driver, bez C). Image `ghcr.io/summit-
 | `model.go`, `api.go`, `auth.go` | položky a odpočty, validace, `GET/POST /api/v1/sync`, tokeny zařízení (v DB jen SHA-256) |
 | `calendars*.go`, `ical.go`, `recur.go` | podkladové kalendáře: odběr z adresy (každou hodinu, ETag) nebo nahraný soubor, vlastní čtečka .ics, rozbalení opakování (RRULE, EXDATE, RECURRENCE-ID) do výskytů ±1 rok, REST `/api/v1/calendars` |
 | `mirror.go` | živé kopie: po každé změně do každé složky v `/mirrors/*` celá DB, čitelný JSON a denní historie (14 dní); při víc složkách se DB vypíše jednou a zkopíruje |
-| `desktop.go` | `/desktop/install`, `/desktop/version` a archiv widgetu pro Plasmu i GNOME, zabudovaný v binárce |
+| `desktop.go` | `/desktop/install`, `/desktop/version` a archiv widgetu pro Plasmu, GNOME i Cinnamon, zabudovaný v binárce |
 | `windows.go` | `/windows/install` (skript zabudovaný v binárce), `/windows/version`, zip (stáhne si ho z GitHub releasu své verze, ověří SHA-256 a drží v `/data/windows/`) |
 
 Tabulky: `sync_state` (`rev`, `data_id`), `items`, `countdowns`, `devices`, `calendars` (i s posledním .ics), `calendar_events` (rozbalené výskyty).
@@ -55,11 +55,12 @@ Android 12+ (Material You, barvy z tapety). `logic/` jsou čisté funkce testova
 
 ### Desktop Linux (`desktop/`)
 
-Plasma i GNOME sdílejí jedna pravidla i postup synchronizace (`syncWith`): `desktop/plasmoid/contents/code/logic.js` (texty, skupiny, rychlé přidání, fronta, synchronizace, opakování, odpočty, podklady). Úložiště a síť má každé prostředí vlastní (`Store.qml`, `store.js`). Místní kopie drží jen otevřené záznamy a ukládá se jen po změně. Pro GNOME z něj `packaging/logic-variant.sh es` udělá ES modul; varianta `script` je připravená pro Cinnamon.
+Plasma, GNOME i Cinnamon sdílejí jedna pravidla i postup synchronizace (`syncWith`): `desktop/plasmoid/contents/code/logic.js` (texty, skupiny, rychlé přidání, fronta, synchronizace, opakování, odpočty, podklady). Úložiště a síť má každé prostředí vlastní (`Store.qml`, `store.js`). Místní kopie drží jen otevřené záznamy a ukládá se jen po změně. Pro GNOME z něj `packaging/logic-variant.sh es` udělá ES modul, pro Cinnamon `script` obyčejný skript.
 
 - **Plasma 6** (`plasmoid/`): v panelu ikona s počtem, na ploše karta, nebo připnutá v rohu obrazovky přes Wayland layer-shell (sleduje obrazovku). Místní kopie v QtQuick.LocalStorage (`Store.qml`).
 - **GNOME Shell 46+** (`gnome/`): ikona s počtem v horní liště, obsah v rozbalovací nabídce, úpravy jako vysouvací podstránky. Místní kopie jako JSON v `~/.local/share/checkthat/data/`, nastavení v GSettings.
-- **Funkce obou:** přepínač Úkoly / Odpočty, pole „Přidat úkol…“ (datum, čas, připomínka), skupiny Prošlé / Dnes / Zítra / Příštích 7 dní / Později / Bez data, odškrtnutí, úprava a smazání úkolů i odpočtů (opakování jen zobrazené), řádky podkladů s proužkem a detail jen pro čtení. Sync každou minutu, funguje offline.
+- **Cinnamon 6+** (`cinnamon/`): desklet – karta na ploše, poprvé v pravém horním rohu, světlá/tmavá a barva podle motivu Cinnamonu, nastavitelné krytí. Obsah karty (seznam, stránky, `store.js`) je ten z GNOME: `packaging/cinnamon-desklet.sh` převede ES moduly na moduly Cinnamonu (`require`); vlastní je jen `desklet.js` (nastavení Cinnamonu, motiv, klávesnice přes `pushModal`, první umístění). Nastavení ve `~/.config/cinnamon/spices/checkthat@summit-w/`, nová verze se načte hned (`ReloadXlet`).
+- **Funkce všech:** přepínač Úkoly / Odpočty, pole „Přidat úkol…“ (datum, čas, připomínka), skupiny Prošlé / Dnes / Zítra / Příštích 7 dní / Později / Bez data, odškrtnutí, úprava a smazání úkolů i odpočtů (opakování jen zobrazené), řádky podkladů s proužkem a detail jen pro čtení. Sync každou minutu, funguje offline.
 - **Instalace a aktualizace** (`packaging/`): `curl …/desktop/install | sh -s <token>` pozná prostředí (`XDG_CURRENT_DESKTOP`), uloží `~/.config/checkthat/desktop.env`, nainstaluje verzi do `~/.local/share/checkthat/versions/` a zapne systemd user timer, který jednou za hodinu porovná `/desktop/version` a při změně nainstaluje novou verzi (při neúspěchu zůstane předchozí).
 
 ### Windows (`windows/`)
@@ -85,7 +86,7 @@ Jedna verze pro celý projekt. Release se vydává na webu GitHubu (tag `vX.Y.Z`
 1. zip pro Windows (na `windows-latest`),
 2. podepsané APK (klíč v GitHub Secrets, záloha mimo GitHub – bez stejného klíče Android aktualizaci nepřijme),
 3. přiloží k releasu `docker-compose.yml`, APK a zip pro Windows,
-4. image serveru (`:verze` a `:latest`) se zabudovaným widgetem pro Plasmu a GNOME a kontrolním součtem zipu pro Windows.
+4. image serveru (`:verze` a `:latest`) se zabudovaným widgetem pro Plasmu, GNOME a Cinnamon a kontrolním součtem zipu pro Windows.
 
 Zařízení si nové verze stahují sama, GitHub nepotřebuje přístup k serveru:
 
@@ -99,7 +100,7 @@ Zařízení si nové verze stahují sama, GitHub nepotřebuje přístup k server
 | --- | --- | --- |
 | Server | jednotky, API, kalendáře, kopie, obnova, rozdávání widgetů (`go test -race`) | `server/*_test.go`, CI „Server tests“ |
 | Image | start jako v compose, sync, kopie, obnova, paměť | CI „Server container“ |
-| Plasma, GNOME | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky | `desktop/tests/`, CI „Desktop widget“, „GNOME extension“ |
+| Plasma, GNOME, Cinnamon | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky, desklet ve skutečném Cinnamonu pod Xvfb (klikání a psaní přes xdotool) | `desktop/tests/`, CI „Desktop widget“, „GNOME extension“, „Cinnamon desklet“ |
 | Windows | `Rules.cs` proti všem sdíleným případům, sync proti serveru, aktualizace; program se spustí a změří | `windows/CheckThat.Core.Tests/`, CI „Windows widget“ |
 | Android | logika (i proti sdíleným případům), sync proti skutečnému serveru, snímky obrazovek (Roborazzi), lint | `android/app/src/test/`, CI „Android app“ |
 
