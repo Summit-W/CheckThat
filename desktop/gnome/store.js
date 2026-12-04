@@ -377,8 +377,8 @@ export class Store {
         // Once after an update that kept more than before: everything from 0
         const since = Logic.sinceOf(this.cache);
         this._request('GET', `/api/v1/sync?since=${since}`, undefined, changes => {
-            if (changes.rev < since) {
-                // The server went back (restored from an old copy): download everything again
+            if (Logic.mustRestart(this.cache, since, changes)) {
+                // Restored from a backup or an older copy: download everything again
                 this.cache = Logic.restart(this.outbox, this.countdownOutbox);
                 this._pull();
                 return;

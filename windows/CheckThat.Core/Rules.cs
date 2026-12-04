@@ -675,6 +675,22 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         outbox.Where(w => !sent.Any(s => J.Same(s["id"], w["id"]) && J.Same(s["updated_at"], w["updated_at"]))).ToList();
 
     /// <summary>A fresh local copy holding only what waits to be sent (the server went back in time).</summary>
+    /// <summary>
+    /// The server holds other data than this copy came from: restored from a backup
+    /// (a new data_id) or started again from an older database (the rev went back).
+    /// Then the copy is dropped and everything comes down again (Restart).
+    /// </summary>
+    public static bool MustRestart(Cache cache, long since, JsonObject changes)
+    {
+        // Downloading everything already: nothing to drop
+        if (since == 0)
+            return false;
+        var id = J.Str(changes["data_id"]);
+        if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(cache.DataId) && id != cache.DataId)
+            return true;
+        return J.Long(changes["rev"]) < since;
+    }
+
     public static Cache Restart(List<JsonObject> outbox, List<JsonObject>? countdownOutbox)
     {
         var cache = new Cache { Data = DataVersion };
@@ -702,6 +718,8 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         MergeInto(cache.Calendars, changes["calendars"], []);
         cache.Rev = J.Long(changes["rev"]);
         cache.Data = DataVersion;
+        if (!string.IsNullOrEmpty(J.Str(changes["data_id"])))
+            cache.DataId = J.Str(changes["data_id"]);
         return cache;
     }
 

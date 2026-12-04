@@ -54,6 +54,7 @@ Seznamy, tagy ani priority v modelu nejsou; kdyby někdy byly potřeba, přidaj�
 - Každá změna na serveru dostane rostoucí `rev`. Klient se ptá `GET /api/v1/sync?since=N`, změny posílá dávkou `POST /api/v1/sync`.
 - Mazání jen přes `deleted_at`. Konflikt: vyhrává poslední zápis položky (`updated_at`).
 - Časy změn jsou na celé vteřiny. Každá nová verze záznamu dostane **pozdější** `updated_at` než ta předchozí, a když předchozí změna proběhla ve stejné vteřině, o vteřinu víc (`stampAfter` v `logic.js`, `Rules.cs` a v Androidu). Dvě verze se stejným časem by se jinak braly jako jedna a druhá by se ztratila. Server bere stejný čas se stejným obsahem jako opakované odeslání (bez nového `rev`), se stejným časem a jiným obsahem uloží pozdější zápis.
+- `GET /api/v1/sync` vrací i `data_id`, označení dat na serveru. Obnova ze zálohy (`checkthat restore`) dá nové. Když klient uvidí jiné `data_id`, než ze kterého má kopii, nebo nižší `rev`, než zná (databáze nahrazená starší kopií), kopii zahodí a stáhne vše znovu; co čeká na odeslání, zůstane (`mustRestart` + `restart`).
 - Desktop: synchronizace změn každou minutu (posílají se jen změny, takže je to levné; SSE pro okamžité změny může přijít později). Android: při otevření, po každé změně a na pozadí zhruba každých 15 minut.
 - Každé zařízení má vlastní token (`docker exec checkthat checkthat token create <jméno>`), jde zneplatnit.
 - Android aplikace má povolené nešifrované HTTP (cleartext), protože server v domácí síti nebo za VPN často běží bez HTTPS; https funguje taky.

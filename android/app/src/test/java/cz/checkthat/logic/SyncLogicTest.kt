@@ -37,8 +37,14 @@ class SyncLogicTest {
     @Test fun waitingChangesWinOverIncoming() {
         val changes = listOf(item("a", "9", 10), item("b", "9", 11))
         assertEquals(listOf("b"), incoming(changes, listOf(item("a", "5"))).map { it.id })
-        assertTrue(serverWentBack(3, 10))
-        assertFalse(serverWentBack(10, 10))
+        // A restored server (new data_id) or an older database (rev back): everything again
+        assertFalse(mustRestart("aaaa", 40, 41, "aaaa"))
+        assertTrue(mustRestart("aaaa", 40, 52, "bbbb"))
+        assertFalse(mustRestart(null, 40, 41, "bbbb"))
+        assertFalse(mustRestart("", 40, 41, "bbbb"))
+        assertTrue(mustRestart("aaaa", 40, 12, "aaaa"))
+        assertTrue(mustRestart("aaaa", 40, 12, null))
+        assertFalse(mustRestart("aaaa", 0, 52, "bbbb"))
     }
 
     @Test fun doneAndUndone() {

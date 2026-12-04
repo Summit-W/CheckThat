@@ -57,6 +57,8 @@ public sealed class Cache
     public Dictionary<string, JsonObject> Countdowns { get; set; } = new();
     public Dictionary<string, JsonObject> Calendars { get; set; } = new();
     public int Data { get; set; }
+    /// <summary>Which data on the server this copy came from (null until the first download).</summary>
+    public string? DataId { get; set; }
 
     public Dictionary<string, JsonObject> Of(string kind) => kind == "countdowns" ? Countdowns : Items;
 
@@ -69,18 +71,25 @@ public sealed class Cache
             Items = J.Map(o?["items"]),
             Countdowns = J.Map(o?["countdowns"]),
             Calendars = J.Map(o?["calendars"]),
-            Data = (int)J.Long(o?["data"])
+            Data = (int)J.Long(o?["data"]),
+            DataId = J.Str(o?["data_id"])
         };
     }
 
-    public JsonObject ToJson() => new()
+    public JsonObject ToJson()
     {
-        ["rev"] = Rev,
-        ["items"] = J.FromMap(Items),
-        ["countdowns"] = J.FromMap(Countdowns),
-        ["calendars"] = J.FromMap(Calendars),
-        ["data"] = Data
-    };
+        var json = new JsonObject
+        {
+            ["rev"] = Rev,
+            ["items"] = J.FromMap(Items),
+            ["countdowns"] = J.FromMap(Countdowns),
+            ["calendars"] = J.FromMap(Calendars),
+            ["data"] = Data
+        };
+        if (DataId != null)
+            json["data_id"] = DataId;
+        return json;
+    }
 }
 
 /// <summary>The downloaded events of one background calendar.</summary>
