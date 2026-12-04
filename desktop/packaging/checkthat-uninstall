@@ -1,6 +1,7 @@
 #!/bin/sh
 # Removes the CheckThat widget: from the desktop and panels, from Plasma (or the
-# GNOME Shell extension), its settings, its local copy of the items and its automatic updates.
+# GNOME Shell extension, or the Cinnamon desklet), its settings, its local copy of
+# the items and its automatic updates.
 set -u
 PLUGIN=cz.checkthat.tasks
 UUID=checkthat@summit-w
@@ -19,6 +20,18 @@ if [ -d "$EXTENSION" ]; then
     esac
     gnome-extensions uninstall "$UUID" >/dev/null 2>&1 || true
     rm -rf "$EXTENSION"
+fi
+
+# Cinnamon: off the desktop, removed with its settings
+DESKLET="${XDG_DATA_HOME:-$HOME/.local/share}/cinnamon/desklets/$UUID"
+if [ -d "$DESKLET" ]; then
+    enabled="$(gsettings get org.cinnamon enabled-desklets 2>/dev/null || true)"
+    case "$enabled" in
+        *"'$UUID:"*)
+            gsettings set org.cinnamon enabled-desklets \
+                "$(printf '%s' "$enabled" | sed "s/'$UUID:[^']*'\(, \)\{0,1\}//; s/, \]/]/; s/^\[\]\$/@as []/")" ;;
+    esac
+    rm -rf "$DESKLET" "${XDG_CONFIG_HOME:-$HOME/.config}/cinnamon/spices/$UUID"
 fi
 
 script="desktops().concat(panels()).forEach(function (c) { c.widgets('$PLUGIN').forEach(function (w) { w.remove(); }); });"

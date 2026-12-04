@@ -1,0 +1,54 @@
+{
+    "head-server": {
+        "type": "header",
+        "description": "Server"
+    },
+    "server-url": {
+        "type": "entry",
+        "default": "",
+        "description": "Server address",
+        "tooltip": "The CheckThat server, e.g. http://server:16384"
+    },
+    "token": {
+        "type": "entry",
+        "default": "",
+        "description": "Device token",
+        "tooltip": "Create one on the server: checkthat token create <device name>"
+    },
+    "head-look": {
+        "type": "header",
+        "description": "Look"
+    },
+    "language": {
+        "type": "combobox",
+        "default": "",
+        "description": "Language",
+        "options": {
+            "System language": "",
+            "Čeština": "cs",
+            "English": "en"
+        }
+    },
+    "opacity": {
+        "type": "scale",
+        "default": 90,
+        "min": 20,
+        "max": 100,
+        "step": 5,
+        "description": "Card opacity (%)"
+    },
+    "show-background": {
+        "type": "switch",
+        "default": true,
+        "description": "Background calendars",
+        "tooltip": "Events of background calendars between the tasks (today and the next 7 days)"
+    },
+    "view": {
+        "type": "generic",
+        "default": "tasks"
+    },
+    "placed": {
+        "type": "generic",
+        "default": false
+    }
+}

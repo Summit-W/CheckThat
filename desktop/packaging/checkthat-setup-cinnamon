@@ -1,0 +1,69 @@
+#!/bin/sh
+# Installs the CheckThat Cinnamon desklet from this version, or upgrades it
+# (checkthat-setup runs this when ~/.config/checkthat/desktop.env says CHECKTHAT_DESKTOP=cinnamon).
+#
+#   checkthat-setup-cinnamon            install or upgrade only (what updates run)
+#   checkthat-setup-cinnamon --place    also give it the settings and put it on the desktop
+#
+# A running Cinnamon loads a new version at once (it is asked to over D-Bus).
+set -eu
+
+here="$(dirname "$(readlink -f "$0")")"
+UUID=checkthat@summit-w
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/checkthat/desktop.env"
+SOURCE="$here/cinnamon/$UUID"
+INSTALLED="${XDG_DATA_HOME:-$HOME/.local/share}/cinnamon/desklets/$UUID"
+# One desklet at most (max-instances 1), so Cinnamon names its settings file after the uuid
+SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/cinnamon/spices/$UUID/$UUID.json"
+
+setting() { sed -n "s/^$1=//p" "$CONFIG" 2>/dev/null | head -n 1; }
+version_of() { sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$1/metadata.json" 2>/dev/null | head -n 1; }
+
+# ── install or upgrade ───────────────────────────────────────
+if [ "$(version_of "$INSTALLED")" != "$(version_of "$SOURCE")" ]; then
+    mkdir -p "$(dirname "$INSTALLED")"
+    rm -rf "$INSTALLED.new"
+    cp -r "$SOURCE" "$INSTALLED.new"
+    rm -rf "$INSTALLED"
+    mv "$INSTALLED.new" "$INSTALLED"
+    echo "CheckThat: Cinnamon desklet $(version_of "$SOURCE")"
+    gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
+        --method org.Cinnamon.ReloadXlet "$UUID" DESKLET >/dev/null 2>&1 || true
+fi
+
+[ "${1:-}" = "--place" ] || exit 0
+
+# ── settings (the desklet's own settings file; a running desklet picks them up) ──
+# Only the values: Cinnamon fills in the rest from settings-schema.json and keeps them
+python3 - "$SETTINGS" "$(setting CHECKTHAT_URL)" "$(setting CHECKTHAT_TOKEN)" "$(setting CHECKTHAT_LANG)" <<'PY'
+import json, os, sys
+path, url, token, language = sys.argv[1:]
+try:
+    with open(path) as f:
+        data = json.load(f)
+except (OSError, ValueError):
+    data = {}
+for key, value in (("server-url", url), ("token", token), ("language", language)):
+    data.setdefault(key, {})["value"] = value
+os.makedirs(os.path.dirname(path), exist_ok=True)
+fd = os.open(path + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    json.dump(data, f, indent=4)
+os.replace(path + ".new", path)
+PY
+
+# ── on the desktop ───────────────────────────────────────────
+# Cinnamon's list of desklets: uuid:instance:x:y. It goes in at 0:0 and moves itself
+# to the top-right corner the first time it loads.
+enabled="$(gsettings get org.cinnamon enabled-desklets 2>/dev/null || echo '@as []')"
+case "$enabled" in
+    *"'$UUID:"*) ;;
+    *)
+        id="$(gsettings get org.cinnamon next-desklet-id 2>/dev/null || echo 0)"
+        gsettings set org.cinnamon next-desklet-id "$((id + 1))"
+        case "$enabled" in
+            "@as []"|"[]"|"") gsettings set org.cinnamon enabled-desklets "['$UUID:$id:0:0']" ;;
+            *) gsettings set org.cinnamon enabled-desklets "$(printf '%s' "$enabled" | sed "s/]\$/, '$UUID:$id:0:0']/")" ;;
+        esac
+        ;;
+esac
