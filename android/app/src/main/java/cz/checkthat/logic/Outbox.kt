@@ -16,7 +16,7 @@ fun stamp(now: Instant): String = now.truncatedTo(ChronoUnit.SECONDS).toString()
 fun newId(): String = UUID.randomUUID().toString()
 
 fun doneVersion(item: Item, done: Boolean, now: Instant): Item {
-    val at = stamp(now)
+    val at = stampAfter(item.updatedAt, now)
     return item.copy(doneAt = if (done) at else null, updatedAt = at, rev = null)
 }
 
