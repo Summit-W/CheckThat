@@ -283,6 +283,15 @@ function nowIso(now) {
     return now.toISOString().replace(/\.\d+Z$/, "Z");
 }
 
+// When a record changes again: always later than its last change, a second later
+// when that was within this second. Stamps have whole seconds, and two versions
+// with the same updated_at would be taken for one (afterSent, the server).
+function stampAfter(previous, now) {
+    var stamp = nowIso(now);
+    var last = previous ? Date.parse(previous) : NaN;
+    return !isNaN(last) && last >= Date.parse(stamp) ? nowIso(new Date(last + 1000)) : stamp;
+}
+
 // ── items ──────────────────────────────────────────────────────
 
 function moments(item) {
@@ -556,10 +565,10 @@ function doneVersion(item, now) {
         done.end = next.end;
         done.rrule = next.rrule;
         done.done_at = null;
-        done.updated_at = nowIso(now);
+        done.updated_at = stampAfter(item.updated_at, now);
         return done;
     }
-    done.done_at = done.updated_at = nowIso(now);
+    done.done_at = done.updated_at = stampAfter(item.updated_at, now);
     return done;
 }
 
@@ -812,7 +821,7 @@ function copyOf(record) {
 // Gone for good: kept with deleted_at, so the deletion syncs
 function deletedVersion(record, now) {
     var gone = copyOf(record);
-    gone.deleted_at = gone.updated_at = nowIso(now);
+    gone.deleted_at = gone.updated_at = stampAfter(record.updated_at, now);
     return gone;
 }
 
@@ -900,7 +909,7 @@ function editedItem(item, form, now) {
         }
     }
     edited.reminders = reminders;
-    edited.updated_at = nowIso(now);
+    edited.updated_at = stampAfter(item.updated_at, now);
     return edited;
 }
 
@@ -1026,7 +1035,7 @@ function editedCountdown(cd, fields, now) {
     var edited = copyOf(cd);
     for (var key in fields)
         edited[key] = fields[key];
-    edited.updated_at = nowIso(now);
+    edited.updated_at = stampAfter(cd.updated_at, now);
     return edited;
 }
 

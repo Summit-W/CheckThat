@@ -111,6 +111,20 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     public static string NowIso(DateTimeOffset now) =>
         now.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// When a record changes again: always later than its last change, a second later
+    /// when that was within this second. Stamps have whole seconds, and two versions
+    /// with the same updated_at would be taken for one (AfterSent, the server).
+    /// </summary>
+    public static string StampAfter(string? previous, DateTimeOffset now)
+    {
+        var stamp = NowIso(now);
+        if (previous != null && DateTimeOffset.TryParse(previous, CultureInfo.InvariantCulture, DateTimeStyles.None, out var last)
+            && last >= DateTimeOffset.Parse(stamp, CultureInfo.InvariantCulture))
+            return NowIso(last.AddSeconds(1));
+        return stamp;
+    }
+
     /// <summary>JavaScript's getTime(): milliseconds since 1970.</summary>
     public double Time(DateTime local) => Moment(local).ToUnixTimeMilliseconds();
 
@@ -425,11 +439,12 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             done["end"] = next["end"]?.DeepClone();
             done["rrule"] = next["rrule"]?.DeepClone();
             done["done_at"] = null;
-            done["updated_at"] = NowIso(now);
+            done["updated_at"] = StampAfter(J.Str(item["updated_at"]), now);
             return done;
         }
-        done["done_at"] = NowIso(now);
-        done["updated_at"] = NowIso(now);
+        var stamp = StampAfter(J.Str(item["updated_at"]), now);
+        done["done_at"] = stamp;
+        done["updated_at"] = stamp;
         return done;
     }
 
@@ -696,8 +711,9 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     public static JsonObject DeletedVersion(JsonObject record, DateTimeOffset now)
     {
         var gone = J.CopyOf(record);
-        gone["deleted_at"] = NowIso(now);
-        gone["updated_at"] = NowIso(now);
+        var stamp = StampAfter(J.Str(record["updated_at"]), now);
+        gone["deleted_at"] = stamp;
+        gone["updated_at"] = stamp;
         return gone;
     }
 
@@ -803,7 +819,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             }
         }
         edited["reminders"] = J.Array(reminders);
-        edited["updated_at"] = NowIso(now);
+        edited["updated_at"] = StampAfter(J.Str(item["updated_at"]), now);
         return edited;
     }
 
@@ -955,7 +971,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         var edited = J.CopyOf(cd);
         foreach (var (key, value) in fields)
             edited[key] = value?.DeepClone();
-        edited["updated_at"] = NowIso(now);
+        edited["updated_at"] = StampAfter(J.Str(cd["updated_at"]), now);
         return edited;
     }
 

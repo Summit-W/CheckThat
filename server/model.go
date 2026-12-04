@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -384,11 +385,37 @@ func storedUpdatedAt(tx *sql.Tx, table, id string) (time.Time, bool, error) {
 	return t, true, err
 }
 
+// sameRecord: the stored version is exactly this one, e.g. a send repeated after its answer
+// was lost. Taken as applied without a new rev, so no device downloads it again.
+func sameRecord[T any](stored []T, incoming T, clearRev func(*T)) bool {
+	if len(stored) != 1 {
+		return false
+	}
+	a, b := stored[0], incoming
+	clearRev(&a)
+	clearRev(&b)
+	ja, errA := json.Marshal(a)
+	jb, errB := json.Marshal(b)
+	return errA == nil && errB == nil && bytes.Equal(ja, jb)
+}
+
 // upsertItem stores it unless the server already holds a newer version (last write wins).
+// Clients give every new version a later updated_at than the one before (stampAfter), so
+// the same updated_at with the same content is a repeat; with other content (clients
+// before that rule) the later write still wins.
 func upsertItem(tx *sql.Tx, it Item) (bool, error) {
 	stored, found, err := storedUpdatedAt(tx, "items", it.ID)
 	if err != nil || (found && stored.After(it.UpdatedAt)) {
 		return false, err
+	}
+	if found && stored.Equal(it.UpdatedAt) {
+		old, err := queryItems(tx, "WHERE id = ?", it.ID)
+		if err != nil {
+			return false, err
+		}
+		if sameRecord(old, it, func(i *Item) { i.Rev = 0 }) {
+			return true, nil
+		}
 	}
 	rev, err := nextRev(tx)
 	if err != nil {
@@ -409,6 +436,15 @@ func upsertCountdown(tx *sql.Tx, cd Countdown) (bool, error) {
 	stored, found, err := storedUpdatedAt(tx, "countdowns", cd.ID)
 	if err != nil || (found && stored.After(cd.UpdatedAt)) {
 		return false, err
+	}
+	if found && stored.Equal(cd.UpdatedAt) {
+		old, err := queryCountdowns(tx, "WHERE id = ?", cd.ID)
+		if err != nil {
+			return false, err
+		}
+		if sameRecord(old, cd, func(c *Countdown) { c.Rev = 0 }) {
+			return true, nil
+		}
 	}
 	rev, err := nextRev(tx)
 	if err != nil {
