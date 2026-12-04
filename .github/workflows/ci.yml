@@ -104,7 +104,7 @@ jobs:
       - run: node --test desktop/tests/*.test.mjs
       # The widget itself against a real server, off screen with Qt from pip and
       # stand-ins for the Plasma modules (tests/qml-stubs)
-      - run: sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
       - run: pip install pyside6-essentials
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
       - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" python -m unittest discover -s desktop/tests -v
