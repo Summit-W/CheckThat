@@ -9,7 +9,7 @@ namespace CheckThat.Core;
 /// function by function (same names, same order), so the three clients follow the same
 /// rules: date labels and groups, the new item from the add field, ticking off repeating
 /// items, edits, countdowns, background calendars and the local copy with its outbox.
-/// desktop/tests/fixtures/logic-cases.json holds answers logic.js gave; the tests check
+/// shared/logic-cases.json holds answers logic.js gave; the tests check
 /// that these functions give the same.
 ///
 /// Dates are local times (DateTime of kind Unspecified) in the computer's time zone, like

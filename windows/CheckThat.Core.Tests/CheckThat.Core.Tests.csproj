@@ -13,6 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="..\CheckThat.Core\CheckThat.Core.csproj" />
     <!-- The answers logic.js gives (desktop/tests/logic-cases.mjs) -->
-    <None Include="..\..\desktop\tests\fixtures\logic-cases.json" Link="logic-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\shared\logic-cases.json" Link="logic-cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
