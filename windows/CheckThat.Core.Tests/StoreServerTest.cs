@@ -138,7 +138,7 @@ public sealed class StoreServerTest : IDisposable
         Assert.DoesNotContain(a.Rows, r => r.TaskId == id);
         await b.RefreshAsync();
         Assert.DoesNotContain(b.Rows, r => r.TaskId == id);
-        Assert.True(J.Truthy(b.Cache.Items[id]["done_at"]));
+        Assert.False(b.Cache.Items.ContainsKey(id));  // the local copy keeps only open items
 
         // Deleted
         var other = a.Add(R.BuildFields("Smazat", "", -1, "none"));
@@ -167,7 +167,7 @@ public sealed class StoreServerTest : IDisposable
         Assert.DoesNotContain(a.Rows, r => r.TaskId == id);
         var b = NewStore("b");
         await b.RefreshAsync();
-        Assert.True(J.Truthy(b.Cache.Items[id]["done_at"]));
+        Assert.False(b.Cache.Items.ContainsKey(id));  // the series is done: nothing left to show
     });
 
     [Fact]

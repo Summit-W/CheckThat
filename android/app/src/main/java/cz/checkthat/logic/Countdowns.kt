@@ -105,8 +105,3 @@ fun countdownReminderText(cd: Countdown, day: LocalDate, today: LocalDate): Stri
     return listOfNotNull(whenText, ageAt(cd, day)?.let { T.turns(it) }).joinToString(" · ")
 }
 
-fun remindersLabel(reminders: List<Reminder>): String = when {
-    reminders.isEmpty() -> T.noReminders
-    reminders == DEFAULT_COUNTDOWN_REMINDERS -> T.defaultRemindersShort
-    else -> reminders.joinToString(", ") { reminderLabel(it) }
-}

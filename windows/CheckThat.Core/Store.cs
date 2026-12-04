@@ -349,8 +349,9 @@ public sealed class Store : IDisposable
             await PullAsync();
             return;
         }
+        // Saved only when the download brought something (else it was a quiet minute)
+        var save = Rules.Brings(Cache, changes);
         Cache = Rules.MergeChanges(Cache, changes, Outbox, CountdownOutbox);
-        Save();
         Offline = false;
         Error = "";
         LastUpdate = rules.Local(clock()).ToString("H:mm", CultureInfo.InvariantCulture);
@@ -358,8 +359,10 @@ public sealed class Store : IDisposable
         if (kept.Count != Events.Count)
         {
             Events = kept;
-            Save();
+            save = true;
         }
+        if (save)
+            Save();
         await FetchEventsAsync(Rules.CalendarsToFetch(Cache.Calendars, Events));
     }
 
@@ -435,37 +438,45 @@ public sealed class Store : IDisposable
         Save();
     }
 
-    // Items and countdowns go up together, in one batch
+    // Items and countdowns go up together, in batches the server takes
     async Task SendOutboxAsync()
     {
-        if (Outbox.Count == 0 && CountdownOutbox.Count == 0)
-            return;
         var items = Outbox.ToList();
         var countdowns = CountdownOutbox.ToList();
-        try
-        {
-            await RequestAsync(HttpMethod.Post, "/api/v1/sync", Rules.UploadBody(items, countdowns));
-            Sent(items, countdowns);
+        if (items.Count == 0 && countdowns.Count == 0)
             return;
-        }
-        catch (Problem problem) when (problem.Status == 422)
-        {
-        }
-        // One the server refuses stops the whole batch: send them one by one
         var refused = new List<(string Kind, JsonObject Record)>();
-        foreach (var (kind, record) in items.Select(i => ("items", i)).Concat(countdowns.Select(c => ("countdowns", c))))
+        // In batches the server takes
+        for (var start = 0; start < Math.Max(items.Count, countdowns.Count); start += Rules.MaxBatch)
         {
+            var batchItems = items.Skip(start).Take(Rules.MaxBatch).ToList();
+            var batchCountdowns = countdowns.Skip(start).Take(Rules.MaxBatch).ToList();
             try
             {
-                await RequestAsync(HttpMethod.Post, "/api/v1/sync",
-                    kind == "items" ? Rules.UploadBody([record], []) : Rules.UploadBody([], [record]));
+                await RequestAsync(HttpMethod.Post, "/api/v1/sync", Rules.UploadBody(batchItems, batchCountdowns));
+                Sent(batchItems, batchCountdowns);
+                continue;
             }
             catch (Problem problem) when (problem.Status == 422)
             {
-                refused.Add((kind, record));
             }
+            // One the server refuses stops the whole batch: send them one by one
+            foreach (var (kind, record) in batchItems.Select(i => ("items", i)).Concat(batchCountdowns.Select(c => ("countdowns", c))))
+            {
+                try
+                {
+                    await RequestAsync(HttpMethod.Post, "/api/v1/sync",
+                        kind == "items" ? Rules.UploadBody([record], []) : Rules.UploadBody([], [record]));
+                }
+                catch (Problem problem) when (problem.Status == 422)
+                {
+                    refused.Add((kind, record));
+                }
+            }
+            Sent(batchItems, batchCountdowns);
         }
-        Sent(items, countdowns);
+        if (refused.Count == 0)
+            return;
         foreach (var (kind, record) in refused)
         {
             // Never on the server, and never will be: take it off the list too
@@ -474,8 +485,7 @@ public sealed class Store : IDisposable
                 Cache.Of(kind).Remove(id);
         }
         Save();
-        if (refused.Count > 0)
-            ShowNotice(Texts.T(Lang, "refused", "title",
+        ShowNotice(Texts.T(Lang, "refused", "title",
             string.Join(", ", refused.Select(e => J.Truthy(e.Record["title"]) ? J.Text(e.Record["title"]) : J.Text(e.Record["name"])))));
     }
 

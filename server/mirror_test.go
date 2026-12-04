@@ -51,6 +51,10 @@ func TestEveryMirrorGetsDBAndJSON(t *testing.T) {
 			t.Fatalf("%s json: %s", name, data)
 		}
 	}
+	// Written out once for both folders, and that copy cleared away
+	if left, _ := filepath.Glob(filepath.Join(e.dir, ".mirror-copy.db*")); len(left) != 0 {
+		t.Errorf("left behind: %v", left)
+	}
 	_, out := e.request("GET", "/api/v1/health", "", nil)
 	var names []string
 	for _, m := range list(out["mirrors"]) {
