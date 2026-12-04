@@ -1,5 +1,6 @@
-The release workflow puts the widget for Windows here (`checkthat-windows.zip`, built
-on Windows by `windows/packaging/pack.ps1`) before it builds the image, which copies
-this folder and `windows/packaging/install.ps1` to `/usr/share/checkthat/windows`
-(`CHECKTHAT_WINDOWS_DIR`, see `server/windows.go`). Images built without it (CI, a
-local `docker build`) answer 404 on the `/windows/` endpoints.
+The server image build (`server/Dockerfile`) copies `windows/packaging/install.ps1` in here,
+and it is built into the binary. The program itself (`checkthat-windows.zip`) is not: the
+server downloads it from the GitHub release of its version when a computer first asks for
+it, and checks it against the SHA-256 the release workflow builds in (`main.windowsSHA256`,
+see `server/windows.go`). Builds without that checksum (CI, a local `docker build`) answer
+404 on the `/windows/` endpoints.

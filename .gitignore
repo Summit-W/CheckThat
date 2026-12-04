@@ -34,7 +34,6 @@ local.properties
 bin/
 obj/
 *.user
-server/windowsdist/*.zip
 
 # GNOME extension (desktop/gnome): made by packaging/logic-variant.sh and glib-compile-schemas
 desktop/gnome/logic.js

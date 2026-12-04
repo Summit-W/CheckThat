@@ -2,7 +2,7 @@
 
 [Česky](README.cs.md)
 
-The whole server is one small container (a single binary, about 12 MB, around 10–20 MB of RAM) and one file: [`docker-compose.yml`](docker-compose.yml). It runs on anything with Docker – a home server, a NAS, a Raspberry Pi (amd64 and arm64 images) or a VPS.
+The whole server is one small container (a single binary, about 18 MB on disk and a 5 MB download, around 10–20 MB of RAM) and one file: [`docker-compose.yml`](docker-compose.yml). It runs on anything with Docker – a home server, a NAS, a Raspberry Pi (amd64 and arm64 images) or a VPS.
 
 ## 1. Start the server
 
@@ -35,6 +35,7 @@ docker exec checkthat checkthat status
 | `CHECKTHAT_PUBLIC_URL` | `environment:` | – | the address devices use (e.g. `https://tasks.example.com`); only for the install hint `token create` prints |
 | `CHECKTHAT_PORT` | `environment:` | `16384` | the port **inside** the container; only needed with `network_mode: host` |
 | `CHECKTHAT_HISTORY_DAYS` | `environment:` | `14` | how many days of daily history live copies keep |
+| `CHECKTHAT_RELEASES_URL` | `environment:` | the project's GitHub releases | where the server downloads the Windows widget of its version from (see below) |
 
 ## 2. Make it reachable
 
@@ -65,6 +66,8 @@ docker exec checkthat checkthat token delete phone    # gone from the list, the 
 ```
 
 Then connect the [Android app](../android/README.md), the [Plasma widget](../desktop/README.md) and the [Windows widget](../windows/README.md). For the widgets, `token create` prints the whole install command.
+
+The Windows widget (~65 MB) is not inside the image. The first time a Windows computer asks for it, the server downloads it from the GitHub release of its own version, checks it against the checksum built into the server, and keeps it in `/data/windows/`. A server without internet access can be given the file by hand: put `checkthat-windows.zip` from the release into `/data/windows/<version>/`.
 
 ## Updates
 
