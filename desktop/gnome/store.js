@@ -298,7 +298,7 @@ export class Store {
     hideCalendar(id) {
         if (!this.cache.calendars[id])
             return;
-        this._request('POST', `/api/v1/calendars/${encodeURIComponent(id)}`, {hidden: true}, calendar => {
+        this.request('POST', `/api/v1/calendars/${encodeURIComponent(id)}`, {hidden: true}, calendar => {
             if (calendar && calendar.id === id)
                 this.cache.calendars[id] = calendar;
             else
@@ -306,7 +306,7 @@ export class Store {
             this.save();
             this.rebuild(true);
         }, problem => {
-            this._notify(Logic.t(this.lang, 'hide_failed', {
+            this.notify(Logic.t(this.lang, 'hide_failed', {
                 error: problem.status === 0 ? Logic.t(this.lang, 'offline') : problem.status + (problem.text ? ` ${problem.text}` : ''),
             }));
         });
@@ -314,7 +314,7 @@ export class Store {
 
     // ── talking to the server ───────────────────────────────────
 
-    _request(method, path, body, done, failed) {
+    request(method, path, body, done, failed) {
         let message = null;
         try {
             GLib.Uri.parse(this.serverUrl, GLib.UriFlags.NONE);
@@ -370,64 +370,25 @@ export class Store {
             return;
         }
         this.busy = true;
-        this._sendOutbox(() => this._pull(), problem => this._fail(problem));
+        Logic.syncWith(this);
     }
 
-    _pull() {
-        // Once after an update that kept more than before: everything from 0
-        const since = Logic.sinceOf(this.cache);
-        this._request('GET', `/api/v1/sync?since=${since}`, undefined, changes => {
-            if (Logic.mustRestart(this.cache, since, changes)) {
-                // Restored from a backup or an older copy: download everything again
-                this.cache = Logic.restart(this.outbox, this.countdownOutbox);
-                this._pull();
-                return;
-            }
-            this.cache = Logic.mergeChanges(this.cache, changes, this.outbox, this.countdownOutbox);
+    // What Logic.syncWith needs from the store besides request()
+    persist() {
+        this.save();
+    }
+
+    synced(problem) {
+        if (!problem) {
             this.offline = false;
             this.error = '';
             this.lastUpdate = Logic.clockOf(new Date());
-            const kept = Logic.keptEvents(this.cache.calendars, this.events);
-            if (Object.keys(kept).length !== Object.keys(this.events).length)
-                this.events = kept;
-            this.save();
-            this._fetchEvents(Logic.calendarsToFetch(this.cache.calendars, this.events), 0);
-        }, problem => this._fail(problem));
-    }
-
-    // The events of the calendars that changed, one calendar after another. One that
-    // fails is tried again with the next sync (its events_rev still differs).
-    _fetchEvents(ids, index) {
-        if (index >= ids.length) {
-            this._finish();
-            return;
-        }
-        const id = ids[index];
-        this._request('GET', `/api/v1/calendars/${encodeURIComponent(id)}/events`, undefined, answer => {
-            this.events = Object.assign({}, this.events, {[id]: {events_rev: answer.events_rev, events: answer.events || []}});
-            this.save();
-            this._fetchEvents(ids, index + 1);
-        }, problem => {
-            if (problem.status === 0) {
-                this._finish();
-                return;
-            }
-            console.warn(`CheckThat: downloading the events of a calendar failed: ${problem.status}`);
-            this._fetchEvents(ids, index + 1);
-        });
-    }
-
-    _fail(problem) {
-        if (problem.status === 0) {
+        } else if (problem.status === 0) {
             this.offline = true;
         } else {
             this.offline = false;
             this.error = Logic.t(this.lang, 'error', {error: problem.status + (problem.text ? ` ${problem.text}` : '')});
         }
-        this._finish();
-    }
-
-    _finish() {
         this.busy = false;
         this.rebuild();
         if (this.again) {
@@ -449,64 +410,7 @@ export class Store {
             this._idle = fn;
     }
 
-    _sent(items, countdowns) {
-        this.outbox = Logic.afterSent(this.outbox, items);
-        this.countdownOutbox = Logic.afterSent(this.countdownOutbox, countdowns);
-        this.save();
-    }
-
-    // Items and countdowns go up together, in one batch
-    _sendOutbox(done, failed) {
-        if (this.outbox.length === 0 && this.countdownOutbox.length === 0) {
-            done();
-            return;
-        }
-        const items = this.outbox.slice();
-        const countdowns = this.countdownOutbox.slice();
-        this._request('POST', '/api/v1/sync', Logic.uploadBody(items, countdowns), () => {
-            this._sent(items, countdowns);
-            done();
-        }, problem => {
-            if (problem.status !== 422) {
-                failed(problem);
-                return;
-            }
-            // One the server refuses stops the whole batch: send them one by one
-            const each = items.map(record => ({kind: 'items', record}))
-                .concat(countdowns.map(record => ({kind: 'countdowns', record})));
-            this._sendEach(each, 0, [], done, failed);
-        });
-    }
-
-    _sendEach(list, index, refused, done, failed) {
-        if (index >= list.length) {
-            this._sent(list.filter(e => e.kind === 'items').map(e => e.record),
-                list.filter(e => e.kind === 'countdowns').map(e => e.record));
-            for (const e of refused) {
-                // Never on the server, and never will be: take it off the list too
-                const kept = this.cache[e.kind][e.record.id];
-                if (kept && kept.rev === undefined)
-                    delete this.cache[e.kind][e.record.id];
-            }
-            this.save();
-            this._notify(Logic.t(this.lang, 'refused', {title: refused.map(e => e.record.title || e.record.name).join(', ')}));
-            done();
-            return;
-        }
-        const entry = list[index];
-        const body = entry.kind === 'items' ? Logic.uploadBody([entry.record], []) : Logic.uploadBody([], [entry.record]);
-        this._request('POST', '/api/v1/sync', body, () => {
-            this._sendEach(list, index + 1, refused, done, failed);
-        }, problem => {
-            if (problem.status !== 422) {
-                failed(problem);
-                return;
-            }
-            this._sendEach(list, index + 1, refused.concat([entry]), done, failed);
-        });
-    }
-
-    _notify(text) {
+    notify(text) {
         this.notice = text;
         this.rebuild(true);
         if (this._noticeSource)

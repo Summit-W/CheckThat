@@ -19,8 +19,9 @@ device, read and write; `checkthat token create <name>`). Errors are JSON `{"det
 | `GET /api/v1/calendars/{id}/events` | `{calendar_id, events_rev, events}` of one background calendar |
 | `GET/POST/PATCH/DELETE /api/v1/calendars…` | managing background calendars (`docs/archiv/podklady.md`) |
 
-Limits on POST: 5 MB (413) and 1000 items + 1000 countdowns (422). One invalid record refuses
-the whole request with 422; clients then send their records one by one and drop the refused ones.
+Limits on POST: 5 MB (413) and 1000 items + 1000 countdowns (422); clients send a longer outbox in
+batches of 1000. One invalid record refuses the whole request with 422; clients then send that
+batch's records one by one and drop the refused ones (a notice names them).
 401 means the token is unknown or revoked.
 
 ## Records
@@ -55,7 +56,12 @@ the whole request with 422; clients then send their records one by one and drop 
    - the server sends another `data_id` than the copy came from (a restore from a backup gives
      the data a new one), or
    - the server's `rev` is lower than the client's (its database was replaced by an older copy).
-7. **Local format.** Each client keeps a `DATA_VERSION` with its copy (now 3). An update that
+7. **What a client keeps.** A client saves its copy only when a download brought something
+   (`brings`). The desktop widgets show only open records, so their copy drops ticked-off and
+   deleted ones once they don't wait in the outbox (`mergeChanges`); one opened again elsewhere
+   comes back with the sync. Android keeps ticked-off items for the history in its calendar and
+   drops deleted ones. After a sync that brought nothing, clients don't redraw or replan anything.
+8. **Local format.** Each client keeps a `DATA_VERSION` with its copy (now 3). An update that
    needs more than the copy holds raises it, and the client downloads from 0 once.
 
 ## Changing the protocol

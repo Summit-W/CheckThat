@@ -252,9 +252,13 @@ class Repo(context: Context) {
         syncLock.withLock {
             _status.update { it.copy(state = SyncStatus.State.Syncing) }
             val api = Api(serverUrl, token)
+            // Widgets and reminders follow only when the data here changed: a quiet sync
+            // (most of them) leaves the alarms as they are and draws nothing again
+            var dataChanged = false
             val ok = try {
                 val refused = sendOutbox(api)
-                pull(api)
+                dataChanged = refused.isNotEmpty()
+                dataChanged = pull(api) || dataChanged
                 _status.update {
                     it.copy(state = SyncStatus.State.Ok, lastSync = Instant.now(),
                         message = refused.joinToString(", "))
@@ -269,8 +273,11 @@ class Repo(context: Context) {
                 false
             }
             _status.update { it.copy(pending = pendingCount()) }
+            ok to dataChanged
+        }.let { (ok, dataChanged) ->
+            if (dataChanged) changed()
             ok
-        }.also { changed() }
+        }
     }
 
     private suspend fun loadOutbox(): List<Item> = dao.outboxJson().map { it.toItem() }
@@ -281,9 +288,15 @@ class Repo(context: Context) {
 
     /** Returns the titles of what the server refused for good (it is dropped here too). */
     private suspend fun sendOutbox(api: Api): List<String> {
-        val sending = loadOutbox()
-        val sendingCountdowns = loadCountdownOutbox()
-        if (sending.isEmpty() && sendingCountdowns.isEmpty()) return emptyList()
+        val items = loadOutbox().chunked(MAX_BATCH)
+        val countdowns = loadCountdownOutbox().chunked(MAX_BATCH)
+        // In batches the server takes
+        return (0 until maxOf(items.size, countdowns.size)).flatMap { i ->
+            sendBatch(api, items.getOrElse(i) { emptyList() }, countdowns.getOrElse(i) { emptyList() })
+        }
+    }
+
+    private suspend fun sendBatch(api: Api, sending: List<Item>, sendingCountdowns: List<Countdown>): List<String> {
         try {
             api.push(sending, sendingCountdowns)
             dropSent(sending, sendingCountdowns)
@@ -330,7 +343,8 @@ class Repo(context: Context) {
         }
     }
 
-    private suspend fun pull(api: Api) {
+    /** Returns whether anything came down. */
+    private suspend fun pull(api: Api): Boolean {
         // Versions before 0.7 skipped the countdowns: fetch everything once more to get them
         val complete = dao.meta("data") == DATA_VERSION
         val since = if (complete) dao.meta("rev")?.toLongOrNull() ?: 0L else 0L
@@ -349,11 +363,14 @@ class Repo(context: Context) {
                 dao.putMeta(MetaRow("rev", "0"))
                 dao.putMeta(MetaRow("data_id", ""))
             }
-            return pull(api)
+            pull(api)
+            return true
         }
         db.withTransaction {
             dao.put(incoming(changes.items, loadOutbox()).map { it.toRow() })
             dao.putCountdowns(incoming(changes.countdowns, loadCountdownOutbox()).map { it.toRow() })
+            dao.dropDeleted()
+            dao.dropDeletedCountdowns()
         }
         // The events come apart, a whole calendar at once; the rev is kept only once they are all here
         storeCalendars(api, changes.calendars)
@@ -362,11 +379,14 @@ class Repo(context: Context) {
             dao.putMeta(MetaRow("data", DATA_VERSION))
             if (!changes.dataId.isNullOrEmpty()) dao.putMeta(MetaRow("data_id", changes.dataId))
         }
+        return changes.items.isNotEmpty() || changes.countdowns.isNotEmpty() || changes.calendars.isNotEmpty()
     }
 
     private companion object {
         /** Grows when the local copy must be fetched again in full (it lacked something): 3 = background calendars. */
         const val DATA_VERSION = "3"
+        /** Records of each kind the server takes in one POST. */
+        const val MAX_BATCH = 1000
     }
 
     private suspend fun changed() {

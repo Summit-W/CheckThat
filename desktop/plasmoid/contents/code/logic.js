@@ -755,8 +755,11 @@ var DATA_VERSION = 3;
 // A copy as saved by any version, in today's shape
 function upgradeCache(cache) {
     cache = cache || {};
-    return { rev: cache.rev || 0, items: cache.items || {}, countdowns: cache.countdowns || {},
-             calendars: cache.calendars || {}, data: cache.data || 0 };
+    var upgraded = { rev: cache.rev || 0, items: cache.items || {}, countdowns: cache.countdowns || {},
+                     calendars: cache.calendars || {}, data: cache.data || 0 };
+    if (cache.data_id)
+        upgraded.data_id = cache.data_id;
+    return upgraded;
 }
 
 // Where the next download starts: everything once after an update that needs it
@@ -808,11 +811,31 @@ function mergeInto(target, incoming, outbox) {
     });
 }
 
+// The local copy keeps only what the widget shows: ticked-off and deleted records go
+// once they don't wait to be sent (one opened again elsewhere comes back with the sync)
+function dropClosed(target, outbox, closed) {
+    for (var id in target) {
+        if (closed(target[id]) && !outbox.some(function (waiting) { return waiting.id === id; }))
+            delete target[id];
+    }
+}
+
+function closedItem(item) {
+    return !!(item.done_at || item.deleted_at);
+}
+
+function closedCountdown(cd) {
+    return !!cd.deleted_at;
+}
+
 // Changes from GET /api/v1/sync into the local copy
 function mergeChanges(cache, changes, outbox, countdownOutbox) {
     cache = upgradeCache(cache);
+    countdownOutbox = countdownOutbox || [];
     mergeInto(cache.items, changes.items, outbox);
-    mergeInto(cache.countdowns, changes.countdowns, countdownOutbox || []);
+    mergeInto(cache.countdowns, changes.countdowns, countdownOutbox);
+    dropClosed(cache.items, outbox, closedItem);
+    dropClosed(cache.countdowns, countdownOutbox, closedCountdown);
     // The server's own: nothing waits to be sent
     mergeInto(cache.calendars, changes.calendars, []);
     cache.rev = changes.rev;
@@ -820,6 +843,129 @@ function mergeChanges(cache, changes, outbox, countdownOutbox) {
     if (changes.data_id)
         cache.data_id = changes.data_id;
     return cache;
+}
+
+// Whether a download brings anything for the local copy; without it nothing needs saving
+function brings(cache, changes) {
+    return changes.rev !== cache.rev || cache.data !== DATA_VERSION
+        || (!!changes.data_id && changes.data_id !== cache.data_id)
+        || (changes.items || []).length > 0 || (changes.countdowns || []).length > 0
+        || (changes.calendars || []).length > 0;
+}
+
+// ── one sync with the server (Plasma, GNOME) ───────────────────
+
+var MAX_BATCH = 1000; // records of each kind the server takes in one POST
+
+// One sync: the outbox goes up (in batches the server takes), the changes come down,
+// then the events of the background calendars that changed. The store `s` holds the
+// state in s.cache, s.outbox, s.countdownOutbox, s.events and s.lang, and provides:
+//   s.request(method, path, body, ok, fail)  fail({status, text}); status 0: no connection
+//   s.persist(parts)    saves those parts of the state ("cache", "outbox", "countdownOutbox", "events")
+//   s.notify(text)      a passing notice
+//   s.synced(problem)   the end: problem null once the changes came down, else {status, text}
+function syncWith(s) {
+    sendBatches(s, s.outbox.slice(), s.countdownOutbox.slice(), 0, [], function (refused) {
+        dropRefused(s, refused);
+        pullChanges(s);
+    });
+}
+
+function sendBatches(s, items, countdowns, start, refused, done) {
+    var batchItems = items.slice(start, start + MAX_BATCH);
+    var batchCountdowns = countdowns.slice(start, start + MAX_BATCH);
+    if (batchItems.length === 0 && batchCountdowns.length === 0)
+        return done(refused);
+    var next = function (stillRefused) {
+        afterUpload(s, batchItems, batchCountdowns);
+        sendBatches(s, items, countdowns, start + MAX_BATCH, stillRefused, done);
+    };
+    s.request("POST", "/api/v1/sync", uploadBody(batchItems, batchCountdowns), function () {
+        next(refused);
+    }, function (problem) {
+        if (problem.status !== 422)
+            return s.synced(problem);
+        // One the server refuses stops the whole batch: send them one by one
+        var each = batchItems.map(function (record) { return { kind: "items", record: record }; })
+            .concat(batchCountdowns.map(function (record) { return { kind: "countdowns", record: record }; }));
+        sendEach(s, each, 0, refused, next);
+    });
+}
+
+function sendEach(s, list, index, refused, done) {
+    if (index >= list.length)
+        return done(refused);
+    var entry = list[index];
+    var body = entry.kind === "items" ? uploadBody([entry.record], []) : uploadBody([], [entry.record]);
+    s.request("POST", "/api/v1/sync", body, function () {
+        sendEach(s, list, index + 1, refused, done);
+    }, function (problem) {
+        if (problem.status !== 422)
+            return s.synced(problem);
+        sendEach(s, list, index + 1, refused.concat([entry]), done);
+    });
+}
+
+function afterUpload(s, items, countdowns) {
+    s.outbox = afterSent(s.outbox, items);
+    s.countdownOutbox = afterSent(s.countdownOutbox, countdowns);
+    s.persist(["outbox", "countdownOutbox"]);
+}
+
+// What the server refused for good: never on the server, so off the list here too
+function dropRefused(s, refused) {
+    if (refused.length === 0)
+        return;
+    refused.forEach(function (e) {
+        var kept = s.cache[e.kind][e.record.id];
+        if (kept && kept.rev === undefined)
+            delete s.cache[e.kind][e.record.id];
+    });
+    s.persist(["cache"]);
+    s.notify(t(s.lang, "refused", { title: refused.map(function (e) { return e.record.title || e.record.name; }).join(", ") }));
+}
+
+function pullChanges(s) {
+    // Once after an update that keeps more than before: everything from 0
+    var since = sinceOf(s.cache);
+    s.request("GET", "/api/v1/sync?since=" + since, undefined, function (changes) {
+        if (mustRestart(s.cache, since, changes)) {
+            // Restored from a backup or an older copy: download everything again
+            s.cache = restart(s.outbox, s.countdownOutbox);
+            return pullChanges(s);
+        }
+        var parts = brings(s.cache, changes) ? ["cache"] : [];
+        s.cache = mergeChanges(s.cache, changes, s.outbox, s.countdownOutbox);
+        var kept = keptEvents(s.cache.calendars, s.events);
+        if (Object.keys(kept).length !== Object.keys(s.events).length) {
+            s.events = kept;
+            parts.push("events");
+        }
+        if (parts.length > 0)
+            s.persist(parts);
+        fetchEvents(s, calendarsToFetch(s.cache.calendars, s.events), 0);
+    }, function (problem) { s.synced(problem); });
+}
+
+// The events of the calendars that changed, one calendar after another. One that
+// fails is tried again with the next sync (its events_rev still differs).
+function fetchEvents(s, ids, index) {
+    if (index >= ids.length)
+        return s.synced(null);
+    s.request("GET", "/api/v1/calendars/" + encodeURIComponent(ids[index]) + "/events", undefined, function (answer) {
+        var next = {};
+        for (var key in s.events)
+            next[key] = s.events[key];
+        next[ids[index]] = { events_rev: answer.events_rev, events: answer.events || [] };
+        s.events = next;
+        s.persist(["events"]);
+        fetchEvents(s, ids, index + 1);
+    }, function (problem) {
+        if (problem.status === 0)
+            return s.synced(null);
+        console.warn("CheckThat: downloading the events of a calendar failed: " + problem.status);
+        fetchEvents(s, ids, index + 1);
+    });
 }
 
 // ── editing and deleting ───────────────────────────────────────
