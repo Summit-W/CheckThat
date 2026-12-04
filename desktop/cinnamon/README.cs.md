@@ -17,7 +17,7 @@ Běží uvnitř Cinnamonu, bez vlastního procesu. Obsah karty je ten z rozší�
 Stejným příkazem jako pro Plasmu (viz [`../README.cs.md`](../README.cs.md)). Instalátor Cinnamon pozná sám (`XDG_CURRENT_DESKTOP`):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
 Nainstaluje desklet, předá mu adresu serveru, token a jazyk, dá ho na plochu a zapne automatické aktualizace. Jazyk se volí přidáním `cs` nebo `en` za token. Když instalátor běží mimo plochu (třeba přes ssh), přidej pro jistotu `cinnamon`; desklet se pak ukáže po dalším přihlášení.

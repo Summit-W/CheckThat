@@ -93,6 +93,9 @@ func runAdmin(args []string, stdout io.Writer) error {
 			fmt.Fprintf(stdout, "On Windows, in PowerShell:\n  & ([scriptblock]::Create((irm %s/windows/install))) %s\n\n",
 				publicURL(), token)
 		}
+		if publicURL() == placeholderURL {
+			fmt.Fprintf(stdout, "Replace %s with the address your devices use to reach the server\n(or set CHECKTHAT_PUBLIC_URL in compose to have it filled in).\n\n", placeholderURL)
+		}
 		fmt.Fprintf(stdout, "Token for '%s' (shown only now):\n%s\n", args[2], token)
 	case args[0] == "token" && len(args) == 2 && args[1] == "list":
 		devices, err := listDevices(db)

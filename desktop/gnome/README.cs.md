@@ -17,7 +17,7 @@ Běží uvnitř GNOME Shellu, bez vlastního procesu.
 Stejným příkazem jako pro Plasmu (viz [`../README.cs.md`](../README.cs.md)). Instalátor GNOME pozná sám (`XDG_CURRENT_DESKTOP`):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
 Nainstaluje rozšíření přes `gnome-extensions install`, uloží adresu serveru, token a jazyk do jeho nastavení (GSettings), zapne ho a zapne automatické aktualizace. **Nové rozšíření GNOME Shell načte až při dalším přihlášení**, takže se jednou odhlas a znovu přihlas. Jazyk zvolíš přidáním `cs` nebo `en` za token. Když instalátor spouštíš mimo plochu (třeba přes ssh), přidej pro jistotu `gnome`.
