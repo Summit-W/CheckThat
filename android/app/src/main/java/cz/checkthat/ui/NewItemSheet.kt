@@ -310,6 +310,7 @@ private fun RepeatDialog(initial: String?, startDay: LocalDate, onDismiss: () ->
                         interval, { interval = it.filter(Char::isDigit).take(3) }, Modifier.size(width = 72.dp, height = 56.dp),
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
+                    if (T.afterInterval.isNotEmpty()) Text(T.afterInterval, fontSize = 16.sp)
                     Box {
                         Field(units.getValue(freq)) { freqMenu = true }
                         DropdownMenu(freqMenu, onDismissRequest = { freqMenu = false }) {
