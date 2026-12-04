@@ -29,7 +29,7 @@ docker exec checkthat checkthat token create laptop
 **2. On the computer,** run the command it prints (with the address the computer reaches the server at):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
 The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The widget follows your system language; to pick one, add it after the token: `sh -s <token> en` or `sh -s <token> cs`.
@@ -39,7 +39,7 @@ On Wayland the widget stays in the top-right corner of the screen and moves back
 The same command also changes the language: write the language instead of the token (the token stays):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s en     # or cs
+curl -fsSL http://<server>:<port>/desktop/install | sh -s en     # or cs
 ```
 
 ## Updates
