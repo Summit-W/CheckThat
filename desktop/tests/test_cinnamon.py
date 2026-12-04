@@ -1,0 +1,115 @@
+"""The Cinnamon desklet (desktop/cinnamon, put together by packaging/cinnamon-desklet.sh)
+inside a real Cinnamon on a virtual X screen, installed as checkthat-setup installs it
+and driven by tests/cinnamon/probe.py against a real CheckThat server.
+
+Needs Cinnamon 6, Xvfb and xdotool (Debian/Ubuntu: apt install cinnamon xvfb xdotool)
+and a built server:
+    (cd server && go build -o /tmp/checkthat .)
+    CHECKTHAT_SERVER_BIN=/tmp/checkthat python3 -m unittest desktop.tests.test_cinnamon
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_gnome as gnome  # noqa: E402 – the server and the made-up data are shared
+
+DESKTOP = Path(__file__).resolve().parents[1]
+NEEDS = all(shutil.which(tool) for tool in ("cinnamon", "Xvfb", "xdotool", "dbus-run-session"))
+
+
+class Package(unittest.TestCase):
+    def test_the_desklet_is_put_together_from_the_gnome_modules(self):
+        with gnome.tempfile.TemporaryDirectory() as tmp:
+            folder = gnome.packed_extension(tmp).parents[1] / "cinnamon/checkthat@summit-w"
+            metadata = json.loads((folder / "metadata.json").read_text())
+            self.assertEqual(metadata["uuid"], "checkthat@summit-w")
+            self.assertEqual(metadata["version"], "9.9.9")
+            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "parts.js", "logic.js", "stylesheet.css",
+                         "settings-schema.json", "settings-override-cs.json", "icons/checkthat-birthday-symbolic.svg"):
+                self.assertTrue((folder / name).is_file(), name)
+            # Cinnamon's loader: no ES modules left, its require() instead
+            for path in folder.glob("*.js"):
+                text = path.read_text()
+                self.assertNotRegex(text, r"(?m)^(import |export )", path.name)
+            self.assertIn("= require('./parts.js');", (folder / "widget.js").read_text())
+            self.assertIn("imports.gi.versions.Soup = '3.0'; const Soup = imports.gi.Soup;", (folder / "store.js").read_text())
+            self.assertIn("const PopupMenu = imports.ui.popupMenu;", (folder / "parts.js").read_text())
+            # Every setting the Czech labels name is in the schema
+            schema = json.loads((folder / "settings-schema.json").read_text())
+            czech = json.loads((folder / "settings-override-cs.json").read_text())
+            self.assertLessEqual(set(czech), set(schema))
+            self.assertEqual(sorted(czech["language"]["options"].values()), sorted(schema["language"]["options"].values()))
+
+    @unittest.skipUnless(shutil.which("cjs") or shutil.which("gjs"), "needs cjs or gjs")
+    def test_every_module_parses(self):
+        with gnome.tempfile.TemporaryDirectory() as tmp:
+            folder = gnome.packed_extension(tmp).parents[1] / "cinnamon/checkthat@summit-w"
+            js = shutil.which("cjs") or shutil.which("gjs")
+            for path in sorted(folder.glob("*.js")):
+                # As Cinnamon does: the file as the body of a function (syntax only)
+                check = f"new Function('require', 'exports', 'module', {json.dumps(path.read_text())});"
+                result = subprocess.run([js, "-c", check], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
+
+
+@unittest.skipUnless(NEEDS and gnome.SERVER_BIN, "needs cinnamon, Xvfb, xdotool and CHECKTHAT_SERVER_BIN")
+class InCinnamon(gnome.WithServer, unittest.TestCase):
+    """Screenshots of the card go to CHECKTHAT_SHOTS when set (CI keeps them)."""
+
+    def test_the_desklet_in_cinnamon(self):
+        gnome.InGnomeShell.seed(self)
+        scratch = Path(self.tmp.name) / "cinnamon"
+        scratch.mkdir()
+        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8",
+               "TZ": os.environ.get("TZ", "Europe/Prague")}
+        env.pop("DISPLAY", None)
+        shots = os.environ.get("CHECKTHAT_SHOTS")
+        if shots:
+            Path(shots).mkdir(parents=True, exist_ok=True)
+            env["CHECKTHAT_SHOTS"] = str(Path(shots).resolve())
+        result = subprocess.run(["sh", str(DESKTOP / "tests/cinnamon/run.sh"), str(self.ext.parents[1]), str(scratch)],
+                                env=env, capture_output=True, text=True, timeout=300)
+        log = result.stdout
+        if shots:
+            (Path(shots) / "cinnamon.log").write_text(log + result.stderr)
+        problems = [line for line in log.splitlines()
+                    if "PROBE ERROR" in line or "Bail out" in line or ("checkthat" in line.lower() and "error" in line.lower())]
+        self.assertEqual(problems, [], log[-5000:] + result.stderr[-2000:])
+        found = [line.split("PROBE RESULT ", 1)[1] for line in log.splitlines() if "PROBE RESULT " in line]
+        self.assertTrue(found, log[-5000:] + result.stderr[-2000:])
+        seen = json.loads(found[0])
+
+        right, top, width = seen["corner"]
+        self.assertLess(width - right, 40)  # top-right, a little off the edge
+        self.assertLess(top, 60)
+        self.assertEqual(seen["groups"][:2], ["overdue", "today"])
+        self.assertIn("Přednáška – Dynamika", seen["rows"])
+        self.assertEqual(seen["tab"], "Úkoly")
+        self.assertTrue(seen["dark"])
+        self.assertTrue(seen["czechSettings"])
+        self.assertTrue(seen["grabbed"])
+        self.assertIn("Z Cinnamonu", seen["afterAdd"])
+        self.assertTrue(seen["escReleases"])
+        self.assertEqual(seen["ticked"], "Vrátit knihy do knihovny")
+        self.assertNotIn("Vrátit knihy do knihovny", seen["afterTick"])
+        self.assertTrue(seen["rowOpens"])
+        self.assertTrue(seen["escBack"])
+        self.assertTrue(seen["escReleases2"])
+        self.assertTrue(seen["outsideReleases"])
+        self.assertEqual(seen["countdowns"], ["Babička 2"])
+        self.assertEqual(seen["english"], "Tasks")
+        self.assertTrue(seen["englishSettings"])
+        self.assertTrue(seen["light"])
+        items, _ = self.server_items()
+        self.assertIsNotNone(items["Vrátit knihy do knihovny"]["done_at"])
+        self.assertIn("Z Cinnamonu", items)
+
+
+if __name__ == "__main__":
+    unittest.main()

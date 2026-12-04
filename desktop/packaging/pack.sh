@@ -1,6 +1,7 @@
 #!/bin/sh
 # Packs what the server hands out to computers: install.sh and checkthat-desktop.tar.gz
-# (the Plasma widget, the GNOME Shell extension, their setup, update and uninstall scripts).
+# (the Plasma widget, the GNOME Shell extension, the Cinnamon desklet, their setup, update
+# and uninstall scripts).
 #
 #   sh desktop/packaging/pack.sh <version> <output folder>
 #
@@ -24,7 +25,11 @@ cp -r "$desktop/gnome" "$ext"
 rm -f "$ext/logic.js" "$ext/README.md" "$ext/README.cs.md" "$ext/schemas/gschemas.compiled"
 sh "$desktop/packaging/logic-variant.sh" es > "$ext/logic.js"
 sed -i "s/\"version-name\": \"dev\"/\"version-name\": \"$version\"/" "$ext/metadata.json"
-for script in checkthat-setup checkthat-setup-gnome checkthat-update checkthat-uninstall; do
+# The Cinnamon desklet (cinnamon-desklet.sh puts it together from GNOME's modules)
+desklet="$pkg/cinnamon/checkthat@summit-w"
+sh "$desktop/packaging/cinnamon-desklet.sh" "$desklet"
+sed -i "s/\"version\": \"dev\"/\"version\": \"$version\"/" "$desklet/metadata.json"
+for script in checkthat-setup checkthat-setup-gnome checkthat-setup-cinnamon checkthat-update checkthat-uninstall; do
     cp "$desktop/packaging/$script" "$pkg/$script"
     chmod 755 "$pkg/$script"
 done

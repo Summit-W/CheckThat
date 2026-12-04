@@ -1,0 +1,10 @@
+{
+    "uuid": "checkthat@summit-w",
+    "name": "CheckThat",
+    "description": "Your open tasks and countdowns from your own CheckThat server, on the desktop. Tick off, add, edit and delete them; works offline.",
+    "cinnamon-version": ["6.0"],
+    "max-instances": 1,
+    "prevent-decorations": true,
+    "url": "https://github.com/Summit-W/checkthat",
+    "version": "dev"
+}
