@@ -115,6 +115,29 @@ class RepoServerTest {
         assertNotNull(other().pull(0).items.single().doneAt)
     }
 
+    @Test fun quietSyncLeavesAlarmsAndWidgetsAlone() = runBlocking {
+        assertTrue(repo.connect(url, token).isSuccess)
+        var outside = 0
+        repo.onChange = { outside++ }
+        val item = Draft().withText("Smazat", LocalDateTime.now()).toItem(ZoneId.of("Europe/Prague"), Instant.now())
+        repo.save(item)
+        assertTrue(repo.sync())
+        val afterSave = outside
+        // Nothing new on the server: no new alarms, no widgets drawn again
+        assertTrue(repo.sync())
+        assertEquals(afterSave, outside)
+        // Something new: they follow
+        other().push(listOf(other().pull(0).items.single().copy(title = "Jinak",
+            updatedAt = cz.checkthat.logic.stamp(Instant.now().plusSeconds(2)))))
+        assertTrue(repo.sync())
+        assertEquals(afterSave + 1, outside)
+        // A deleted item leaves the local database once the server has it
+        repo.delete(item.id)
+        assertTrue(repo.sync())
+        assertEquals(null, repo.item(item.id))
+        assertTrue(repo.doneItems().isEmpty())
+    }
+
     @Test fun refusedItemIsDropped() = runBlocking {
         assertTrue(repo.connect(url, token).isSuccess)
         val good = Draft().withText("Nákup", LocalDateTime.now()).toItem(ZoneId.of("Europe/Prague"), Instant.now())

@@ -111,6 +111,13 @@ interface ItemDao {
     @Query("DELETE FROM countdown_outbox")
     suspend fun clearCountdownOutbox()
 
+    /** Deleted ones are needed nowhere once the server has them (the outbox keeps its own copy). */
+    @Query("DELETE FROM items WHERE open = 0 AND json LIKE '%\"deleted_at\":%'")
+    suspend fun dropDeleted()
+
+    @Query("DELETE FROM countdowns WHERE open = 0")
+    suspend fun dropDeletedCountdowns()
+
     /** Ticked-off and deleted items, for the history in the calendar */
     @Query("SELECT json FROM items WHERE open = 0")
     suspend fun closedJson(): List<String>

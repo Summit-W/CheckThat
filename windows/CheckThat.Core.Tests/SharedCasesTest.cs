@@ -16,8 +16,14 @@ public class SharedCasesTest
 
     static TimeZoneInfo Zone(string name) => TimeZoneInfo.FindSystemTimeZoneById(name);
 
+    // What only the Linux widgets do: Windows types the time and the countdown's date with its
+    // own pickers (TimePicker, CalendarDatePicker), so it has no rule for them
+    static readonly HashSet<string> DesktopOnly = ["parseClock", "countdownDayLabel"];
+
     public static IEnumerable<object[]> Cases() =>
-        Enumerable.Range(0, Fixture["cases"]!.AsArray().Count).Select(i => new object[] { i });
+        Enumerable.Range(0, Fixture["cases"]!.AsArray().Count)
+            .Where(i => !DesktopOnly.Contains(Fixture["cases"]![i]!["fn"]!.GetValue<string>()))
+            .Select(i => new object[] { i });
 
     [Theory]
     [MemberData(nameof(Cases))]
@@ -123,7 +129,6 @@ public class SharedCasesTest
             case "repeatLabel": return R.RepeatLabel(a[0]?.GetValue<string>(), Str(a[1]));
             case "reminderLabel": return Rules.ReminderLabel(Str(a[0]), Str(a[1]));
             case "pickedLabel": return R.PickedLabel(Str(a[0]), Int(a[1]), Now(a[2]), Str(a[3]));
-            case "countdownDayLabel": return Rules.CountdownDayLabel(Str(a[0]), Bool(a[1]), Str(a[2]));
             case "itemForm":
             {
                 var f = R.ItemForm(Obj(a[0]), Str(a[1]));
@@ -137,7 +142,6 @@ public class SharedCasesTest
             case "daysWord": return Rules.DaysWord(Int(a[0]), Str(a[1]));
             case "quickDays": return Arr(R.QuickDays(Now(a[0])), d => new JsonObject { ["key"] = d.Key, ["day"] = d.Day });
             case "dayForClock": return R.DayForClock(Int(a[0]), Now(a[1]));
-            case "parseClock": return Rules.ParseClock(Str(a[0]));
             case "reminderOptions": return Arr(Rules.ReminderOptions(Bool(a[0])), k => k);
             case "validReminder": return Rules.ValidReminder(Str(a[0]), Bool(a[1]));
             case "buildFields": return R.BuildFields(Str(a[0]), Str(a[1]), Int(a[2]), Str(a[3]), a[4]?.GetValue<string>());
@@ -152,6 +156,7 @@ public class SharedCasesTest
             case "afterSent": return J.Array(Rules.AfterSent(List(a[0]), List(a[1])));
             case "mustRestart": return Rules.MustRestart(Cache.FromJson(a[0]), J.Long(a[1]), Obj(a[2]));
             case "restart": return Rules.Restart(List(a[0]), List(a[1])).ToJson();
+            case "brings": return Rules.Brings(Cache.FromJson(a[0]), Obj(a[1]));
             case "mergeChanges": return Rules.MergeChanges(Cache.FromJson(a[0]), Obj(a[1]), List(a[2]), List(a[3])).ToJson();
             case "applyLocal":
                 return J.Array(Rules.ApplyLocal(Cache.FromJson(a[0]), List(a[1]), Obj(a[2]), a[3]?.GetValue<string>() ?? "items"));

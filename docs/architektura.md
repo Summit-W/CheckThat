@@ -37,7 +37,7 @@ Jedna binárka v Go se SQLite (čistě Go driver, bez C). Image `ghcr.io/summit-
 | `store.go` | SQLite (WAL, jedno spojení), migrace přes `PRAGMA user_version`, počítadlo `rev`, `data_id`, záloha (`VACUUM INTO`) a obnova |
 | `model.go`, `api.go`, `auth.go` | položky a odpočty, validace, `GET/POST /api/v1/sync`, tokeny zařízení (v DB jen SHA-256) |
 | `calendars*.go`, `ical.go`, `recur.go` | podkladové kalendáře: odběr z adresy (každou hodinu, ETag) nebo nahraný soubor, vlastní čtečka .ics, rozbalení opakování (RRULE, EXDATE, RECURRENCE-ID) do výskytů ±1 rok, REST `/api/v1/calendars` |
-| `mirror.go` | živé kopie: po každé změně do každé složky v `/mirrors/*` celá DB, čitelný JSON a denní historie (14 dní) |
+| `mirror.go` | živé kopie: po každé změně do každé složky v `/mirrors/*` celá DB, čitelný JSON a denní historie (14 dní); při víc složkách se DB vypíše jednou a zkopíruje |
 | `desktop.go` | `/desktop/install`, `/desktop/version` a archiv widgetu pro Plasmu i GNOME, zabudovaný v binárce |
 | `windows.go` | `/windows/install` (skript zabudovaný v binárce), `/windows/version`, zip (stáhne si ho z GitHub releasu své verze, ověří SHA-256 a drží v `/data/windows/`) |
 
@@ -50,12 +50,12 @@ Android 12+ (Material You, barvy z tapety). `logic/` jsou čisté funkce testova
 - **Obrazovky:** Agenda (po dnech), Kalendář (plynulé posouvání po týdnech, panel dne), Odpočty, Nová položka (rozpoznání data a času z textu, začátek/konec, celý den, opakování, připomínka, poznámka), Podkladové kalendáře.
 - **Widgety:** Agenda (odškrtávání, vrácení do 8 s), Odpočty, Týden. Všechny začínají na 4×2 a jdou roztáhnout jen dolů, ve výchozím stavu průhledné, nastavení pozadí 0–80 % a tmavého textu.
 - **Připomínky** plánuje telefon sám přes AlarmManager (funguje offline): max. 200 alarmů, 400 dní dopředu, Hotovo / Odložit v oznámení. One UI alarmy zdržuje – baterie aplikace má být „Neomezeno“.
-- **Sync** při otevření, po změně a WorkManagerem ~15 min. Povolené HTTP bez šifrování (server v domácí síti / za VPN), https funguje taky.
+- **Sync** při otevření, po změně a WorkManagerem ~15 min. Alarmy a widgety se obnovují jen po synchronizaci, která něco přinesla (a po každém zazvonění alarmu, takže okno 200 alarmů se posouvá samo). Povolené HTTP bez šifrování (server v domácí síti / za VPN), https funguje taky.
 - Distribuce: podepsané APK v GitHub Release → Obtainium.
 
 ### Desktop Linux (`desktop/`)
 
-Plasma i GNOME sdílejí jedna pravidla: `desktop/plasmoid/contents/code/logic.js` (texty, skupiny, rychlé přidání, fronta, opakování, odpočty, podklady). Pro GNOME z něj `packaging/logic-variant.sh es` udělá ES modul; varianta `script` je připravená pro Cinnamon.
+Plasma i GNOME sdílejí jedna pravidla i postup synchronizace (`syncWith`): `desktop/plasmoid/contents/code/logic.js` (texty, skupiny, rychlé přidání, fronta, synchronizace, opakování, odpočty, podklady). Úložiště a síť má každé prostředí vlastní (`Store.qml`, `store.js`). Místní kopie drží jen otevřené záznamy a ukládá se jen po změně. Pro GNOME z něj `packaging/logic-variant.sh es` udělá ES modul; varianta `script` je připravená pro Cinnamon.
 
 - **Plasma 6** (`plasmoid/`): v panelu ikona s počtem, na ploše karta, nebo připnutá v rohu obrazovky přes Wayland layer-shell (sleduje obrazovku). Místní kopie v QtQuick.LocalStorage (`Store.qml`).
 - **GNOME Shell 46+** (`gnome/`): ikona s počtem v horní liště, obsah v rozbalovací nabídce, úpravy jako vysouvací podstránky. Místní kopie jako JSON v `~/.local/share/checkthat/data/`, nastavení v GSettings.
