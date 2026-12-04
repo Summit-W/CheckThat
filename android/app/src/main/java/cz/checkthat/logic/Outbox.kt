@@ -41,10 +41,16 @@ fun incoming(changes: List<Item>, outbox: List<Item>): List<Item> {
 }
 
 /**
- * When the server answers with a lower rev than we know, it went back in time
- * (restored from an old copy): everything must come down again from 0.
+ * The server holds other data than this copy came from: restored from a backup (a new
+ * data_id) or started again from an older database (the rev went back). Then the copy is
+ * dropped and everything comes down again from 0. Same rule as mustRestart in logic.js.
  */
-fun serverWentBack(serverRev: Long, localRev: Long): Boolean = serverRev < localRev
+fun mustRestart(localDataId: String?, since: Long, serverRev: Long, serverDataId: String?): Boolean {
+    // Downloading everything already: nothing to drop
+    if (since == 0L) return false
+    if (!serverDataId.isNullOrEmpty() && !localDataId.isNullOrEmpty() && serverDataId != localDataId) return true
+    return serverRev < since
+}
 
 // The same for countdowns.
 

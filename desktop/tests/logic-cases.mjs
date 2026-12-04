@@ -215,6 +215,15 @@ function cases() {
 
     add("deletedVersion", ITEMS.b, NOW);
 
+    // A restored server (new data_id) or an older database (rev back): everything again
+    add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 41, data_id: "aaaa" });
+    add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 52, data_id: "bbbb" });
+    add("mustRestart", { rev: 40 }, 40, { rev: 41, data_id: "bbbb" });
+    add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 12, data_id: "aaaa" });
+    add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 12 });
+    add("mustRestart", { rev: 40, data_id: "aaaa" }, 0, { rev: 52, data_id: "bbbb" });
+    add("mergeChanges", { rev: 40, data: 3, items: {}, countdowns: {}, calendars: {}, data_id: "aaaa" }, { rev: 52, data_id: "bbbb", items: [], countdowns: [], calendars: [] }, [], []);
+
     // A second change within the same second still gets a later stamp
     const justNow = item("s1", "Právě změněno", "2026-11-24T14:00:00+01:00", { updated_at: "2026-11-24T11:00:00Z" });
     const ahead = item("s2", "Už o vteřinu napřed", "2026-11-24T14:00:00+01:00", { updated_at: "2026-11-24T11:00:01Z" });

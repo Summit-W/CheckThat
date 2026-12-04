@@ -110,6 +110,9 @@ func (s *server) pull(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 	var out syncPull
 	if out.Rev, err = currentRev(tx); err == nil {
+		out.DataID, err = currentDataID(tx)
+	}
+	if err == nil {
 		if out.Items, err = queryItems(tx, "WHERE rev > ? ORDER BY rev", since); err == nil {
 			if out.Countdowns, err = queryCountdowns(tx, "WHERE rev > ? ORDER BY rev", since); err == nil {
 				out.Calendars, err = queryCalendars(tx, "WHERE rev > ? ORDER BY rev", since)

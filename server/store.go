@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -109,6 +111,10 @@ var migrations = []string{`
 		rrule       TEXT,
 		PRIMARY KEY (calendar_id, uid, occurrence)
 	);
+`, `
+	-- Which data this is: a new id after a restore (and for a new database), so
+	-- clients know to drop their copy and download everything again.
+	ALTER TABLE sync_state ADD COLUMN data_id TEXT NOT NULL DEFAULT '';
 `}
 
 const (
@@ -172,7 +178,21 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
-	return nil
+	_, err := db.Exec("UPDATE sync_state SET data_id = ? WHERE id = 1 AND data_id = ''", newDataID())
+	return err
+}
+
+// newDataID names one set of data (see migration 3).
+func newDataID() string {
+	b := make([]byte, 8)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func currentDataID(q querier) (string, error) {
+	var id string
+	err := q.QueryRow("SELECT data_id FROM sync_state WHERE id = 1").Scan(&id)
+	return id, err
 }
 
 func currentRev(q querier) (int64, error) {
@@ -208,8 +228,10 @@ func backupTo(db *sql.DB, target string) error {
 
 // restoreFrom replaces all tasks, countdowns and calendars with those in a backup copy.
 // The device tokens in use now are kept, so no device has to be set up again,
-// and every restored record gets a revision above anything a client has seen,
-// so all clients download the restored data again.
+// and the data gets a new data_id, so all clients drop their copy and download
+// the restored data again (also what the backup lacks disappears from them).
+// Every restored record still gets a revision above anything a client has seen,
+// for clients from before data_id.
 func restoreFrom(db *sql.DB, source string) error {
 	source, err := filepath.Abs(source)
 	if err != nil {
@@ -299,7 +321,7 @@ func restoreFrom(db *sql.DB, source string) error {
 	if _, err := tx.Exec("UPDATE main.calendars SET events_rev = rev"); err != nil {
 		return err
 	}
-	if _, err := tx.Exec("UPDATE main.sync_state SET rev = ? WHERE id = 1", rev); err != nil {
+	if _, err := tx.Exec("UPDATE main.sync_state SET rev = ?, data_id = ? WHERE id = 1", rev, newDataID()); err != nil {
 		return err
 	}
 	return tx.Commit()

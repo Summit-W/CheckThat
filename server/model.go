@@ -64,6 +64,7 @@ type Countdown struct {
 
 type syncPull struct {
 	Rev        int64       `json:"rev"`
+	DataID     string      `json:"data_id"` // changes after a restore: clients then download everything again
 	Items      []Item      `json:"items"`
 	Countdowns []Countdown `json:"countdowns"`
 	Calendars  []Calendar  `json:"calendars"`
