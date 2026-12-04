@@ -1,6 +1,6 @@
 # CheckThat
 
-**Malý úkolníček a kalendář pro jednoho člověka na vlastním serveru: server, Android aplikace s widgety na plochu a widgety pro KDE Plasma, GNOME a Windows.**
+**Malý úkolníček a kalendář pro jednoho člověka na vlastním serveru: server, Android aplikace s widgety na plochu a widgety pro KDE Plasma, GNOME, Cinnamon a Windows.**
 
 [English](README.md)
 
@@ -14,6 +14,7 @@ CheckThat drží úkoly, události a narozeninové odpočty na serveru, který s
 - **Android aplikace:** agenda, kalendář posouvaný po týdnech a odpočty; napíšeš „Zubař zítra 9:00“ a datum se pozná z textu; připomínky fungují i offline; tři widgety na plochu (Agenda, Odpočty, Týden).
 - **Widget pro KDE Plasma 6:** otevřené úkoly na ploše nebo v panelu; přidávání, odškrtávání a úpravy úkolů i odpočtů.
 - **Rozšíření pro GNOME:** totéž v GNOME Shellu 46+, ikona s počtem v horní liště, která otevře seznam.
+- **Desklet pro Cinnamon:** totéž na kartě na ploše Cinnamonu 6+ (Linux Mint).
 - **Widget pro Windows:** totéž na Windows 11 a 10, nativní karta WinUI 3 v rohu plochy.
 - **Všude funguje i offline:** změny počkají v zařízení a odešlou se, jakmile je server dostupný.
 - **Malý server:** jeden kontejner (~18 MB, stahuje se 5 MB), kolem 10–20 MB RAM, uvnitř SQLite.
@@ -26,6 +27,7 @@ CheckThat drží úkoly, události a narozeninové odpočty na serveru, který s
  Android aplikace     ─┐
  widget pro Plasmu      │
  rozšíření pro GNOME    ├──  http(s)  ──►  CheckThat server (Docker)  ──►  živé kopie
+ desklet pro Cinnamon   │
  widget pro Windows    ─┘                         │
                                                   └── rozdává i widgety pro počítač a jejich aktualizace
 ```
@@ -36,7 +38,7 @@ Server ve výchozím stavu mluví obyčejným HTTP na portu 16384. Dostaneš se 
 
 1. **Server:** spusť kontejner přes Docker Compose – viz [`deploy/README.cs.md`](deploy/README.cs.md).
 2. **Telefon:** nainstaluj aplikaci z [releasů](https://github.com/Summit-W/CheckThat/releases) (nebo přes Obtainium kvůli automatickým aktualizacím) – viz [`android/README.cs.md`](android/README.cs.md).
-3. **Počítač:** widget nainstaluje jeden příkaz z tvého serveru – pro Plasmu viz [`desktop/README.cs.md`](desktop/README.cs.md), pro GNOME [`desktop/gnome/README.cs.md`](desktop/gnome/README.cs.md), pro Windows [`windows/README.cs.md`](windows/README.cs.md).
+3. **Počítač:** widget nainstaluje jeden příkaz z tvého serveru – pro Plasmu viz [`desktop/README.cs.md`](desktop/README.cs.md), pro GNOME [`desktop/gnome/README.cs.md`](desktop/gnome/README.cs.md), pro Cinnamon [`desktop/cinnamon/README.cs.md`](desktop/cinnamon/README.cs.md), pro Windows [`windows/README.cs.md`](windows/README.cs.md).
 
 ## Stav
 

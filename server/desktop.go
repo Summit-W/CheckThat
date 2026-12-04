@@ -1,7 +1,7 @@
 package main
 
-// The server also hands out the desktop widget (the Plasma widget and the GNOME
-// Shell extension, in one archive), so a computer that can reach
+// The server also hands out the desktop widget (the Plasma widget, the GNOME
+// Shell extension and the Cinnamon desklet, in one archive), so a computer that can reach
 // the server installs and updates it from here, with no GitHub access:
 //
 //	curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>

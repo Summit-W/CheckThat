@@ -2,7 +2,7 @@
 
 [Česky](README.cs.md)
 
-For GNOME Shell there is an extension with the same features, installed by the same command: [`gnome/README.md`](gnome/README.md).
+For GNOME Shell there is an extension and for Cinnamon a desklet with the same features, installed by the same command: [`gnome/README.md`](gnome/README.md), [`cinnamon/README.md`](cinnamon/README.md).
 
 A widget for Plasma 6 (a plasmoid) that shows your open tasks and countdowns from a CheckThat server. You can check tasks off, add, edit (click a row: title, date, time, reminder, notes) and delete them; countdowns (birthdays and other yearly dates) can be added, edited and deleted too – their reminders ring on the phone only.
 
@@ -89,9 +89,11 @@ plasmoid/                  the widget (QML), as Plasma gets it
   contents/code/logic.js   everything computed without QML: texts in both languages, dates, groups, new items, the queue of changes
   contents/ui/Store.qml    local copy and sync with the server
 gnome/                     the GNOME Shell extension (gnome/README.md)
+cinnamon/                  the Cinnamon desklet, around the extension's list (cinnamon/README.md)
 packaging/                 install, update, uninstall; pack.sh packs the widget and the extension for the server,
-                           logic-variant.sh makes logic.js an ES module for GNOME (and a plain script for Cinnamon)
-tests/                     tests of the logic (Node), of the widget against a real server (PySide6), of the GNOME extension
+                           logic-variant.sh makes logic.js an ES module for GNOME and a plain script for Cinnamon,
+                           cinnamon-desklet.sh puts the desklet together
+tests/                     tests of the logic (Node), of the widget against a real server (PySide6), of the GNOME extension and the Cinnamon desklet
 ```
 
 ```bash

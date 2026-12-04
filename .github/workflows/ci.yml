@@ -106,6 +106,9 @@ jobs:
           grep -q '"version-name": "ci"' 'checkthat-desktop/gnome/checkthat@summit-w/metadata.json'
           grep -q '^export {' 'checkthat-desktop/gnome/checkthat@summit-w/logic.js'
           test -x checkthat-desktop/checkthat-setup-gnome
+          grep -q '"version": "ci"' 'checkthat-desktop/cinnamon/checkthat@summit-w/metadata.json'
+          grep -q "= require('./parts.js');" 'checkthat-desktop/cinnamon/checkthat@summit-w/widget.js'
+          test -x checkthat-desktop/checkthat-setup-cinnamon
 
       - name: Restore from a live copy
         run: docker exec checkthat checkthat restore /mirrors/nas/checkthat.db
@@ -139,8 +142,8 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - run: for f in desktop/packaging/*.sh desktop/packaging/checkthat-* desktop/tests/gnome-shell/run.sh; do sh -n "$f"; done
-      - run: python -c "import json; json.load(open('desktop/plasmoid/metadata.json')); json.load(open('desktop/gnome/metadata.json'))"
+      - run: for f in desktop/packaging/*.sh desktop/packaging/checkthat-* desktop/tests/gnome-shell/run.sh desktop/tests/cinnamon/run.sh; do sh -n "$f"; done
+      - run: python -c "import json; json.load(open('desktop/plasmoid/metadata.json')); json.load(open('desktop/gnome/metadata.json')); [json.load(open('desktop/cinnamon/' + f)) for f in ('metadata.json', 'settings-schema.json', 'settings-override-cs.json')]"
       # The widget's logic (dates, groups, new items, outbox) under Node
       - run: node --test desktop/tests/*.test.mjs
       # The widget itself against a real server, off screen with Qt from pip and
@@ -175,6 +178,33 @@ jobs:
         with:
           name: gnome-screenshots
           path: gnome-screenshots/
+          if-no-files-found: ignore
+
+  cinnamon:
+    name: Cinnamon desklet
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    # 24.04 has Cinnamon 6.0, the oldest the desklet supports
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends cinnamon cjs xvfb xdotool \
+            adwaita-icon-theme librsvg2-common dbus-daemon dbus-x11
+      - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
+      # The desklet inside a real Cinnamon on a virtual screen, installed as checkthat-setup
+      # installs it, clicked and typed into like a person would (tests/cinnamon/probe.py)
+      - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=cinnamon-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_cinnamon -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cinnamon-screenshots
+          path: cinnamon-screenshots/
           if-no-files-found: ignore
 
   windows:

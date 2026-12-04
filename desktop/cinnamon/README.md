@@ -1,0 +1,68 @@
+# CheckThat · Cinnamon desklet
+
+[Česky](README.cs.md)
+
+A desklet for Cinnamon 6 and newer (Linux Mint 21.3, 22 and later) that shows your open tasks and countdowns from a CheckThat server on a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere.
+
+The card has a Tasks / Countdowns switch and a ⋯ button (refresh, settings), an "Add a task…" field with a calendar for the day, time and reminder, and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done. Clicking a row opens it for editing (title, date, time, reminder, notes; Delete). Editing, the date of a new task, countdowns and the detail of a background calendar's event slide in as a page inside the card. While you type into the card it has the keyboard; Esc goes back to the list and from the list gives the keyboard back, as does a click outside the card.
+
+It follows your Cinnamon theme: a light or dark card, and the colour of Linux Mint's theme variants (Mint-Y-Aqua, …-Blue, …; Mint green otherwise). The card's opacity is adjustable.
+
+Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with a link that hides the whole calendar on all devices. The settings can switch them off.
+
+It runs inside Cinnamon, with no process of its own. The card is the GNOME extension's, so both always have the same features.
+
+## Install
+
+Use the same command as for Plasma (see [`../README.md`](../README.md)). The installer finds Cinnamon by itself (`XDG_CURRENT_DESKTOP`):
+
+```bash
+curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+```
+
+It installs the desklet, gives it the server address, token and language, puts it on the desktop and turns on automatic updates. To pick the language, add `cs` or `en` after the token. If the installer is run outside the desktop (over ssh, for example), add `cinnamon` to be sure; the desklet then shows at the next login.
+
+## Settings
+
+Under ⋯ → Configure… (or right-click the card → Configure…): server address, token, language (system, Czech, English), the card's opacity and whether background calendars are shown. Changes apply at once; after a change of language the settings window itself switches at the next login.
+
+## Updates
+
+Automatic, like the Plasma widget: once an hour the computer asks your server whether it has a newer version and installs it. Cinnamon loads the new version at once.
+
+## Where things are
+
+| | |
+|---|---|
+| `~/.local/share/cinnamon/desklets/checkthat@summit-w/` | the desklet |
+| `~/.config/cinnamon/spices/checkthat@summit-w/` | its settings |
+| `~/.local/share/checkthat/` | the install package (current and previous version) and scripts |
+| `~/.local/share/checkthat/data/` | the local copy of the tasks and the changes waiting to be sent (one JSON file per server) |
+| `~/.config/checkthat/desktop.env` | server address, token, language and desktop for installs and updates |
+
+Check for an update by hand: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update` · the desklet's own messages: `~/.xsession-errors` or Cinnamon's Looking Glass (Alt+F2, `lg`).
+
+## Uninstall
+
+```bash
+~/.local/share/checkthat/current/checkthat-uninstall
+```
+
+Then revoke the device's token on the server: `docker exec checkthat checkthat token revoke laptop`.
+
+## Development
+
+```
+desklet.js                  the card on the desktop: settings, theme, keyboard, first place
+settings-schema.json        the settings window (English); settings-override-cs.json its Czech labels
+stylesheet.css              added after the GNOME extension's stylesheet
+```
+
+The card's content – `widget.js`, `pages.js`, `parts.js`, `store.js` – is the GNOME extension's ([`../gnome/`](../gnome/)), and the rules are the Plasma widget's `logic.js`. `../packaging/cinnamon-desklet.sh` puts the desklet together and turns those ES modules into what Cinnamon loads (its `require()`), so nothing is copied by hand. To try your working copy:
+
+```bash
+sh desktop/packaging/cinnamon-desklet.sh ~/.local/share/cinnamon/desklets/checkthat@summit-w
+gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon --method org.Cinnamon.ReloadXlet checkthat@summit-w DESKLET
+```
+
+Tests (see [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md)): `desktop/tests/test_cinnamon.py` installs the packed desklet the way the installer does and runs it inside a real Cinnamon on a virtual screen (Xvfb), where `tests/cinnamon/probe.py` clicks and types into it like a person (xdotool) against a real server and takes screenshots of the card (CI keeps them as the `cinnamon-screenshots` artifact).

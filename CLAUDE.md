@@ -3,16 +3,17 @@
 Self-hosted TickTick replacement for one user, public under MIT (English + Czech). Monorepo; how it all fits together is in `docs/architektura.md` (Czech) – read it first.
 - `server/` Go + SQLite, Docker image `ghcr.io/summit-w/checkthat-server`, port 16384; also hands out the desktop widgets (`/desktop/…`, `/windows/…`).
 - `android/` Kotlin/Compose/Glance app (`cz.checkthat`), overview in `android/README.md`.
-- `desktop/` Plasma 6 plasmoid (`plasmoid/`, rules in `contents/code/logic.js`), GNOME Shell extension (`gnome/`, `logic.js` as an ES module via `packaging/logic-variant.sh`), shared installer/updater (`packaging/`).
+- `desktop/` Plasma 6 plasmoid (`plasmoid/`, rules in `contents/code/logic.js`), GNOME Shell extension (`gnome/`, `logic.js` as an ES module via `packaging/logic-variant.sh`), Cinnamon desklet (`cinnamon/`, GNOME's modules converted by `packaging/cinnamon-desklet.sh`), shared installer/updater (`packaging/`).
 - `windows/` WinUI 3 widget (C#, .NET 8): `CheckThat.Core` (rules from `logic.js`, sync, updates), `CheckThat` (UI in C# without XAML). Overview in `windows/README.md`.
 - `shared/` – `sync.md` (the sync protocol) and `logic-cases.json` (answers of the shared rules; the Windows and Android tests check against them).
-- `docs/` (Czech): `architektura.md` (current state), `rozhodnuti.md` (decisions – read before changing behaviour), `plan.md` (**next work**: Cinnamon), `design/` (screen mock-ups), `archiv/` (finished stage specs).
+- `docs/` (Czech): `architektura.md` (current state), `rozhodnuti.md` (decisions – read before changing behaviour), `plan.md` (next work), `design/` (screen mock-ups), `archiv/` (finished stage specs).
 
 ## Tests
 - Server: `cd server && go test ./...`
 - Desktop logic: `node --test desktop/tests/*.test.mjs`
 - Android: `cd android && CHECKTHAT_SERVER_BIN=<built server> ./gradlew -q testDebugUnitTest` (logic + sync against the real server); screens as PNGs with `./gradlew -q recordRoborazziDebug` → `app/build/outputs/roborazzi/`.
 - Desktop QML (PySide6 harness): `cd desktop && CHECKTHAT_SERVER_BIN=<built server> python -m unittest discover -s tests` (`pip install pyside6-essentials`)
+- Cinnamon desklet: `CHECKTHAT_SERVER_BIN=<built server> python3 -m unittest desktop.tests.test_cinnamon` (apt: `cinnamon xvfb xdotool dbus-x11 adwaita-icon-theme librsvg2-common`); `CHECKTHAT_SHOTS=<dir>` keeps screenshots of the card.
 - GNOME extension: `CHECKTHAT_SERVER_BIN=<built server> python3 -m unittest desktop.tests.test_gnome` (apt: `gjs gir1.2-soup-3.0`; for the headless-Shell run also `gnome-shell gnome-shell-extension-prefs adwaita-icon-theme librsvg2-common` and a system bus: `mkdir -p /run/dbus && dbus-daemon --system --fork`). `CHECKTHAT_SHOTS=<dir>` keeps screenshots of the menu.
 - Windows: `CHECKTHAT_SERVER_BIN=<built server> dotnet test windows/CheckThat.Core.Tests` (runs on Linux; .NET 8 SDK via `dotnet-install.sh --channel 8.0`). The app only builds on Windows (CI job "Windows widget" also starts it against a server and prints its memory); on Linux `dotnet build windows/CheckThat -t:Compile` checks the C#. After changing `logic.js`: `node desktop/tests/logic-cases.mjs > shared/logic-cases.json` and `node windows/tools/texts.mjs > windows/CheckThat.Core/Texts.g.cs`, then make the C# match.
 
