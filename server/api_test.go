@@ -236,6 +236,14 @@ func TestInvalidItemsAreRejected(t *testing.T) {
 	}
 }
 
+func TestTooLargeUploadIsRefusedAs413(t *testing.T) {
+	e := newTestEnv(t)
+	huge := item(map[string]any{"notes": strings.Repeat("x", maxBody)})
+	if code, out := e.request("POST", "/api/v1/sync", e.token, map[string]any{"items": []any{huge}}); code != 413 {
+		t.Errorf("expected 413, got %d %v", code, out)
+	}
+}
+
 func TestUndatedItemIsAllowed(t *testing.T) {
 	e := newTestEnv(t)
 	e.push([]map[string]any{item(map[string]any{"start": nil})}, nil)

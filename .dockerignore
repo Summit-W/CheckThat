@@ -1,12 +1,15 @@
-# The server image is built from the repository root (docker build -f server/Dockerfile .)
-.git
-.github
-docs
-deploy
-android
+# The server image is built from the repository root (docker build -f server/Dockerfile .).
+# Only what server/Dockerfile copies goes in; everything else stays out.
+*
+!LICENSE
+!server/go.mod
+!server/go.sum
+!server/*.go
 server/*_test.go
-server/desktopdist
+!server/windowsdist/
+!desktop/
+desktop/tests/
+!windows/packaging/install.ps1
 **/__pycache__
 **/*.db
 **/*.db-*
-desktop/tests
