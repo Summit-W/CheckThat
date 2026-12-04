@@ -1002,7 +1002,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return ShortDate(date, lang) + (withYear ? (lang == "cs" ? " " : ", ") + date.Year : "");
     }
 
-    // ── background calendars (docs/podklady.md), the same rules as android/…/logic/Background.kt ──
+    // ── background calendars (docs/archiv/podklady.md), the same rules as android/…/logic/Background.kt ──
 
     /// <summary>The calendars whose events must be downloaded: new ones and those whose events changed.</summary>
     public static List<string> CalendarsToFetch(Dictionary<string, JsonObject> calendars, Dictionary<string, CalendarEvents> events)

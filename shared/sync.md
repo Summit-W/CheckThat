@@ -17,7 +17,7 @@ device, read and write; `checkthat token create <name>`). Errors are JSON `{"det
 | `GET /api/v1/sync?since=<rev>` | `{rev, data_id, items, countdowns, calendars}`: every record with a rev above `since` |
 | `POST /api/v1/sync` `{items, countdowns}` | `{rev, applied: [id…], stale: [id…]}` |
 | `GET /api/v1/calendars/{id}/events` | `{calendar_id, events_rev, events}` of one background calendar |
-| `GET/POST/PATCH/DELETE /api/v1/calendars…` | managing background calendars (`docs/podklady.md`) |
+| `GET/POST/PATCH/DELETE /api/v1/calendars…` | managing background calendars (`docs/archiv/podklady.md`) |
 
 Limits on POST: 5 MB (413) and 1000 items + 1000 countdowns (422). One invalid record refuses
 the whole request with 422; clients then send their records one by one and drop the refused ones.

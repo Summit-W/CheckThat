@@ -40,7 +40,7 @@ import java.time.LocalDateTime
 import cz.checkthat.logic.nextEnd
 import java.util.concurrent.TimeUnit
 
-/** What the Agenda widget shows, set in [WidgetConfigActivity] (docs/android-design/nastaveni-widgetu.html). */
+/** What the Agenda widget shows, set in [WidgetConfigActivity] (docs/design/android/nastaveni-widgetu.html). */
 enum class WidgetRange(val days: Long?) {
     Short(1),
     Week(7),

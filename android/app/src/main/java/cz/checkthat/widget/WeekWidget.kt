@@ -69,7 +69,7 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 
-/** The week (docs/android-design/widgety.html): seven days side by side, longer items across days. */
+/** The week (docs/design/android/widgety.html): seven days side by side, longer items across days. */
 class WeekWidget : CheckThatWidget(WidgetKind.Week) {
     companion object {
         val WEEK_OFFSET = intPreferencesKey("week_offset")

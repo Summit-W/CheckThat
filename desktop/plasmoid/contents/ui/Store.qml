@@ -11,7 +11,7 @@ import "../code/logic.js" as Logic
 // down (GET /api/v1/sync?since=<rev>). Copy and outbox live in the widget's
 // own small database (QtQuick.LocalStorage), one per server address.
 //
-// The background calendars (docs/podklady.md) come with the sync; their events are
+// The background calendars (docs/archiv/podklady.md) come with the sync; their events are
 // downloaded per calendar whenever its events_rev changes, and kept apart from the copy.
 Item {
     id: store

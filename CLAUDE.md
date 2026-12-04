@@ -1,15 +1,12 @@
 # CheckThat
 
-Self-hosted TickTick replacement for one user, public under MIT (English + Czech). Monorepo:
-- `server/` Go, Docker image `ghcr.io/summit-w/checkthat-server`, HTTP on port 16384 by default (`CHECKTHAT_PORT`); users reach it over LAN, VPN or an HTTPS reverse proxy. Also serves the desktop widget (`/desktop/install`, `/desktop/version`, tarball).
-- `desktop/` KDE Plasma 6 plasmoid (`desktop/plasmoid`, QML + `contents/code/logic.js`), GNOME Shell 46+ extension (`desktop/gnome`, uses `logic.js` made into an ES module by `desktop/packaging/logic-variant.sh`) and their shared installer/updater (`desktop/packaging`, the installer picks the desktop by `XDG_CURRENT_DESKTOP`). Stage D (`docs/desktop.md`) is done; design in `docs/desktop-design/`.
-- `android/` Kotlin/Compose/Glance app (`cz.checkthat`) – spec in `docs/android.md`, design in `docs/android-design/`, overview in `android/README.md`. Sync rules mirror `logic.js` (checked by `SharedCasesTest.kt`).
-- `docs/navrh.md` – agreed design and decisions (Czech). Read it before changing behaviour.
-- `shared/` – what all clients agree on: `sync.md` (the sync protocol) and `logic-cases.json` (answers of the shared rules, checked by the Windows and Android tests). See `shared/README.md`.
-- `windows/` WinUI 3 widget for Windows (C#, .NET 8): `CheckThat.Core` (rules rewritten from `logic.js`, local copy, sync, updates; no UI), `CheckThat` (the app, UI in C# without XAML), `packaging/` (`pack.ps1` → `checkthat-windows.zip`, `install.ps1` served at `/windows/install`). Overview in `windows/README.md`.
-- Background iCal calendars + the week-scrolling calendar: `docs/podklady.md` (all stages done), design in `docs/podklady-design/`.
-- More desktops: `docs/platformy.md` – stages G (Windows) and E (GNOME) done; F (Cinnamon) to do.
-- **Next work:** automatic server updates (`docs/navrh.md` → Postup, step 7).
+Self-hosted TickTick replacement for one user, public under MIT (English + Czech). Monorepo; how it all fits together is in `docs/architektura.md` (Czech) – read it first.
+- `server/` Go + SQLite, Docker image `ghcr.io/summit-w/checkthat-server`, port 16384; also hands out the desktop widgets (`/desktop/…`, `/windows/…`).
+- `android/` Kotlin/Compose/Glance app (`cz.checkthat`), overview in `android/README.md`.
+- `desktop/` Plasma 6 plasmoid (`plasmoid/`, rules in `contents/code/logic.js`), GNOME Shell extension (`gnome/`, `logic.js` as an ES module via `packaging/logic-variant.sh`), shared installer/updater (`packaging/`).
+- `windows/` WinUI 3 widget (C#, .NET 8): `CheckThat.Core` (rules from `logic.js`, sync, updates), `CheckThat` (UI in C# without XAML). Overview in `windows/README.md`.
+- `shared/` – `sync.md` (the sync protocol) and `logic-cases.json` (answers of the shared rules; the Windows and Android tests check against them).
+- `docs/` (Czech): `architektura.md` (current state), `rozhodnuti.md` (decisions – read before changing behaviour), `plan.md` (**next work**: automatic server updates, then Cinnamon), `design/` (screen mock-ups), `archiv/` (finished stage specs).
 
 ## Tests
 - Server: `cd server && go test ./...`
@@ -25,6 +22,7 @@ Self-hosted TickTick replacement for one user, public under MIT (English + Czech
 - Never commit personal data (TickTick exports, imports, tokens); sample data in tests and mock-ups stays made-up.
 - Every user-facing text exists in English and Czech (see CONTRIBUTING.md → Translations); check that layouts still fit both.
 - Write to the user in Czech.
+- When a stage is done: update `docs/architektura.md`, add its decisions to `docs/rozhodnuti.md`, remove it from `docs/plan.md`. Code that only moves older installs along goes to `docs/plan.md` → Mosty ke smazání.
 
 ## Keeping usage low
 - Keep command output short (`tail`, `grep`, `--quiet`); don't print whole build logs or re-read big files.

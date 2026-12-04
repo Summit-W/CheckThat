@@ -1,8 +1,8 @@
 # Desktop widget – odpočty a úpravy (etapa D) ✅ hotovo
 
-Popis hotového widgetu je v [desktop/README.md](../desktop/README.md); tento soubor zůstává jako zadání.
+Popis hotového widgetu je v [desktop/README.md](../../desktop/README.md); tento soubor zůstává jako zadání.
 
-Navazuje na [navrh.md](navrh.md) a na současný plasmoid (`desktop/plasmoid`). Vzhled je odsouhlasený v [desktop-design/odpocty-a-upravy.html](desktop-design/odpocty-a-upravy.html) – otevřít v prohlížeči, přepínač Úkoly/Odpočty v něm funguje. Barvy v návrhu jsou jen ukázka: widget dál bere barvy a písmo z motivu Plasmy (Kirigami.Theme), žádné vlastní motivy.
+Navazuje na [navrh.md](navrh.md) a na současný plasmoid (`desktop/plasmoid`). Vzhled je odsouhlasený v [design/desktop/odpocty-a-upravy.html](../design/desktop/odpocty-a-upravy.html) – otevřít v prohlížeči, přepínač Úkoly/Odpočty v něm funguje. Barvy v návrhu jsou jen ukázka: widget dál bere barvy a písmo z motivu Plasmy (Kirigami.Theme), žádné vlastní motivy.
 
 ## Pevná pravidla
 

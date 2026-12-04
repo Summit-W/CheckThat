@@ -67,7 +67,7 @@ import java.time.ZoneId
 
 class AgendaWidget : CheckThatWidget(WidgetKind.Agenda)
 
-/** The Agenda widget's content (docs/android-design/widgety.html). */
+/** The Agenda widget's content (docs/design/android/widgety.html). */
 internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
         val repo = context.repo
         val first = repo.openItems()

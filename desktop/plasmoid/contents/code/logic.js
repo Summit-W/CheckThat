@@ -1061,7 +1061,7 @@ function countdownDayLabel(day, withYear, lang) {
     return shortDate(date, lang) + (withYear ? (lang === "cs" ? " " : ", ") + date.getFullYear() : "");
 }
 
-// ── background calendars (docs/podklady.md), the same rules as android/…/logic/Background.kt ──
+// ── background calendars (docs/archiv/podklady.md), the same rules as android/…/logic/Background.kt ──
 //
 // Events of someone else's .ics calendars, kept by the server. The widget shows the
 // ones still to come beside the user's items, with a stripe in the calendar's colour;

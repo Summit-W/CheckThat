@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-// Background calendars (docs/podklady.md): events of someone else's .ics calendars, shown beside
+// Background calendars (docs/archiv/podklady.md): events of someone else's .ics calendars, shown beside
 // the user's own items in the colour of their calendar, read-only. Pure, so it runs in JVM tests.
 
 /** One occurrence of a background event, with its calendar. */
