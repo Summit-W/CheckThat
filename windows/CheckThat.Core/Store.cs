@@ -430,17 +430,9 @@ public sealed class Store : IDisposable
 
     void Sent(List<JsonObject> items, List<JsonObject> countdowns)
     {
-        Outbox = StillWaiting(Outbox, items);
-        CountdownOutbox = StillWaiting(CountdownOutbox, countdowns);
+        Outbox = Rules.AfterSent(Outbox, items);
+        CountdownOutbox = Rules.AfterSent(CountdownOutbox, countdowns);
         Save();
-    }
-
-    // Rules.AfterSent, which compares updated_at; that has whole seconds, so a record
-    // changed again within the same second as the one sent must stay too.
-    static List<JsonObject> StillWaiting(List<JsonObject> outbox, List<JsonObject> sent)
-    {
-        var kept = Rules.AfterSent(outbox, sent);
-        return outbox.Where(w => kept.Contains(w) || !sent.Any(s => J.Canonical(s) == J.Canonical(w))).ToList();
     }
 
     // Items and countdowns go up together, in one batch

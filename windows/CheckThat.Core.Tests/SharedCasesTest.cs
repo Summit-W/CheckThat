@@ -144,6 +144,7 @@ public class SharedCasesTest
             case "doneVersion": return R.DoneVersion(Obj(a[0]), Now(a[1]));
             case "nextOccurrence": return R.NextOccurrence(Obj(a[0]));
             case "editedItem": return R.EditedItem(Obj(a[0]), ItemFormOf(a[1]), Now(a[2]));
+            case "stampAfter": return Rules.StampAfter(a[0]?.GetValue<string>(), Now(a[1]));
             case "deletedVersion": return Rules.DeletedVersion(Obj(a[0]), Now(a[1]));
             case "upgradeCache": return Rules.UpgradeCache(a[0] == null ? null : Cache.FromJson(a[0])).ToJson();
             case "sinceOf": return Rules.SinceOf(Cache.FromJson(a[0]));

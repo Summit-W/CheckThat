@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"strings"
+	"time"
 )
 
 // Each device has its own bearer token. Only a SHA-256 hash of it is stored.
@@ -98,6 +99,9 @@ func deviceForToken(db *sql.DB, authorization string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	_, err = db.Exec("UPDATE devices SET last_seen_at = ? WHERE id = ?", utcNow(), id)
+	// Desktops sync every minute: a write every few minutes tells "last seen" just as well
+	cutoff := time.Now().UTC().Add(-5 * time.Minute).Format(time.RFC3339)
+	_, err = db.Exec("UPDATE devices SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
+		utcNow(), id, cutoff)
 	return name, err
 }
