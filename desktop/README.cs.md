@@ -29,7 +29,7 @@ docker exec checkthat checkthat token create notebook
 **2. Na počítači** spusť příkaz, který token vypíše (adresu serveru uprav podle toho, jak se k němu počítač dostane):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
 Instalátor nainstaluje widget do Plasmy, dá ho na plochu i s adresou serveru a tokenem a zapne automatické aktualizace. Jazyk se řídí jazykem systému; jinak ho připiš za token: `sh -s <token> cs` nebo `sh -s <token> en`.
@@ -39,7 +39,7 @@ Na Waylandu drží widget v pravém horním rohu obrazovky a po změně obrazovk
 Jazyk jde změnit i stejným příkazem, jen místo tokenu napíšeš jazyk (token zůstane):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s en     # nebo cs
+curl -fsSL http://<server>:<port>/desktop/install | sh -s en     # nebo cs
 ```
 
 ## Aktualizace

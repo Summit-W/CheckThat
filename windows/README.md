@@ -23,13 +23,13 @@ docker exec checkthat checkthat token create laptop
 **2. On the computer,** open PowerShell (Start → type *PowerShell*) and run the command the server printed:
 
 ```powershell
-& ([scriptblock]::Create((irm http://<server>:16384/windows/install))) <token>
+& ([scriptblock]::Create((irm http://<server>:<port>/windows/install))) <token>
 ```
 
 or the short one, which asks for the token:
 
 ```powershell
-irm http://<server>:16384/windows/install | iex
+irm http://<server>:<port>/windows/install | iex
 ```
 
 The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 65 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. It follows your Windows language; to pick one, add it after the token (`… <token> en` or `cs`), or change it in the settings.

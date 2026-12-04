@@ -17,7 +17,7 @@ It runs inside GNOME Shell, with no process of its own.
 Use the same command as for Plasma (see [`../README.md`](../README.md)). The installer finds GNOME by itself (`XDG_CURRENT_DESKTOP`):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
 It installs the extension with `gnome-extensions install`, stores the server address, token and language in its settings (GSettings), switches it on and turns on automatic updates. **GNOME Shell loads a new extension only at the next login**, so log out and back in once. To pick the language, add `cs` or `en` after the token. If the installer is run outside the desktop (over ssh, for example), add `gnome` to be sure.

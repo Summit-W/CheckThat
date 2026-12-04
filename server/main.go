@@ -43,12 +43,16 @@ func listenAddr() string { return env("CHECKTHAT_ADDR", ":"+listenPort()) }
 
 // publicURL is how devices reach the server, if the admin has told us
 // (CHECKTHAT_PUBLIC_URL, e.g. https://tasks.example.com). Used only in hints.
+// Without it we can't know the address: the port devices use is often not the
+// one inside the container (compose maps it), so the hint is a placeholder.
 func publicURL() string {
 	if u := strings.TrimRight(os.Getenv("CHECKTHAT_PUBLIC_URL"), "/"); u != "" {
 		return u
 	}
-	return "http://<server>:" + listenPort()
+	return placeholderURL
 }
+
+const placeholderURL = "http://<server>:<port>"
 
 func historyDays() int {
 	n, err := strconv.Atoi(env("CHECKTHAT_HISTORY_DAYS", "14"))
