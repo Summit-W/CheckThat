@@ -8,6 +8,11 @@ venv/
 build/
 dist/
 
+# Server binary from `go build` in server/
+server/server
+server/checkthat
+server/*.exe
+
 # Secrets and local data
 .env
 *.db
