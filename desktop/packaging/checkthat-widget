@@ -1,9 +1,0 @@
-#!/bin/sh
-# Bridge from CheckThat 0.4 and older. Those ran the widget (a Python program) as
-# the service checkthat-widget.service, and their updater restarts that service
-# with each new version and keeps the version only if the service stays up.
-# So the service now puts the Plasma widget on the desktop and waits quietly;
-# the new updater removes the service on its next run.
-here="$(dirname "$(readlink -f "$0")")"
-"$here/checkthat-setup" --place || echo "CheckThat: putting the Plasma widget on the desktop failed" >&2
-exec sleep infinity

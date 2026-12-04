@@ -61,7 +61,7 @@ jobs:
           test "$(curl -fsS http://127.0.0.1:16384/desktop/version)" = ci
           curl -fsS -o widget.tar.gz http://127.0.0.1:16384/desktop/checkthat-desktop.tar.gz
           tar -xzf widget.tar.gz && test "$(cat checkthat-desktop/VERSION)" = ci
-          test -x checkthat-desktop/checkthat-setup && test -x checkthat-desktop/checkthat-update && test -x checkthat-desktop/checkthat-widget
+          test -x checkthat-desktop/checkthat-setup && test -x checkthat-desktop/checkthat-update
           grep -q '"Version": "ci"' checkthat-desktop/plasmoid/metadata.json
           test -f checkthat-desktop/plasmoid/contents/ui/main.qml
           grep -q '"version-name": "ci"' 'checkthat-desktop/gnome/checkthat@summit-w/metadata.json'
