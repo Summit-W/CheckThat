@@ -17,7 +17,7 @@ It runs inside Cinnamon, with no process of its own. The card is the GNOME exten
 Use the same command as for Plasma (see [`../README.md`](../README.md)). The installer finds Cinnamon by itself (`XDG_CURRENT_DESKTOP`):
 
 ```bash
-curl -fsSL http://<server>:16384/desktop/install | sh -s <token>
+curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
 It installs the desklet, gives it the server address, token and language, puts it on the desktop and turns on automatic updates. To pick the language, add `cs` or `en` after the token. If the installer is run outside the desktop (over ssh, for example), add `cinnamon` to be sure; the desklet then shows at the next login.
