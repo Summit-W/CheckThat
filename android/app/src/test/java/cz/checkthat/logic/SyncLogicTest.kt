@@ -50,6 +50,18 @@ class SyncLogicTest {
         assertNull(doneVersion(done, false, now).doneAt)
     }
 
+    @Test fun twoChangesWithinOneSecondStayApart() {
+        val now = Instant.parse("2026-11-24T10:00:00.100Z")
+        val ticked = doneVersion(item("a", "2026-11-24T09:00:00Z", 4), true, now)
+        val unticked = doneVersion(ticked, false, now.plusMillis(300))
+        assertEquals("2026-11-24T10:00:00Z", ticked.updatedAt)
+        assertEquals("2026-11-24T10:00:01Z", unticked.updatedAt)
+        // The tick went up; taking it back meanwhile must still wait to be sent
+        assertEquals(listOf(unticked), afterSent(listOf(unticked), listOf(ticked)))
+        val next = completedVersion(unticked, null, now.plusMillis(600), ZoneId.of("UTC"))
+        assertEquals("2026-11-24T10:00:02Z", next.updatedAt)
+    }
+
     @Test fun serverJson() {
         val text = """{"rev":7,"items":[{"id":"x","title":"Víkend","notes":"","start":"2026-11-28T08:00:00+01:00",
             "end":null,"all_day":false,"tz":"Europe/Prague","rrule":null,"reminders":[{"kind":"before","minutes":15}],

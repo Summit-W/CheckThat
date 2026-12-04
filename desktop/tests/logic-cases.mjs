@@ -215,6 +215,21 @@ function cases() {
 
     add("deletedVersion", ITEMS.b, NOW);
 
+    // A second change within the same second still gets a later stamp
+    const justNow = item("s1", "Právě změněno", "2026-11-24T14:00:00+01:00", { updated_at: "2026-11-24T11:00:00Z" });
+    const ahead = item("s2", "Už o vteřinu napřed", "2026-11-24T14:00:00+01:00", { updated_at: "2026-11-24T11:00:01Z" });
+    add("stampAfter", "2026-11-20T10:00:00Z", NOW);
+    add("stampAfter", "2026-11-24T11:00:00Z", NOW);
+    add("stampAfter", "2026-11-24T11:00:03Z", NOW);
+    add("stampAfter", "2026-11-24T12:00:00+01:00", NOW);
+    add("stampAfter", null, NOW);
+    add("stampAfter", "nesmysl", NOW);
+    add("doneVersion", justNow, NOW);
+    add("doneVersion", ahead, NOW);
+    add("deletedVersion", justNow, NOW);
+    add("editedItem", justNow, { title: "Znovu", day: "2026-11-24", minutes: 14 * 60, reminder: "none", notes: "" }, NOW);
+    add("editedCountdown", { id: "x1", name: "J", date: "2026-12-24", updated_at: "2026-11-24T11:00:00Z" }, { name: "Ježíšek" }, NOW);
+
     // The local copy and the outbox
     add("upgradeCache", null);
     add("upgradeCache", { rev: 7, items: { a: ITEMS.a } });

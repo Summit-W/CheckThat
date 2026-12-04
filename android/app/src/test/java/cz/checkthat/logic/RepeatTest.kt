@@ -63,10 +63,10 @@ class RepeatTest {
         val skipped = completedVersion(weekly, LocalDate.of(2026, 12, 1), Instant.parse("2026-11-24T14:00:00Z"), zone)
         assertEquals("2026-12-08T13:30:00+01:00", skipped.start)
         assertEquals("FREQ=WEEKLY;COUNT=1", skipped.rrule)
-        // The last one closes the item
+        // The last one closes the item (a second later: the change before was within the same second)
         val last = completedVersion(skipped, null, Instant.parse("2026-11-24T14:00:00Z"), zone)
         assertEquals("2026-12-08T13:30:00+01:00", last.start)
-        assertEquals("2026-11-24T14:00:00Z", last.doneAt)
+        assertEquals("2026-11-24T14:00:01Z", last.doneAt)
         // Summer time: the clock stays at 9:00 local
         val daily = completedVersion(item("2027-03-27T09:00:00+01:00", "FREQ=DAILY"), null, Instant.now(), zone)
         assertEquals("2027-03-28T09:00:00+02:00", daily.start)

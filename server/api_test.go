@@ -170,6 +170,24 @@ func TestLaterWriteWinsAndOlderOneIsStale(t *testing.T) {
 	}
 }
 
+func TestRepeatedSendDoesNotMakeANewRev(t *testing.T) {
+	e := newTestEnv(t)
+	it := item(map[string]any{"id": "r1", "title": "Konzultace"})
+	first := e.push([]map[string]any{it}, nil)
+	again := e.push([]map[string]any{it}, nil)
+	if again["rev"] != first["rev"] || len(list(again["applied"])) != 1 {
+		t.Fatalf("a repeated send should be applied without a new rev: %v then %v", first, again)
+	}
+	// Same updated_at, other content (a client from before stampAfter): the later write still wins
+	other := item(map[string]any{"id": "r1", "title": "Konzultace B-201"})
+	if out := e.push([]map[string]any{other}, nil); out["rev"] == first["rev"] {
+		t.Fatalf("other content with the same updated_at should be stored: %v", out)
+	}
+	if got := obj(list(e.pull(0)["items"])[0])["title"]; got != "Konzultace B-201" {
+		t.Errorf("title %v", got)
+	}
+}
+
 func TestDeletionIsDeliveredAsATombstone(t *testing.T) {
 	e := newTestEnv(t)
 	e.push([]map[string]any{item(nil)}, nil)

@@ -178,7 +178,7 @@ class Repo(context: Context) {
     suspend fun setDone(id: String, done: Boolean) {
         val item = item(id) ?: return
         if ((item.doneAt != null) == done) return
-        if (done) complete(id) else save(doneVersion(item, false, Instant.now()).copy(updatedAt = stampAfter(item.updatedAt, Instant.now())))
+        if (done) complete(id) else save(doneVersion(item, false, Instant.now()))
     }
 
     /**

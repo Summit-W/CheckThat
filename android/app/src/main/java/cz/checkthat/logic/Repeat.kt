@@ -225,13 +225,17 @@ fun nextAfter(item: Item, day: LocalDate, zone: ZoneId): Item? {
  * its start): a repeating item moves on to its next occurrence, anything else is done.
  */
 fun completedVersion(item: Item, day: LocalDate?, now: Instant, zone: ZoneId): Item {
-    val at = stamp(now)
+    val at = stampAfter(item.updatedAt, now)
     val from = day ?: startDay(item, zone)
     val next = if (from != null && isRepeating(item, zone)) nextAfter(item, from, zone) else null
     return next?.copy(doneAt = null, updatedAt = at, rev = null) ?: doneVersion(item, true, now)
 }
 
-/** A later stamp than [after] (so the newest write wins on the server even within one second). */
+/**
+ * The stamp of a record's next version: always later than its last change [after], a second
+ * later when that was within this second. Stamps have whole seconds, and two versions with the
+ * same updated_at would be taken for one (afterSent, the server). Same rule as stampAfter in logic.js.
+ */
 fun stampAfter(after: String?, now: Instant): String {
     val previous = after?.let { runCatching { Instant.parse(it) }.getOrNull() }
     return stamp(if (previous != null && previous >= now.truncatedTo(ChronoUnit.SECONDS)) previous.plusSeconds(1) else now)
