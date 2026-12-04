@@ -181,11 +181,21 @@ func (m *Mirrors) CopyNow() []MirrorState {
 	if len(targets) > 0 {
 		rev, revErr := currentRev(m.db)
 		snapshot, exportErr := exportJSON(m.db)
+		// With several folders the database is written out once, next to itself, and that
+		// file copied to each (not read back from a folder, which may be a network share)
+		from, copyErr := "", error(nil)
+		if len(targets) > 1 {
+			from, copyErr = m.localCopy()
+			defer os.Remove(from)
+		}
 		for _, target := range targets {
 			state := MirrorState{Name: filepath.Base(target)}
 			err := exportErr
 			if err == nil {
-				err = m.copyOne(target, snapshot)
+				err = copyErr
+			}
+			if err == nil {
+				err = m.copyOne(target, snapshot, from)
 			}
 			if err != nil {
 				msg := err.Error()
@@ -214,7 +224,24 @@ func (m *Mirrors) CopyNow() []MirrorState {
 	return m.States()
 }
 
-func (m *Mirrors) copyOne(target string, snapshot []byte) error {
+// localCopy writes the database out once next to the database file itself.
+func (m *Mirrors) localCopy() (string, error) {
+	var seq int
+	var name, file string
+	if err := m.db.QueryRow("PRAGMA database_list").Scan(&seq, &name, &file); err != nil {
+		return "", err
+	}
+	path := filepath.Join(filepath.Dir(file), ".mirror-copy.db")
+	if err := backupTo(m.db, path); err != nil {
+		os.Remove(path)
+		return "", err
+	}
+	return path, nil
+}
+
+// copyOne writes the database and the JSON export into one folder. The database comes
+// from `from`, a copy written out already, or straight from the database.
+func (m *Mirrors) copyOne(target string, snapshot []byte, from string) error {
 	live := filepath.Join(target, mirrorDBFile)
 	if m.historyDays > 0 {
 		if err := m.archivePreviousDay(target, live); err != nil {
@@ -222,7 +249,11 @@ func (m *Mirrors) copyOne(target string, snapshot []byte) error {
 		}
 	}
 	tmp := filepath.Join(target, "."+mirrorDBFile+".tmp")
-	if err := backupTo(m.db, tmp); err != nil {
+	write := func() error { return backupTo(m.db, tmp) }
+	if from != "" {
+		write = func() error { return copyFile(from, tmp) }
+	}
+	if err := write(); err != nil {
 		os.Remove(tmp)
 		return err
 	}

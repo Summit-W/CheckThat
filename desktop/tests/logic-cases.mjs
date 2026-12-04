@@ -224,6 +224,21 @@ function cases() {
     add("mustRestart", { rev: 40, data_id: "aaaa" }, 0, { rev: 52, data_id: "bbbb" });
     add("mergeChanges", { rev: 40, data: 3, items: {}, countdowns: {}, calendars: {}, data_id: "aaaa" }, { rev: 52, data_id: "bbbb", items: [], countdowns: [], calendars: [] }, [], []);
 
+    // The local copy keeps only open records; one ticked off or deleted goes unless it waits to be sent
+    const openOne = item("o1", "Otevřená", "2026-11-25T10:00:00+01:00");
+    const doneOne = item("d1", "Hotová", "2026-11-23T10:00:00+01:00", { done_at: "2026-11-23T12:00:00Z" });
+    const goneOne = item("g1", "Smazaná", "2026-11-23T10:00:00+01:00", { deleted_at: "2026-11-23T12:00:00Z" });
+    const waitingDone = item("w1", "Čeká", "2026-11-23T10:00:00+01:00", { done_at: "2026-11-24T10:00:00Z" });
+    add("mergeChanges", { rev: 5, data: 3, data_id: "aaaa", items: { o1: openOne, g1: goneOne, w1: waitingDone }, countdowns: { c9: { id: "c9", name: "Pryč", date: "2026-01-01", deleted_at: "2026-11-01T10:00:00Z" } }, calendars: {} },
+        { rev: 8, data_id: "aaaa", items: [doneOne], countdowns: [{ id: "c1", name: "Jana", date: "2006-01-06", year_known: true, kind: "birthday", deleted_at: null }], calendars: [] }, [waitingDone], []);
+    add("upgradeCache", { rev: 4, data: 3, data_id: "aaaa", items: {}, countdowns: {}, calendars: {} });
+    // Whether a download brings anything to save
+    add("brings", { rev: 5, data: 3, data_id: "aaaa" }, { rev: 5, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 3, data_id: "aaaa" }, { rev: 6, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 3, data_id: "aaaa" }, { rev: 5, data_id: "aaaa", items: [openOne], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 2 }, { rev: 5, items: [], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 3 }, { rev: 5, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
+
     // A second change within the same second still gets a later stamp
     const justNow = item("s1", "Právě změněno", "2026-11-24T14:00:00+01:00", { updated_at: "2026-11-24T11:00:00Z" });
     const ahead = item("s2", "Už o vteřinu napřed", "2026-11-24T14:00:00+01:00", { updated_at: "2026-11-24T11:00:01Z" });

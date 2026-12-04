@@ -295,52 +295,36 @@ Item {
             return
         }
         busy = true
-        sendOutbox(pull, fail)
+        Logic.syncWith(store)
     }
 
-    function pull() {
-        // Once after an update that kept more than before (the countdowns): everything from 0
-        var since = Logic.sinceOf(cache)
-        request("GET", "/api/v1/sync?since=" + since, undefined, function (changes) {
-            if (Logic.mustRestart(cache, since, changes)) {
-                // Restored from a backup or an older copy: download everything again
-                cache = Logic.restart(outbox, countdownOutbox)
-                pull()
-                return
-            }
-            cache = Logic.mergeChanges(cache, changes, outbox, countdownOutbox)
-            save("cache", cache)
+    // What Logic.syncWith needs from the store besides request()
+    function persist(parts) {
+        parts.forEach(function (name) { save(name, store[name]) })
+    }
+
+    function notify(text) {
+        notice = text
+        noticeTimer.restart()
+    }
+
+    function synced(problem) {
+        if (!problem) {
             offline = false
             error = ""
             lastUpdate = Qt.formatTime(new Date(), "H:mm")
-            var kept = Logic.keptEvents(cache.calendars, events)
-            if (Object.keys(kept).length !== Object.keys(events).length) {
-                events = kept
-                save("events", events)
-            }
-            fetchEvents(Logic.calendarsToFetch(cache.calendars, events), 0)
-        }, fail)
-    }
-
-    // The events of the calendars that changed, one calendar after another. One that
-    // fails is tried again with the next sync (its events_rev still differs).
-    function fetchEvents(ids, index) {
-        if (index >= ids.length)
-            return finishRefresh()
-        request("GET", "/api/v1/calendars/" + encodeURIComponent(ids[index]) + "/events", undefined, function (answer) {
-            var next = {}
-            for (var key in events)
-                next[key] = events[key]
-            next[ids[index]] = { events_rev: answer.events_rev, events: answer.events || [] }
-            events = next
-            save("events", events)
-            fetchEvents(ids, index + 1)
-        }, function (problem) {
-            if (problem.status === 0)
-                return finishRefresh()
-            console.warn("CheckThat: downloading the events of a calendar failed: " + problem.status)
-            fetchEvents(ids, index + 1)
-        })
+        } else if (problem.status === 0) {
+            offline = true
+        } else {
+            offline = false
+            error = Logic.t(lang, "error", { error: problem.status + (problem.text ? " " + problem.text : "") })
+        }
+        busy = false
+        rebuild()
+        if (again) {
+            again = false
+            refresh()
+        }
     }
 
     // ── background calendars ─────────────────────────────────
@@ -363,80 +347,8 @@ Item {
             shownSignature = ""
             rebuild()
         }, function (problem) {
-            notice = Logic.t(lang, "hide_failed", { error: problem.status === 0 ? Logic.t(lang, "offline")
-                                                    : problem.status + (problem.text ? " " + problem.text : "") })
-            noticeTimer.restart()
-        })
-    }
-
-    function fail(problem) {
-        if (problem.status === 0) {
-            offline = true
-        } else {
-            offline = false
-            error = Logic.t(lang, "error", { error: problem.status + (problem.text ? " " + problem.text : "") })
-        }
-        finishRefresh()
-    }
-
-    function finishRefresh() {
-        busy = false
-        rebuild()
-        if (again) {
-            again = false
-            refresh()
-        }
-    }
-
-    function sent(items, countdowns) {
-        outbox = Logic.afterSent(outbox, items)
-        countdownOutbox = Logic.afterSent(countdownOutbox, countdowns)
-        save("outbox", outbox)
-        save("countdownOutbox", countdownOutbox)
-    }
-
-    // Items and countdowns go up together, in one batch
-    function sendOutbox(done, failed) {
-        if (outbox.length === 0 && countdownOutbox.length === 0)
-            return done()
-        var items = outbox.slice()
-        var countdowns = countdownOutbox.slice()
-        request("POST", "/api/v1/sync", Logic.uploadBody(items, countdowns), function () {
-            sent(items, countdowns)
-            done()
-        }, function (problem) {
-            if (problem.status !== 422)
-                return failed(problem)
-            // One the server refuses stops the whole batch: send them one by one
-            var each = items.map(function (item) { return { kind: "items", record: item } })
-                .concat(countdowns.map(function (cd) { return { kind: "countdowns", record: cd } }))
-            sendEach(each, 0, [], done, failed)
-        })
-    }
-
-    function sendEach(list, index, refused, done, failed) {
-        if (index >= list.length) {
-            sent(list.filter(function (e) { return e.kind === "items" }).map(function (e) { return e.record }),
-                 list.filter(function (e) { return e.kind === "countdowns" }).map(function (e) { return e.record }))
-            refused.forEach(function (e) {
-                // Never on the server, and never will be: take it off the list too
-                var kept = cache[e.kind][e.record.id]
-                if (kept && kept.rev === undefined)
-                    delete cache[e.kind][e.record.id]
-            })
-            save("cache", cache)
-            notice = Logic.t(lang, "refused", { title: refused.map(function (e) { return e.record.title || e.record.name }).join(", ") })
-            noticeTimer.restart()
-            return done()
-        }
-        var entry = list[index]
-        var body = entry.kind === "items" ? Logic.uploadBody([entry.record], []) : Logic.uploadBody([], [entry.record])
-        request("POST", "/api/v1/sync", body, function () {
-            sendEach(list, index + 1, refused, done, failed)
-        }, function (problem) {
-            if (problem.status !== 422)
-                return failed(problem)
-            sendEach(list, index + 1, refused.concat([entry]), done, failed)
+            notify(Logic.t(lang, "hide_failed", { error: problem.status === 0 ? Logic.t(lang, "offline")
+                                                  : problem.status + (problem.text ? " " + problem.text : "") }))
         })
     }
 

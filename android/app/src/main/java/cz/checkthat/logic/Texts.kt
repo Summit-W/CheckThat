@@ -132,7 +132,6 @@ interface Texts {
     // ── reminders ──
     val reminders: String
     val noReminder: String
-    val noReminders: String
     val atStart: String
     fun minutesBefore(n: Int): String
     val hourBefore: String
@@ -341,7 +340,6 @@ object EnTexts : Texts {
 
     override val reminders = "Reminders"
     override val noReminder = "No reminder"
-    override val noReminders = "No reminders"
     override val atStart = "At the start"
     override fun minutesBefore(n: Int) = "$n min before"
     override val hourBefore = "1 h before"
@@ -567,7 +565,6 @@ object CsTexts : Texts {
 
     override val reminders = "Připomínky"
     override val noReminder = "Bez připomínky"
-    override val noReminders = "Bez připomínek"
     override val atStart = "V čas začátku"
     override fun minutesBefore(n: Int) = "$n min předem"
     override val hourBefore = "1 h předem"

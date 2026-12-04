@@ -60,7 +60,6 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
 
     public static DateTime AddDays(DateTime date, int days) => date.Date.AddDays(days);
 
-    public static DateTime Midnight(DateTime date) => date.Date;
 
     public static int DayDiff(DateTime a, DateTime b) => (int)Math.Round((a.Date - b.Date).TotalDays);
 
@@ -359,19 +358,6 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         if (diff == 1)
             return T(lang, "tomorrow");
         return DateLabel(date, lang);
-    }
-
-    static readonly Regex ClockPattern = new(@"^([0-9]{1,2})(?:[:.,\s]?([0-9]{2}))?$");
-
-    /// <summary>"14", "14:30", "1430", "9.05" → minutes after midnight, or -1.</summary>
-    public static int ParseClock(string text)
-    {
-        var match = ClockPattern.Match(text.Trim());
-        if (!match.Success)
-            return -1;
-        var hours = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
-        var minutes = match.Groups[2].Success ? int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture) : 0;
-        return hours < 24 && minutes < 60 ? hours * 60 + minutes : -1;
     }
 
     /// <summary>A time picked without a day: the next time it comes, today or tomorrow.</summary>
@@ -709,12 +695,25 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
                 target[J.Text(record["id"])] = (JsonObject)record.DeepClone();
     }
 
+    /// <summary>
+    /// The local copy keeps only what the widget shows: ticked-off and deleted records go
+    /// once they don't wait to be sent (one opened again elsewhere comes back with the sync).
+    /// </summary>
+    static void DropClosed(Dictionary<string, JsonObject> target, List<JsonObject> outbox, Func<JsonObject, bool> closed)
+    {
+        foreach (var (id, record) in target.ToList())
+            if (closed(record) && !outbox.Any(w => J.Text(w["id"]) == id))
+                target.Remove(id);
+    }
+
     /// <summary>Changes from GET /api/v1/sync into the local copy.</summary>
     public static Cache MergeChanges(Cache? cache, JsonObject changes, List<JsonObject> outbox, List<JsonObject>? countdownOutbox)
     {
         cache = UpgradeCache(cache);
         MergeInto(cache.Items, changes["items"], outbox);
         MergeInto(cache.Countdowns, changes["countdowns"], countdownOutbox ?? []);
+        DropClosed(cache.Items, outbox, r => J.Truthy(r["done_at"]) || J.Truthy(r["deleted_at"]));
+        DropClosed(cache.Countdowns, countdownOutbox ?? [], r => J.Truthy(r["deleted_at"]));
         MergeInto(cache.Calendars, changes["calendars"], []);
         cache.Rev = J.Long(changes["rev"]);
         cache.Data = DataVersion;
@@ -722,6 +721,19 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             cache.DataId = J.Str(changes["data_id"]);
         return cache;
     }
+
+    /// <summary>Whether a download brings anything for the local copy; without it nothing needs saving.</summary>
+    public static bool Brings(Cache cache, JsonObject changes)
+    {
+        var id = J.Str(changes["data_id"]);
+        return J.Long(changes["rev"]) != cache.Rev || cache.Data != DataVersion
+            || (!string.IsNullOrEmpty(id) && id != cache.DataId)
+            || J.Objects(changes["items"]).Any() || J.Objects(changes["countdowns"]).Any()
+            || J.Objects(changes["calendars"]).Any();
+    }
+
+    /// <summary>Records of each kind the server takes in one POST.</summary>
+    public const int MaxBatch = 1000;
 
     // ── editing and deleting ───────────────────────────────────────
 
@@ -991,15 +1003,6 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             edited[key] = value?.DeepClone();
         edited["updated_at"] = StampAfter(J.Str(cd["updated_at"]), now);
         return edited;
-    }
-
-    /// <summary>The date in the window: '6. 1. 2006', or '6. 1.' without the year.</summary>
-    public static string CountdownDayLabel(string day, bool withYear, string lang)
-    {
-        if (string.IsNullOrEmpty(day))
-            return T(lang, "pick_date");
-        var date = ParseDay(day);
-        return ShortDate(date, lang) + (withYear ? (lang == "cs" ? " " : ", ") + date.Year : "");
     }
 
     // ── background calendars (docs/archiv/podklady.md), the same rules as android/…/logic/Background.kt ──
