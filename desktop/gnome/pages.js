@@ -8,7 +8,7 @@ import St from 'gi://St';
 import * as Logic from './logic.js';
 import {
     FoldRow, Look, MonthGrid, When, button, chips, entry, hbox, iconButton, label, para, primaryButton,
-    reminderChooser, spacer, switchRow, timeChooser, vbox,
+    reminderChooser, ScrollView, spacer, switchRow, timeChooser, vbox,
 } from './parts.js';
 
 function page(title, onBack) {
@@ -17,12 +17,12 @@ function page(title, onBack) {
     head.add_child(iconButton('go-previous-symbolic', title, onBack));
     head.add_child(label(title, {style_class: 'checkthat-page-title', x_expand: true}));
     actor.add_child(head);
-    const scroll = new St.ScrollView({
+    const scroll = new ScrollView({
         style_class: 'checkthat-page-scroll', x_expand: true, y_expand: true,
         hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
     });
     const body = vbox({style_class: 'checkthat-page-body', x_expand: true});
-    scroll.child = body;
+    scroll.hold(body);
     actor.add_child(scroll);
     const buttons = hbox({style_class: 'checkthat-page-buttons', x_expand: true});
     actor.add_child(buttons);
@@ -131,9 +131,9 @@ export function taskPage(lang, form, onSave, onDelete, onBack) {
     changed();
 
     function save() {
-        if (title.text.trim() === '')
+        if (title.get_text().trim() === '')
             return;
-        onSave({title: title.text, day: when.day, minutes: when.minutes, reminder: when.reminder, notes: notes.text});
+        onSave({title: title.get_text(), day: when.day, minutes: when.minutes, reminder: when.reminder, notes: notes.get_text()});
     }
 
     const del = button(Logic.t(lang, 'delete'), () => onDelete(), {style_class: 'button checkthat-button checkthat-destructive'});
@@ -143,7 +143,7 @@ export function taskPage(lang, form, onSave, onDelete, onBack) {
     const ok = primaryButton(Logic.t(lang, 'save'), save);
     p.buttons.add_child(ok);
     const check = () => {
-        ok.reactive = title.text.trim() !== '';
+        ok.reactive = title.get_text().trim() !== '';
         ok.opacity = ok.reactive ? 255 : 128;
     };
     title.clutter_text.connect('text-changed', check);
@@ -193,7 +193,7 @@ export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
     }
 
     function save() {
-        state.name = name.text;
+        state.name = name.get_text();
         if (state.name.trim() === '' || !state.day)
             return;
         onSave(state);
@@ -206,7 +206,7 @@ export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
     const ok = primaryButton(Logic.t(lang, 'save'), save);
     p.buttons.add_child(ok);
     function check() {
-        ok.reactive = name.text.trim() !== '' && !!state.day;
+        ok.reactive = name.get_text().trim() !== '' && !!state.day;
         ok.opacity = ok.reactive ? 255 : 128;
     }
     name.clutter_text.connect('text-changed', check);
@@ -238,8 +238,8 @@ export function eventPage(lang, detail, onHide, onBack) {
 
     const hide = new St.Button({
         label: Logic.t(lang, 'hide_calendar', {name: detail.calendarName}), style_class: 'checkthat-link', can_focus: true,
-        x_align: Clutter.ActorAlign.START,
     });
+    hide.set_x_align(Clutter.ActorAlign.START);
     hide.style = `color: ${Look.accent};`;
     hide.connect('clicked', () => onHide(detail.calendarId));
     p.buttons.add_child(hide);

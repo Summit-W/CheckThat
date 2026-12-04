@@ -1,0 +1,25 @@
+/* CheckThat on the Cinnamon desktop: GNOME's stylesheet (above, put together by
+   cinnamon-desklet.sh) for a card of its own. The card is light or dark after the
+   Cinnamon theme; its background and the accent are set from code (desklet.js). */
+
+.checkthat-card { border-radius: 8px; padding: 4px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.checkthat-dark { color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.12); }
+.checkthat-light { color: #2e2e2e; border: 1px solid rgba(0, 0, 0, 0.14); }
+
+/* The theme styles fields, buttons and switches for its panels and menus: here they
+   follow the card instead */
+.checkthat-card StEntry, .checkthat-card .checkthat-entry {
+    color: inherit; background-color: rgba(127, 127, 127, 0.16); border: 1px solid rgba(127, 127, 127, 0.3);
+    box-shadow: none; caret-color: inherit; selected-color: #ffffff;
+}
+.checkthat-card .checkthat-entry:focus { border-color: rgba(127, 127, 127, 0.7); }
+.checkthat-card .checkthat-add-entry,
+.checkthat-card .checkthat-add-entry:focus,
+.checkthat-card .checkthat-add-entry:hover { background-color: transparent; border: none; }
+.checkthat-card .checkthat-button { color: inherit; background-color: rgba(127, 127, 127, 0.18); border: none; }
+.checkthat-card .checkthat-button:hover, .checkthat-card .checkthat-button:focus { background-color: rgba(127, 127, 127, 0.3); }
+.checkthat-card .checkthat-primary { font-weight: bold; }
+.checkthat-card .checkthat-destructive { color: #e5484d; }
+.checkthat-card StLabel { color: inherit; }
+/* Cinnamon shows a field's hint as its text, marked :indeterminate */
+.checkthat-card StEntry:indeterminate { color: rgba(127, 127, 127, 1); }

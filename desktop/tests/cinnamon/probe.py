@@ -1,0 +1,183 @@
+"""For run.sh: drives the CheckThat desklet in a running Cinnamon like a person would
+(xdotool clicks and types on the X screen) and looks inside it over Cinnamon's D-Bus
+Eval. Prints PROBE RESULT <json> for test_cinnamon.py, or PROBE ERROR <what>.
+Screenshots of the card go to CHECKTHAT_SHOTS when set."""
+
+import ast
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+UUID = "checkthat@summit-w"
+DESKLET = f'imports.ui.deskletManager.definitions.find(d => d.uuid === "{UUID}")?.desklet'
+SHOTS = os.environ.get("CHECKTHAT_SHOTS", "")
+CONFIG = Path(os.environ["XDG_CONFIG_HOME"]) / "cinnamon/spices" / UUID / f"{UUID}.json"
+FOLDER = Path(os.environ["XDG_DATA_HOME"]) / "cinnamon/desklets" / UUID
+
+
+def ev(code):
+    """Runs code (a function body; d is the desklet) inside Cinnamon and returns what it returns."""
+    wrapped = (f"(() => {{ try {{ const d = {DESKLET}; {code} }} "
+               f"catch (e) {{ return {{probeError: String(e) + '\\n' + e.stack}}; }} }})()")
+    out = subprocess.run(["gdbus", "call", "--session", "--dest", "org.Cinnamon", "--object-path", "/org/Cinnamon",
+                          # quoted, or gdbus may read the code as a value of its own
+                          "--method", "org.Cinnamon.Eval", json.dumps(wrapped)], capture_output=True, text=True, timeout=20)
+    if out.returncode != 0:
+        raise RuntimeError(out.stderr.strip())
+    text = out.stdout.strip()  # (true, '<JSON>')
+    value = ast.literal_eval(text[text.index(",") + 1:-1].strip())
+    if not text.startswith("(true"):
+        raise RuntimeError(f"Eval failed ({value}): {code}")
+    value = json.loads(value) if value else None
+    if isinstance(value, dict) and "probeError" in value:
+        raise RuntimeError(f"{value['probeError']} in: {code}")
+    return value
+
+
+def wait_for(code, seconds):
+    end = time.time() + seconds
+    last = None
+    while time.time() < end:
+        try:
+            if ev(code):
+                return
+            last = None
+        except RuntimeError as e:
+            last = e  # Cinnamon or the desklet not there yet
+        time.sleep(0.5)
+    raise RuntimeError(f"waited {seconds} s for: {code}" + (f" ({last})" if last else ""))
+
+
+def xdotool(*args):
+    subprocess.run(["xdotool", *args], check=True)
+    time.sleep(0.4)
+
+
+def click(actor):
+    x, y, w, h = ev(f"const a = {actor}; return [...a.get_transformed_position(), ...a.get_transformed_size()]")
+    # As a hand would: there first, then the click (Cinnamon looks where the pointer is twice a second)
+    xdotool("mousemove", "--sync", str(int(x + w / 2)), str(int(y + h / 2)))
+    time.sleep(0.4)
+    xdotool("click", "1")
+
+
+def shot(name):
+    if not SHOTS:
+        return
+    x, y, w, h = ev("return [...d.actor.get_transformed_position(), ...d.actor.get_transformed_size()].map(Math.round)")
+    subprocess.run(["gdbus", "call", "--session", "--dest", "org.Cinnamon", "--object-path", "/org/Cinnamon",
+                    "--method", "org.Cinnamon.ScreenshotArea", "false", str(x - 12), str(y - 12), str(w + 24), str(h + 24),
+                    "false", f"{SHOTS}/{name}.png"], capture_output=True, timeout=20)
+
+
+def change_setting(key, value):
+    """As Cinnamon's settings window does: the value in the desklet's settings file."""
+    data = json.loads(CONFIG.read_text())
+    data[key]["value"] = value
+    CONFIG.write_text(json.dumps(data))
+
+
+TITLES = "return d.store.rows.filter(r => !r.placeholder).map(r => r.title)"
+FIRST_ROW = "d.view._list.get_children().find(c => c.has_style_class_name('checkthat-row'))"
+
+
+def main():
+    seen = {}
+    # Loaded, moved to the corner (Cinnamon loads it again there) and synced
+    wait_for("return !!d && d.settings.getValue('placed') && !!d.store.lastUpdate", 90)
+    time.sleep(1.5)
+    seen["corner"] = ev("const [w] = d.actor.get_transformed_size(); "
+                        "return [Math.round(d.actor.x + w), Math.round(d.actor.y), global.stage.width]")
+    seen["rows"] = ev(TITLES)
+    seen["groups"] = ev("return d.store.rows.map(r => r.group)")
+    seen["tab"] = ev("return d.view._tabs.tasks.label")
+    seen["dark"] = ev("return d._card.has_style_class_name('checkthat-dark')")
+    seen["czechSettings"] = (FOLDER / "settings-override.json").exists()
+    shot("1-list")
+
+    # Typing: a click into the field takes the keyboard, Enter adds, Esc gives it back
+    click("d.view._taskAdd.entry")
+    seen["grabbed"] = ev("return d._modal")
+    xdotool("type", "--delay", "40", "Z Cinnamonu")
+    xdotool("key", "Return")
+    wait_for("return d.store.outbox.length === 0 && d.store.rows.some(r => r.title === 'Z Cinnamonu')", 20)
+    seen["afterAdd"] = ev(TITLES)
+    xdotool("key", "Escape")
+    seen["escReleases"] = not ev("return d._modal")
+
+    # Ticking the first task's box
+    seen["ticked"] = ev("return d.store.rows.find(r => !r.placeholder && !r.stripe).title")
+    click(f"{FIRST_ROW}.child.get_children()[0]")
+    time.sleep(1.5)
+    seen["afterTick"] = ev(TITLES)
+    shot("2-ticked")
+
+    # A row opens its page (with the keyboard); Esc goes back, Esc again gives the keyboard back
+    click(FIRST_ROW)
+    time.sleep(0.6)
+    seen["rowOpens"] = ev("return !!d.view._sub && d._modal")
+    shot("3-task")
+    xdotool("key", "Escape")
+    time.sleep(0.5)
+    seen["escBack"] = ev("return !d.view._sub && d._modal")
+    xdotool("key", "Escape")
+    seen["escReleases2"] = not ev("return d._modal")
+
+    # A click outside the card gives the keyboard back
+    click("d.view._taskAdd.entry")
+    xdotool("mousemove", "--sync", "200", "400")
+    time.sleep(0.4)
+    xdotool("click", "1")
+    seen["outsideReleases"] = not ev("return d._modal")
+
+    ev("d.view._openDate(); return true")
+    time.sleep(0.8)
+    shot("4-date")
+    ev("d.view.back(); return true")
+    event = ev("return d.store.rows.find(r => r.stripe)?.taskId ?? null")
+    if event:
+        ev(f"d.view._openEvent({json.dumps(event)}); return true")
+        time.sleep(0.8)
+        shot("5-event")
+        ev("d.view.back(); return true")
+    ev("d.view._toggleMore(); return true")
+    time.sleep(0.4)
+    shot("6-more")
+    ev("d.view._toggleMore(); return true")
+
+    ev("d.view.settings.set_string('view', 'countdowns'); return true")
+    time.sleep(0.5)
+    seen["countdowns"] = ev("return d.store.countdownList.map(c => `${c.name} ${c.days}`)")
+    shot("7-countdowns")
+    ev("d.view._openCountdown('', 'Nový odpočet'); return true")
+    time.sleep(0.8)
+    shot("8-countdown")
+    ev("d.view.back(); d.view.settings.set_string('view', 'tasks'); return true")
+
+    # Settings as the settings window changes them
+    change_setting("language", "en")
+    wait_for("return d.view._tabs.tasks.label === 'Tasks'", 10)
+    seen["english"] = ev("return d.view._tabs.tasks.label")
+    seen["englishSettings"] = not (FOLDER / "settings-override.json").exists()
+    change_setting("opacity", 50)
+    wait_for("return String(d._card.style).includes('0.5)')", 10)
+
+    # A light theme: a light card
+    subprocess.run(["gsettings", "set", "org.cinnamon.theme", "name", "Mint-Y-Aqua"], check=True)
+    wait_for("return d._card.has_style_class_name('checkthat-light')", 10)
+    seen["light"] = True
+    time.sleep(0.5)
+    shot("9-light")
+
+    print("PROBE RESULT " + json.dumps(seen, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:  # noqa: BLE001 – everything goes to the test as one line
+        print(f"PROBE ERROR {e!r}".replace("\n", " | "), flush=True)
+        sys.exit(1)
