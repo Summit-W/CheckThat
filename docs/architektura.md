@@ -91,7 +91,7 @@ Zařízení si nové verze stahují sama, GitHub nepotřebuje přístup k server
 
 - **Android:** Obtainium sleduje releasy.
 - **Linux a Windows:** jednou za hodinu se zeptají vlastního serveru (`/desktop/version`, `/windows/version`); nová verze widgetu přichází s image serveru.
-- **Server:** `docker compose pull && docker compose up -d` (automaticky zatím ne, viz [plan.md](plan.md)).
+- **Server:** `docker compose pull && docker compose up -d`.
 
 ## Testy
 

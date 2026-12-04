@@ -305,8 +305,11 @@ public sealed class Store : IDisposable
             again = true;
             return running;
         }
-        running = RunAsync();
-        return running;
+        var run = RunAsync();
+        // A run whose answers all came at once has finished (and cleared `running`) before
+        // it got here: keeping it would make every later call wait on it and never sync again
+        running = run.IsCompleted ? null : run;
+        return run;
     }
 
     async Task RunAsync()

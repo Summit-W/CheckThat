@@ -100,7 +100,7 @@ class RepeatTest {
         assertEquals(RepeatChoice.Weekly, repeatChoice("FREQ=WEEKLY;INTERVAL=1"))
         assertEquals(RepeatChoice.Custom, repeatChoice("FREQ=WEEKLY;BYDAY=MO,WE"))
         assertEquals("Týdně · po, st", repeatLabel("FREQ=WEEKLY;BYDAY=MO,WE"))
-        assertEquals("Každé 2 týdny", repeatLabel("FREQ=WEEKLY;INTERVAL=2"))
+        assertEquals("Každý 2. týden", repeatLabel("FREQ=WEEKLY;INTERVAL=2"))
         assertEquals("Měsíčně · 2. po", repeatLabel("FREQ=MONTHLY;BYDAY=2MO"))
         assertEquals("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,FR",
             customRule(Rule.Freq.WEEKLY, 2, setOf(java.time.DayOfWeek.FRIDAY, java.time.DayOfWeek.MONDAY)))
