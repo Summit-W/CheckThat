@@ -16,7 +16,7 @@ CheckThat keeps tasks, events and birthday countdowns on a server you run yourse
 - **GNOME extension:** the same in GNOME Shell 46+, an icon with the count in the top bar that opens the list.
 - **Windows widget:** the same on Windows 11 and 10, a native WinUI 3 card in the corner of the desktop.
 - **Works offline everywhere:** changes wait on the device and sync when the server is reachable again.
-- **Tiny server:** one ~12 MB container, around 10–20 MB of RAM, SQLite inside.
+- **Tiny server:** one container (~18 MB, a 5 MB download), around 10–20 MB of RAM, SQLite inside.
 - **Live copies of your data:** after every change the server writes the whole database and a readable JSON export into any folders you mount (a NAS, a second disk), with 14 days of history. Restore with one command.
 - **English and Czech**, following the language of your system.
 
