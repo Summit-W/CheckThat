@@ -1,6 +1,6 @@
 # CheckThat – návrh a rozhodnutí
 
-Interní poznámky k návrhu (česky). Vizuální návrhy obrazovek jsou v `android-design/` a `desktop-design/`.
+Interní poznámky k návrhu (česky). Vizuální návrhy obrazovek jsou v `docs/design/android/` a `docs/design/desktop/`.
 
 ## Cíl
 

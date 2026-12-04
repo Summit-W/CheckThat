@@ -320,7 +320,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(widget.root.property("toolTipSubText"), "Dnes 1")
         self.assertNoWarnings(widget)
 
-    # ── etapa D: countdowns and editing (docs/desktop.md) ──
+    # ── etapa D: countdowns and editing (docs/archiv/desktop.md) ──
 
     def push_countdowns(self, *countdowns):
         self.call_api("POST", "/api/v1/sync", {"items": [], "countdowns": [

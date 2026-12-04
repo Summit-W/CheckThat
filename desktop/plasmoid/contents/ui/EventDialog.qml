@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
-// A background event, read-only (docs/podklady-design/detail-udalosti.html, on the
+// A background event, read-only (docs/design/podklady/detail-udalosti.html, on the
 // desktop without the button for a new task): the stripe, the title, '<calendar> ·
 // jen pro čtení', when, where, how it repeats, its description, and a link that
 // hides the whole calendar on every device.

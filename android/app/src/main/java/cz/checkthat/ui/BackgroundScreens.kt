@@ -95,7 +95,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-// Background calendars (docs/podklady-design/): their list in the settings, adding and changing one,
+// Background calendars (docs/design/podklady/): their list in the settings, adding and changing one,
 // and the read-only detail of an event.
 
 /** The text on a calendar's colour: always dark, the colours are light enough. */

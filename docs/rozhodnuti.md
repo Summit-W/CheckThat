@@ -1,0 +1,66 @@
+# CheckThat – rozhodnutí
+
+Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnovější nahoře v každé oblasti. Jak je co udělané, popisuje [architektura.md](architektura.md); podrobnosti etap jsou v [archiv/](archiv/).
+
+## Celý projekt
+
+| Kdy | Rozhodnutí | Proč |
+| --- | --- | --- |
+| 2026-12 | Migrační kód („mosty“ ze starších verzí) dostane v komentáři verzi nebo podmínku, po které se smaže, a zapíše se do [plan.md](plan.md). | Most z verze 0.4 zůstal v repu dlouho po tom, co ho nikdo nepotřeboval. |
+| 2026-12 | Žádné webové rozhraní. | Zbytečná zátěž; aplikace a widgety stačí. |
+| 2026-12 | Widget na každém prostředí nativně (Plasma, GNOME, Cinnamon, Windows), žádný webview ani společný multiplatformní program (varianta se Slintem zamítnutá). | Má vypadat jako součást prostředí a být lehký. |
+| 2026-11 | Veřejně pod MIT (přezdívka Summit-W), čistá historie gitu, angličtina + čeština podle jazyka systému, dál pro jednoho uživatele, libovolná síť (http i https). Poděkování abdullah-a8 (původní TickTick widget). | Zveřejnění po úklidu. |
+| 2026-11 | Jedno repo pro server, Android i desktopy; jedna verze pro všechno. | Jednoduché vydávání a jeden release. |
+
+## Synchronizace
+
+| Kdy | Rozhodnutí | Proč |
+| --- | --- | --- |
+| 2026-12 | Data na serveru mají `data_id`; obnova ze zálohy dá nové a klienti pak kopii zahodí a stáhnou vše znovu. | Po `restore` zůstávaly v zařízeních položky, které záloha neměla. |
+| 2026-12 | Časy změn zůstávají na celé vteřiny; každá nová verze záznamu má pozdější `updated_at` než předchozí (`stampAfter`). Stejný čas a stejný obsah = opakované odeslání bez nového `rev`. | Dvě změny v jedné vteřině se ztrácely; jedno pravidlo místo tří obejití. Milisekundy by změnily formát dat. |
+| 2026-12 | Pravidla všech klientů se kontrolují proti `shared/logic-cases.json` (Windows všechna, Android ta, která sdílí). Popisky opakování smí mít každá obrazovka vlastní. | Pravidla ve čtyřech jazycích se jinak tiše rozejdou. |
+| 2026-11 | Vyhrává poslední zápis (`updated_at`), mazání jen přes `deleted_at`, jedno společné `rev`, fronta změn v každém klientovi. API se mění jen přidáváním. | Jednoduché, funguje offline, zařízení se aktualizují v různou dobu. |
+| 2026-11 | Desktop se synchronizuje každou minutu (jen změny), Android při otevření, po změně a ~15 min. Bez SSE a bez push serveru. | Levné a stačí; okamžité změny mohou přijít později. |
+| 2026-11 | Opakování vlastních položek počítají klienti (položka drží nejbližší nesplněný výskyt, odškrtnutí ji posune); úprava mění celou řadu. Opakování podkladů rozbaluje server. | Jako TickTick; klienti pak nemusí umět EXDATE / RECURRENCE-ID. |
+
+## Server a distribuce
+
+| Kdy | Rozhodnutí | Proč |
+| --- | --- | --- |
+| 2026-12 | Zip pro Windows není v image; server si ho stáhne z GitHub releasu své verze a ověří SHA-256 zabudovaný v binárce. Bez internetu jde zip vložit ručně. | Image ~18 MB místo ~80 MB pro všechny, i bez Windows. Instalace i verze zůstávají vázané na vlastní server. |
+| 2026-11 | Desktopové widgety (Linux i Windows) se instalují a aktualizují z vlastního serveru, ne z GitHubu; Android přes Obtainium z GitHub releasů. | Žádný GitHub token na počítači; verze widgetu odpovídá serveru. |
+| 2026-11 | Obyčejné HTTP na portu 16384; šifrování řeší VPN nebo reverse proxy. Android povoluje cleartext. | Server bývá v domácí síti nebo za VPN. |
+| 2026-11 | Go + SQLite bez C, image `FROM scratch`, co nejméně RAM a CPU. | Lehkost (Python verze brala ~52 MB RAM). |
+| 2026-11 | Živé kopie do libovolných složek z compose (`/mirrors/*`), denní historie 14 dní, obnova jedním příkazem. | Data na víc místech bez další služby. |
+| 2026-11 | Každé zařízení má vlastní token (čtení i zápis), jde zneplatnit samostatně. | Ztracené zařízení se odpojí bez dopadu na ostatní. |
+
+## Položky, odpočty a podklady
+
+| Kdy | Rozhodnutí | Proč |
+| --- | --- | --- |
+| 2026-11 | Podkladové kalendáře (.ics z adresy nebo souboru) ukládá server, jsou jen pro čtení, neodškrtávají se, nemají připomínky. Pevná sada 8 barev, modrá zůstává vlastním položkám. | Rozvrh, směny a svátky vedle vlastních položek. |
+| 2026-11 | Vlastní položky jsou vždy vidět, nikdy schované za podkladem. Podklad v agendě jen v denních oddílech (dnes + 7 dní), nikdy mezi Prošlými ani v Později, nepočítá se do čísel. | Rozvrh by agendu zaplavil. |
+| 2026-11 | V kalendáři aplikace zůstává historie (proběhlý podklad i odškrtnuté ztlumené, nepřeškrtnuté); widgety proběhlé a odškrtnuté skrývají. | Kalendář slouží i jako přehled, widget jako seznam toho, co zbývá. |
+| 2026-11 | Proběhlé časované položky se samy neodškrtávají, zůstávají mezi Prošlými. | Jako v TickTicku. |
+| 2026-11 | Časovaná položka má začátek i konec s datem a časem, i přes více dní (so 8:00 → ne 16:00). | Akce přes víkend. |
+| 2026-11 | Výchozí připomínky odpočtů 3 dny předem a v den v 9:00; datum bez známého roku se ukládá s rokem 2000. | Narozeniny. |
+| 2026-11 | Bez seznamů, tagů, priorit, podúkolů, příloh; kdyby byly potřeba, přidají se migrací. | Nepoužívají se. |
+
+## Android
+
+| Kdy | Rozhodnutí | Proč |
+| --- | --- | --- |
+| 2026-11 | Kalendář se posouvá plynule po týdnech se zachycením na začátku týdne, ne po měsících; tlačítko Dnes. | Přehlednější než stránkování. |
+| 2026-11 | Widgety začínají na 4×2 a jdou roztáhnout jen dolů; ve výchozím stavu průhledné. | Jako současné TickTick widgety. |
+| 2026-11 | Barvy podle tapety (Material You). | Vypadá jako systém. |
+| 2026-11 | Připomínky plánuje telefon (AlarmManager), žádný ntfy. | Funguje offline. |
+
+## Desktop
+
+| Kdy | Rozhodnutí | Proč |
+| --- | --- | --- |
+| 2026-12 | Windows: WinUI 3, samostatná složka (bez MSIX), okno bez rámečku v pravém horním rohu pod ostatními okny. | Nativní vzhled bez podpisového certifikátu. |
+| 2026-12 | GNOME: rozšíření Shellu (ikona v liště + nabídka), Cinnamon: desklet. Sdílejí `logic.js` přes varianty z balicího skriptu, kopie se ručně neudržují. | Nativně v každém prostředí, jedna logika. |
+| 2026-11 | Plasma: plasmoid, ne samostatný program; bez vlastních motivů, barvy a písmo z Plasmy. V rohu obrazovky mírně odsazený, následuje přepnutí obrazovky. | Vypadá jako ostatní widgety Plasmy. |
+| 2026-11 | Desktop umí přidat a upravit název, datum, čas, připomínku a popisek; opakování jen zobrazuje (nastavuje se na telefonu); štítky ani přílohy ne. Odpočty nepřipomíná. | Rychlé přidání je hlavní účel widgetu; připomínky řeší telefon. |
+| 2026-11 | Jazyk podle systému nebo zvolený při instalaci (`CHECKTHAT_LANG`). | Čeština i angličtina. |

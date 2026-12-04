@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
-// The countdown window (docs/desktop-design/odpocty-a-upravy.html): name, Datum,
+// The countdown window (docs/design/desktop/odpocty-a-upravy.html): name, Datum,
 // Narozeniny, Známý rok, Připomínky. Adding: Enter adds, Esc cancels. Editing
 // adds Smazat / Zrušit / Uložit. Nothing is added without a date.
 PlasmaComponents.Popup {

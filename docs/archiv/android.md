@@ -1,6 +1,6 @@
 # CheckThat pro Android – zadání
 
-Navazuje na [navrh.md](navrh.md) (architektura, datový model, synchronizace, rozhodnutí). Vzhled je odsouhlasený v [android-design/](android-design/) – HTML návrhy z canvasu, otevřít v prohlížeči. Barvy jsou jen ukázka: aplikace bere barvy z tapety (Material You).
+Navazuje na [navrh.md](navrh.md) (architektura, datový model, synchronizace, rozhodnutí). Vzhled je odsouhlasený v [design/android/](../design/android/) – HTML návrhy z canvasu, otevřít v prohlížeči. Barvy jsou jen ukázka: aplikace bere barvy z tapety (Material You).
 
 ## Pevná pravidla
 
@@ -15,7 +15,7 @@ Navazuje na [navrh.md](navrh.md) (architektura, datový model, synchronizace, ro
 
 ## Etapy (každá v nové konverzaci)
 
-**A – základ** (navrh.md krok 5) ✅ hotovo, vydáno ve v0.6.0, běží na telefonu – návod v [android/README.md](../android/README.md)
+**A – základ** (navrh.md krok 5) ✅ hotovo, vydáno ve v0.6.0, běží na telefonu – návod v [android/README.md](../../android/README.md)
 1. `android/` Gradle projekt (wrapper commitnutý), balík `cz.checkthat`.
 2. První spuštění: adresa serveru + token. Room cache + outbox, sync při otevření, po změně a WorkManagerem ~15 min.
 3. Obrazovka Agenda (`agenda.html`): skupiny po dnech, odškrtnutí, spodní navigace (Kalendář/Odpočty zatím prázdné).

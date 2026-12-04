@@ -9,7 +9,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-// The agenda: open items grouped by day as in docs/android-design/agenda.html,
+// The agenda: open items grouped by day as in docs/design/android/agenda.html,
 // with the short date/time on the right of each row. Pure, so it runs in JVM tests.
 
 /** An item's start and end in local time; all-day items start at midnight. Null without a (readable) start. */

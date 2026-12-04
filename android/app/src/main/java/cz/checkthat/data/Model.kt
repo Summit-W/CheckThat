@@ -61,7 +61,7 @@ data class Countdown(
 }
 
 /**
- * A background calendar (docs/podklady.md): someone else's .ics calendar the server keeps and refreshes.
+ * A background calendar (docs/archiv/podklady.md): someone else's .ics calendar the server keeps and refreshes.
  * Its events show beside the items, read-only. The server owns them: they are never sent back in a sync.
  */
 @Serializable

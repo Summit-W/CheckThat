@@ -11,10 +11,12 @@ CheckThat is deliberately small: one user, a few devices, few settings with sens
 | [`server/`](server/) | sync server and the `checkthat` admin command | Go, SQLite (pure Go) |
 | [`desktop/`](desktop/) | KDE Plasma 6 widget, GNOME Shell extension (`desktop/gnome`), their installer and updater | QML, JavaScript (GJS), shell |
 | [`android/`](android/) | Android app and widgets | Kotlin, Jetpack Compose, Glance, Room |
+| [`windows/`](windows/) | Windows widget | C#, .NET 8, WinUI 3 |
+| [`shared/`](shared/) | the sync protocol and the cases every client's rules are checked against | |
 | [`deploy/`](deploy/) | compose file and server guide | |
-| [`docs/`](docs/) | design notes and screen mock-ups (Czech) | |
+| [`docs/`](docs/) | architecture, decisions and plans, screen mock-ups (Czech) | |
 
-The Android app and the desktop widget share the sync rules: `android/…/logic/Outbox.kt` + `data/Repo.kt` and `desktop/plasmoid/contents/code/logic.js` must behave the same. The API only ever grows (new optional fields, new endpoints), so devices on different versions keep working together.
+All clients share the sync rules, written once per language: `logic.js` (Plasma, GNOME), `windows/CheckThat.Core/Rules.cs` and `android/…/logic/`. [`shared/sync.md`](shared/sync.md) describes them; the Windows and Android tests check their rules against the answers `logic.js` gives (`shared/logic-cases.json`). The API only ever grows (new optional fields, new endpoints), so devices on different versions keep working together. How it all fits together: [`docs/architektura.md`](docs/architektura.md) (Czech).
 
 ## Building and testing
 
@@ -47,13 +49,27 @@ CHECKTHAT_SERVER_BIN=/tmp/checkthat ./gradlew testDebugUnitTest   # logic + sync
 ./gradlew assembleDebug
 ```
 
+**Windows widget** (.NET 8 SDK; the tests run on Linux too, the app itself builds only on Windows):
+
+```bash
+CHECKTHAT_SERVER_BIN=/tmp/checkthat dotnet test windows/CheckThat.Core.Tests
+dotnet build windows/CheckThat -t:Compile     # on Linux: checks the C# of the app
+```
+
+After changing `logic.js`, regenerate the shared cases and the Windows texts, then make `Rules.cs` and the Kotlin rules match:
+
+```bash
+node desktop/tests/logic-cases.mjs > shared/logic-cases.json
+node windows/tools/texts.mjs > windows/CheckThat.Core/Texts.g.cs
+```
+
 **Server image:**
 
 ```bash
 docker build -f server/Dockerfile -t checkthat-server .
 ```
 
-CI runs all of this on every pull request.
+CI runs the parts a pull request touches (and everything on `main`).
 
 ## Translations
 
@@ -72,6 +88,7 @@ When you add a text, add it in both languages. Check that longer translations st
 - Add or update tests for what you change.
 - Keep the existing style: plain code, short comments that say *why*.
 - Never commit personal data, tokens or keys.
+- Code that only moves older installs or data along (a "bridge") says in a comment when it can go, and is listed in [`docs/plan.md`](docs/plan.md) → Mosty ke smazání.
 
 ## Releases (maintainer)
 
