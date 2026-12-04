@@ -5,16 +5,8 @@
 set -eu
 
 APP="$HOME/.local/share/checkthat"
-UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/checkthat/desktop.env"
 SERVER="$(sed -n 's/^CHECKTHAT_URL=//p' "$CONFIG")"
-
-# CheckThat 0.4 and older ran the widget as its own service; the Plasma widget doesn't need it
-if [ -f "$UNITS/checkthat-widget.service" ]; then
-    systemctl --user disable --now checkthat-widget.service >/dev/null 2>&1 || true
-    rm -f "$UNITS/checkthat-widget.service"
-    systemctl --user daemon-reload
-fi
 
 installed="$(cat "$APP/current/VERSION" 2>/dev/null || echo none)"
 latest="$(curl -fsS --max-time 20 "$SERVER/desktop/version" 2>/dev/null)" || exit 0  # server not reachable: next time

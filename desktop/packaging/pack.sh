@@ -24,7 +24,7 @@ cp -r "$desktop/gnome" "$ext"
 rm -f "$ext/logic.js" "$ext/README.md" "$ext/README.cs.md" "$ext/schemas/gschemas.compiled"
 sh "$desktop/packaging/logic-variant.sh" es > "$ext/logic.js"
 sed -i "s/\"version-name\": \"dev\"/\"version-name\": \"$version\"/" "$ext/metadata.json"
-for script in checkthat-setup checkthat-setup-gnome checkthat-update checkthat-uninstall checkthat-widget; do
+for script in checkthat-setup checkthat-setup-gnome checkthat-update checkthat-uninstall; do
     cp "$desktop/packaging/$script" "$pkg/$script"
     chmod 755 "$pkg/$script"
 done
