@@ -6,7 +6,7 @@ Self-hosted TickTick replacement for one user, public under MIT (English + Czech
 - `desktop/` Plasma 6 plasmoid (`plasmoid/`, rules in `contents/code/logic.js`), GNOME Shell extension (`gnome/`, `logic.js` as an ES module via `packaging/logic-variant.sh`), shared installer/updater (`packaging/`).
 - `windows/` WinUI 3 widget (C#, .NET 8): `CheckThat.Core` (rules from `logic.js`, sync, updates), `CheckThat` (UI in C# without XAML). Overview in `windows/README.md`.
 - `shared/` – `sync.md` (the sync protocol) and `logic-cases.json` (answers of the shared rules; the Windows and Android tests check against them).
-- `docs/` (Czech): `architektura.md` (current state), `rozhodnuti.md` (decisions – read before changing behaviour), `plan.md` (**next work**: automatic server updates, then Cinnamon), `design/` (screen mock-ups), `archiv/` (finished stage specs).
+- `docs/` (Czech): `architektura.md` (current state), `rozhodnuti.md` (decisions – read before changing behaviour), `plan.md` (**next work**: Cinnamon), `design/` (screen mock-ups), `archiv/` (finished stage specs).
 
 ## Tests
 - Server: `cd server && go test ./...`
