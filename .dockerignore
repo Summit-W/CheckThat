@@ -6,7 +6,6 @@
 !server/go.sum
 !server/*.go
 server/*_test.go
-!server/windowsdist/
 !desktop/
 desktop/tests/
 !windows/packaging/install.ps1

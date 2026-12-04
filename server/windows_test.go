@@ -1,27 +1,57 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/fstest"
 )
 
-func windowsServer(t *testing.T, files map[string]string) *httptest.Server {
+const testZip = "zip archive"
+
+func sumOf(data string) string {
+	sum := sha256.Sum256([]byte(data))
+	return hex.EncodeToString(sum[:])
+}
+
+// releases stands in for GitHub: it serves the zip of this version and counts the downloads.
+func releases(t *testing.T, zip string) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	var downloads atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/download/v"+version+"/"+windowsArchive {
+			http.NotFound(w, r)
+			return
+		}
+		downloads.Add(1)
+		io.WriteString(w, zip)
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &downloads
+}
+
+func windowsServer(t *testing.T, ww *windowsWidget) *httptest.Server {
 	t.Helper()
 	e := newTestEnv(t)
-	dir := t.TempDir()
-	for name, data := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	srv := httptest.NewServer((&server{db: e.db, mirrors: e.mirrors, desktop: e.api.desktop, windows: os.DirFS(dir)}).routes())
+	srv := httptest.NewServer((&server{db: e.db, mirrors: e.mirrors, desktop: e.api.desktop, windows: ww}).routes())
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+func testWidget(t *testing.T, installer, sum, source string) *windowsWidget {
+	files := fstest.MapFS{}
+	if installer != "" {
+		files[windowsInstaller] = &fstest.MapFile{Data: []byte(installer)}
+	}
+	return &windowsWidget{files: files, sha256: sum, source: source,
+		dir: filepath.Join(t.TempDir(), "windows", version), client: http.DefaultClient}
 }
 
 func TestWindowsWidgetIsHandedOut(t *testing.T) {
@@ -29,7 +59,12 @@ func TestWindowsWidgetIsHandedOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := windowsServer(t, map[string]string{windowsInstaller: string(script), windowsArchive: "zip archive"})
+	gh, downloads := releases(t, testZip)
+	ww := testWidget(t, string(script), sumOf(testZip), gh.URL+"/download/v"+version+"/"+windowsArchive)
+	// A zip of an older version is cleared away once this one is here
+	old := filepath.Join(filepath.Dir(ww.dir), "0.0.1")
+	os.MkdirAll(old, 0o755)
+	srv := windowsServer(t, ww)
 
 	resp, err := http.Get(srv.URL + "/windows/install")
 	if err != nil {
@@ -46,8 +81,18 @@ func TestWindowsWidgetIsHandedOut(t *testing.T) {
 	if code, body := get(t, srv.URL+"/windows/version"); code != 200 || strings.TrimSpace(body) != version {
 		t.Fatalf("version %d %q", code, body)
 	}
-	if code, body := get(t, srv.URL+"/windows/"+windowsArchive); code != 200 || body != "zip archive" {
+	if code, body := get(t, srv.URL+"/windows/"+windowsArchive); code != 200 || body != testZip {
 		t.Fatalf("archive %d %q", code, body)
+	}
+	if code, _ := get(t, srv.URL+"/windows/"+windowsArchive); code != 200 {
+		t.Fatalf("second download %d", code)
+	}
+	// Downloaded from the release once (the installer may have started it), kept after that
+	if n := downloads.Load(); n != 1 {
+		t.Errorf("downloaded from the release %d times", n)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Error("the older version is still kept")
 	}
 
 	// A download that broke off continues where it stopped
@@ -64,20 +109,44 @@ func TestWindowsWidgetIsHandedOut(t *testing.T) {
 	}
 }
 
+func TestWindowsZipWithAWrongChecksumIsRefused(t *testing.T) {
+	gh, _ := releases(t, "something else")
+	ww := testWidget(t, "Write-Host '{{SERVER}}'", sumOf(testZip), gh.URL+"/download/v"+version+"/"+windowsArchive)
+	srv := windowsServer(t, ww)
+	if code, body := get(t, srv.URL+"/windows/"+windowsArchive); code != http.StatusBadGateway || !strings.Contains(body, ww.dir) {
+		t.Fatalf("archive %d %q", code, body)
+	}
+	if entries, _ := os.ReadDir(ww.dir); len(entries) != 0 {
+		t.Errorf("left behind: %v", entries)
+	}
+}
+
+func TestWindowsZipPutThereByHandIsUsed(t *testing.T) {
+	// No way to the release (a server without internet access): the zip copied in by hand
+	ww := testWidget(t, "Write-Host '{{SERVER}}'", sumOf(testZip), "http://127.0.0.1:1/unreachable")
+	os.MkdirAll(ww.dir, 0o755)
+	os.WriteFile(filepath.Join(ww.dir, windowsArchive), []byte(testZip), 0o644)
+	srv := windowsServer(t, ww)
+	if code, body := get(t, srv.URL+"/windows/"+windowsArchive); code != 200 || body != testZip {
+		t.Fatalf("archive %d %q", code, body)
+	}
+}
+
 func TestWindowsEndpointsWithoutTheWidgetAnswerNotFound(t *testing.T) {
-	// The installer alone (as in images built outside a release) is not enough
-	for _, files := range []map[string]string{{}, {windowsInstaller: "Write-Host '{{SERVER}}'"}} {
-		srv := windowsServer(t, files)
+	// Builds outside a release know no checksum; the installer alone is not enough
+	for _, ww := range []*windowsWidget{testWidget(t, "", "", ""), testWidget(t, "Write-Host '{{SERVER}}'", "", ""),
+		testWidget(t, "", sumOf(testZip), ""), windowsDist()} {
+		srv := windowsServer(t, ww)
 		for _, path := range []string{"/windows/install", "/windows/version", "/windows/" + windowsArchive} {
 			if code, _ := get(t, srv.URL+path); code != 404 {
-				t.Errorf("%v %s: %d", files, path, code)
+				t.Errorf("%s: %d", path, code)
 			}
 		}
 	}
 	e := newTestEnv(t)
 	for _, path := range []string{"/windows/install", "/windows/version", "/windows/" + windowsArchive} {
 		if code, _ := get(t, e.http.URL+path); code != 404 {
-			t.Errorf("no folder %s: %d", path, code)
+			t.Errorf("no widget %s: %d", path, code)
 		}
 	}
 }

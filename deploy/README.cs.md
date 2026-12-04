@@ -35,6 +35,7 @@ docker exec checkthat checkthat status
 | `CHECKTHAT_PUBLIC_URL` | `environment:` | – | adresa, přes kterou zařízení server vidí (např. `https://ukoly.example.cz`); jen pro instalační příkaz, který vypíše `token create` |
 | `CHECKTHAT_PORT` | `environment:` | `16384` | port **uvnitř** kontejneru; potřeba jen s `network_mode: host` |
 | `CHECKTHAT_HISTORY_DAYS` | `environment:` | `14` | kolik dní denní historie živé kopie drží |
+| `CHECKTHAT_RELEASES_URL` | `environment:` | GitHub releasy projektu | odkud si server stáhne widget pro Windows své verze (viz níže) |
 
 ## 2. Dostupnost
 
@@ -65,6 +66,8 @@ docker exec checkthat checkthat token delete telefon   # zmizí ze seznamu, jmé
 ```
 
 Pak připoj [Android aplikaci](../android/README.cs.md), [widget pro Plasmu](../desktop/README.cs.md) a [widget pro Windows](../windows/README.cs.md). Pro widgety vypíše `token create` celý instalační příkaz.
+
+Widget pro Windows (~65 MB) není součástí image. Když si o něj počítač s Windows řekne poprvé, server ho stáhne z GitHub releasu své verze, ověří proti kontrolnímu součtu zabudovanému v serveru a uloží do `/data/windows/`. Serveru bez přístupu k internetu ho můžeš dát ručně: `checkthat-windows.zip` z releasu ulož do `/data/windows/<verze>/`.
 
 ## Aktualizace
 
