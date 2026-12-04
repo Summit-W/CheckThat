@@ -87,7 +87,7 @@ import java.time.temporal.WeekFields
 import kotlin.math.roundToInt
 import cz.checkthat.logic.Row as AgendaRow
 
-// The calendar (docs/podklady-design/kalendar.html): weeks scrolling up and down, snapping to the start of
+// The calendar (docs/design/podklady/kalendar.html): weeks scrolling up and down, snapping to the start of
 // a week, each day with the titles of its items and background events, longer ones as bars across days.
 // Ticked-off items and past events stay faded as history. Tapping a day opens its list from below.
 

@@ -8,10 +8,10 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-// Countdowns (docs/android-design/odpocty.html): yearly dates, mostly birthdays,
+// Countdowns (docs/design/android/odpocty.html): yearly dates, mostly birthdays,
 // listed by the days left. Pure, so it runs in JVM tests.
 
-/** Set on new countdowns (docs/navrh.md): 3 days before and on the day, at 9:00. */
+/** Set on new countdowns (docs/architektura.md): 3 days before and on the day, at 9:00. */
 val DEFAULT_COUNTDOWN_REMINDERS = listOf(Reminder.day(3), Reminder.day(0))
 
 /** The year kept in [Countdown.date] when the year isn't known (a leap year, so 29 February fits). */

@@ -41,7 +41,7 @@ import java.time.ZoneId
 
 /**
  * The screens with fixed data, as images in build/outputs/roborazzi (./gradlew recordRoborazziDebug).
- * Compare them with docs/android-design/ when the look changes. Every screen is drawn in both
+ * Compare them with docs/design/android/ when the look changes. Every screen is drawn in both
  * languages (name-cs.png, name-en.png, English also with a 12-hour clock), to check the texts fit.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)

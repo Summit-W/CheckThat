@@ -6,8 +6,45 @@ on:
   pull_request:
 
 jobs:
+  # Which parts a pull request touches; everything runs on main and when the server,
+  # the shared rules or CI itself change (every client is tested against the server)
+  changes:
+    name: Changed parts
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.parts.outputs.server }}
+      image: ${{ steps.parts.outputs.image }}
+      desktop: ${{ steps.parts.outputs.desktop }}
+      windows: ${{ steps.parts.outputs.windows }}
+      android: ${{ steps.parts.outputs.android }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: parts
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ]; then
+            files="everything"
+          else
+            files="$(git diff --name-only "$BASE"...HEAD)"
+          fi
+          echo "$files"
+          touched() { [ "$files" = everything ] || printf '%s\n' "$files" | grep -qE "$1"; }
+          all='^(server/|shared/|\.github/workflows/ci\.yml)'
+          part() { if touched "$all" || touched "$2"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"; }
+          part server  '^windows/packaging/install\.ps1$'
+          part image   '^(desktop/|windows/packaging/|deploy/|\.dockerignore$|LICENSE$)'
+          part desktop '^(desktop/|windows/tools/|windows/CheckThat\.Core/Texts\.g\.cs$)'
+          part windows '^(windows/|desktop/plasmoid/contents/code/logic\.js$)'
+          part android '^android/'
+          cat "$GITHUB_OUTPUT"
+
   server:
     name: Server tests
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,6 +61,8 @@ jobs:
 
   server-image:
     name: Server container
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -85,6 +124,8 @@ jobs:
 
   desktop:
     name: Desktop widget
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -111,6 +152,8 @@ jobs:
 
   gnome:
     name: GNOME extension
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     # 24.04 has GNOME Shell 46, the oldest the extension supports
     runs-on: ubuntu-24.04
     steps:
@@ -136,6 +179,8 @@ jobs:
 
   windows:
     name: Windows widget
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -253,6 +298,8 @@ jobs:
 
   android:
     name: Android app
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:

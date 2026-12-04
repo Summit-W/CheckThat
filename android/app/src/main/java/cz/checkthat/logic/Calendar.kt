@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-// The calendar (docs/android-design/kalendar.html) and the week widget: what is on
+// The calendar (docs/design/android/kalendar.html) and the week widget: what is on
 // each day, repeating items included. Pure, so it runs in JVM tests.
 
 data class DayEntry(
