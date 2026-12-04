@@ -9,7 +9,7 @@ import cz.checkthat.logic.afterSent
 import cz.checkthat.logic.completedVersion
 import cz.checkthat.logic.doneVersion
 import cz.checkthat.logic.incoming
-import cz.checkthat.logic.serverWentBack
+import cz.checkthat.logic.mustRestart
 import cz.checkthat.logic.stampAfter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -335,8 +335,8 @@ class Repo(context: Context) {
         val complete = dao.meta("data") == DATA_VERSION
         val since = if (complete) dao.meta("rev")?.toLongOrNull() ?: 0L else 0L
         val changes = api.pull(since)
-        if (serverWentBack(changes.rev, since)) {
-            // Restored from an old copy: download everything again, keeping what waits to be sent
+        if (mustRestart(dao.meta("data_id"), since, changes.rev, changes.dataId)) {
+            // Restored from a backup or an older copy: download everything again, keeping what waits to be sent
             db.withTransaction {
                 val outbox = loadOutbox()
                 val countdownOutbox = loadCountdownOutbox()
@@ -347,6 +347,7 @@ class Repo(context: Context) {
                 dao.put(outbox.map { it.toRow() })
                 dao.putCountdowns(countdownOutbox.map { it.toRow() })
                 dao.putMeta(MetaRow("rev", "0"))
+                dao.putMeta(MetaRow("data_id", ""))
             }
             return pull(api)
         }
@@ -359,6 +360,7 @@ class Repo(context: Context) {
         db.withTransaction {
             dao.putMeta(MetaRow("rev", changes.rev.toString()))
             dao.putMeta(MetaRow("data", DATA_VERSION))
+            if (!changes.dataId.isNullOrEmpty()) dao.putMeta(MetaRow("data_id", changes.dataId))
         }
     }
 

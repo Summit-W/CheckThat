@@ -140,6 +140,10 @@ func TestRestoreBringsDataBackAndKeepsDevices(t *testing.T) {
 	}
 	e.push([]map[string]any{weekendItem("new", "Po záloze")}, nil)
 	revBefore := int(e.pull(0)["rev"].(float64))
+	idBefore, _ := e.pull(0)["data_id"].(string)
+	if len(idBefore) != 16 {
+		t.Fatalf("data_id %q", idBefore)
+	}
 	phone, err := createDevice(e.db, "telefon")
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +153,10 @@ func TestRestoreBringsDataBackAndKeepsDevices(t *testing.T) {
 		t.Fatal(errOut.String())
 	}
 
+	// A new data_id tells the clients to drop their copy (the item from after the backup too)
+	if id := e.pull(0)["data_id"]; id == idBefore || id == "" {
+		t.Errorf("data_id after restore %v, before %v", id, idBefore)
+	}
 	after := list(e.pull(revBefore)["items"])
 	if len(after) != 1 || obj(after[0])["title"] != "Před zálohou" {
 		t.Fatalf("after restore %v", after)

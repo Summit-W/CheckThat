@@ -137,7 +137,7 @@ docker exec checkthat checkthat backup                 # do /data/backups/
 docker exec checkthat checkthat restore /mirrors/nas/checkthat.db
 ```
 
-Obnova funguje z živé kopie, z její historie i ze zálohy, za běhu. Tokeny zařízení zůstanou, zařízení si data stáhnou znovu a stav před obnovou se uloží do `/data/backups/before-restore.db`.
+Obnova funguje z živé kopie, z její historie i ze zálohy, za běhu. Tokeny zařízení zůstanou, zařízení svou kopii zahodí a stáhnou data znovu (co záloha nemá, zmizí i z nich) a stav před obnovou se uloží do `/data/backups/before-restore.db`.
 
 ## Všechny příkazy
 

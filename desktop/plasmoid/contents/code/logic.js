@@ -776,8 +776,20 @@ function afterSent(outbox, sent) {
     });
 }
 
-// A fresh local copy holding only what waits to be sent, for when the server went
-// back in time (restored from an old copy) and everything must come down again
+// The server holds other data than this copy came from: restored from a backup
+// (a new data_id) or started again from an older database (the rev went back).
+// Then the copy is dropped and everything comes down again (restart).
+function mustRestart(cache, since, changes) {
+    // Downloading everything already: nothing to drop
+    if (since === 0)
+        return false;
+    if (changes.data_id && cache.data_id && changes.data_id !== cache.data_id)
+        return true;
+    return changes.rev < since;
+}
+
+// A fresh local copy holding only what waits to be sent, for when the server holds
+// other data (mustRestart) and everything must come down again
 function restart(outbox, countdownOutbox) {
     var cache = { rev: 0, items: {}, countdowns: {}, calendars: {}, data: DATA_VERSION };
     for (var i = 0; i < outbox.length; i++)
@@ -805,6 +817,8 @@ function mergeChanges(cache, changes, outbox, countdownOutbox) {
     mergeInto(cache.calendars, changes.calendars, []);
     cache.rev = changes.rev;
     cache.data = DATA_VERSION;
+    if (changes.data_id)
+        cache.data_id = changes.data_id;
     return cache;
 }
 

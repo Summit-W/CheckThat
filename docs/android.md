@@ -43,7 +43,7 @@ Jak je B udělané (pro další práci):
 - Widgety mají společný základ (`CheckThatWidget`): obsah se řídí podle skutečného widgetu na ploše, ne podle třídy, která o překreslení požádala – Glance drží jednu relaci na id widgetu a v zásobníku One UI se jinak widget mohl „proměnit“ v jiný. Řádek ani sloupec v Glance neukáže víc než 10 prvků (proto měl Týden jen po–pá).
 - Odložení: „Za 10 min“ / „Za 1 h“ v oznámení. Widgety se překreslí 5 s po půlnoci přes AlarmManager (bez sítě, bez sync).
 
-Známé chování serveru (není úkol pro Android): `checkthat restore` nesnižuje `rev`, ale přečísluje obnovené položky – položky, které zařízení mají a záloha ne, v zařízeních po obnově zůstanou (platí i pro desktop). Případně řešit na serveru, např. zvýšením „epochy“, po které klienti stáhnou vše znovu.
+Obnova ze zálohy: `checkthat restore` dá datům nový `data_id`, aplikace pak svou kopii zahodí a stáhne vše znovu (čeká-li něco na odeslání, zůstane). Položky, které záloha nemá, tak zmizí i ze zařízení.
 
 ## Jak ověřovat (šetří usage)
 

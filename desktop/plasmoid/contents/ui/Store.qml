@@ -302,8 +302,8 @@ Item {
         // Once after an update that kept more than before (the countdowns): everything from 0
         var since = Logic.sinceOf(cache)
         request("GET", "/api/v1/sync?since=" + since, undefined, function (changes) {
-            if (changes.rev < since) {
-                // The server went back (restored from an old copy): download everything again
+            if (Logic.mustRestart(cache, since, changes)) {
+                // Restored from a backup or an older copy: download everything again
                 cache = Logic.restart(outbox, countdownOutbox)
                 pull()
                 return
