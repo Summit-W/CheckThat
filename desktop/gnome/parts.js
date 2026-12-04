@@ -4,6 +4,7 @@
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -80,11 +81,41 @@ export function fileIcon(dir, name, size = 16, props = {}) {
     return new St.Icon(Object.assign({gicon: Gio.icon_new_for_string(`${dir}/icons/${name}.svg`), icon_size: size}, props));
 }
 
+// A scrolled area as tall as what it holds, up to its CSS max-height: GNOME's
+// St.ScrollView sizes itself so, Cinnamon's asks for no height at all. hold() puts
+// the content in (Cinnamon's breaks when it is set as its child property). Kept on
+// globalThis, as Cinnamon evaluates the module again when it reloads the desklet
+// and a GObject class can be registered only once.
+export const ScrollView = globalThis[Symbol.for('checkthat.ScrollView')] ??= GObject.registerClass(
+class CheckThatScrollView extends St.ScrollView {
+    hold(content) {
+        this._content = content;
+        if (this.add_actor)
+            this.add_actor(content);
+        else
+            this.child = content;
+    }
+
+    vfunc_get_preferred_height(forWidth) {
+        const [min, natural] = super.vfunc_get_preferred_height(forWidth);
+        if (!this._content)
+            return [min, natural];
+        const [, wanted] = this._content.get_preferred_height(forWidth);
+        const max = this.get_theme_node().get_max_height();
+        return [min, Math.max(natural, max >= 0 ? Math.min(wanted, max) : wanted)];
+    }
+});
+
 export function spacer() {
     return new St.Widget({x_expand: true});
 }
 
 // ── buttons ─────────────────────────────────────────────────
+
+// Cinnamon's St.Bin (so St.Button) has x-align and y-align of its own, for where its
+// child goes, hiding Clutter's: where a button sits is set with the methods, and a
+// row's content fills it by x-fill there
+const CINNAMON_BIN = !!St.Bin.find_property?.('x-fill');
 
 export function button(text, onClick, props = {}) {
     const b = new St.Button(Object.assign({label: text, style_class: 'button checkthat-button', can_focus: true}, props));
@@ -101,16 +132,19 @@ export function primaryButton(text, onClick) {
 
 export function iconButton(name, accessibleName, onClick, props = {}) {
     const b = new St.Button(Object.assign({
-        style_class: 'checkthat-icon-button', can_focus: true, accessible_name: accessibleName,
-        child: icon(name), y_align: Clutter.ActorAlign.CENTER,
+        style_class: 'checkthat-icon-button', can_focus: true, accessible_name: accessibleName, child: icon(name),
     }, props));
+    b.set_y_align(Clutter.ActorAlign.CENTER);
     b.connect('clicked', () => onClick());
     return b;
 }
 
 // A whole row that reacts to the mouse (the list's rows, the settings rows)
 export function rowButton(child, onClick, styleClass = 'checkthat-row') {
-    const b = new St.Button({style_class: styleClass, child, x_expand: true, can_focus: true, x_align: Clutter.ActorAlign.FILL});
+    const b = new St.Button({style_class: styleClass, child, x_expand: true, can_focus: true});
+    b.set_x_align(Clutter.ActorAlign.FILL);
+    if (CINNAMON_BIN)
+        b.x_fill = true;
     b.connect('clicked', () => onClick());
     return b;
 }
@@ -199,7 +233,7 @@ export class FoldRow {
     }
 }
 
-// A row with the Shell's own switch on the right
+// A row with the Shell's own switch on the right (Cinnamon's is a plain object with .actor)
 export function switchRow(title, value, onToggle, sub = '') {
     const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
     const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
@@ -208,8 +242,9 @@ export function switchRow(title, value, onToggle, sub = '') {
         texts.add_child(label(sub, {style_class: 'checkthat-dim checkthat-small'}));
     line.add_child(texts);
     const toggle = new PopupMenu.Switch(value);
-    toggle.y_align = Clutter.ActorAlign.CENTER;
-    line.add_child(toggle);
+    const switchActor = toggle.actor ?? toggle;
+    switchActor.set_y_align(Clutter.ActorAlign.CENTER);
+    line.add_child(switchActor);
     const row = {get on() {
         return toggle.state;
     }};
@@ -256,7 +291,7 @@ export class MonthGrid {
             head.add_child(label(monthName, {x_expand: true, style_class: 'checkthat-month-title', x_align: Clutter.ActorAlign.CENTER}));
             const year = entry('', String(this.year), null, {x_expand: false, style_class: 'checkthat-entry checkthat-year'});
             const setYear = () => {
-                const value = parseInt(year.text, 10);
+                const value = parseInt(year.get_text(), 10);
                 if (value >= 1900 && value <= 2200 && value !== this.year) {
                     this.year = value;
                     this._fill();
@@ -362,14 +397,14 @@ export function timeChooser(lang, when, onChanged) {
         ? Logic.clockText(when.minutes) : '');
     const ok = button(Logic.t(lang, 'ok'), () => confirm());
     const confirm = () => {
-        const value = Logic.parseClock(field.text);
+        const value = Logic.parseClock(field.get_text());
         if (value >= 0) {
             when.setMinutes(value);
             onChanged();
         }
     };
     const check = () => {
-        ok.reactive = Logic.parseClock(field.text) >= 0;
+        ok.reactive = Logic.parseClock(field.get_text()) >= 0;
         ok.opacity = ok.reactive ? 255 : 128;
     };
     field.clutter_text.connect('activate', confirm);

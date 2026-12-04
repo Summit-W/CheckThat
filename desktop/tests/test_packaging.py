@@ -30,6 +30,7 @@ case "$3" in
 esac
 ''',
     "gdbus": r'''#!/bin/sh
+case "$*" in *org.Cinnamon*) echo "gdbus $*" >> "$LOG"; exit 0 ;; esac
 for last; do :; done
 case "$last" in "var ready = true;") exit 0 ;; esac
 printf '%s\n----\n' "$last" >> "$SCRIPTS"
@@ -60,11 +61,13 @@ echo "gsettings $*" >> "$LOG"
 [ "$1" = --schemadir ] && shift 2
 mkdir -p "$GSETTINGS"
 case "$1" in
-  get) cat "$GSETTINGS/$2.$3" 2>/dev/null || case "$3" in *-extensions) echo "@as []" ;; *) echo "false" ;; esac ;;
+  get) cat "$GSETTINGS/$2.$3" 2>/dev/null || case "$3" in *-extensions|*-desklets) echo "@as []" ;; *-id) echo 0 ;; *) echo "false" ;; esac ;;
   set) printf '%s\n' "$4" > "$GSETTINGS/$2.$3" ;;
   reset-recursively) rm -f "$GSETTINGS/$2".* ;;
 esac
 ''',
+    # Cinnamon: its version (the rest goes through gsettings and gdbus)
+    "cinnamon": "#!/bin/sh\necho 'Cinnamon 6.0.4'\n",
     "pkill": "#!/bin/sh\n",
     "kquitapp6": "#!/bin/sh\n",
     "kstart": "#!/bin/sh\n",
@@ -150,6 +153,15 @@ class Packaging(unittest.TestCase):
     def extension_version(self):
         metadata = self.home / ".local/share/gnome-shell/extensions/checkthat@summit-w/metadata.json"
         return json.loads(metadata.read_text())["version-name"] if metadata.exists() else None
+
+    def desklet(self):
+        """The installed desklet's version and the values in its settings file."""
+        folder = self.home / ".local/share/cinnamon/desklets/checkthat@summit-w"
+        if not folder.exists():
+            return None, None
+        settings = self.home / ".config/cinnamon/spices/checkthat@summit-w/checkthat@summit-w.json"
+        values = {k: v.get("value") for k, v in json.loads(settings.read_text()).items()} if settings.exists() else None
+        return json.loads((folder / "metadata.json").read_text())["version"], values
 
     def log(self):
         path = Path(self.env["LOG"])
@@ -270,12 +282,68 @@ class Packaging(unittest.TestCase):
         self.assertEqual(self.gsetting("org.gnome.shell", "enabled-extensions"), "['other@someone']")
         self.assertFalse(self.app.exists())
 
-    def test_cinnamon_is_not_supported_yet(self):
-        self.env["XDG_CURRENT_DESKTOP"] = "X-Cinnamon"
-        result = self.sh(f"curl -fsSL {self.url}/desktop/install | sh -s secret-token en")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Cinnamon", result.stderr)
+    # ── Cinnamon ─────────────────────────────────────────────
 
+    def test_on_cinnamon_installs_the_desklet_with_its_settings(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "X-Cinnamon"
+        result = self.install("secret-token", "cs")
+        self.assertIn("desklet pro Cinnamon", result.stdout)
+        self.assertIn("vpravo nahoře", result.stdout)
+        version, values = self.desklet()
+        self.assertEqual(version, "0.5.0")
+        self.assertEqual(values, {"server-url": self.url, "token": "secret-token", "language": "cs"})
+        self.assertIsNone(self.installed_version())  # nothing for Plasma
+        self.assertNotIn("kpackagetool6", self.log())
+        # On the desktop: Cinnamon's list of desklets gets it with the next free instance number
+        self.assertEqual(self.gsetting("org.cinnamon", "enabled-desklets"), "['checkthat@summit-w:0:0:0']")
+        self.assertEqual(self.gsetting("org.cinnamon", "next-desklet-id"), "1")
+        self.assertIn("CHECKTHAT_DESKTOP=cinnamon", (self.home / ".config/checkthat/desktop.env").read_text())
+
+    def test_on_cinnamon_running_again_keeps_the_place_and_the_rest_of_the_settings(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "X-Cinnamon"
+        (self.tmp / "gsettings").mkdir()
+        (self.tmp / "gsettings/org.cinnamon.enabled-desklets").write_text("['clock@cinnamon.org:3:10:10']\n")
+        (self.tmp / "gsettings/org.cinnamon.next-desklet-id").write_text("4\n")
+        self.install("secret-token")
+        self.assertEqual(self.gsetting("org.cinnamon", "enabled-desklets"),
+                         "['clock@cinnamon.org:3:10:10', 'checkthat@summit-w:4:0:0']")
+        # Moved by the user, its settings filled in by Cinnamon
+        (self.tmp / "gsettings/org.cinnamon.enabled-desklets").write_text(
+            "['clock@cinnamon.org:3:10:10', 'checkthat@summit-w:4:900:40']\n")
+        settings = self.home / ".config/cinnamon/spices/checkthat@summit-w/checkthat@summit-w.json"
+        data = json.loads(settings.read_text())
+        data["opacity"] = {"type": "scale", "default": 90, "value": 70}
+        settings.write_text(json.dumps(data))
+        self.install("en")
+        self.assertEqual(self.gsetting("org.cinnamon", "enabled-desklets"),
+                         "['clock@cinnamon.org:3:10:10', 'checkthat@summit-w:4:900:40']")
+        _, values = self.desklet()
+        self.assertEqual(values["token"], "secret-token")
+        self.assertEqual(values["language"], "en")
+        self.assertEqual(values["opacity"], 70)
+        self.assertEqual(oct(settings.stat().st_mode & 0o777), "0o600")  # it holds the token
+
+    def test_on_cinnamon_update_installs_the_new_version_and_cinnamon_reloads_it(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "X-Cinnamon"
+        self.install("secret-token")
+        self.pack("0.5.1")
+        Path(self.env["LOG"]).write_text("")
+        result = self.sh(f"{self.app}/current/checkthat-update")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.desklet()[0], "0.5.1")
+        self.assertIn("org.Cinnamon.ReloadXlet checkthat@summit-w DESKLET", self.log())
+        self.assertNotIn("kpackagetool6", self.log())
+
+    def test_on_cinnamon_uninstall_removes_the_desklet_and_its_settings(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "X-Cinnamon"
+        (self.tmp / "gsettings").mkdir()
+        (self.tmp / "gsettings/org.cinnamon.enabled-desklets").write_text("['clock@cinnamon.org:3:10:10']\n")
+        self.install("secret-token")
+        self.sh(f"{self.app}/current/checkthat-uninstall")
+        self.assertEqual(self.desklet(), (None, None))
+        self.assertFalse((self.home / ".config/cinnamon/spices/checkthat@summit-w").exists())
+        self.assertEqual(self.gsetting("org.cinnamon", "enabled-desklets"), "['clock@cinnamon.org:3:10:10']")
+        self.assertFalse(self.app.exists())
 
 if __name__ == "__main__":
     unittest.main()

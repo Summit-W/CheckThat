@@ -8,7 +8,7 @@ import St from 'gi://St';
 
 import * as Logic from './logic.js';
 import {countdownPage, datePage, eventPage, taskPage} from './pages.js';
-import {DIM_OPACITY, Look, When, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
+import {DIM_OPACITY, Look, ScrollView, When, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
 
 const SLIDE = 180;  // ms
 
@@ -33,11 +33,11 @@ export class View {
         this._buildHeader();
         this._buildAdd();
         this._list = vbox({style_class: 'checkthat-list-box', x_expand: true});
-        this._scroll = new St.ScrollView({
+        this._scroll = new ScrollView({
             style_class: 'checkthat-list', x_expand: true, y_expand: true,
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
         });
-        this._scroll.child = this._list;
+        this._scroll.hold(this._list);
         this._main.add_child(this._scroll);
         this._status = label('', {style_class: 'checkthat-status', visible: false});
         this._status.clutter_text.line_wrap = true;
@@ -115,8 +115,8 @@ export class View {
         this._taskAdd.entry.clutter_text.connect('text-changed', () => this._showHint());
 
         // Countdowns: the name, then the page with the date (Enter or the calendar)
-        this._countdownAdd = this._addField('add_countdown_placeholder', () => this._openCountdown('', this._countdownAdd.entry.text),
-            () => this._openCountdown('', this._countdownAdd.entry.text));
+        this._countdownAdd = this._addField('add_countdown_placeholder', () => this._openCountdown('', this._countdownAdd.entry.get_text()),
+            () => this._openCountdown('', this._countdownAdd.entry.get_text()));
         this._main.add_child(this._countdownAdd.box);
     }
 
@@ -151,7 +151,7 @@ export class View {
             return true;
         }
         const add = this.page === 'tasks' ? this._taskAdd : this._countdownAdd;
-        if (add.entry.text !== '' || (add === this._taskAdd && this.quick.day !== '')) {
+        if (add.entry.get_text() !== '' || (add === this._taskAdd && this.quick.day !== '')) {
             add.entry.text = '';
             if (add === this._taskAdd)
                 this._setQuick(new When());
@@ -161,7 +161,7 @@ export class View {
     }
 
     _submitTask() {
-        const text = this._taskAdd.entry.text;
+        const text = this._taskAdd.entry.get_text();
         if (text.trim() === '')
             return;
         const fields = Logic.buildFields(text, this.quick.day, this.quick.minutes, this.quick.reminder, this.store.zone);
@@ -175,13 +175,13 @@ export class View {
         this._picked.text = Logic.pickedLabel(this.quick.day, this.quick.minutes, new Date(), this.lang);
         this._picked.visible = this._picked.text !== '';
         this._picked.style = `color: ${Look.accent};`;
-        this._taskAdd.calendar.child.style = this.quick.day ? `color: ${Look.accent};` : '';
+        this._taskAdd.calendar.child.style = this.quick.day ? `color: ${Look.accent};` : null;
         this._showHint();
     }
 
     _showHint() {
         this._hint.text = Logic.t(this.lang, 'add_hint');
-        this._hint.visible = this.page === 'tasks' && this._taskAdd.entry.text !== '';
+        this._hint.visible = this.page === 'tasks' && this._taskAdd.entry.get_text() !== '';
     }
 
     // ── the list ────────────────────────────────────────────────
@@ -236,7 +236,9 @@ export class View {
             help.clutter_text.line_wrap = true;
             help.clutter_text.ellipsize = 0;
             box.add_child(help);
-            box.add_child(button(Logic.t(this.lang, 'configure'), () => this.openPreferences(), {x_align: Clutter.ActorAlign.CENTER}));
+            const configure = button(Logic.t(this.lang, 'configure'), () => this.openPreferences());
+            configure.set_x_align(Clutter.ActorAlign.CENTER);
+            box.add_child(configure);
         }
         this._list.add_child(box);
     }
@@ -286,9 +288,10 @@ export class View {
                 y_align: Clutter.ActorAlign.CENTER}));
         } else {
             const check = new St.Button({
-                style_class: 'checkthat-check', can_focus: true, y_align: Clutter.ActorAlign.CENTER,
+                style_class: 'checkthat-check', can_focus: true,
                 accessible_name: `${Logic.t(this.lang, 'mark_done')}: ${row.title}`, child: new St.Icon({icon_size: 12}),
             });
+            check.set_y_align(Clutter.ActorAlign.CENTER);
             check.connect('clicked', () => {
                 if (check.has_style_pseudo_class('checked'))
                     return;

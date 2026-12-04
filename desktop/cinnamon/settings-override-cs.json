@@ -1,0 +1,34 @@
+{
+    "server-url": {
+        "override-props": true,
+        "description": "Adresa serveru",
+        "tooltip": "Server CheckThat, např. http://server:16384"
+    },
+    "token": {
+        "override-props": true,
+        "description": "Token zařízení",
+        "tooltip": "Token vytvoříš na serveru: checkthat token create <název zařízení>"
+    },
+    "head-look": {
+        "override-props": true,
+        "description": "Vzhled"
+    },
+    "language": {
+        "override-props": true,
+        "description": "Jazyk",
+        "options": {
+            "Podle systému": "",
+            "Čeština": "cs",
+            "English": "en"
+        }
+    },
+    "opacity": {
+        "override-props": true,
+        "description": "Krytí karty (%)"
+    },
+    "show-background": {
+        "override-props": true,
+        "description": "Podkladové kalendáře",
+        "tooltip": "Události podkladových kalendářů mezi úkoly (dnes a příštích 7 dní)"
+    }
+}
