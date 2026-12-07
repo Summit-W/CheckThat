@@ -2,7 +2,7 @@
 <!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
-    <string name="app_name">CheckThat</string>
+    <string name="app_name" translatable="false">CheckThat</string>
     <string name="widget_agenda">Agenda</string>
     <string name="widget_agenda_description">What\'s coming, with check boxes</string>
     <string name="widget_countdowns">Countdowns</string>
