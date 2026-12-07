@@ -296,7 +296,7 @@
     "colorNames": ["Turcaid", "Oráiste", "Bándearg", "Bánghorm", "Glas", "Dearg", "Buí", "Liath"],
     "colorHint": "Is le do mhíreanna féin an gorm, mar sin ní thairgtear é.",
     "sampleEvent": "Léacht matamaitice",
-    "uploadNewer": "Uaslódáil comhad níos nuaí",
+    "uploadNewer": "Comhad níos nuaí",
     "refreshNow": "Athnuaigh anois",
     "deleteCalendar": "Scrios an féilire?",
     "deleteCalendarHint": "Imeoidh a imeachtaí ó do ghléasanna go léir.",

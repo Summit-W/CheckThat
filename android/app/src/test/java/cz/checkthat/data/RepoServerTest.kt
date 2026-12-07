@@ -42,6 +42,8 @@ class RepoServerTest {
 
     @Before fun setUp() {
         assumeTrue("needs CHECKTHAT_SERVER_BIN", !bin.isNullOrEmpty())
+        // The items are typed in Czech ("zítra", "pozítří"), whatever language Robolectric runs in
+        cz.checkthat.logic.Tx.forced = cz.checkthat.logic.Tx.of("cs")
         dir = Files.createTempDirectory("checkthat").toFile()
         port = ServerSocket(0).use { it.localPort }
         env = mapOf(
@@ -55,6 +57,7 @@ class RepoServerTest {
     }
 
     @After fun tearDown() {
+        cz.checkthat.logic.Tx.forced = null
         server?.destroy()
         if (::dir.isInitialized) dir.deleteRecursively()
     }

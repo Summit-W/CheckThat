@@ -268,7 +268,7 @@ function widgetTexts(lang) {
 // Android: the app's texts as Kotlin, one function per language (a JVM method has a size limit)
 {
     const kt = (s) => JSON.stringify(s).replace(/\$/g, "\\$");
-    const value = (v) => Array.isArray(v) ? `listOf(${v.map(kt).join(", ")})`
+    const value = (v) => Array.isArray(v) ? `listOf<String>(${v.map(kt).join(", ")})`
         : isPlural(v) ? `mapOf(${Object.entries(v).map(([c, t]) => `${kt(c)} to ${kt(t)}`).join(", ")})`
         : kt(v);
     const name = (code) => code[0].toUpperCase() + code.slice(1);

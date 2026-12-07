@@ -20,11 +20,11 @@ Use the same command as for Plasma (see [`../README.md`](../README.md)). The ins
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
-It installs the desklet, gives it the server address, token and language, puts it on the desktop and turns on automatic updates. To pick the language, add `cs` or `en` after the token. If the installer is run outside the desktop (over ssh, for example), add `cinnamon` to be sure; the desklet then shows at the next login.
+It installs the desklet, gives it the server address and token, puts it on the desktop and turns on automatic updates. The installer speaks English; the desklet follows the system language, another can be picked in its settings. If the installer is run outside the desktop (over ssh, for example), add `cinnamon` to be sure; the desklet then shows at the next login.
 
 ## Settings
 
-Under ⋯ → Configure… (or right-click the card → Configure…): server address, token, language (system, Czech, English), the card's opacity and whether background calendars are shown. Changes apply at once; after a change of language the settings window itself switches at the next login.
+Under ⋯ → Configure… (or right-click the card → Configure…): server address, token, language (the system's or any of the 34), the card's opacity and whether background calendars are shown. Changes apply at once; after a change of language the settings window itself switches at the next login.
 
 ## Updates
 
@@ -38,7 +38,7 @@ Automatic, like the Plasma widget: once an hour the computer asks your server wh
 | `~/.config/cinnamon/spices/checkthat@summit-w/` | its settings |
 | `~/.local/share/checkthat/` | the install package (current and previous version) and scripts |
 | `~/.local/share/checkthat/data/` | the local copy of the tasks and the changes waiting to be sent (one JSON file per server) |
-| `~/.config/checkthat/desktop.env` | server address, token, language and desktop for installs and updates |
+| `~/.config/checkthat/desktop.env` | server address, token and desktop for installs and updates |
 
 Check for an update by hand: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update` · the desklet's own messages: `~/.xsession-errors` or Cinnamon's Looking Glass (Alt+F2, `lg`).
 
@@ -54,7 +54,7 @@ Then revoke the device's token on the server: `docker exec checkthat checkthat t
 
 ```
 desklet.js                  the card on the desktop: settings, theme, keyboard, first place
-settings-schema.json        the settings window (English); settings-override-cs.json its Czech labels
+settings-schema.json        the settings window (English; the desklet writes the labels of other languages to settings-override.json)
 stylesheet.css              added after the GNOME extension's stylesheet
 ```
 

@@ -296,7 +296,7 @@
     "colorNames": ["Turquoise", "Oranje", "Roze", "Lichtblauw", "Groen", "Rood", "Geel", "Grijs"],
     "colorHint": "Blauw is voor je eigen items, daarom wordt het niet aangeboden.",
     "sampleEvent": "College wiskunde",
-    "uploadNewer": "Nieuwer bestand uploaden",
+    "uploadNewer": "Nieuwer bestand",
     "refreshNow": "Nu vernieuwen",
     "deleteCalendar": "Agenda verwijderen?",
     "deleteCalendarHint": "De afspraken verdwijnen van al je apparaten.",

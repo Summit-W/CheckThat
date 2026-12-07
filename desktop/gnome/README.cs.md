@@ -20,11 +20,11 @@ Stejným příkazem jako pro Plasmu (viz [`../README.cs.md`](../README.cs.md)). 
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
-Nainstaluje rozšíření přes `gnome-extensions install`, uloží adresu serveru, token a jazyk do jeho nastavení (GSettings), zapne ho a zapne automatické aktualizace. **Nové rozšíření GNOME Shell načte až při dalším přihlášení**, takže se jednou odhlas a znovu přihlas. Jazyk zvolíš přidáním `cs` nebo `en` za token. Když instalátor spouštíš mimo plochu (třeba přes ssh), přidej pro jistotu `gnome`.
+Nainstaluje rozšíření přes `gnome-extensions install`, uloží adresu serveru a token do jeho nastavení (GSettings), zapne ho a zapne automatické aktualizace. **Nové rozšíření GNOME Shell načte až při dalším přihlášení**, takže se jednou odhlas a znovu přihlas. Instalátor mluví anglicky; rozšíření se řídí jazykem systému, jiný jde zvolit v nastavení. Když instalátor spouštíš mimo plochu (třeba přes ssh), přidej pro jistotu `gnome`.
 
 ## Nastavení
 
-V ⋯ → Nastavit… (nebo v aplikaci Rozšíření): adresa serveru, token, jazyk (podle systému, čeština, angličtina) a zda ukazovat podkladové kalendáře. Změny platí hned.
+V ⋯ → Nastavit… (nebo v aplikaci Rozšíření): adresa serveru, token, jazyk (podle systému nebo kterýkoli z 34) a zda ukazovat podkladové kalendáře. Změny platí hned.
 
 ## Aktualizace
 
@@ -37,7 +37,7 @@ Automatické, stejně jako u widgetu pro Plasmu: jednou za hodinu se počítač 
 | `~/.local/share/gnome-shell/extensions/checkthat@summit-w/` | rozšíření |
 | `~/.local/share/checkthat/` | instalační balíček (aktuální a předchozí verze) a skripty |
 | `~/.local/share/checkthat/data/` | místní kopie úkolů a změny čekající na odeslání (jeden soubor JSON na server) |
-| `~/.config/checkthat/desktop.env` | adresa serveru, token, jazyk a prostředí pro instalaci a aktualizace |
+| `~/.config/checkthat/desktop.env` | adresa serveru, token a prostředí pro instalaci a aktualizace |
 | GSettings `org.gnome.shell.extensions.checkthat` | nastavení rozšíření |
 
 Ruční kontrola aktualizace: `systemctl --user start checkthat-update` · záznam: `journalctl --user -u checkthat-update` · hlášky rozšíření: `journalctl --user -b /usr/bin/gnome-shell | grep -i checkthat`

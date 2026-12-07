@@ -63,7 +63,7 @@ Bez spojení se serverem widget dál ukazuje uložené úkoly. Přidat, odškrtn
 |---|---|
 | `~/.local/share/plasma/plasmoids/cz.checkthat.tasks/` | widget v Plasmě |
 | `~/.local/share/checkthat/` | instalační balíček (aktuální a předchozí verze) a skripty |
-| `~/.config/checkthat/desktop.env` | adresa serveru, token a jazyk pro instalaci a aktualizace |
+| `~/.config/checkthat/desktop.env` | adresa serveru, token a prostředí pro instalaci a aktualizace |
 | `~/.local/share/plasmashell/QML/OfflineStorage/` | místní kopie úkolů a změny, které čekají na odeslání |
 
 Ručně zkontrolovat aktualizaci: `systemctl --user start checkthat-update` · záznam: `journalctl --user -u checkthat-update`

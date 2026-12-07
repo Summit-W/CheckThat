@@ -39,8 +39,9 @@ import java.time.ZoneId
 
 /**
  * The screens with fixed data, as images in build/outputs/roborazzi (./gradlew recordRoborazziDebug).
- * Compare them with docs/design/android/ when the look changes. Every screen is drawn in both
- * languages (name-cs.png, name-en.png, English also with a 12-hour clock), to check the texts fit.
+ * Compare them with docs/design/android/ when the look changes. Every screen is drawn in Czech and
+ * English (name-cs.png, name-en.png, English also with a 12-hour clock), to check the texts fit, and
+ * in any other language listed in CHECKTHAT_SCREEN_LANGS.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w412dp-h892dp-night-xhdpi")
@@ -48,11 +49,14 @@ class ScreenshotTest(private val lang: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun languages() = listOf(arrayOf<Any>("cs"), arrayOf<Any>("en"), arrayOf<Any>("en12"))
+        fun languages() = (listOf("cs", "en", "en12") +
+            // More to check the texts fit, e.g. CHECKTHAT_SCREEN_LANGS=de,fi,el,ru (any of shared/i18n)
+            (System.getenv("CHECKTHAT_SCREEN_LANGS")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()))
+            .map { arrayOf<Any>(it) }
     }
 
     @Before fun pinLanguage() {
-        Tx.forced = Tx.of(lang)
+        Tx.forced = Tx.of(lang.removeSuffix("12"))
         Tx.clock24 = lang != "en12"
     }
 
