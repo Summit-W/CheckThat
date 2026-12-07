@@ -343,7 +343,7 @@ function widgetTexts(lang) {
             "<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows",
             "     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->",
             "<resources>",
-            ...strings.map(([key, text]) => `    <string name="${key}">${xml(text)}</string>`),
+            ...strings.map(([key, text]) => `    <string name="${key}"${key === "app_name" ? ' translatable="false"' : ""}>${xml(text)}</string>`),
             "</resources>",
             "",
         ];
