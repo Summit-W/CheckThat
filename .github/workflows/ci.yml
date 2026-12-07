@@ -36,7 +36,7 @@ jobs:
           part() { if touched "$all" || touched "$2"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"; }
           part server  '^windows/packaging/install\.ps1$'
           part image   '^(desktop/|windows/packaging/|deploy/|\.dockerignore$|LICENSE$)'
-          part desktop '^(desktop/|windows/tools/|windows/CheckThat\.Core/Texts\.g\.cs$)'
+          part desktop '^(desktop/|windows/CheckThat\.Core/Texts\.g\.cs$)'
           part windows '^(windows/|desktop/plasmoid/contents/code/logic\.js$)'
           part android '^android/'
           cat "$GITHUB_OUTPUT"
@@ -143,9 +143,10 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
       - run: for f in desktop/packaging/*.sh desktop/packaging/checkthat-* desktop/tests/gnome-shell/run.sh desktop/tests/cinnamon/run.sh; do sh -n "$f"; done
-      - run: python -c "import json; json.load(open('desktop/plasmoid/metadata.json')); json.load(open('desktop/gnome/metadata.json')); [json.load(open('desktop/cinnamon/' + f)) for f in ('metadata.json', 'settings-schema.json', 'settings-override-cs.json')]"
+      - run: python -c "import json; json.load(open('desktop/plasmoid/metadata.json')); json.load(open('desktop/gnome/metadata.json')); [json.load(open('desktop/cinnamon/' + f)) for f in ('metadata.json', 'settings-schema.json')]"
       # The widget's logic (dates, groups, new items, outbox) under Node
-      - run: node --test desktop/tests/*.test.mjs
+      # …and the texts of every language (shared/i18n): complete and generated
+      - run: node --test desktop/tests/*.test.mjs shared/i18n/*.test.mjs
       # The widget itself against a real server, off screen with Qt from pip and
       # stand-ins for the Plasma modules (tests/qml-stubs)
       - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3

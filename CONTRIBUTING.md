@@ -58,11 +58,10 @@ CHECKTHAT_SERVER_BIN=/tmp/checkthat dotnet test windows/CheckThat.Core.Tests
 dotnet build windows/CheckThat -t:Compile     # on Linux: checks the C# of the app
 ```
 
-After changing `logic.js`, regenerate the shared cases and the Windows texts, then make `Rules.cs` and the Kotlin rules match:
+After changing `logic.js`, regenerate the shared cases, then make `Rules.cs` and the Kotlin rules match:
 
 ```bash
 node desktop/tests/logic-cases.mjs > shared/logic-cases.json
-node windows/tools/texts.mjs > windows/CheckThat.Core/Texts.g.cs
 ```
 
 **Server image:**
@@ -75,14 +74,15 @@ CI runs the parts a pull request touches (and everything on `main`).
 
 ## Translations
 
-The apps are in English and Czech and follow the system language.
+The apps and widgets speak 34 European languages and follow the system language (English for any other); each widget can also be set to a language in its settings. The server and the installers speak English only.
 
-- **Android:** `android/app/src/main/res/values/strings.xml` (English) and `values-cs/strings.xml` (Czech).
-- **Desktop widget:** the `TEXTS` table at the top of `desktop/plasmoid/contents/code/logic.js` (the GNOME extension and the Cinnamon desklet use it too; the desklet's settings window has its labels in `desktop/cinnamon/settings-schema.json` and `settings-override-cs.json`; its settings window's few own texts are in `desktop/gnome/prefs.js`).
-- **Installer:** the `m "English" "Česky"` calls in `desktop/packaging/install.sh`.
-- **Windows widget:** the shared texts come from `TEXTS` in `logic.js` (regenerate with `node windows/tools/texts.mjs > windows/CheckThat.Core/Texts.g.cs`); its own few are in `windows/CheckThat.Core/Texts.cs`, the installer's in the `M 'English' 'Česky'` calls in `windows/packaging/install.ps1`.
+Every text is in [`shared/i18n/`](shared/i18n/), one file per language (`en.json` is the reference, `languages.json` lists them). `node shared/i18n/generate.mjs` writes them for each platform: `TEXTS` in `desktop/plasmoid/contents/code/logic.js` (Plasma, GNOME, Cinnamon), `windows/CheckThat.Core/Texts.g.cs`, `android/…/logic/TextTables.g.kt` and the Android `res/values-*/strings.xml`. The tests run it with `--check`: it fails when a language lacks a text, has the wrong `{placeholders}` or plural forms, or a generated file is out of date.
 
-When you add a text, add it in both languages. Check that longer translations still fit (the screenshot tests render the Android screens in both languages). A new language is welcome too – open an issue first.
+- A text with a number can have plural forms (`{"one": …, "few": …, "other": …}`, the categories CLDR gives the language); `{nth}` is the number as an ordinal.
+- `locale` holds the date words and patterns, the plural and ordinal rules (`shared/i18n/rules.mjs`, checked against `Intl.PluralRules`) and the ordinal forms; `recognize` the words for today, tomorrow and the day after tomorrow that a new item's text is searched for.
+- Check that longer texts still fit: `CHECKTHAT_SCREEN_LANGS=de,fi,el ./gradlew recordRoborazziDebug` draws the Android screens in those languages too.
+
+Corrections from native speakers are very welcome.
 
 ## Pull requests
 

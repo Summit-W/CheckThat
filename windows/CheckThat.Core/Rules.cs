@@ -25,7 +25,6 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     public string ZoneName { get; } = zoneName;
 
     public static readonly string[] Groups = ["overdue", "today", "tomorrow", "week", "later", "nodate"];
-    static readonly string[] MonthsEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     // key → minutes before the start
     static readonly (string Key, int? Value)[] TimedReminders = [("none", null), ("at", 0), ("5", 5), ("15", 15), ("30", 30), ("60", 60), ("1440", 1440)];
     // key → days before, always at 9:00
@@ -69,13 +68,8 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
 
     static int WeekdayOf(DateTime date) => ((int)date.DayOfWeek + 6) % 7;
 
-    static string DateLabel(DateTime date, string lang)
-    {
-        var weekday = Texts.List(lang, "weekdays")[WeekdayOf(date)];
-        if (lang == "cs")
-            return weekday + " " + date.Day + ". " + date.Month + ".";
-        return weekday + " " + date.Day + " " + MonthsEn[date.Month - 1];
-    }
+    static string DateLabel(DateTime date, string lang) =>
+        Texts.List(lang, "weekdays")[WeekdayOf(date)] + " " + ShortDate(date, lang);
 
     /// <summary>The local time of a moment.</summary>
     public DateTime Local(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, Zone).DateTime;
@@ -161,12 +155,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return m.End != null && m.Start <= now ? m.End : m.Start;
     }
 
-    static string ShortDate(DateTime date, string lang)
-    {
-        if (lang == "cs")
-            return date.Day + ". " + date.Month + ".";
-        return MonthsEn[date.Month - 1] + " " + date.Day;
-    }
+    static string ShortDate(DateTime date, string lang) => Texts.FormatDate(T(lang, "fmt_date"), date, lang);
 
     static Label ShortPoint(DateTime when, DateTime now, bool allDay, string lang)
     {
@@ -912,14 +901,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     }
 
     /// <summary>'dnes', 'den', 'dny', 'dní' under the number.</summary>
-    public static string DaysWord(int n, string lang)
-    {
-        if (n == 0)
-            return T(lang, "days_0");
-        if (n == 1)
-            return T(lang, "days_1");
-        return T(lang, n >= 2 && n <= 4 ? "days_few" : "days_many");
-    }
+    public static string DaysWord(int n, string lang) => n == 0 ? T(lang, "days_0") : Texts.T(lang, "days", null, n);
 
     /// <summary>The countdown list, soonest first.</summary>
     public List<CountdownRow> CountdownRows(Dictionary<string, JsonObject> countdowns, DateTimeOffset now, string lang)
@@ -1104,9 +1086,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     }
 
     // 'pondělí 30. listopadu' / 'Monday 30 November'
-    static string LongDate(DateTime date, string lang) =>
-        Texts.List(lang, "weekdays_long")[WeekdayOf(date)] + " " + date.Day
-        + (lang == "cs" ? ". " : " ") + Texts.List(lang, "months_of")[date.Month - 1];
+    static string LongDate(DateTime date, string lang) => Texts.FormatDate(T(lang, "fmt_long_date"), date, lang);
 
     // 'pondělí 30. listopadu · 9:15–10:45', 'čtvrtek 24. prosince – sobota 26. prosince', …
     string EventWhen(JsonObject item, string lang)

@@ -3,8 +3,6 @@
 # or the desklet for Cinnamon 6+
 #
 #   curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
-#   curl -fsSL http://<server>:<port>/desktop/install | sh -s <token> cs   (widget in Czech)
-#   curl -fsSL http://<server>:<port>/desktop/install | sh -s en           (only change the language)
 #   curl -fsSL http://<server>:<port>/desktop/install | sh -s <token> gnome  (not the desktop it finds;
 #                                                                 plasma, gnome or cinnamon)
 #
@@ -12,17 +10,17 @@
 # server, installs it into Plasma (on the desktop), GNOME Shell (in the top bar) or
 # Cinnamon (on the desktop)
 # with the server address and token, and turns on automatic updates. Running it
-# again reinstalls and keeps the settings.
+# again reinstalls and keeps the settings. The installer speaks English only; the
+# widget itself follows the system language (or the one picked in its settings).
 set -eu
 
 SERVER="{{SERVER}}"
 TOKEN=""
-LANGUAGE=""
 DESKTOP=""
 for arg in "$@"; do
     case "$arg" in
-        cs|en)        LANGUAGE="$arg" ;;
         plasma|gnome|cinnamon) DESKTOP="$arg" ;;
+        cs|en)        ;;  # bridge: older instructions gave the language; ignored (delete after 2027-06, docs/plan.md)
         *)            TOKEN="$arg" ;;
     esac
 done
@@ -30,16 +28,6 @@ APP="$HOME/.local/share/checkthat"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/checkthat"
 UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
-if [ -z "$LANGUAGE" ] && [ -f "$CONFIG/desktop.env" ]; then
-    LANGUAGE="$(sed -n 's/^CHECKTHAT_LANG=//p' "$CONFIG/desktop.env")"
-fi
-if [ -z "$LANGUAGE" ]; then
-    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in cs*) LANGUAGE=cs ;; *) LANGUAGE=en ;; esac
-fi
-[ "$LANGUAGE" = cs ] || LANGUAGE=en
-
-# m "English" "Česky": the message in the widget's language
-m() { if [ "$LANGUAGE" = cs ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 say()  { printf '  %s\n' "$*"; }
 fail() { printf '\n  ✗ %s\n\n' "$*" >&2; exit 1; }
 has_tty() { ( : < /dev/tty ) 2>/dev/null; }  # piped from curl, questions go to the terminal
@@ -65,28 +53,28 @@ if [ -z "$DESKTOP" ]; then
 fi
 
 if [ "$DESKTOP" = gnome ]; then
-    printf '\n  CheckThat · %s\n\n' "$(m "GNOME Shell extension" "rozšíření pro GNOME")"
+    printf '\n  CheckThat · %s\n\n' "GNOME Shell extension"
     shell="$(gnome-shell --version 2>/dev/null | sed -n 's/^GNOME Shell \([0-9]*\).*/\1/p')"
     if ! command -v gnome-extensions >/dev/null 2>&1 || [ -z "$shell" ]; then
-        fail "$(m "The extension needs GNOME Shell 46 or newer (gnome-shell or gnome-extensions is missing)." "Rozšíření je pro GNOME Shell 46 a novější (chybí gnome-shell nebo gnome-extensions).")"
+        fail "The extension needs GNOME Shell 46 or newer (gnome-shell or gnome-extensions is missing)."
     fi
     if [ "$shell" -lt 46 ]; then
-        fail "$(m "The extension needs GNOME Shell 46 or newer (this is $shell)." "Rozšíření je pro GNOME Shell 46 a novější (tady je $shell).")"
+        fail "The extension needs GNOME Shell 46 or newer (this is $shell)."
     fi
 elif [ "$DESKTOP" = cinnamon ]; then
-    printf '\n  CheckThat · %s\n\n' "$(m "Cinnamon desklet" "desklet pro Cinnamon")"
+    printf '\n  CheckThat · %s\n\n' "Cinnamon desklet"
     cinnamon="$(cinnamon --version 2>/dev/null | sed -n 's/^Cinnamon \([0-9]*\).*/\1/p')"
     if [ -z "$cinnamon" ] || ! command -v python3 >/dev/null 2>&1; then
-        fail "$(m "The desklet needs Cinnamon 6 or newer (cinnamon or python3 is missing)." "Desklet je pro Cinnamon 6 a novější (chybí cinnamon nebo python3).")"
+        fail "The desklet needs Cinnamon 6 or newer (cinnamon or python3 is missing)."
     fi
     if [ "$cinnamon" -lt 6 ]; then
-        fail "$(m "The desklet needs Cinnamon 6 or newer (this is $cinnamon)." "Desklet je pro Cinnamon 6 a novější (tady je $cinnamon).")"
+        fail "The desklet needs Cinnamon 6 or newer (this is $cinnamon)."
     fi
 else
-printf '\n  CheckThat · %s\n\n' "$(m "Plasma widget" "widget pro Plasmu")"
+printf '\n  CheckThat · %s\n\n' "Plasma widget"
 
 if ! command -v kpackagetool6 >/dev/null 2>&1 || ! command -v plasmashell >/dev/null 2>&1; then
-    fail "$(m "The widget needs KDE Plasma 6 (kpackagetool6 or plasmashell is missing)." "Widget je pro KDE Plasma 6 (chybí kpackagetool6 nebo plasmashell).")"
+    fail "The widget needs KDE Plasma 6 (kpackagetool6 or plasmashell is missing)."
 fi
 
 # Pinned to the corner of the screen, the widget is a Wayland layer surface (layer-shell-qt).
@@ -98,9 +86,9 @@ if ! ls /usr/lib*/qt6/qml/org/kde/layershell/qmldir /usr/lib/*/qt6/qml/org/kde/l
     elif command -v pacman >/dev/null 2>&1; then package="pacman -S --needed --noconfirm layer-shell-qt"
     else package=""
     fi
-    skipped="$(m "! layer-shell-qt is not installed, the widget will sit on the desktop like any other" "! layer-shell-qt se nenainstaloval, widget bude na ploše jako ostatní")"
+    skipped="! layer-shell-qt is not installed, the widget will sit on the desktop like any other"
     if [ -n "$package" ] && has_tty; then
-        say "$(m "Installing layer-shell-qt (asks for your password)" "Doinstaluji layer-shell-qt (zeptá se na heslo)")"
+        say "Installing layer-shell-qt (asks for your password)"
         sudo $package < /dev/tty || say "$skipped"
     else
         say "$skipped"
@@ -113,22 +101,21 @@ if [ -z "$TOKEN" ] && [ -f "$CONFIG/desktop.env" ]; then
     TOKEN="$(sed -n 's/^CHECKTHAT_TOKEN=//p' "$CONFIG/desktop.env")"
 fi
 if [ -z "$TOKEN" ]; then
-    has_tty || fail "$(m "No token. Run: curl -fsSL $SERVER/desktop/install | sh -s <token>" "Chybí token. Spusť: curl -fsSL $SERVER/desktop/install | sh -s <token>")"
-    printf '  %s: ' "$(m "Device token" "Token zařízení")"
+    has_tty || fail "No token. Run: curl -fsSL $SERVER/desktop/install | sh -s <token>"
+    printf '  %s: ' "Device token"
     read -r TOKEN < /dev/tty
 fi
 code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$SERVER/api/v1/sync?since=999999999" || true)"
 case "$code" in
-    200) say "✓ $(m "server $SERVER answers, the token is valid" "server $SERVER odpovídá, token platí")" ;;
-    401) fail "$(m "The server did not accept the token. Create a new one on the server: checkthat token create <device name>" "Server token nepřijal. Nový vytvoříš na serveru: checkthat token create <název zařízení>")" ;;
-    *)   fail "$(m "Cannot reach the server at $SERVER (HTTP $code)." "Server $SERVER nejde zastihnout (HTTP $code).")" ;;
+    200) say "✓ server $SERVER answers, the token is valid" ;;
+    401) fail "The server did not accept the token. Create a new one on the server: checkthat token create <device name>" ;;
+    *)   fail "Cannot reach the server at $SERVER (HTTP $code)." ;;
 esac
-if [ "$LANGUAGE" = cs ]; then say "✓ jazyk: čeština"; else say "✓ language: English"; fi
 
 # ── widget ───────────────────────────────────────────────────
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-curl -fsS -o "$tmp/widget.tar.gz" "$SERVER/desktop/checkthat-desktop.tar.gz" || fail "$(m "Downloading the widget failed." "Stažení widgetu se nepovedlo.")"
+curl -fsS -o "$tmp/widget.tar.gz" "$SERVER/desktop/checkthat-desktop.tar.gz" || fail "Downloading the widget failed."
 tar -xzf "$tmp/widget.tar.gz" -C "$tmp"
 version="$(cat "$tmp/checkthat-desktop/VERSION")"
 mkdir -p "$APP/versions"
@@ -140,30 +127,30 @@ say "✓ widget $version"
 # ── settings ────────────────────────────────────────────────
 mkdir -p "$CONFIG"
 umask 077
-printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_LANG=%s\nCHECKTHAT_DESKTOP=%s\n' "$SERVER" "$TOKEN" "$LANGUAGE" "$DESKTOP" > "$CONFIG/desktop.env"
+printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_DESKTOP=%s\n' "$SERVER" "$TOKEN" "$DESKTOP" > "$CONFIG/desktop.env"
 umask 022
 
 # ── into Plasma, GNOME Shell or Cinnamon ─────────────────────────
 if [ "$DESKTOP" = gnome ]; then
     extension="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/checkthat@summit-w"
     before="$(sed -n 's/^ *"version-name": *"\([^"]*\)".*/\1/p' "$extension/metadata.json" 2>/dev/null || true)"
-    "$APP/current/checkthat-setup" --place || fail "$(m "Installing the extension into GNOME Shell failed." "Rozšíření se do GNOME Shellu nepodařilo nainstalovat.")"
-    say "✓ $(m "the extension is installed and switched on" "rozšíření je nainstalované a zapnuté")"
+    "$APP/current/checkthat-setup" --place || fail "Installing the extension into GNOME Shell failed."
+    say "✓ the extension is installed and switched on"
     if [ "$(gsettings get org.gnome.shell disable-user-extensions 2>/dev/null)" = true ]; then
-        say "! $(m "Extensions are switched off in GNOME: turn them on in the Extensions app" "Rozšíření má GNOME vypnutá: zapni je v aplikaci Rozšíření")"
+        say "! Extensions are switched off in GNOME: turn them on in the Extensions app"
     fi
     state="$(gnome-extensions info checkthat@summit-w 2>/dev/null | sed -n 's/^ *State: *//p')"
     if [ "$before" = "$version" ] && { [ "$state" = ACTIVE ] || [ "$state" = ENABLED ]; }; then
-        say "✓ $(m "it is running in the top bar, the settings apply now" "běží v horní liště, nastavení platí hned")"
+        say "✓ it is running in the top bar, the settings apply now"
     else
-        say "→ $(m "GNOME Shell shows it after you log out and back in (an icon in the top bar)" "GNOME Shell ho ukáže po odhlášení a novém přihlášení (ikona v horní liště)")"
+        say "→ GNOME Shell shows it after you log out and back in (an icon in the top bar)"
     fi
 elif [ "$DESKTOP" = cinnamon ]; then
-    "$APP/current/checkthat-setup" --place || fail "$(m "Adding the desklet to Cinnamon failed." "Desklet se do Cinnamonu nepodařilo přidat.")"
-    say "✓ $(m "the desklet is on the desktop, top right (drag it anywhere)" "desklet je na ploše vpravo nahoře (přetáhnout ho jde kamkoli)")"
+    "$APP/current/checkthat-setup" --place || fail "Adding the desklet to Cinnamon failed."
+    say "✓ the desklet is on the desktop, top right (drag it anywhere)"
 else
-    "$APP/current/checkthat-setup" --place || fail "$(m "Adding the widget to Plasma failed." "Widget se do Plasmy nepodařilo přidat.")"
-    say "✓ $(m "the widget is on the desktop (move and resize it in Plasma's edit mode)" "widget je na ploše (posunout a zvětšit ho jde v režimu úprav plochy)")"
+    "$APP/current/checkthat-setup" --place || fail "Adding the widget to Plasma failed."
+    say "✓ the widget is on the desktop (move and resize it in Plasma's edit mode)"
 fi
 
 # ── updates (systemd) ────────────────────────────────────
@@ -189,6 +176,6 @@ WantedBy=timers.target
 UNIT
 systemctl --user daemon-reload
 systemctl --user enable --now checkthat-update.timer >/dev/null 2>&1
-say "✓ $(m "updates itself" "aktualizuje se samo")"
+say "✓ updates itself"
 
-printf '\n  %s ~/.local/share/checkthat/current/checkthat-uninstall\n\n' "$(m "Done. To uninstall:" "Hotovo. Odinstalace:")"
+printf '\n  %s ~/.local/share/checkthat/current/checkthat-uninstall\n\n' "Done. To uninstall:"

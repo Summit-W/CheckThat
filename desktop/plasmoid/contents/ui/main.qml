@@ -15,7 +15,7 @@ import "../code/logic.js" as Logic
 PlasmoidItem {
     id: root
 
-    readonly property string lang: Logic.language(Plasmoid.configuration.language, Qt.locale().name)
+    readonly property string lang: Logic.language(Plasmoid.configuration.language, Qt.locale().uiLanguages[0] || Qt.locale().name)
     // On the desktop the widget draws its own card; in a panel the popup has Plasma's
     readonly property bool onDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
     readonly property bool wantCorner: onDesktop && Plasmoid.configuration.keepInCorner === true

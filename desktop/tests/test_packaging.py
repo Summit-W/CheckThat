@@ -177,12 +177,13 @@ class Packaging(unittest.TestCase):
         return result
 
     def test_install_puts_the_widget_on_the_desktop_with_its_settings(self):
-        self.install("secret-token", "en")
+        result = self.install("secret-token")
+        self.assertIn("Plasma widget", result.stdout)
         self.assertEqual(self.installed_version(), "0.5.0")
         script = self.scripts()[-1]
         self.assertIn(f'serverUrl: "{self.url}"', script)
         self.assertIn('token: "secret-token"', script)
-        self.assertIn('language: "en"', script)
+        self.assertIn("language: ''", script)  # the system language
         self.assertIn("addWidget(plugin", script)
         env_file = (self.home / ".config/checkthat/desktop.env").read_text()
         self.assertIn("CHECKTHAT_TOKEN=secret-token", env_file)
@@ -192,9 +193,9 @@ class Packaging(unittest.TestCase):
 
     def test_running_the_installer_again_keeps_the_token(self):
         self.install("secret-token")
-        self.install("en")
+        self.install("cs")  # older instructions gave the language: ignored, not taken for a token
         self.assertIn('token: "secret-token"', self.scripts()[-1])
-        self.assertIn('language: "en"', self.scripts()[-1])
+        self.assertIn("language: ''", self.scripts()[-1])
 
     def test_update_upgrades_the_widget_and_restarts_plasma(self):
         self.install("secret-token")
@@ -223,9 +224,9 @@ class Packaging(unittest.TestCase):
 
     def test_on_gnome_installs_the_extension_with_its_settings(self):
         self.env["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
-        result = self.install("secret-token", "cs")
-        self.assertIn("rozšíření pro GNOME", result.stdout)
-        self.assertIn("po odhlášení", result.stdout)
+        result = self.install("secret-token")
+        self.assertIn("GNOME Shell extension", result.stdout)
+        self.assertIn("after you log out", result.stdout)
         self.assertEqual(self.extension_version(), "0.5.0")
         self.assertIsNone(self.installed_version())  # nothing for Plasma
         self.assertNotIn("kpackagetool6", self.log())
@@ -233,7 +234,7 @@ class Packaging(unittest.TestCase):
         schema = "org.gnome.shell.extensions.checkthat"
         self.assertEqual(self.gsetting(schema, "server-url"), self.url)
         self.assertEqual(self.gsetting(schema, "token"), "secret-token")
-        self.assertEqual(self.gsetting(schema, "language"), "cs")
+        self.assertEqual(self.gsetting(schema, "language"), "")
         # The Shell doesn't know a new extension yet: switched on in its list, loaded at the next login
         self.assertEqual(self.gsetting("org.gnome.shell", "enabled-extensions"), "['checkthat@summit-w']")
         self.assertIn("CHECKTHAT_DESKTOP=gnome", (self.home / ".config/checkthat/desktop.env").read_text())
@@ -250,10 +251,10 @@ class Packaging(unittest.TestCase):
         self.assertEqual(self.gsetting("org.gnome.shell", "disabled-extensions"), "['x@y']")
         # Run again (the Shell runs it now): the settings change at once, nothing to log in for
         (self.home / ".local/share/shell-knows-it").write_text("")
-        result = self.install("en")
+        result = self.install()
         self.assertIn("settings apply now", result.stdout)
         self.assertEqual(self.gsetting("org.gnome.shell.extensions.checkthat", "token"), "secret-token")
-        self.assertEqual(self.gsetting("org.gnome.shell.extensions.checkthat", "language"), "en")
+        self.assertEqual(self.gsetting("org.gnome.shell.extensions.checkthat", "language"), "")
         self.assertEqual(self.gsetting("org.gnome.shell", "enabled-extensions"), "['other@someone', 'checkthat@summit-w']")
 
     def test_on_gnome_update_installs_the_new_version_without_touching_plasma(self):
@@ -286,12 +287,12 @@ class Packaging(unittest.TestCase):
 
     def test_on_cinnamon_installs_the_desklet_with_its_settings(self):
         self.env["XDG_CURRENT_DESKTOP"] = "X-Cinnamon"
-        result = self.install("secret-token", "cs")
-        self.assertIn("desklet pro Cinnamon", result.stdout)
-        self.assertIn("vpravo nahoře", result.stdout)
+        result = self.install("secret-token")
+        self.assertIn("Cinnamon desklet", result.stdout)
+        self.assertIn("top right", result.stdout)
         version, values = self.desklet()
         self.assertEqual(version, "0.5.0")
-        self.assertEqual(values, {"server-url": self.url, "token": "secret-token", "language": "cs"})
+        self.assertEqual(values, {"server-url": self.url, "token": "secret-token", "language": ""})
         self.assertIsNone(self.installed_version())  # nothing for Plasma
         self.assertNotIn("kpackagetool6", self.log())
         # On the desktop: Cinnamon's list of desklets gets it with the next free instance number
@@ -314,12 +315,12 @@ class Packaging(unittest.TestCase):
         data = json.loads(settings.read_text())
         data["opacity"] = {"type": "scale", "default": 90, "value": 70}
         settings.write_text(json.dumps(data))
-        self.install("en")
+        self.install()
         self.assertEqual(self.gsetting("org.cinnamon", "enabled-desklets"),
                          "['clock@cinnamon.org:3:10:10', 'checkthat@summit-w:4:900:40']")
         _, values = self.desklet()
         self.assertEqual(values["token"], "secret-token")
-        self.assertEqual(values["language"], "en")
+        self.assertEqual(values["language"], "")
         self.assertEqual(values["opacity"], 70)
         self.assertEqual(oct(settings.stat().st_mode & 0o777), "0o600")  # it holds the token
 

@@ -13,50 +13,63 @@ class RecognizeTest {
     private fun day(m: Int, d: Int, y: Int = 2026) = LocalDate.of(y, m, d)
     private fun at(h: Int, m: Int = 0) = LocalTime.of(h, m)
 
-    @Test fun weekendEvent() {
-        val r = recognize("Víkendová akce so 8:00 – ne 16:00", now)
-        assertEquals(Recognized("Víkendová akce", day(11, 28), at(8), day(11, 29), at(16)), r)
-    }
+    private val cs = Tx.of("cs")
+    private val de = Tx.of("de")
+    private fun r(text: String, texts: Texts = cs) = recognize(text, now, texts)
 
     @Test fun tomorrowWithTime() =
-        assertEquals(Recognized("Konzultace – projekt", day(11, 25), at(13, 30)), recognize("Konzultace – projekt zítra v 13:30", now))
+        assertEquals(Recognized("Konzultace – projekt", day(11, 25), at(13, 30)), r("Konzultace – projekt zítra v 13:30"))
 
-    @Test fun dateAndTimeNextYear() =
-        assertEquals(Recognized("Zkouška – matematika", day(1, 8, 2027), at(9)), recognize("Zkouška – matematika 8. 1. 9:00", now))
+    @Test fun todayAndTheDayAfterTomorrow() {
+        assertEquals(Recognized("Úklid", day(11, 24)), r("Úklid dnes"))
+        assertEquals(Recognized("Výlet", day(11, 26), at(8)), r("Výlet pozítří 8:00"))
+        assertEquals(Recognized("Trip", day(11, 26)), r("Trip the day after tomorrow"))
+    }
 
-    @Test fun dateRangeInOneMonth() =
-        assertEquals(Recognized("Prázdniny", day(12, 27), null, day(12, 31), null), recognize("Prázdniny 27.–31. 12.", now))
+    @Test fun englishWorksInEveryLanguage() =
+        assertEquals(Recognized("Dentist", day(11, 25), at(9)), r("Dentist tomorrow at 9am"))
 
-    @Test fun dateRangeAcrossMonths() =
-        assertEquals(Recognized("Hory", day(12, 30), null, day(1, 2, 2027), null), recognize("Hory 30. 12. - 2. 1.", now))
+    @Test fun theAppsLanguage() {
+        if (TextTables.codes.contains("de"))
+            assertEquals(Recognized("Treffen", day(11, 25), at(14)), r("Treffen morgen um 14h", de))
+    }
 
     @Test fun timeRange() =
-        assertEquals(Recognized("Schůzka", day(11, 24), at(14), day(11, 24), at(15, 30)), recognize("Schůzka 14:00–15:30", now))
+        assertEquals(Recognized("Schůzka", day(11, 24), at(14), day(11, 24), at(15, 30)), r("Schůzka 14:00–15:30"))
 
     @Test fun overnight() =
-        assertEquals(Recognized("Směna", day(11, 27), at(22), day(11, 28), at(6)), recognize("Směna pá 22:00 - 6:00", now))
+        assertEquals(Recognized("Směna", day(11, 25), at(22), day(11, 26), at(6)), r("Směna zítra 22:00 - 6:00"))
 
-    @Test fun deadlineWeekday() =
-        assertEquals(Recognized("Odevzdat úkol", day(11, 27)), recognize("Odevzdat úkol do pátku", now))
+    @Test fun frenchHours() =
+        assertEquals(Recognized("Réunion", day(11, 24), at(14, 30)), r("Réunion 14h30"))
 
-    @Test fun weekdayWithHours() =
-        assertEquals(Recognized("Porada", day(11, 25), at(14)), recognize("Porada ve středu 14h", now))
+    @Test fun weekdaysAndDatesAreNotRecognised() {
+        assertEquals(Recognized("Porada ve středu", day(11, 24), at(14)), r("Porada ve středu 14h"))
+        assertFalse(r("Odevzdat úkol do pátku").found)
+        assertFalse(r("Prázdniny 27.–31. 12.").found)
+        assertFalse(r("Exam Jan 8").found)
+    }
 
     @Test fun timeAlonePassedMeansTomorrow() {
-        assertEquals(Recognized("Vstát", day(11, 25), at(7)), recognize("Vstát 7:00", now))
-        assertEquals(Recognized("Oběd", day(11, 24), at(12)), recognize("Oběd 12:00", now))
+        assertEquals(Recognized("Vstát", day(11, 25), at(7)), r("Vstát 7:00"))
+        assertEquals(Recognized("Oběd", day(11, 24), at(12)), r("Oběd 12:00"))
     }
 
-    @Test fun shortWeekdaysAreWordsWithoutATime() {
-        assertFalse(recognize("Zavolat po obědě", now).found)
-        assertFalse(recognize("ne, to ne", now).found)
-        assertEquals(Recognized("Koupit 3 rohlíky", null), recognize("Koupit 3 rohlíky", now))
+    @Test fun ordinaryTextStays() {
+        assertFalse(r("Zavolat po obědě").found)
+        assertEquals(Recognized("Koupit 3 rohlíky", null), r("Koupit 3 rohlíky"))
     }
-
-    @Test fun sameWeekdayIsToday() = assertEquals(day(11, 24), recognize("Trénink út 18:00", now).startDay)
 
     @Test fun dashInTitleStays() =
-        assertEquals("Konzultace – projekt", recognize("Konzultace – projekt", now).title)
+        assertEquals("Konzultace – projekt", r("Konzultace – projekt").title)
+
+    @Test fun everyLanguagesExampleIsRecognised() {
+        for (code in TextTables.codes) {
+            val texts = Tx.of(code)
+            val found = recognize(texts.whatAndWhenExample, now, texts)
+            assert(found.found && found.startTime != null) { "$code: ${texts.whatAndWhenExample}" }
+        }
+    }
 
     /**
      * Android's regex engine is ICU, not the JVM's: it reads "[:" at the start of a character class as a
@@ -67,7 +80,7 @@ class RecognizeTest {
         val file = Class.forName("cz.checkthat.logic.RecognizeKt")
         recognize("x", now)
         val patterns = file.declaredFields.mapNotNull { f -> f.isAccessible = true; (f.get(null) as? Regex)?.let { f.name to it.pattern } }
-        assert(patterns.size > 5)
+        assert(patterns.size >= 4)
         for ((name, pattern) in patterns) assertFalse("$name: $pattern", pattern.contains("[:"))
     }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Agenda</string>
+    <string name="widget_agenda_description">Co Cię czeka, z polami do odhaczania</string>
+    <string name="widget_countdowns">Odliczania</string>
+    <string name="widget_countdowns_description">Urodziny i inne daty z liczbą pozostałych dni</string>
+    <string name="widget_week">Tydzień</string>
+    <string name="widget_week_description">Siedem dni obok siebie</string>
+    <string name="preview_today">Dziś</string>
+    <string name="preview_item1">☐  Spotkanie</string>
+    <string name="preview_item2">☐  Zakupy</string>
+    <string name="preview_countdown1">🎂  Piotr (21 lat)</string>
+    <string name="preview_countdown2">🎉  Nowy Rok</string>
+    <string name="preview_month">Listopad</string>
+    <string name="preview_weekdays">pon   wt   śr   czw   pt   sob   ndz</string>
+</resources>

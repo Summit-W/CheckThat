@@ -42,6 +42,8 @@ class RepoServerTest {
 
     @Before fun setUp() {
         assumeTrue("needs CHECKTHAT_SERVER_BIN", !bin.isNullOrEmpty())
+        // The items are typed in Czech ("zítra", "pozítří"), whatever language Robolectric runs in
+        cz.checkthat.logic.Tx.forced = cz.checkthat.logic.Tx.of("cs")
         dir = Files.createTempDirectory("checkthat").toFile()
         port = ServerSocket(0).use { it.localPort }
         env = mapOf(
@@ -55,6 +57,7 @@ class RepoServerTest {
     }
 
     @After fun tearDown() {
+        cz.checkthat.logic.Tx.forced = null
         server?.destroy()
         if (::dir.isInitialized) dir.deleteRecursively()
     }
@@ -86,14 +89,14 @@ class RepoServerTest {
 
         // Made here, sent up
         val now = LocalDateTime.of(2026, 11, 24, 10, 0)
-        val item = Draft().withText("Víkendová akce so 8:00 – ne 16:00", now).toItem(ZoneId.of("Europe/Prague"), Instant.now())
+        val item = Draft().withText("Víkendová akce pozítří 8:00 – 16:00", now).toItem(ZoneId.of("Europe/Prague"), Instant.now())
         repo.save(item)
         assertEquals(1, repo.status.value.pending)
         assertTrue(repo.sync())
         assertEquals(0, repo.status.value.pending)
         val onServer = other().pull(0).items.single()
         assertEquals("Víkendová akce", onServer.title)
-        assertEquals("2026-11-28T08:00:00+01:00", onServer.start)
+        assertEquals("2026-11-26T08:00:00+01:00", onServer.start)
         assertNotNull(repo.item(item.id)!!.rev)
 
         // Changed elsewhere, comes down

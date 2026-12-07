@@ -27,7 +27,7 @@ test("the short date on the right of a row", () => {
     assert.deepEqual(short(at("2026-11-27T10:00:00+01:00"), "en"), ["Fri 10:00", ""]);
     assert.deepEqual(short(at("2026-11-27", { all_day: true })), ["pá 27. 11.", ""]);
     assert.deepEqual(short(at("2026-12-18T09:00:00+01:00")), ["18. 12. 9:00", ""]);
-    assert.deepEqual(short(at("2026-12-18", { all_day: true }), "en"), ["Dec 18", ""]);
+    assert.deepEqual(short(at("2026-12-18", { all_day: true }), "en"), ["18 Dec", ""]);
     assert.deepEqual(short(at("2026-11-23T10:00:00+01:00")), ["Včera", "overdue"]);
     assert.deepEqual(short(at("2026-11-19", { all_day: true })), ["19. 11.", "overdue"]);
     assert.deepEqual(short(at("2026-11-24T23:30:00Z")), ["Zítra 0:30", ""]);
@@ -37,7 +37,7 @@ test("the short date of a range", () => {
     assert.deepEqual(short(at("2026-12-27", { all_day: true, end: "2026-12-30" })), ["27. 12. – 30. 12.", ""]);
     assert.deepEqual(short(at("2026-11-23", { all_day: true, end: "2026-11-25" })), ["do 25. 11.", ""]);
     assert.deepEqual(short(at("2026-11-20", { all_day: true, end: "2026-11-24" })), ["do 24. 11.", "today"]);
-    assert.deepEqual(short(at("2026-11-23", { all_day: true, end: "2026-11-25" }), "en"), ["until Nov 25", ""]);
+    assert.deepEqual(short(at("2026-11-23", { all_day: true, end: "2026-11-25" }), "en"), ["until 25 Nov", ""]);
     assert.deepEqual(short(at("2026-11-27T10:00:00+01:00", { end: "2026-11-27T11:30:00+01:00" })), ["pá 10:00", ""]);
 });
 
@@ -130,7 +130,7 @@ test("the calendar month starts on Monday", () => {
     assert.equal(days[0].day, "2026-10-26");
     assert.equal(days[6].day, "2026-11-01");
     assert.ok(!days[0].inMonth && days[6].inMonth);
-    assert.equal(L.monthTitle(2026, 11, "cs"), "listopad 2026");
+    assert.equal(L.monthTitle(2026, 11, "cs"), "Listopad 2026");
 });
 
 test("local changes wait in the outbox and survive a pull", () => {
@@ -172,11 +172,36 @@ test("the tooltip summary", () => {
     assert.deepEqual(plain(L.commonTimes()), [480, 540, 600, 720, 840, 960, 1080, 1200]);
 });
 
-test("both languages have every text", () => {
-    assert.deepEqual(Object.keys(L.TEXTS.cs).sort(), Object.keys(L.TEXTS.en).sort());
+test("every language has every text, and the language follows the system", () => {
+    for (const lang of Object.keys(L.TEXTS))
+        assert.deepEqual(Object.keys(L.TEXTS[lang]).sort(), Object.keys(L.TEXTS.en).sort(), lang);
     assert.equal(L.language("", "cs_CZ"), "cs");
-    assert.equal(L.language("", "de_DE"), "en");
+    assert.equal(L.language("", "cs_CZ.UTF-8"), "cs");
+    assert.equal(L.language("", "ja_JP"), "en");
+    assert.equal(L.language("", ""), "en");
+    assert.equal(L.language("", "C"), "en");
     assert.equal(L.language("en", "cs_CZ"), "en");
+    assert.equal(L.language("xx", "cs_CZ"), "cs");
+    if (L.TEXTS.nb)
+        assert.equal(L.language("", "nn_NO"), "nb");
+    if (L.TEXTS.sr)
+        assert.equal(L.language("", "sr-Latn-RS"), "sr");
+});
+
+test("plural forms and ordinals", () => {
+    assert.equal(L.daysWord(1, "cs"), "den");
+    assert.equal(L.daysWord(3, "cs"), "dny");
+    assert.equal(L.daysWord(5, "cs"), "dní");
+    assert.equal(L.daysWord(5, "en"), "days");
+    if (L.TEXTS.pl) {
+        assert.equal(L.daysWord(22, "pl"), "dni");
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=22", "pl"), "Co 22 tygodnie");
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=25", "pl"), "Co 25 tygodni");
+    }
+    if (L.TEXTS.sv) {
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=2", "sv"), "Var 2:a vecka");
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=3", "sv"), "Var 3:e vecka");
+    }
 });
 
 test("ticking a repeating item moves it to the next occurrence", () => {
@@ -234,7 +259,7 @@ test("countdowns are listed by the days left, with their labels", () => {
         ["Ondra", "28. 2. · bude 22", 96, "dní"],
     ]);
     assert.equal(rows.find((r) => r.name === "New Year's Day").birthday, false);
-    assert.deepEqual(cdRows([cd("2005-12-28")], "en").map((r) => [r.sub, r.word]), [["Dec 28 · turns 21", "days"]]);
+    assert.deepEqual(cdRows([cd("2005-12-28")], "en").map((r) => [r.sub, r.word]), [["28 Dec · turns 21", "days"]]);
     assert.deepEqual(cdRows([cd("2000-11-24", { year_known: false })], "en").map((r) => r.word), ["today"]);
     assert.equal(L.countdownsToday({ a: cd("2000-11-24"), b: cd("2000-11-25") }, NOW), 1);
 });
@@ -280,7 +305,7 @@ test("the countdown window: new, edited and deleted countdowns", () => {
     assert.equal(gone.updated_at, gone.deleted_at);
     assert.equal(gone.name, "Nela");
     assert.equal(L.countdownDayLabel("2006-01-06", true, "cs"), "6. 1. 2006");
-    assert.equal(L.countdownDayLabel("2006-01-06", false, "en"), "Jan 6");
+    assert.equal(L.countdownDayLabel("2006-01-06", false, "en"), "6 Jan");
 });
 
 test("countdowns sync beside the items, and an old copy downloads everything once", () => {
