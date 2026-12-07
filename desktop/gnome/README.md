@@ -20,11 +20,11 @@ Use the same command as for Plasma (see [`../README.md`](../README.md)). The ins
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
-It installs the extension with `gnome-extensions install`, stores the server address, token and language in its settings (GSettings), switches it on and turns on automatic updates. **GNOME Shell loads a new extension only at the next login**, so log out and back in once. To pick the language, add `cs` or `en` after the token. If the installer is run outside the desktop (over ssh, for example), add `gnome` to be sure.
+It installs the extension with `gnome-extensions install`, stores the server address and token in its settings (GSettings), switches it on and turns on automatic updates. **GNOME Shell loads a new extension only at the next login**, so log out and back in once. The installer speaks English; the extension follows the system language, another can be picked in its settings. If the installer is run outside the desktop (over ssh, for example), add `gnome` to be sure.
 
 ## Settings
 
-Under ⋯ → Configure… (or in the Extensions app): server address, token, language (system, Czech, English) and whether background calendars are shown. Changes apply at once.
+Under ⋯ → Configure… (or in the Extensions app): server address, token, language (the system's or any of the 34) and whether background calendars are shown. Changes apply at once.
 
 ## Updates
 
@@ -37,7 +37,7 @@ Automatic, like the Plasma widget: once an hour the computer asks your server wh
 | `~/.local/share/gnome-shell/extensions/checkthat@summit-w/` | the extension |
 | `~/.local/share/checkthat/` | the install package (current and previous version) and scripts |
 | `~/.local/share/checkthat/data/` | the local copy of the tasks and the changes waiting to be sent (one JSON file per server) |
-| `~/.config/checkthat/desktop.env` | server address, token, language and desktop for installs and updates |
+| `~/.config/checkthat/desktop.env` | server address, token and desktop for installs and updates |
 | GSettings `org.gnome.shell.extensions.checkthat` | the extension's settings |
 
 Check for an update by hand: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update` · the extension's own messages: `journalctl --user -b /usr/bin/gnome-shell | grep -i checkthat`

@@ -72,7 +72,7 @@ See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for building and testing. A map of t
 
 | File | What it does |
 |---|---|
-| `logic/Recognize.kt` | dates and times from text |
+| `logic/Recognize.kt` | today, tomorrow, the day after tomorrow and times from text |
 | `logic/Agenda.kt` | groups by day and month, time labels, occurrences of repeating items |
 | `logic/Repeat.kt` | repeats (RRULE): occurrences; checking one off moves to the next – same as the desktop (`logic.js`) |
 | `logic/Calendar.kt`, `logic/Countdowns.kt` | what is on which day (calendar, Week widget); countdowns, ages and their reminders |

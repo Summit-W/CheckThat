@@ -20,7 +20,7 @@ DESKTOP=""
 for arg in "$@"; do
     case "$arg" in
         plasma|gnome|cinnamon) DESKTOP="$arg" ;;
-        cs|en)        ;;  # older instructions gave the language; the widget follows the system now
+        cs|en)        ;;  # bridge: older instructions gave the language; ignored (delete after 2027-06, docs/plan.md)
         *)            TOKEN="$arg" ;;
     esac
 done

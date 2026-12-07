@@ -64,7 +64,7 @@ The program brings its own .NET runtime and Windows App SDK, so it takes more th
 
 ## How it is built
 
-- `CheckThat.Core/` – the rules (date labels and groups, the new task from the add field, ticking off repeating items, edits, countdowns, background calendars), the local copy with its outbox and the sync, the settings and the updates; no UI. The rules are rewritten from the Plasma widget's `logic.js` function by function, and `CheckThat.Core.Tests` checks them against the answers `logic.js` gives (`shared/logic-cases.json`, made by `desktop/tests/logic-cases.mjs`), so the two can't drift apart. The texts in both languages are generated from `logic.js` too (`tools/texts.mjs`).
+- `CheckThat.Core/` – the rules (date labels and groups, the new task from the add field, ticking off repeating items, edits, countdowns, background calendars), the local copy with its outbox and the sync, the settings and the updates; no UI. The rules are rewritten from the Plasma widget's `logic.js` function by function, and `CheckThat.Core.Tests` checks them against the answers `logic.js` gives (`shared/logic-cases.json`, made by `desktop/tests/logic-cases.mjs`), so the two can't drift apart. The texts in every language are generated from `shared/i18n` (`Texts.g.cs`).
 - `CheckThat/` – the WinUI 3 program, unpackaged (no MSIX and no certificate) and self-contained. The UI is written in C# without XAML files.
 - `packaging/` – `pack.ps1` builds `checkthat-windows.zip`; `install.ps1` is what the server hands out at `/windows/install`.
 

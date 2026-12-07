@@ -20,4 +20,4 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 Kód, který převádí starší instalace a data, a kdy ho jde smazat (viz [rozhodnuti.md](rozhodnuti.md)):
 
-- Zatím žádné.
+- `desktop/packaging/install.sh`: argument `cs`/`en` ze starších návodů se ignoruje (nebere se jako token). Smazat po 2027-06.

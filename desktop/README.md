@@ -63,7 +63,7 @@ Without a connection to the server the widget keeps showing the stored tasks. Ad
 |---|---|
 | `~/.local/share/plasma/plasmoids/cz.checkthat.tasks/` | the widget in Plasma |
 | `~/.local/share/checkthat/` | the install package (current and previous version) and scripts |
-| `~/.config/checkthat/desktop.env` | server address, token and language for installs and updates |
+| `~/.config/checkthat/desktop.env` | server address, token and desktop for installs and updates |
 | `~/.local/share/plasmashell/QML/OfflineStorage/` | the local copy of the tasks and the changes waiting to be sent |
 
 Check for an update by hand: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update`
@@ -80,7 +80,7 @@ Then revoke the device's token on the server: `docker exec checkthat checkthat t
 
 ```
 plasmoid/                  the widget (QML), as Plasma gets it
-  contents/code/logic.js   everything computed without QML: texts in both languages, dates, groups, new items, the queue of changes
+  contents/code/logic.js   everything computed without QML: texts in every language (generated from shared/i18n), dates, groups, new items, the queue of changes
   contents/ui/Store.qml    local copy and sync with the server
 gnome/                     the GNOME Shell extension (gnome/README.md)
 cinnamon/                  the Cinnamon desklet, around the extension's list (cinnamon/README.md)

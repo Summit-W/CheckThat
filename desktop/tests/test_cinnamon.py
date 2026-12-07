@@ -52,8 +52,10 @@ class Package(unittest.TestCase):
             js = shutil.which("cjs") or shutil.which("gjs")
             for path in sorted(folder.glob("*.js")):
                 # As Cinnamon does: the file as the body of a function (syntax only)
-                check = f"new Function('require', 'exports', 'module', {json.dumps(path.read_text())});"
-                result = subprocess.run([js, "-c", check], capture_output=True, text=True)
+                # (from a file: logic.js with every language is too long for a command line)
+                check = Path(tmp) / f"check-{path.stem}.js"
+                check.write_text(f"new Function('require', 'exports', 'module', {json.dumps(path.read_text())});")
+                result = subprocess.run([js, str(check)], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
 
 

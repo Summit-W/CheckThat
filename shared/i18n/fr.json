@@ -297,7 +297,7 @@
     "colorNames": ["Turquoise", "Orange", "Rose", "Bleu clair", "Vert", "Rouge", "Jaune", "Gris"],
     "colorHint": "Le bleu est réservé à vos propres éléments, il n’est donc pas proposé.",
     "sampleEvent": "Cours de maths",
-    "uploadNewer": "Envoyer un fichier plus récent",
+    "uploadNewer": "Fichier plus récent",
     "refreshNow": "Actualiser maintenant",
     "deleteCalendar": "Supprimer le calendrier ?",
     "deleteCalendarHint": "Ses événements disparaissent de tous vos appareils.",
