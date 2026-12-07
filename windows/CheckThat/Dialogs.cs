@@ -49,7 +49,7 @@ static class Dialogs
             Header = Texts.T(lang, "date"),
             PlaceholderText = Texts.T(lang, "no_date"),
             FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
-            Language = lang == "cs" ? "cs-CZ" : "en-GB",
+            Language = Texts.Tag(lang),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Date = form.Day != "" ? new DateTimeOffset(Rules.ParseDay(form.Day)) : null
         };
@@ -129,7 +129,7 @@ static class Dialogs
             Header = Texts.T(lang, "date"),
             PlaceholderText = Texts.T(lang, "pick_date"),
             FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
-            Language = lang == "cs" ? "cs-CZ" : "en-GB",
+            Language = Texts.Tag(lang),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Date = form.Day != "" ? new DateTimeOffset(Rules.ParseDay(form.Day)) : null
         };
@@ -234,13 +234,14 @@ static class Dialogs
         var dialog = Dialog(root, Texts.T(lang, "settings"), lang);
         dialog.PrimaryButtonText = Texts.T(lang, "save");
 
-        var server = new TextBox { Header = Texts.T(lang, "server_url"), Text = form.Server, PlaceholderText = Texts.T(lang, "server_url_hint") };
+        var server = new TextBox { Header = Texts.T(lang, "server_url"), Text = form.Server, PlaceholderText = "http://server:16384" };
         var token = new PasswordBox { Header = Texts.T(lang, "token"), Password = form.Token };
-        var languages = new[] { "", "cs", "en" };
+        // "" (the system's), then every language under its own name
+        var languages = new[] { "" }.Concat(Texts.Languages.Select(l => l.Code)).ToArray();
         var language = new ComboBox { Header = Texts.T(lang, "language"), HorizontalAlignment = HorizontalAlignment.Stretch };
         language.Items.Add(Texts.T(lang, "language_system"));
-        language.Items.Add(Texts.T(lang, "language_cs"));
-        language.Items.Add(Texts.T(lang, "language_en"));
+        foreach (var (_, name) in Texts.Languages)
+            language.Items.Add(name);
         language.SelectedIndex = Math.Max(0, Array.IndexOf(languages, form.Language));
         var background = new ToggleSwitch { Header = Texts.T(lang, "show_background"), IsOn = form.ShowBackground };
         var login = new ToggleSwitch { Header = Texts.T(lang, "start_at_login"), IsOn = form.StartAtLogin };

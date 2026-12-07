@@ -29,7 +29,7 @@ public sealed class Settings
 {
     public string Server { get; set; } = "";
     public string Token { get; set; } = "";
-    public string Language { get; set; } = "";   // "cs", "en", or "" for the system's
+    public string Language { get; set; } = "";   // a language code (Texts.Languages), or "" for the system's
     public bool ShowBackground { get; set; } = true;
     public string View { get; set; } = "tasks";  // "tasks" or "countdowns"
 
@@ -43,7 +43,7 @@ public sealed class Settings
                 {
                     Server = J.Text(o["server"]).Trim(),
                     Token = J.Text(o["token"]).Trim(),
-                    Language = J.Text(o["language"]) is "cs" or "en" ? J.Text(o["language"]) : "",
+                    Language = Texts.Known(J.Text(o["language"])) ? J.Text(o["language"]) : "",
                     ShowBackground = o["show_background"] is null || J.Truthy(o["show_background"]),
                     View = J.Text(o["view"]) == "countdowns" ? "countdowns" : "tasks"
                 };

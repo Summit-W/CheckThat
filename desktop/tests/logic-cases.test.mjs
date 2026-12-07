@@ -3,6 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { build } from "./logic-cases.mjs";
 
 test("the shared cases match logic.js", () => {
@@ -12,8 +14,8 @@ test("the shared cases match logic.js", () => {
     fresh.cases.forEach((c, i) => assert.deepEqual(saved.cases[i], c, `case ${i}: ${c.fn}`));
 });
 
-test("the Windows widget's texts are those of logic.js", async () => {
-    const { textsSource } = await import("../../windows/tools/texts.mjs");
-    const saved = readFileSync(new URL("../../windows/CheckThat.Core/Texts.g.cs", import.meta.url), "utf8");
-    assert.equal(saved, textsSource(), "run: node windows/tools/texts.mjs > windows/CheckThat.Core/Texts.g.cs");
+test("every app's texts are generated from shared/i18n, and every translation is complete", () => {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL("../../shared/i18n/generate.mjs", import.meta.url)), "--check"],
+        { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
 });

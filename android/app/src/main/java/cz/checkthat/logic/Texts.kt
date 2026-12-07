@@ -5,13 +5,14 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.util.Locale
 
-// Every text the app shows, in English and Czech. The logic stays pure (no Android Context), so the
-// texts live here rather than in strings.xml; only what Android itself reads (the app and widget
-// names in the launcher) is in res/values*/strings.xml.
+// Every text the app shows, in every language. The logic stays pure (no Android Context), so the
+// texts live in TextTables.g.kt (generated from shared/i18n by shared/i18n/generate.mjs) rather
+// than in strings.xml; only what Android itself reads (the app and widget names in the launcher)
+// is in res/values*/strings.xml, generated from the same files.
 //
-// The language follows the system: Czech for a Czech system, English for everything else.
-// Adding a text: add it to [Texts] and to both [EnTexts] and [CsTexts]. Keep the English one
-// about as short as the Czech one – rows, chips and widgets have little room.
+// The language follows the system (the app's own language in Android 13+ settings); English for
+// a language without texts. Adding a text: add it to [Texts], to [TableTexts] and to
+// shared/i18n/*.json, then run node shared/i18n/generate.mjs.
 
 /** The texts in effect: the system's language, or the one a test has set. */
 val T: Texts get() = Tx.forced ?: Tx.forLocale(Locale.getDefault())
@@ -20,13 +21,69 @@ object Tx {
     /** Set by tests (and reset to null) to pin a language. */
     @Volatile var forced: Texts? = null
 
-    /** 24-hour clock for English, from the system setting (the app sets it on start). Czech always uses 24 hours. */
+    /** 24-hour clock for languages that also use 12 hours (English), from the system setting (the app sets it on start). */
     @Volatile var clock24: Boolean = true
 
-    fun forLocale(locale: Locale): Texts = if (locale.language == "cs") CsTexts else EnTexts
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Texts>()
+
+    /** The texts of a language code ("cs", "de"…), English for one without texts. */
+    fun of(code: String): Texts = cache.getOrPut(if (code in TextTables.codes) code else "en") { TableTexts(code) }
+
+    fun forLocale(locale: Locale): Texts = of(code(locale.language))
+
+    /** The language code for a system language: Norwegian is Bokmål, Serbian in any script is Cyrillic. */
+    fun code(language: String): String = when (val code = language.lowercase(Locale.ROOT)) {
+        "no", "nn" -> "nb"
+        else -> code
+    }
+
+    /** [code, name] of every language, in the order a picker shows them */
+    val languages: List<Pair<String, String>> get() = TextTables.names
 }
 
 fun String.capitalized() = replaceFirstChar { it.uppercase() }
+
+/** The CLDR plural category of a whole number (the same rules as shared/i18n/rules.mjs). */
+fun pluralCategory(rule: String, number: Long): String {
+    val n = kotlin.math.abs(number)
+    val n10 = n % 10
+    val n100 = n % 100
+    val teen = n100 in 12..14
+    return when (rule) {
+        "fr" -> if (n == 0L || n == 1L) "one" else "other"
+        "cs" -> if (n == 1L) "one" else if (n in 2..4) "few" else "other"
+        "pl" -> if (n == 1L) "one" else if (n10 in 2..4 && !teen) "few" else "many"
+        "ru" -> if (n10 == 1L && n100 != 11L) "one" else if (n10 in 2..4 && !teen) "few" else "many"
+        "hr" -> if (n10 == 1L && n100 != 11L) "one" else if (n10 in 2..4 && !teen) "few" else "other"
+        "sl" -> when (n100) { 1L -> "one"; 2L -> "two"; 3L, 4L -> "few"; else -> "other" }
+        "lt" -> if (n100 in 11..19) "other" else if (n10 == 1L) "one" else if (n10 >= 2) "few" else "other"
+        "lv" -> if (n10 == 0L || n100 in 11..19) "zero" else if (n10 == 1L) "one" else "other"
+        "ro" -> if (n == 1L) "one" else if (n == 0L || n100 in 1..19) "few" else "other"
+        "mk" -> if (n10 == 1L && n100 != 11L) "one" else "other"
+        "ga" -> when (n) { 1L -> "one"; 2L -> "two"; in 3..6 -> "few"; in 7..10 -> "many"; else -> "other" }
+        else -> if (n == 1L) "one" else "other"
+    }
+}
+
+/** The CLDR ordinal category ('1st', '2nd'…) for the languages whose ordinals change with the number. */
+fun ordinalCategory(rule: String, n: Long): String = when (rule) {
+    "en" -> when {
+        n % 10 == 1L && n % 100 != 11L -> "one"
+        n % 10 == 2L && n % 100 != 12L -> "two"
+        n % 10 == 3L && n % 100 != 13L -> "few"
+        else -> "other"
+    }
+    "fr" -> if (n == 1L) "one" else "other"
+    "ca" -> when (n) { 1L, 3L -> "one"; 2L -> "two"; 4L -> "few"; else -> "other" }
+    "sv" -> if ((n % 10 == 1L || n % 10 == 2L) && n % 100 != 11L && n % 100 != 12L) "one" else "other"
+    "mk" -> when {
+        n % 10 == 1L && n % 100 != 11L -> "one"
+        n % 10 == 2L && n % 100 != 12L -> "two"
+        (n % 10 == 7L || n % 10 == 8L) && n % 100 != 17L && n % 100 != 18L -> "many"
+        else -> "other"
+    }
+    else -> "other"
+}
 
 interface Texts {
     val code: String
@@ -42,6 +99,8 @@ interface Texts {
     fun dateWithYear(day: LocalDate): String
     /** '13:30' / '13:30' or '1:30 PM' */
     fun clock(time: LocalTime): String
+    /** Whether [clock] shows 24 hours (always, or by the system setting in a language that also uses 12) */
+    val clock24: Boolean
     /** 'st 25. 11.' / 'Wed 25 Nov' */
     fun shortDate(day: LocalDate) = "${short(day)} ${date(day)}"
     /** 'středa 25. listopadu' / 'Wednesday 25 November' */
@@ -64,6 +123,7 @@ interface Texts {
     val tomorrow: String
     val tomorrowLower: String
     val yesterday: String
+    val yesterdayLower: String
     val allDay: String
     fun until(what: String): String
     val nothingPlanned: String
@@ -155,7 +215,7 @@ interface Texts {
     /** 'denně', 'každý 2. týden' / 'daily', 'every 2 weeks' – unit: 0 day, 1 week, 2 month, 3 year */
     fun every(n: Int, unit: Int): String
     /** The custom repeat dialog: 'Každý' + '2' + '.' + 'týden' / 'Every' + '2' + '' + 'weeks' */
-    fun everyWord(n: Int): String
+    fun everyWord(n: Int, unit: Int): String
     val afterInterval: String
     fun unitWord(n: Int, unit: Int): String
     /** '2. po' / '2nd Mon', -1 = last */
@@ -198,6 +258,9 @@ interface Texts {
     val rangeAll: String
     val sampleItems: List<String>
     val sampleCountdowns: List<String>
+    val widgetAgendaDescription: String
+    val widgetCountdownsDescription: String
+    val widgetWeekDescription: String
 
     // ── background calendars ──
     /** 'LED' / 'JAN', above the 1st of a month in the calendar */
@@ -244,460 +307,294 @@ interface Texts {
     val untitled: String
     val doneLower: String
     val close: String
+
+    // ── what the new item's text recognises (Recognize.kt) ──
+    val recognizeToday: List<String>
+    val recognizeTomorrow: List<String>
+    val recognizeAfterTomorrow: List<String>
+    /** Words that go with a recognised day or time out of the title: 'at', 'v', 'um'… */
+    val recognizeBefore: List<String>
 }
 
-object EnTexts : Texts {
-    override val code = "en"
 
-    override val weekdaysShort = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    override val weekdays = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-    override val months = listOf("January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December")
-    private fun mon(day: LocalDate) = months[day.monthValue - 1].take(3)
-    override fun date(day: LocalDate) = "${day.dayOfMonth} ${mon(day)}"
-    override fun dateWithYear(day: LocalDate) = "${date(day)} ${day.year}"
-    override fun clock(time: LocalTime): String {
-        if (Tx.clock24) return "${time.hour}:${"%02d".format(time.minute)}"
-        val hour = (time.hour + 11) % 12 + 1
-        return "$hour:${"%02d".format(time.minute)} ${if (time.hour < 12) "AM" else "PM"}"
+/** The texts of one language, from its table in TextTables.g.kt. */
+class TableTexts(override val code: String) : Texts {
+    private val table = TextTables.table(code)
+    private val fallback = if (code == "en") table else TextTables.table("en")
+    private val plural = s("locale.plural")
+    private val tag = s("locale.tag")
+
+    private fun raw(key: String): Any = table[key] ?: fallback[key] ?: key
+    private fun s(key: String): String = raw(key) as? String ?: key
+    @Suppress("UNCHECKED_CAST")
+    private fun list(key: String): List<String> = raw(key) as? List<String> ?: emptyList()
+
+    /** The text with {name} filled in; plural forms are chosen by [count] (or by {n}). */
+    @Suppress("UNCHECKED_CAST")
+    private fun f(key: String, vararg values: Pair<String, Any?>, count: Long? = null): String {
+        var text = when (val value = raw(key)) {
+            is Map<*, *> -> {
+                val forms = value as Map<String, String>
+                val n = count ?: (values.firstOrNull { it.first == "n" }?.second as? Number)?.toLong() ?: 0L
+                forms[pluralCategory(plural, n)] ?: forms.getValue("other")
+            }
+            else -> value as String
+        }
+        for ((name, v) in values)
+            text = text.replace("{$name}", v.toString())
+        return text
     }
-    override fun longDate(day: LocalDate) = "${weekdays[day.dayOfWeek.value - 1]} ${day.dayOfMonth} ${months[day.monthValue - 1]}"
-    override fun dayRange(first: LocalDate, last: LocalDate) = "${first.dayOfMonth}–${date(last)}"
-    override fun weekNumber(n: Int) = "W$n"
 
-    override val agenda = "Agenda"
-    override val calendar = "Calendar"
-    override val countdowns = "Countdowns"
-    override val week = "Week"
-    override val overdue = "Overdue"
-    override val noDate = "No date"
-    override val today = "Today"
-    override val todayLower = "today"
-    override val tomorrow = "Tomorrow"
-    override val tomorrowLower = "tomorrow"
-    override val yesterday = "Yesterday"
-    override val allDay = "all day"
-    override fun until(what: String) = "until $what"
-    override val nothingPlanned = "Nothing planned"
-    override val done = "Done"
-    override val markDone = "Mark as done"
-    override val undo = "Undo"
-    override val previousWeek = "Previous week"
-    override val nextWeek = "Next week"
-    override val thisWeek = "This week"
-    override val addItem = "Add an item"
+    private fun format(pattern: String, day: LocalDate, first: LocalDate? = null): String {
+        val weekday = day.dayOfWeek.value - 1
+        val month = day.monthValue - 1
+        return Regex("\\{(\\w+)\\}").replace(pattern) { m ->
+            when (m.groupValues[1]) {
+                "d" -> day.dayOfMonth.toString()
+                "d1" -> (first ?: day).dayOfMonth.toString()
+                "m" -> day.monthValue.toString()
+                "y" -> day.year.toString()
+                "mon" -> list("locale.monthsShort")[month]
+                "month" -> months[month]
+                "monthOf" -> list("locale.monthsOf")[month]
+                "weekday" -> weekdays[weekday]
+                "wd" -> weekdaysShort[weekday]
+                else -> m.value
+            }
+        }
+    }
 
-    override val sync = "Sync"
-    override val syncing = "Syncing…"
-    override val synced = "Synced"
-    override val offline = "Offline"
-    override val error = "Error"
-    override fun pending(n: Int) = "Waiting: $n"
-    override fun serverError(message: String) = "The server answered with an error: $message"
-    override fun serverRejected(message: String) = "The server refused: $message"
-    override val moreOptions = "More options"
-    override val serverAndToken = "Server and token"
-    override val connectIntro = "Connect to your CheckThat server."
-    override val serverAddress = "Server address"
-    override val serverAddressHint = "IP or name with the port, or https://…"
-    override val deviceToken = "Device token"
-    override val deviceTokenHint = "checkthat token create <device name>"
-    override val notAnAddress = "This is not a server address"
-    override val cannotReach = "Can't reach the server. Is the address right and is the server reachable from this network?"
-    override val tokenRejected = "The server did not accept the token"
-    override fun failed(message: String?) = "Failed: $message"
-    override fun serverAnswered(status: Int) = "The server answered with error $status"
-    override val connect = "Connect"
-    override val back = "Back"
-    override val batteryHint = "For reminders on time: Settings → Apps → CheckThat → Battery → Unrestricted."
-    override val connectFirst = "Open the app and connect a server"
+    private fun ordinal(n: Int): String {
+        @Suppress("UNCHECKED_CAST")
+        val forms = raw("locale.ordinalForms") as Map<String, String>
+        val form = forms[ordinalCategory(s("locale.ordinal"), n.toLong())] ?: forms.getValue("other")
+        return form.replace("{n}", n.toString())
+    }
 
-    override val newItem = "New item"
-    override val editItem = "Edit item"
-    override val cancel = "Cancel"
-    override val save = "Save"
-    override val delete = "Delete"
-    override val ok = "OK"
-    override val title = "Title"
-    override val whatAndWhen = "What and when"
-    override val whatAndWhenExample = "Meeting tomorrow 13:30"
-    override val recognized = "Recognized:"
-    override val start = "Start"
-    override val end = "End"
-    override val time = "Time"
-    override val dateLabel = "Date"
-    override val add = "Add"
-    override val removeEnd = "Remove the end"
-    override val repeat = "Repeat"
-    override val reminder = "Reminder"
-    override val dateFirst = "pick a date first"
-    override val note = "Note"
-    override val noteHint = "Room, link…"
-    override val deleteItem = "Delete the item?"
-    override val deleteSeries = "The whole repeating series will be deleted."
-    override val writeTitle = "Enter a title"
-    override val writeWhatAndWhen = "Type what and when"
-    override val endBeforeStart = "The end is before the start"
+    private val at9 get() = clock(LocalTime.of(9, 0))
+    private val unitKeys = listOf("Day", "Week", "Month", "Year")
 
-    override val reminders = "Reminders"
-    override val noReminder = "No reminder"
-    override val atStart = "At the start"
-    override fun minutesBefore(n: Int) = "$n min before"
-    override val hourBefore = "1 h before"
-    override val dayBefore = "1 day before"
-    override val onTheDayAt9 get() = "On the day at ${clock(LocalTime.of(9, 0))}"
-    override val dayBeforeAt9 get() = "Day before at ${clock(LocalTime.of(9, 0))}"
-    override val twoDaysBeforeAt9 get() = "2 days before at ${clock(LocalTime.of(9, 0))}"
-    override fun daysBeforeAt(days: Int, at: String) = "$days d before at $at"
-    override val snooze10 = "In 10 min"
-    override val snooze60 = "In 1 h"
-    override val remindersChannel = "Reminders"
+    // ── dates and times ──
+    override val weekdaysShort = list("locale.weekdaysShort")
+    override val weekdays = list("locale.weekdays")
+    override val months = list("locale.months")
+    override fun date(day: LocalDate) = format(s("locale.date"), day)
+    override fun dateWithYear(day: LocalDate) = format(s("locale.dateYear"), day)
+    override val clock24 get() = s("locale.clock12").isEmpty() || Tx.clock24
+    override fun clock(time: LocalTime): String {
+        if (clock24) return "${time.hour}:${"%02d".format(time.minute)}"
+        val hour = (time.hour + 11) % 12 + 1
+        return "$hour:${"%02d".format(time.minute)} ${if (time.hour < 12) s("locale.am") else s("locale.pm")}"
+    }
+    override fun longDate(day: LocalDate) = format(s("locale.longDate"), day)
+    override fun dayRange(first: LocalDate, last: LocalDate) = format(s("locale.dayRange"), last, first)
+    override fun monthTitle(month: YearMonth) = format(s("locale.monthTitle"), month.atDay(1)).capitalized()
+    override fun weekNumber(n: Int) = s("locale.weekNumber").replace("{n}", n.toString())
 
-    override val never = "Never"
-    override val daily = "Daily"
-    override val weekly = "Weekly"
-    override val monthly = "Monthly"
-    override val yearly = "Yearly"
-    override val customChoice = "Custom…"
-    override val custom = "Custom"
+    // ── agenda, calendar ──
+    override val agenda = s("agenda")
+    override val calendar = s("calendar")
+    override val countdowns = s("countdowns")
+    override val week = s("week")
+    override val overdue = s("overdue")
+    override val noDate = s("noDate")
+    override val today = s("today")
+    override val todayLower = s("todayLower")
+    override val tomorrow = s("tomorrow")
+    override val tomorrowLower = s("tomorrowLower")
+    override val yesterday = s("yesterday")
+    override val yesterdayLower = s("yesterdayLower")
+    override val allDay = s("allDay")
+    override fun until(what: String) = f("until", "when" to what)
+    override val nothingPlanned = s("nothingPlanned")
+    override val done = s("done")
+    override val markDone = s("markDone")
+    override val undo = s("undo")
+    override val previousWeek = s("previousWeek")
+    override val nextWeek = s("nextWeek")
+    override val thisWeek = s("thisWeek")
+    override val addItem = s("addItem")
+
+    // ── sync and the server ──
+    override val sync = s("sync")
+    override val syncing = s("syncing")
+    override val synced = s("synced")
+    override val offline = s("offline")
+    override val error = s("error")
+    override fun pending(n: Int) = f("pending", "n" to n)
+    override fun serverError(message: String) = f("serverError", "message" to message)
+    override fun serverRejected(message: String) = f("serverRejected", "message" to message)
+    override val moreOptions = s("moreOptions")
+    override val serverAndToken = s("serverAndToken")
+    override val connectIntro = s("connectIntro")
+    override val serverAddress = s("serverAddress")
+    override val serverAddressHint = s("serverAddressHint")
+    override val deviceToken = s("deviceToken")
+    override val deviceTokenHint = s("deviceTokenHint")
+    override val notAnAddress = s("notAnAddress")
+    override val cannotReach = s("cannotReach")
+    override val tokenRejected = s("tokenRejected")
+    override fun failed(message: String?) = f("failed", "message" to message)
+    override fun serverAnswered(status: Int) = f("serverAnswered", "status" to status)
+    override val connect = s("connect")
+    override val back = s("back")
+    override val batteryHint = s("batteryHint")
+    override val connectFirst = s("connectFirst")
+
+    // ── items ──
+    override val newItem = s("newItem")
+    override val editItem = s("editItem")
+    override val cancel = s("cancel")
+    override val save = s("save")
+    override val delete = s("delete")
+    override val ok = s("ok")
+    override val title = s("title")
+    override val whatAndWhen = s("whatAndWhen")
+    override val whatAndWhenExample = s("whatAndWhenExample")
+    override val recognized = s("recognized")
+    override val start = s("start")
+    override val end = s("end")
+    override val time = s("time")
+    override val dateLabel = s("dateLabel")
+    override val add = s("add")
+    override val removeEnd = s("removeEnd")
+    override val repeat = s("repeat")
+    override val reminder = s("reminder")
+    override val dateFirst = s("dateFirst")
+    override val note = s("note")
+    override val noteHint = s("noteHint")
+    override val deleteItem = s("deleteItem")
+    override val deleteSeries = s("deleteSeries")
+    override val writeTitle = s("writeTitle")
+    override val writeWhatAndWhen = s("writeWhatAndWhen")
+    override val endBeforeStart = s("endBeforeStart")
+
+    // ── reminders ──
+    override val reminders = s("reminders")
+    override val noReminder = s("noReminder")
+    override val atStart = s("atStart")
+    override fun minutesBefore(n: Int) = f("minutesBefore", "n" to n)
+    override val hourBefore = s("hourBefore")
+    override val dayBefore = s("dayBefore")
+    override val onTheDayAt9 get() = f("onTheDayAt", "time" to at9)
+    override val dayBeforeAt9 get() = f("dayBeforeAt", "time" to at9)
+    override val twoDaysBeforeAt9 get() = f("twoDaysBeforeAt", "time" to at9)
+    override fun daysBeforeAt(days: Int, at: String) = f("daysBeforeAt", "n" to days, "time" to at)
+    override val snooze10 = s("snooze10")
+    override val snooze60 = s("snooze60")
+    override val remindersChannel = s("remindersChannel")
+
+    // ── repeats ──
+    override val never = s("never")
+    override val daily = s("daily")
+    override val weekly = s("weekly")
+    override val monthly = s("monthly")
+    override val yearly = s("yearly")
+    override val customChoice = s("customChoice")
+    override val custom = s("custom")
     override fun every(n: Int, unit: Int) =
-        if (n == 1) listOf("daily", "weekly", "monthly", "yearly")[unit] else "every $n ${unitWord(n, unit)}"
-    override fun everyWord(n: Int) = "Every"
-    override val afterInterval = ""
-    override fun unitWord(n: Int, unit: Int) = listOf("day", "week", "month", "year")[unit] + if (n == 1) "" else "s"
+        if (n == 1) list("repeatOnce")[unit] else f("every" + unitKeys[unit], "n" to n)
+    override fun everyWord(n: Int, unit: Int) = f("everyWord" + unitKeys[unit], count = n.toLong())
+    override val afterInterval = s("afterInterval")
+    override fun unitWord(n: Int, unit: Int) = f("unit" + unitKeys[unit], count = n.toLong())
     override fun nthWeekday(nth: Int, weekdayShort: String) = when {
-        nth == -1 -> "last $weekdayShort"
-        nth > 0 -> "${ordinal(nth)} $weekdayShort"
+        nth == -1 -> f("lastWeekday", "weekday" to weekdayShort)
+        nth > 0 -> f("nthWeekday", "nth" to ordinal(nth), "n" to nth, "weekday" to weekdayShort)
         else -> weekdayShort
     }
-    override fun monthDay(n: Int) = if (n > 0) ordinal(n) else "last day"
-    override fun timesMore(n: Int) = "$n× more"
-    private fun ordinal(n: Int) = "$n" + when {
-        n % 100 in 11..13 -> "th"
-        n % 10 == 1 -> "st"
-        n % 10 == 2 -> "nd"
-        n % 10 == 3 -> "rd"
-        else -> "th"
-    }
+    override fun monthDay(n: Int) = if (n > 0) f("monthDay", "nth" to ordinal(n), "n" to n) else s("lastDay")
+    override fun timesMore(n: Int) = f("timesMore", "n" to n)
 
-    override val newCountdown = "New countdown"
-    override val editCountdown = "Edit countdown"
-    override val name = "Name"
-    override val birthday = "Birthday"
-    override val pick = "Pick"
-    override val yearOfBirthKnown = "Year of birth known"
-    override val withYear = "Include the year"
-    override val defaultReminders = "Default reminders"
-    override val defaultRemindersShort get() = "3 days before and on the day at ${clock(LocalTime.of(9, 0))}"
-    override val defaultRemindersLong get() = "3 days before and on the day, always at ${clock(LocalTime.of(9, 0))}"
+    // ── countdowns ──
+    override val newCountdown = s("newCountdown")
+    override val editCountdown = s("editCountdown")
+    override val name = s("name")
+    override val birthday = s("birthday")
+    override val pick = s("pick")
+    override val yearOfBirthKnown = s("yearOfBirthKnown")
+    override val withYear = s("withYear")
+    override val defaultReminders = s("defaultReminders")
+    override val defaultRemindersShort get() = f("defaultRemindersShort", "time" to at9)
+    override val defaultRemindersLong get() = f("defaultRemindersLong", "time" to at9)
     override fun defaultRemindersExplained(missing: Int) =
-        "New countdowns get reminders 3 days before and on the day, always at ${clock(LocalTime.of(9, 0))}." +
-            if (missing > 0) "\n\nCountdowns without reminders: $missing. Give them the defaults?" else ""
-    override val setUp = "Set"
-    override val noCountdowns = "No countdowns"
-    override val deleteCountdown = "Delete the countdown?"
-    override val everyYear = "every year"
-    override fun turns(age: Int) = "turns $age"
-    override fun years(n: Int) = if (n == 1) "1 year" else "$n years"
-    override fun daysWord(n: Long) = when (n) {
-        0L -> "today"
-        1L -> "day"
-        else -> "days"
-    }
-    override fun inDays(n: Long) = "in $n ${daysWord(n)}"
+        f("defaultRemindersExplained", "time" to at9) +
+            if (missing > 0) "\n\n" + f("defaultRemindersMissing", "n" to missing) else ""
+    override val setUp = s("setUp")
+    override val noCountdowns = s("noCountdowns")
+    override val deleteCountdown = s("deleteCountdown")
+    override val everyYear = s("everyYearLower")
+    override fun turns(age: Int) = f("turns", "n" to age)
+    override fun years(n: Int) = f("years", "n" to n)
+    override fun daysWord(n: Long) = if (n == 0L) s("daysToday") else f("daysWord", count = n)
+    override fun inDays(n: Long) = f("inDays", "n" to n)
 
-    override fun widgetTitle(kind: String) = "$kind widget"
-    override val widgetBackground = "Widget background"
-    override val transparent = "Transparent"
-    override val darkText = "Dark text"
-    override val darkTextHint = "For a light wallpaper"
-    override val show = "Show"
-    override val rangeShort = "Today and tomorrow"
-    override val rangeWeek = "Today, tomorrow and 7 days"
-    override val rangeAll = "All"
-    override val sampleItems = listOf("Meeting", "Shopping", "Prepare", "Lecture")
-    override val sampleCountdowns = listOf("Peter (21 years)", "New Year", "Jane")
+    // ── widgets ──
+    override fun widgetTitle(kind: String) = f("widgetTitle", "kind" to kind)
+    override val widgetBackground = s("widgetBackground")
+    override val transparent = s("transparent")
+    override val darkText = s("darkText")
+    override val darkTextHint = s("darkTextHint")
+    override val show = s("show")
+    override val rangeShort = s("rangeShort")
+    override val rangeWeek = s("rangeWeek")
+    override val rangeAll = s("rangeAll")
+    override val sampleItems = list("sampleItems")
+    override val sampleCountdowns = list("sampleCountdowns")
+    override val widgetAgendaDescription = s("widgetAgendaDescription")
+    override val widgetCountdownsDescription = s("widgetCountdownsDescription")
+    override val widgetWeekDescription = s("widgetWeekDescription")
 
-    override val monthsShort = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
-    override val backgroundCalendars = "Background calendars"
-    override val backgroundIntro = "Events from other calendars (.ics) show beside your items in their own colour. " +
-        "They can't be ticked off, only read. The server keeps them, so all your devices see them."
-    override val backgroundHint = "Tap a calendar to change its name, colour or address, upload a newer file or delete it. " +
-        "The server refreshes subscriptions every hour."
-    override val noCalendars = "No calendars yet"
-    override val addCalendar = "Add calendar"
-    override val editCalendar = "Edit calendar"
-    override val subscription = "Subscription"
-    override val uploadedFile = "Uploaded file"
-    override val uploadedFileChoice = "Upload a file"
-    override val calendarUrl = "Calendar address (.ics)"
-    override val calendarUrlHint = "A webcal:// link works too. The server downloads it now and then every hour."
-    override val pickFile = "Choose an .ics file"
-    override val fileHint = "The events are kept as they are. A newer file can be uploaded later to the same calendar."
-    override val nameFromCalendar = "From the calendar"
-    override val color = "Colour"
-    override val colorNames = listOf("Teal", "Orange", "Pink", "Light blue", "Green", "Red", "Yellow", "Grey")
-    override val colorHint = "Blue belongs to your own items, so it isn't offered."
-    override val sampleEvent = "Maths lecture"
-    override val uploadNewer = "Upload a newer file"
-    override val refreshNow = "Refresh now"
-    override val deleteCalendar = "Delete the calendar?"
-    override val deleteCalendarHint = "Its events disappear from all your devices."
-    override fun showCalendar(name: String) = "Show $name"
-    override fun updated(ago: String) = "updated $ago"
-    override val justNow = "just now"
-    override fun minutesAgo(n: Int) = "$n min ago"
-    override fun hoursAgo(n: Int) = "$n h ago"
-    override val retryInAnHour = "retrying in an hour"
-    override fun events(n: Int) = if (n == 1) "1 event" else "$n events"
-    override fun eventsFrom(count: String, date: String) = "$count from $date"
-    override val hiddenLower = "hidden"
-    override fun calendarError(code: String?) = when (code) {
-        "invalid_url" -> "Not a calendar address"
-        "unreachable" -> "The address doesn't answer"
-        "http_status" -> "The address answers with an error"
-        "not_ical" -> "Not an .ics calendar"
-        "too_large" -> "The calendar is too big"
-        "too_many_events" -> "The calendar has too many events"
-        "invalid_name" -> "Write a name"
-        "invalid_color" -> "Pick a colour"
-        "name_taken" -> "A calendar with this name exists"
-        else -> "It didn't work"
-    }
-    override val needsServer = "Can't reach the server. Try again when connected."
-    override fun readOnly(calendar: String) = "$calendar · read-only"
-    override val over = "over"
-    override val createTask = "Create a task for this event"
-    override val createTaskHint = "Adds an ordinary item with the same time and title. The event itself stays as it is."
-    override fun hideCalendar(name: String) = "Hide calendar $name"
-    override val untitled = "untitled"
-    override val doneLower = "done"
-    override val close = "Close"
-}
+    // ── background calendars ──
+    override val monthsShort = list("locale.monthsShort").map { it.uppercase(Locale.forLanguageTag(tag)) }
+    override val backgroundCalendars = s("backgroundCalendars")
+    override val backgroundIntro = s("backgroundIntro")
+    override val backgroundHint = s("backgroundHint")
+    override val noCalendars = s("noCalendars")
+    override val addCalendar = s("addCalendar")
+    override val editCalendar = s("editCalendar")
+    override val subscription = s("subscription")
+    override val uploadedFile = s("uploadedFile")
+    override val uploadedFileChoice = s("uploadedFileChoice")
+    override val calendarUrl = s("calendarUrl")
+    override val calendarUrlHint = s("calendarUrlHint")
+    override val pickFile = s("pickFile")
+    override val fileHint = s("fileHint")
+    override val nameFromCalendar = s("nameFromCalendar")
+    override val color = s("color")
+    override val colorNames = list("colorNames")
+    override val colorHint = s("colorHint")
+    override val sampleEvent = s("sampleEvent")
+    override val uploadNewer = s("uploadNewer")
+    override val refreshNow = s("refreshNow")
+    override val deleteCalendar = s("deleteCalendar")
+    override val deleteCalendarHint = s("deleteCalendarHint")
+    override fun showCalendar(name: String) = f("showCalendar", "name" to name)
+    override fun updated(ago: String) = f("updated", "ago" to ago)
+    override val justNow = s("justNow")
+    override fun minutesAgo(n: Int) = f("minutesAgo", "n" to n)
+    override fun hoursAgo(n: Int) = f("hoursAgo", "n" to n)
+    override val retryInAnHour = s("retryInAnHour")
+    override fun events(n: Int) = f("events", "n" to n)
+    override fun eventsFrom(count: String, date: String) = f("eventsFrom", "count" to count, "date" to date)
+    override val hiddenLower = s("hiddenLower")
+    override fun calendarError(code: String?) =
+        s(if (code != null && table.containsKey("calendarError_$code")) "calendarError_$code" else "calendarError_other")
+    override val needsServer = s("needsServer")
+    override fun readOnly(calendar: String) = f("readOnly", "calendar" to calendar)
+    override val over = s("over")
+    override val createTask = s("createTask")
+    override val createTaskHint = s("createTaskHint")
+    override fun hideCalendar(name: String) = f("hideCalendar", "name" to name)
+    override val untitled = s("untitled")
+    override val doneLower = s("doneLower")
+    override val close = s("close")
 
-object CsTexts : Texts {
-    override val code = "cs"
-
-    override val weekdaysShort = listOf("po", "út", "st", "čt", "pá", "so", "ne")
-    override val weekdays = listOf("pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle")
-    override val months = listOf("leden", "únor", "březen", "duben", "květen", "červen",
-        "červenec", "srpen", "září", "říjen", "listopad", "prosinec")
-    private val monthsOf = listOf("ledna", "února", "března", "dubna", "května", "června",
-        "července", "srpna", "září", "října", "listopadu", "prosince")
-    override fun date(day: LocalDate) = "${day.dayOfMonth}. ${day.monthValue}."
-    override fun dateWithYear(day: LocalDate) = "${date(day)} ${day.year}"
-    override fun clock(time: LocalTime) = "${time.hour}:${"%02d".format(time.minute)}"
-    override fun longDate(day: LocalDate) = "${weekdays[day.dayOfWeek.value - 1]} ${day.dayOfMonth}. ${monthsOf[day.monthValue - 1]}"
-    override fun dayRange(first: LocalDate, last: LocalDate) = "${first.dayOfMonth}.–${date(last)}"
-    override fun weekNumber(n: Int) = "T$n"
-
-    override val agenda = "Agenda"
-    override val calendar = "Kalendář"
-    override val countdowns = "Odpočty"
-    override val week = "Týden"
-    override val overdue = "Prošlé"
-    override val noDate = "Bez data"
-    override val today = "Dnes"
-    override val todayLower = "dnes"
-    override val tomorrow = "Zítra"
-    override val tomorrowLower = "zítra"
-    override val yesterday = "Včera"
-    override val allDay = "celý den"
-    override fun until(what: String) = "do $what"
-    override val nothingPlanned = "Nic naplánováno"
-    override val done = "Hotovo"
-    override val markDone = "Označit jako hotové"
-    override val undo = "Vrátit"
-    override val previousWeek = "Předchozí týden"
-    override val nextWeek = "Další týden"
-    override val thisWeek = "Tento týden"
-    override val addItem = "Přidat položku"
-
-    override val sync = "Synchronizovat"
-    override val syncing = "Synchronizuji…"
-    override val synced = "Synchronizováno"
-    override val offline = "Bez spojení"
-    override val error = "Chyba"
-    override fun pending(n: Int) = "Čeká: $n"
-    override fun serverError(message: String) = "Server odpověděl chybou: $message"
-    override fun serverRejected(message: String) = "Server nepřijal: $message"
-    override val moreOptions = "Další možnosti"
-    override val serverAndToken = "Server a token"
-    override val connectIntro = "Připoj se ke svému serveru CheckThat."
-    override val serverAddress = "Adresa serveru"
-    override val serverAddressHint = "IP adresa nebo název i s portem, případně https://…"
-    override val deviceToken = "Token zařízení"
-    override val deviceTokenHint = "checkthat token create <název zařízení>"
-    override val notAnAddress = "Tohle není adresa serveru"
-    override val cannotReach = "Server nejde zastihnout. Je adresa správně a je server dostupný z téhle sítě?"
-    override val tokenRejected = "Server token nepřijal"
-    override fun failed(message: String?) = "Nepovedlo se: $message"
-    override fun serverAnswered(status: Int) = "Server odpověděl chybou $status"
-    override val connect = "Připojit"
-    override val back = "Zpět"
-    override val batteryHint = "Aby připomínky chodily včas: Nastavení → Aplikace → CheckThat → Baterie → Neomezeno."
-    override val connectFirst = "Otevři aplikaci a připoj server"
-
-    override val newItem = "Nová položka"
-    override val editItem = "Upravit položku"
-    override val cancel = "Zrušit"
-    override val save = "Uložit"
-    override val delete = "Smazat"
-    override val ok = "OK"
-    override val title = "Název"
-    override val whatAndWhen = "Co a kdy"
-    override val whatAndWhenExample = "Konzultace zítra 13:30"
-    override val recognized = "Rozpoznáno:"
-    override val start = "Začátek"
-    override val end = "Konec"
-    override val time = "Čas"
-    override val dateLabel = "Datum"
-    override val add = "Přidat"
-    override val removeEnd = "Odebrat konec"
-    override val repeat = "Opakovat"
-    override val reminder = "Připomínka"
-    override val dateFirst = "nejdřív datum"
-    override val note = "Poznámka"
-    override val noteHint = "Místnost, odkaz…"
-    override val deleteItem = "Smazat položku?"
-    override val deleteSeries = "Smaže se celá opakovaná řada."
-    override val writeTitle = "Napiš název"
-    override val writeWhatAndWhen = "Napiš, co a kdy"
-    override val endBeforeStart = "Konec je před začátkem"
-
-    override val reminders = "Připomínky"
-    override val noReminder = "Bez připomínky"
-    override val atStart = "V čas začátku"
-    override fun minutesBefore(n: Int) = "$n min předem"
-    override val hourBefore = "1 h předem"
-    override val dayBefore = "1 den předem"
-    override val onTheDayAt9 = "V den v 9:00"
-    override val dayBeforeAt9 = "Den předem v 9:00"
-    override val twoDaysBeforeAt9 = "2 dny předem v 9:00"
-    override fun daysBeforeAt(days: Int, at: String) = "$days d předem v $at"
-    override val snooze10 = "Za 10 min"
-    override val snooze60 = "Za 1 h"
-    override val remindersChannel = "Připomínky"
-
-    override val never = "Nikdy"
-    override val daily = "Denně"
-    override val weekly = "Týdně"
-    override val monthly = "Měsíčně"
-    override val yearly = "Ročně"
-    override val customChoice = "Vlastní…"
-    override val custom = "Vlastní"
-    private val once = listOf("denně", "týdně", "měsíčně", "ročně")
-    private val units = listOf("den", "týden", "měsíc", "rok")
-    // 'Každý 2. týden', worded as on the desktop
-    override fun every(n: Int, unit: Int) = if (n == 1) once[unit] else "každý $n. ${units[unit]}"
-    override fun everyWord(n: Int) = "Každý"
-    override val afterInterval = "."
-    override fun unitWord(n: Int, unit: Int) = units[unit]
-    override fun nthWeekday(nth: Int, weekdayShort: String) =
-        (if (nth > 0) "$nth. " else if (nth == -1) "posl. " else "") + weekdayShort
-    override fun monthDay(n: Int) = if (n > 0) "$n." else "posl."
-    override fun timesMore(n: Int) = "ještě $n×"
-
-    override val newCountdown = "Nový odpočet"
-    override val editCountdown = "Upravit odpočet"
-    override val name = "Název"
-    override val birthday = "Narozeniny"
-    override val pick = "Vybrat"
-    override val yearOfBirthKnown = "Známý rok narození"
-    override val withYear = "Uvést rok"
-    override val defaultReminders = "Výchozí připomínky"
-    override val defaultRemindersShort = "3 dny předem a v den v 9:00"
-    override val defaultRemindersLong = "3 dny předem a v den, vždy v 9:00"
-    override fun defaultRemindersExplained(missing: Int) =
-        "Nové odpočty dostanou připomínky 3 dny předem a v den, vždy v 9:00." +
-            if (missing > 0) "\n\nOdpočty bez připomínek: $missing. Nastavit jim výchozí?" else ""
-    override val setUp = "Nastavit"
-    override val noCountdowns = "Žádné odpočty"
-    override val deleteCountdown = "Smazat odpočet?"
-    override val everyYear = "každý rok"
-    override fun turns(age: Int) = "bude $age"
-    override fun years(n: Int) = when {
-        n == 1 -> "1 rok"
-        n in 2..4 -> "$n roky"
-        else -> "$n let"
-    }
-    override fun daysWord(n: Long) = when {
-        n == 0L -> "dnes"
-        n == 1L -> "den"
-        n in 2..4 -> "dny"
-        else -> "dní"
-    }
-    override fun inDays(n: Long) = "za $n ${daysWord(n)}"
-
-    override fun widgetTitle(kind: String) = "Widget $kind"
-    override val widgetBackground = "Pozadí widgetu"
-    override val transparent = "Průhledné"
-    override val darkText = "Tmavý text"
-    override val darkTextHint = "Pro světlou tapetu"
-    override val show = "Zobrazit"
-    override val rangeShort = "Dnes a zítra"
-    override val rangeWeek = "Dnes, zítra a 7 dní"
-    override val rangeAll = "Vše"
-    override val sampleItems = listOf("Konzultace", "Nákup", "Příprava", "Přednáška")
-    override val sampleCountdowns = listOf("Petr (21 let)", "Nový rok", "Jana")
-
-    override val monthsShort = listOf("LED", "ÚNO", "BŘE", "DUB", "KVĚ", "ČVN", "ČVC", "SRP", "ZÁŘ", "ŘÍJ", "LIS", "PRO")
-    override val backgroundCalendars = "Podkladové kalendáře"
-    override val backgroundIntro = "Události z cizích kalendářů (.ics) se zobrazují vedle tvých položek ve své barvě. " +
-        "Neodškrtávají se a jde je jen číst. Ukládá je server, takže je uvidí všechna tvoje zařízení."
-    override val backgroundHint = "Klepnutím na kalendář změníš název, barvu nebo adresu, nahraješ novější soubor nebo ho smažeš. " +
-        "Odběry z adresy server obnovuje každou hodinu."
-    override val noCalendars = "Zatím žádný kalendář"
-    override val addCalendar = "Přidat kalendář"
-    override val editCalendar = "Upravit kalendář"
-    override val subscription = "Odběr z adresy"
-    override val uploadedFile = "Nahraný soubor"
-    override val uploadedFileChoice = "Nahrát soubor"
-    override val calendarUrl = "Adresa kalendáře (.ics)"
-    override val calendarUrlHint = "Funguje i webcal:// odkaz. Server ho stáhne hned a pak každou hodinu."
-    override val pickFile = "Vybrat soubor .ics"
-    override val fileHint = "Události se uloží, jak jsou. Novější soubor jde později nahrát přes ten samý kalendář."
-    override val nameFromCalendar = "Podle kalendáře"
-    override val color = "Barva"
-    override val colorNames = listOf("Tyrkysová", "Oranžová", "Růžová", "Světle modrá", "Zelená", "Červená", "Žlutá", "Šedá")
-    override val colorHint = "Modrá patří tvým vlastním položkám, proto v nabídce není."
-    override val sampleEvent = "Matematika – přednáška"
-    override val uploadNewer = "Nahrát novější soubor"
-    override val refreshNow = "Obnovit teď"
-    override val deleteCalendar = "Smazat kalendář?"
-    override val deleteCalendarHint = "Jeho události zmizí ze všech zařízení."
-    override fun showCalendar(name: String) = "Zobrazovat $name"
-    override fun updated(ago: String) = "aktualizováno $ago"
-    override val justNow = "právě teď"
-    override fun minutesAgo(n: Int) = "před $n min"
-    override fun hoursAgo(n: Int) = "před $n h"
-    override val retryInAnHour = "zkusí se znovu za hodinu"
-    override fun events(n: Int) = when {
-        n == 1 -> "1 událost"
-        n in 2..4 -> "$n události"
-        else -> "$n událostí"
-    }
-    override fun eventsFrom(count: String, date: String) = "$count z $date"
-    override val hiddenLower = "skryto"
-    override fun calendarError(code: String?) = when (code) {
-        "invalid_url" -> "Tohle není adresa kalendáře"
-        "unreachable" -> "Adresa neodpovídá"
-        "http_status" -> "Adresa odpověděla chybou"
-        "not_ical" -> "Není to kalendář .ics"
-        "too_large" -> "Kalendář je moc velký"
-        "too_many_events" -> "Kalendář má moc událostí"
-        "invalid_name" -> "Napiš název"
-        "invalid_color" -> "Vyber barvu"
-        "name_taken" -> "Kalendář s tímhle názvem už je"
-        else -> "Nepovedlo se"
-    }
-    override val needsServer = "Server není k zastižení. Zkus to znovu, až bude spojení."
-    override fun readOnly(calendar: String) = "$calendar · jen pro čtení"
-    override val over = "proběhlo"
-    override val createTask = "Vytvořit úkol k této události"
-    override val createTaskHint = "Založí běžnou položku se stejným časem a názvem. Podklad sám zůstává beze změny."
-    override fun hideCalendar(name: String) = "Skrýt kalendář $name"
-    override val untitled = "bez názvu"
-    override val doneLower = "hotovo"
-    override val close = "Zavřít"
+    @Suppress("UNCHECKED_CAST")
+    override val recognizeToday = raw("recognize.today") as List<String>
+    @Suppress("UNCHECKED_CAST")
+    override val recognizeTomorrow = raw("recognize.tomorrow") as List<String>
+    @Suppress("UNCHECKED_CAST")
+    override val recognizeAfterTomorrow = raw("recognize.afterTomorrow") as List<String>
+    @Suppress("UNCHECKED_CAST")
+    override val recognizeBefore = raw("recognize.before") as List<String>
 }

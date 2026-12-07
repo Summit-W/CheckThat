@@ -141,16 +141,35 @@ class CheckThatDesklet extends Desklet.Desklet {
         }
     }
 
-    // Czech labels for the settings window (settings-schema.json is in English);
-    // a change shows the next time Cinnamon reads the settings (the next login)
+    // The settings window in the widget's language: settings-schema.json is in English,
+    // settings-override.json carries the labels of any other language. A change shows
+    // the next time Cinnamon reads the settings (the next login).
     _labels(setting) {
-        const czech = Logic.language(setting, GLib.get_language_names()[0]) === 'cs';
+        const lang = Logic.language(setting, GLib.get_language_names()[0]);
         const override = Gio.File.new_for_path(`${this._dir}/settings-override.json`);
         try {
-            if (czech)
-                Gio.File.new_for_path(`${this._dir}/settings-override-cs.json`).copy(override, Gio.FileCopyFlags.OVERWRITE, null, null);
-            else if (override.query_exists(null))
-                override.delete(null);
+            if (lang === 'en') {
+                if (override.query_exists(null))
+                    override.delete(null);
+                return;
+            }
+            const text = key => Logic.t(lang, key);
+            const label = (description, tooltip) =>
+                Object.assign({'override-props': true, description}, tooltip ? {tooltip} : {});
+            const options = {[text('language_system')]: ''};
+            for (const [code, name] of Logic.LANGUAGES)
+                options[name] = code;
+            const labels = {
+                'head-server': label(text('server')),
+                'server-url': label(text('server_url'), text('server_url_tooltip')),
+                'token': label(text('token'), text('token_help')),
+                'head-look': label(text('look')),
+                'language': Object.assign(label(text('language')), {options}),
+                'opacity': label(text('opacity')),
+                'show-background': label(text('background'), text('background_help')),
+            };
+            override.replace_contents(new TextEncoder().encode(JSON.stringify(labels, null, 4)), null, false,
+                Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         } catch (e) {
             global.logWarning(`CheckThat: ${e.message}`);
         }

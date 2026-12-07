@@ -25,8 +25,6 @@ import cz.checkthat.data.Countdown
 import cz.checkthat.logic.countdownRows
 import java.time.YearMonth
 import cz.checkthat.widget.WidgetSettings
-import cz.checkthat.logic.CsTexts
-import cz.checkthat.logic.EnTexts
 import cz.checkthat.logic.Tx
 import org.junit.After
 import org.junit.Before
@@ -54,7 +52,7 @@ class ScreenshotTest(private val lang: String) {
     }
 
     @Before fun pinLanguage() {
-        Tx.forced = if (lang == "cs") CsTexts else EnTexts
+        Tx.forced = Tx.of(lang)
         Tx.clock24 = lang != "en12"
     }
 
@@ -138,7 +136,7 @@ class ScreenshotTest(private val lang: String) {
     }
 
     @Test fun newItem() = shot("nova-polozka") {
-        val draft = Draft().withText(tr("Víkendová akce so 8:00 – ne 16:00", "Weekend trip Sat 8:00 – Sun 4pm"), now).copy(reminder = Reminder.before(15))
+        val draft = Draft().withText(tr("Víkendová akce pozítří 8:00 – 16:00", "Trip the day after tomorrow 8:00 – 4pm"), now).copy(reminder = Reminder.before(15))
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
             NewItemContent(draft, onDraft = {}, onCancel = {}, onSave = {}, now = { now })
         }

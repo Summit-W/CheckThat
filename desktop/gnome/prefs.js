@@ -10,29 +10,11 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 import * as Logic from './logic.js';
 
-// What only this window says (everything else comes from logic.js)
-const TEXTS = {
-    cs: {
-        server: 'Server', server_url: 'Adresa serveru', token: 'Token zařízení',
-        token_help: 'Token vytvoříš na serveru: checkthat token create <název zařízení>',
-        language: 'Jazyk', system: 'Podle systému', background: 'Podkladové kalendáře',
-        background_help: 'Události podkladových kalendářů mezi úkoly (dnes a příštích 7 dní)',
-        show: 'Zobrazovat', look: 'Vzhled',
-    },
-    en: {
-        server: 'Server', server_url: 'Server address', token: 'Device token',
-        token_help: 'Create one on the server: checkthat token create <device name>',
-        language: 'Language', system: 'System language', background: 'Background calendars',
-        background_help: 'Events of background calendars between the tasks (today and the next 7 days)',
-        show: 'Show', look: 'Look',
-    },
-};
-
 export default class CheckThatPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         const lang = Logic.language(settings.get_string('language'), GLib.get_language_names()[0]);
-        const text = key => TEXTS[lang][key];
+        const text = key => Logic.t(lang, key);
 
         const page = new Adw.PreferencesPage({title: 'CheckThat', icon_name: 'emblem-system-symbolic'});
         window.add(page);
@@ -50,10 +32,11 @@ export default class CheckThatPreferences extends ExtensionPreferences {
 
         const look = new Adw.PreferencesGroup({title: text('look')});
         page.add(look);
-        const languages = ['', 'cs', 'en'];
+        // "" (the system's), then every language under its own name
+        const languages = [''].concat(Logic.LANGUAGES.map(([code]) => code));
         const language = new Adw.ComboRow({
             title: text('language'),
-            model: Gtk.StringList.new([text('system'), 'Čeština', 'English']),
+            model: Gtk.StringList.new([text('language_system')].concat(Logic.LANGUAGES.map(([, name]) => name))),
             selected: Math.max(0, languages.indexOf(settings.get_string('language'))),
         });
         language.connect('notify::selected', () => settings.set_string('language', languages[language.selected] ?? ''));

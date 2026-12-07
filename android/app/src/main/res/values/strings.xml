@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only what Android itself shows (launcher, widget picker). The app's own texts are in logic/Texts.kt. -->
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="app_name">CheckThat</string>
     <string name="widget_agenda">Agenda</string>
@@ -14,5 +15,5 @@
     <string name="preview_countdown1">🎂  Peter (21 years)</string>
     <string name="preview_countdown2">🎉  New Year</string>
     <string name="preview_month">November</string>
-    <string name="preview_weekdays">Mo    Tu    We    Th    Fr    Sa    Su</string>
+    <string name="preview_weekdays">Mon   Tue   Wed   Thu   Fri   Sat   Sun</string>
 </resources>

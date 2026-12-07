@@ -1,103 +1,13 @@
 .pragma library
-// Everything the widget computes, without QML: texts in both languages, date
+// Everything the widget computes, without QML: texts in every language, date
 // labels and groups, the new item built from the quick-add field, and the local
 // copy with its outbox. tests/logic.test.mjs runs this file under Node.
 
+// ── texts (generated from shared/i18n by shared/i18n/generate.mjs – edit the .json files) ──
+
+// [code, name], in the order the language pickers show them
+var LANGUAGES = [["cs","Čeština"],["en","English"]];
 var TEXTS = {
-    cs: {
-        title: "Úkoly",
-        add_placeholder: "Přidat úkol…",
-        date: "Datum",
-        time: "Čas",
-        reminder: "Připomínka",
-        reminder_needs_date: "Připomínka – nejdřív vyber datum",
-        needs_date: "nejdřív datum",
-        refresh: "Obnovit",
-        more: "Další možnosti",
-        updated: "Obnovit · aktualizováno {time}",
-        today: "Dnes",
-        tomorrow: "Zítra",
-        next_monday: "Příští pondělí",
-        no_date: "Bez data",
-        no_time: "Bez času",
-        other_time: "Jiný čas",
-        ok: "OK",
-        clear: "Zrušit",
-        add_hint: "Enter přidá úkol · Esc zruší",
-        yesterday: "Včera",
-        empty: "Žádné otevřené položky",
-        nothing_soon: "Na dnes ani zítra nic",
-        offline: "Bez spojení se serverem",
-        waiting: "čeká na odeslání: {n}",
-        error: "Server odpověděl chybou: {error}",
-        refused: "Server položku nepřijal: {title}",
-        not_configured: "Widget ještě nezná server",
-        not_configured_help: "Doplň adresu serveru a token v nastavení widgetu.",
-        configure: "Nastavit…",
-        mark_done: "Označit jako hotové",
-        until: "do {when}",
-        group_overdue: "Prošlé",
-        group_today: "Dnes",
-        group_tomorrow: "Zítra",
-        group_week: "Příštích 7 dní",
-        group_later: "Později",
-        group_nodate: "Bez data",
-        reminder_none: "Bez připomínky",
-        reminder_at: "V čas",
-        reminder_minutes: "{n} min předem",
-        reminder_hour: "1 h předem",
-        reminder_day: "1 den předem",
-        reminder_day0: "V den v 9:00",
-        reminder_day1: "Den předem v 9:00",
-        reminder_day2: "2 dny předem v 9:00",
-        title_countdowns: "Odpočty",
-        add_countdown_placeholder: "Přidat odpočet…",
-        countdowns_empty: "Žádné odpočty",
-        add_countdown: "Přidat odpočet",
-        edit_countdown: "Upravit odpočet",
-        edit_task: "Upravit úkol",
-        name: "Název",
-        birthday: "Narozeniny",
-        year_known: "Známý rok",
-        give_year: "Uvést rok",
-        reminders: "Připomínky",
-        countdown_reminders: "3 dny předem a v den",
-        countdown_hint: "Enter přidá · Esc zruší",
-        pick_date: "Vyber datum",
-        will_be: "bude {n}",
-        every_year: "každý rok",
-        days_0: "dnes",
-        days_1: "den",
-        days_few: "dny",
-        days_many: "dní",
-        repeat: "Opakování",
-        repeat_shown: "{rule} (jen zobrazené)",
-        repeat_never: "Nikdy",
-        repeat_DAILY: "Denně",
-        repeat_WEEKLY: "Týdně",
-        repeat_MONTHLY: "Měsíčně",
-        repeat_YEARLY: "Ročně",
-        repeat_every_DAILY: "Každý {n}. den",
-        repeat_every_WEEKLY: "Každý {n}. týden",
-        repeat_every_MONTHLY: "Každý {n}. měsíc",
-        repeat_every_YEARLY: "Každý {n}. rok",
-        repeat_custom: "Vlastní",
-        notes: "Popisek",
-        delete: "Smazat",
-        cancel: "Zrušit",
-        save: "Uložit",
-        reminder_other: "Jiná (z TickTicku)",
-        untitled: "bez názvu",
-        all_day: "celý den",
-        read_only: "{calendar} · jen pro čtení",
-        hide_calendar: "Skrýt kalendář {name}",
-        hide_failed: "Kalendář se nepodařilo skrýt: {error}",
-        close: "Zavřít",
-        weekdays_long: ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"],
-        months_of: ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"],
-        weekdays: ["po", "út", "st", "čt", "pá", "so", "ne"],
-        months: ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"]
-    },
     en: {
         title: "Tasks",
         add_placeholder: "Add a task…",
@@ -161,9 +71,7 @@ var TEXTS = {
         will_be: "turns {n}",
         every_year: "every year",
         days_0: "today",
-        days_1: "day",
-        days_few: "days",
-        days_many: "days",
+        days: {"one":"day","other":"days"},
         repeat: "Repeat",
         repeat_shown: "{rule} (view only)",
         repeat_never: "Never",
@@ -171,10 +79,10 @@ var TEXTS = {
         repeat_WEEKLY: "Weekly",
         repeat_MONTHLY: "Monthly",
         repeat_YEARLY: "Yearly",
-        repeat_every_DAILY: "Every {n} days",
-        repeat_every_WEEKLY: "Every {n} weeks",
-        repeat_every_MONTHLY: "Every {n} months",
-        repeat_every_YEARLY: "Every {n} years",
+        repeat_every_DAILY: {"one":"Every {n} day","other":"Every {n} days"},
+        repeat_every_WEEKLY: {"one":"Every {n} week","other":"Every {n} weeks"},
+        repeat_every_MONTHLY: {"one":"Every {n} month","other":"Every {n} months"},
+        repeat_every_YEARLY: {"one":"Every {n} year","other":"Every {n} years"},
         repeat_custom: "Custom",
         notes: "Description",
         delete: "Delete",
@@ -187,13 +95,161 @@ var TEXTS = {
         hide_calendar: "Hide calendar {name}",
         hide_failed: "Couldn't hide the calendar: {error}",
         close: "Close",
-        weekdays_long: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-        months_of: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-        weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-        months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        settings: "Settings",
+        server: "Server",
+        server_url: "Server address",
+        server_url_tooltip: "The CheckThat server, e.g. http://server:16384",
+        token: "Device token",
+        token_help: "Create one on the server: checkthat token create <device name>",
+        look: "Look",
+        language: "Language",
+        language_system: "System language",
+        background: "Background calendars",
+        background_help: "Events of background calendars between the tasks (today and the next 7 days)",
+        show_background: "Show background calendars",
+        opacity: "Card opacity (%)",
+        in_corner: "On the desktop",
+        in_corner_text: "Top right, also after a screen change",
+        size: "Size",
+        start_at_login: "Start when I sign in",
+        quit: "Quit",
+        version: "Version {version}",
+        custom_time: "Other time",
+        form_label: "{label}:",
+        plasma_description: "Open tasks from your CheckThat server",
+        weekdays: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+        weekdays_long: ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
+        months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+        months_of: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+        months_short: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+        fmt_date: "{d} {mon}",
+        fmt_date_year: "{d} {mon} {y}",
+        fmt_long_date: "{weekday} {d} {monthOf}",
+        fmt_month_title: "{month} {y}",
+        plural: "one"
+    },
+    cs: {
+        title: "Úkoly",
+        add_placeholder: "Přidat úkol…",
+        date: "Datum",
+        time: "Čas",
+        reminder: "Připomínka",
+        reminder_needs_date: "Připomínka – nejdřív vyber datum",
+        needs_date: "nejdřív datum",
+        refresh: "Obnovit",
+        more: "Další možnosti",
+        updated: "Obnovit · aktualizováno {time}",
+        today: "Dnes",
+        tomorrow: "Zítra",
+        next_monday: "Příští pondělí",
+        no_date: "Bez data",
+        no_time: "Bez času",
+        other_time: "Jiný čas",
+        ok: "OK",
+        clear: "Zrušit",
+        add_hint: "Enter přidá úkol · Esc zruší",
+        yesterday: "Včera",
+        empty: "Žádné otevřené položky",
+        nothing_soon: "Na dnes ani zítra nic",
+        offline: "Bez spojení se serverem",
+        waiting: "čeká na odeslání: {n}",
+        error: "Server odpověděl chybou: {error}",
+        refused: "Server položku nepřijal: {title}",
+        not_configured: "Widget ještě nezná server",
+        not_configured_help: "Doplň adresu serveru a token v nastavení widgetu.",
+        configure: "Nastavit…",
+        mark_done: "Označit jako hotové",
+        until: "do {when}",
+        group_overdue: "Prošlé",
+        group_today: "Dnes",
+        group_tomorrow: "Zítra",
+        group_week: "Příštích 7 dní",
+        group_later: "Později",
+        group_nodate: "Bez data",
+        reminder_none: "Bez připomínky",
+        reminder_at: "V čas",
+        reminder_minutes: "{n} min předem",
+        reminder_hour: "1 h předem",
+        reminder_day: "1 den předem",
+        reminder_day0: "V den v 9:00",
+        reminder_day1: "Den předem v 9:00",
+        reminder_day2: "2 dny předem v 9:00",
+        title_countdowns: "Odpočty",
+        add_countdown_placeholder: "Přidat odpočet…",
+        countdowns_empty: "Žádné odpočty",
+        add_countdown: "Přidat odpočet",
+        edit_countdown: "Upravit odpočet",
+        edit_task: "Upravit úkol",
+        name: "Název",
+        birthday: "Narozeniny",
+        year_known: "Známý rok",
+        give_year: "Uvést rok",
+        reminders: "Připomínky",
+        countdown_reminders: "3 dny předem a v den",
+        countdown_hint: "Enter přidá · Esc zruší",
+        pick_date: "Vyber datum",
+        will_be: "bude {n}",
+        every_year: "každý rok",
+        days_0: "dnes",
+        days: {"one":"den","few":"dny","other":"dní"},
+        repeat: "Opakování",
+        repeat_shown: "{rule} (jen zobrazené)",
+        repeat_never: "Nikdy",
+        repeat_DAILY: "Denně",
+        repeat_WEEKLY: "Týdně",
+        repeat_MONTHLY: "Měsíčně",
+        repeat_YEARLY: "Ročně",
+        repeat_every_DAILY: "Každý {n}. den",
+        repeat_every_WEEKLY: "Každý {n}. týden",
+        repeat_every_MONTHLY: "Každý {n}. měsíc",
+        repeat_every_YEARLY: "Každý {n}. rok",
+        repeat_custom: "Vlastní",
+        notes: "Popisek",
+        delete: "Smazat",
+        cancel: "Zrušit",
+        save: "Uložit",
+        reminder_other: "Jiná (z TickTicku)",
+        untitled: "bez názvu",
+        all_day: "celý den",
+        read_only: "{calendar} · jen pro čtení",
+        hide_calendar: "Skrýt kalendář {name}",
+        hide_failed: "Kalendář se nepodařilo skrýt: {error}",
+        close: "Zavřít",
+        settings: "Nastavení",
+        server: "Server",
+        server_url: "Adresa serveru",
+        server_url_tooltip: "Server CheckThat, např. http://server:16384",
+        token: "Token zařízení",
+        token_help: "Token vytvoříš na serveru: checkthat token create <název zařízení>",
+        look: "Vzhled",
+        language: "Jazyk",
+        language_system: "Podle systému",
+        background: "Podkladové kalendáře",
+        background_help: "Události podkladových kalendářů mezi úkoly (dnes a příštích 7 dní)",
+        show_background: "Zobrazovat podkladové kalendáře",
+        opacity: "Krytí karty (%)",
+        in_corner: "Na ploše",
+        in_corner_text: "Vpravo nahoře, i po změně obrazovky",
+        size: "Velikost",
+        start_at_login: "Spouštět po přihlášení",
+        quit: "Ukončit",
+        version: "Verze {version}",
+        custom_time: "Jiný čas",
+        form_label: "{label}:",
+        plasma_description: "Otevřené úkoly z tvého CheckThat serveru",
+        weekdays: ["po","út","st","čt","pá","so","ne"],
+        weekdays_long: ["pondělí","úterý","středa","čtvrtek","pátek","sobota","neděle"],
+        months: ["leden","únor","březen","duben","květen","červen","červenec","srpen","září","říjen","listopad","prosinec"],
+        months_of: ["ledna","února","března","dubna","května","června","července","srpna","září","října","listopadu","prosince"],
+        months_short: ["led","úno","bře","dub","kvě","čvn","čvc","srp","zář","říj","lis","pro"],
+        fmt_date: "{d}. {m}.",
+        fmt_date_year: "{d}. {m}. {y}",
+        fmt_long_date: "{weekday} {d}. {monthOf}",
+        fmt_month_title: "{month} {y}",
+        plural: "cs"
     }
 };
-var MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// ── end of the generated texts ──
 var GROUPS = ["overdue", "today", "tomorrow", "week", "later", "nodate"];
 // key → minutes before the start
 var TIMED_REMINDERS = [["none", null], ["at", 0], ["5", 5], ["15", 15], ["30", 30], ["60", 60], ["1440", 1440]];
@@ -214,18 +270,72 @@ function systemZone() {
     }
 }
 
+// The language the widget speaks: the one picked in its settings, else the system's
+// ("de_DE.UTF-8", "sr-Latn-RS", "nb"…), else English
 function language(configured, localeName) {
-    if (configured === "cs" || configured === "en")
+    if (configured && TEXTS[configured])
         return configured;
-    return String(localeName || "").indexOf("cs") === 0 ? "cs" : "en";
+    var code = String(localeName || "").toLowerCase().split(/[-_.@]/)[0];
+    if (code === "no" || code === "nn")
+        code = "nb";
+    return TEXTS[code] ? code : "en";
 }
 
-function t(lang, key, values) {
-    var text = (TEXTS[lang] || TEXTS.en)[key];
+// The CLDR plural category of a whole number (the same rules as shared/i18n/rules.mjs)
+function pluralCategory(rule, n) {
+    n = Math.abs(Math.round(Number(n) || 0));
+    var n10 = n % 10, n100 = n % 100;
+    var teen = n100 >= 12 && n100 <= 14;
+    switch (rule) {
+    case "fr": return n === 0 || n === 1 ? "one" : "other";
+    case "cs": return n === 1 ? "one" : n >= 2 && n <= 4 ? "few" : "other";
+    case "pl": return n === 1 ? "one" : n10 >= 2 && n10 <= 4 && !teen ? "few" : "many";
+    case "ru": return n10 === 1 && n100 !== 11 ? "one" : n10 >= 2 && n10 <= 4 && !teen ? "few" : "many";
+    case "hr": return n10 === 1 && n100 !== 11 ? "one" : n10 >= 2 && n10 <= 4 && !teen ? "few" : "other";
+    case "sl": return n100 === 1 ? "one" : n100 === 2 ? "two" : n100 === 3 || n100 === 4 ? "few" : "other";
+    case "lt": return n100 >= 11 && n100 <= 19 ? "other" : n10 === 1 ? "one" : n10 >= 2 ? "few" : "other";
+    case "lv": return n10 === 0 || (n100 >= 11 && n100 <= 19) ? "zero" : n10 === 1 ? "one" : "other";
+    case "ro": return n === 1 ? "one" : n === 0 || (n100 >= 1 && n100 <= 19) ? "few" : "other";
+    case "mk": return n10 === 1 && n100 !== 11 ? "one" : "other";
+    case "ga": return n === 1 ? "one" : n === 2 ? "two" : n >= 3 && n <= 6 ? "few" : n >= 7 && n <= 10 ? "many" : "other";
+    default: return n === 1 ? "one" : "other";
+    }
+}
+
+// A text in the language, {name} filled in; plural forms are chosen by {n} (or by count)
+function t(lang, key, values, count) {
+    var texts = TEXTS[lang] || TEXTS.en;
+    var text = texts[key];
+    if (text === undefined)
+        text = TEXTS.en[key];
+    if (text && typeof text === "object" && !(text instanceof Array)) {
+        var n = count !== undefined ? count : values ? values.n : 0;
+        text = text[pluralCategory(texts.plural, n)] || text.other;
+    }
     if (values)
         for (var name in values)
             text = text.split("{" + name + "}").join(String(values[name]));
     return text;
+}
+
+// A date by the language's pattern: {d} day, {m} month number, {mon} short month name,
+// {month} its name, {monthOf} its name in a date, {y} year, {weekday}, {wd} short weekday
+function formatDate(pattern, date, lang) {
+    var texts = TEXTS[lang] || TEXTS.en;
+    var weekday = (date.getDay() + 6) % 7;
+    var values = {
+        d: date.getDate(), m: date.getMonth() + 1, y: date.getFullYear(),
+        mon: texts.months_short[date.getMonth()], month: texts.months[date.getMonth()],
+        monthOf: texts.months_of[date.getMonth()],
+        weekday: texts.weekdays_long[weekday], wd: texts.weekdays[weekday]
+    };
+    return pattern.replace(/\{(\w+)\}/g, function (all, name) {
+        return values[name] !== undefined ? String(values[name]) : all;
+    });
+}
+
+function capitalized(text) {
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
 // ── dates (all in the computer's own time zone) ────────────────
@@ -263,11 +373,9 @@ function clockOf(date) {
     return clockText(date.getHours() * 60 + date.getMinutes());
 }
 
+// 'st 25. 11.' / 'Wed 25 Nov'
 function dateLabel(date, lang) {
-    var weekday = t(lang, "weekdays")[(date.getDay() + 6) % 7];
-    if (lang === "cs")
-        return weekday + " " + date.getDate() + ". " + (date.getMonth() + 1) + ".";
-    return weekday + " " + date.getDate() + " " + MONTHS_EN[date.getMonth()];
+    return t(lang, "weekdays")[(date.getDay() + 6) % 7] + " " + shortDate(date, lang);
 }
 
 // A local time with its offset, as the server wants it: 2026-11-27T14:00:00+01:00
@@ -316,9 +424,7 @@ function whenOf(item, now) {
 // The short date on the right of a row, as TickTick shows it:
 // '24. 11.' (red), '16:00' (today), 'Zítra 10:00', 'po 14:00', '18. 12. 9:00', '27. 12. – 30. 12.'
 function shortDate(date, lang) {
-    if (lang === "cs")
-        return date.getDate() + ". " + (date.getMonth() + 1) + ".";
-    return MONTHS_EN[date.getMonth()] + " " + date.getDate();
+    return formatDate(t(lang, "fmt_date"), date, lang);
 }
 
 function shortPoint(when, now, allDay, lang) {
@@ -1117,11 +1223,7 @@ function ageAt(cd, on) {
 
 // 'dnes', 'den', 'dny', 'dní' under the number
 function daysWord(n, lang) {
-    if (n === 0)
-        return t(lang, "days_0");
-    if (n === 1)
-        return t(lang, "days_1");
-    return t(lang, n >= 2 && n <= 4 ? "days_few" : "days_many");
+    return n === 0 ? t(lang, "days_0") : t(lang, "days", null, n);
 }
 
 // The countdown list: [{countdownId, name, sub, days, word, birthday}], soonest first
@@ -1204,7 +1306,7 @@ function countdownDayLabel(day, withYear, lang) {
     if (!day)
         return t(lang, "pick_date");
     var date = parseDay(day);
-    return shortDate(date, lang) + (withYear ? (lang === "cs" ? " " : ", ") + date.getFullYear() : "");
+    return withYear ? formatDate(t(lang, "fmt_date_year"), date, lang) : shortDate(date, lang);
 }
 
 // ── background calendars (docs/archiv/podklady.md), the same rules as android/…/logic/Background.kt ──
@@ -1305,8 +1407,7 @@ function findEvent(calendars, events, key) {
 
 // 'pondělí 30. listopadu' / 'Monday 30 November'
 function longDate(date, lang) {
-    return t(lang, "weekdays_long")[(date.getDay() + 6) % 7] + " " + date.getDate()
-        + (lang === "cs" ? ". " : " ") + t(lang, "months_of")[date.getMonth()];
+    return formatDate(t(lang, "fmt_long_date"), date, lang);
 }
 
 // 'pondělí 30. listopadu · 9:15–10:45', 'čtvrtek 24. prosince – sobota 26. prosince', …
@@ -1359,5 +1460,5 @@ function monthDays(year, month) {
 }
 
 function monthTitle(year, month, lang) {
-    return t(lang, "months")[month - 1] + " " + year;
+    return capitalized(formatDate(t(lang, "fmt_month_title"), new Date(year, month - 1, 1), lang));
 }

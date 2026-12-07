@@ -21,7 +21,7 @@ out="$1"
 desktop="$(cd "$(dirname "$0")/.." && pwd)"
 
 mkdir -p "$out"
-for file in desklet.js metadata.json settings-schema.json settings-override-cs.json; do
+for file in desklet.js metadata.json settings-schema.json; do
     cp "$desktop/cinnamon/$file" "$out/$file"
 done
 cp -r "$desktop/gnome/icons" "$out/icons"
