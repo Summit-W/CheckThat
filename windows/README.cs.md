@@ -32,7 +32,7 @@ nebo krátký, který se na token zeptá:
 irm http://<server>:<port>/windows/install | iex
 ```
 
-Instalátor stáhne widget z tvého serveru do `%LOCALAPPDATA%\CheckThat` (stahuje se 65 MB, rozbalené 160 MB), uloží adresu serveru a token, zapne spouštění po přihlášení, přidá ho do nabídky Start a do *Nastavení → Aplikace* a spustí ho. Jazyk se bere z Windows; jiný zvolíš za tokenem (`… <token> en` nebo `cs`) nebo v nastavení.
+Instalátor stáhne widget z tvého serveru do `%LOCALAPPDATA%\CheckThat` (stahuje se 65 MB, rozbalené 160 MB), uloží adresu serveru a token, zapne spouštění po přihlášení, přidá ho do nabídky Start a do *Nastavení → Aplikace* a spustí ho. Instalátor mluví anglicky; při první instalaci upozorní, že to pár minut potrvá. Widget se řídí jazykem Windows (34 evropských jazyků, pro ostatní angličtina); jiný jde zvolit v nastavení.
 
 ## Aktualizace
 
