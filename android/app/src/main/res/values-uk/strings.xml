@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Розклад</string>
+    <string name="widget_agenda_description">Що попереду, з позначками</string>
+    <string name="widget_countdowns">Відліки</string>
+    <string name="widget_countdowns_description">Дні народження та інші дати з кількістю днів, що лишилися</string>
+    <string name="widget_week">Тиждень</string>
+    <string name="widget_week_description">Сім днів поруч</string>
+    <string name="preview_today">Сьогодні</string>
+    <string name="preview_item1">☐  Зустріч</string>
+    <string name="preview_item2">☐  Покупки</string>
+    <string name="preview_countdown1">🎂  Петро (21 рік)</string>
+    <string name="preview_countdown2">🎉  Новий рік</string>
+    <string name="preview_month">Листопад</string>
+    <string name="preview_weekdays">пн   вт   ср   чт   пт   сб   нд</string>
+</resources>

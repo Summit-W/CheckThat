@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Ατζέντα</string>
+    <string name="widget_agenda_description">Τι έρχεται, με πλαίσια ελέγχου</string>
+    <string name="widget_countdowns">Αντίστροφες μετρήσεις</string>
+    <string name="widget_countdowns_description">Γενέθλια και άλλες ημερομηνίες, με τις ημέρες που απομένουν</string>
+    <string name="widget_week">Εβδομάδα</string>
+    <string name="widget_week_description">Επτά ημέρες δίπλα δίπλα</string>
+    <string name="preview_today">Σήμερα</string>
+    <string name="preview_item1">☐  Σύσκεψη</string>
+    <string name="preview_item2">☐  Ψώνια</string>
+    <string name="preview_countdown1">🎂  Πέτρος (21 ετών)</string>
+    <string name="preview_countdown2">🎉  Πρωτοχρονιά</string>
+    <string name="preview_month">Νοέμβριος</string>
+    <string name="preview_weekdays">Δευ   Τρί   Τετ   Πέμ   Παρ   Σάβ   Κυρ</string>
+</resources>

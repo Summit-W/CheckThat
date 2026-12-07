@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Agenda</string>
+    <string name="widget_agenda_description">Mitä on tulossa, valintaruuduin</string>
+    <string name="widget_countdowns">Laskurit</string>
+    <string name="widget_countdowns_description">Syntymäpäivät ja muut päivät jäljellä olevine päivineen</string>
+    <string name="widget_week">Viikko</string>
+    <string name="widget_week_description">Seitsemän päivää rinnakkain</string>
+    <string name="preview_today">Tänään</string>
+    <string name="preview_item1">☐  Palaveri</string>
+    <string name="preview_item2">☐  Kauppa</string>
+    <string name="preview_countdown1">🎂  Pekka (21 vuotta)</string>
+    <string name="preview_countdown2">🎉  Uusivuosi</string>
+    <string name="preview_month">Marraskuu</string>
+    <string name="preview_weekdays">ma   ti   ke   to   pe   la   su</string>
+</resources>

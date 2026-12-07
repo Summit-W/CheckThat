@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Clár</string>
+    <string name="widget_agenda_description">Cad atá le teacht, le ticbhoscaí</string>
+    <string name="widget_countdowns">Comhairimh síos</string>
+    <string name="widget_countdowns_description">Breithlaethanta agus dátaí eile, leis na laethanta atá fágtha</string>
+    <string name="widget_week">Seachtain</string>
+    <string name="widget_week_description">Seacht lá taobh le taobh</string>
+    <string name="preview_today">Inniu</string>
+    <string name="preview_item1">☐  Cruinniú</string>
+    <string name="preview_item2">☐  Siopadóireacht</string>
+    <string name="preview_countdown1">🎂  Peadar (21 bliain)</string>
+    <string name="preview_countdown2">🎉  Lá Caille</string>
+    <string name="preview_month">Samhain</string>
+    <string name="preview_weekdays">Luan   Máirt   Céad   Déar   Aoine   Sath   Domh</string>
+</resources>

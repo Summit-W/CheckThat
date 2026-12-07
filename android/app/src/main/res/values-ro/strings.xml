@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Agendă</string>
+    <string name="widget_agenda_description">Ce urmează, cu căsuțe de bifat</string>
+    <string name="widget_countdowns">Numărători</string>
+    <string name="widget_countdowns_description">Zile de naștere și alte date, cu zilele rămase</string>
+    <string name="widget_week">Săptămână</string>
+    <string name="widget_week_description">Șapte zile una lângă alta</string>
+    <string name="preview_today">Azi</string>
+    <string name="preview_item1">☐  Ședință</string>
+    <string name="preview_item2">☐  Cumpărături</string>
+    <string name="preview_countdown1">🎂  Petru (21 de ani)</string>
+    <string name="preview_countdown2">🎉  Anul Nou</string>
+    <string name="preview_month">Noiembrie</string>
+    <string name="preview_weekdays">lun   mar   mie   joi   vin   sâm   dum</string>
+</resources>

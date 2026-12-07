@@ -50,7 +50,31 @@ public static partial class Texts
         };
     }
 
-    /// <summary>A text in the language, {name} filled in; plural forms are chosen by {n} (or by count).</summary>
+    // The CLDR ordinal category ('1st', '2nd'…) where the ordinal changes with the number
+    public static string OrdinalCategory(string rule, long n)
+    {
+        n = Math.Abs(n);
+        long n10 = n % 10, n100 = n % 100;
+        return rule switch
+        {
+            "en" => n10 == 1 && n100 != 11 ? "one" : n10 == 2 && n100 != 12 ? "two" : n10 == 3 && n100 != 13 ? "few" : "other",
+            "fr" => n == 1 ? "one" : "other",
+            "ca" => n is 1 or 3 ? "one" : n == 2 ? "two" : n == 4 ? "few" : "other",
+            "sv" => n10 is 1 or 2 && n100 != 11 && n100 != 12 ? "one" : "other",
+            "mk" => n10 == 1 && n100 != 11 ? "one" : n10 == 2 && n100 != 12 ? "two"
+                : n10 is 7 or 8 && n100 != 17 && n100 != 18 ? "many" : "other",
+            "be" => n10 is 2 or 3 && n100 != 12 && n100 != 13 ? "few" : "other",
+            "uk" => n10 == 3 && n100 != 13 ? "few" : "other",
+            "sq" => n == 1 ? "one" : n10 == 4 && n100 != 14 ? "many" : "other",
+            "bg" => n10 == 1 && n100 != 11 ? "one" : n10 == 2 && n100 != 12 ? "two"
+                : n10 is 3 or 4 && n100 != 13 && n100 != 14 ? "few"
+                : n10 is 7 or 8 && n100 != 17 && n100 != 18 ? "many" : "other",
+            _ => "other",
+        };
+    }
+
+    /// <summary>A text in the language, {name} filled in; plural forms are chosen by {n} (or by count),
+    /// and {nth} is {n} as an ordinal ('2nd', '2.', '2:a').</summary>
     public static string T(string lang, string key, IReadOnlyDictionary<string, object>? values = null, long? count = null)
     {
         if (!Strings.ContainsKey(lang))
@@ -67,6 +91,13 @@ public static partial class Texts
         else
         {
             text = Strings[lang].GetValueOrDefault(key, key);
+        }
+        if (values != null && values.TryGetValue("n", out var nValue) && text.Contains("{nth}"))
+        {
+            var n = Convert.ToInt64(nValue, CultureInfo.InvariantCulture);
+            var ordinals = Plurals[lang]["ordinal_forms"];
+            var form = ordinals.GetValueOrDefault(OrdinalCategory(Strings[lang]["ordinal"], n)) ?? ordinals["other"];
+            text = text.Replace("{nth}", form.Replace("{n}", n.ToString(CultureInfo.InvariantCulture)));
         }
         if (values != null)
             foreach (var (name, value) in values)

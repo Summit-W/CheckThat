@@ -32,12 +32,34 @@ const en = read("en");
 const languages = codes.map((code) => ({ code, ...read(code) }));
 const problems = [];
 
-const placeholders = (text) => [...String(text).matchAll(/\{[A-Za-z0-9]+\}/g)].map((m) => m[0]).sort().join(" ");
+const placeholders = (text) => [...new Set([...String(text).matchAll(/\{[A-Za-z0-9]+\}/g)].map((m) => m[0]))].sort().join(" ");
 const isPlural = (v) => v && typeof v === "object" && !Array.isArray(v);
+
+// Templates with ordinals: one text, or one per weekday (Monday first) where the weekday's
+// gender changes the words; {nth}, {nthF}, {nthN} (the ordinal forms) or {n} instead of en's {nth}
+const ORDINAL_TEMPLATES = { nthWeekday: ["{weekday}"], lastWeekday: ["{weekday}"], monthDay: [] };
+
+function checkOrdinalTemplate(where, key, value) {
+    const list = Array.isArray(value) ? value : [value];
+    if (Array.isArray(value) && (key === "monthDay" || value.length !== 7))
+        return problems.push(`${where}: one text${key === "monthDay" ? "" : " or 7, one per weekday"}`);
+    for (const text of list) {
+        if (typeof text !== "string" || !text.trim())
+            return problems.push(`${where}: should be a text`);
+        const used = placeholders(text).split(" ").filter(Boolean);
+        const allowed = [...ORDINAL_TEMPLATES[key], ...(key === "lastWeekday" ? [] : ["{nth}", "{nthF}", "{nthN}", "{n}"])];
+        if (used.some((p) => !allowed.includes(p)) || ORDINAL_TEMPLATES[key].some((p) => !used.includes(p))
+            || (key !== "lastWeekday" && !used.some((p) => ["{nth}", "{nthF}", "{nthN}", "{n}"].includes(p))))
+            problems.push(`${where}: placeholders ${used.join(" ") || "none"}`);
+    }
+}
 
 function checkValue(where, ref, value, rule) {
     if (value === undefined)
         return problems.push(`${where}: missing`);
+    const key = where.split(".").pop();
+    if (where.includes(".app.") && key in ORDINAL_TEMPLATES)
+        return checkOrdinalTemplate(where, key, value);
     if (Array.isArray(ref)) {
         if (!Array.isArray(value) || value.length !== ref.length)
             problems.push(`${where}: should be a list of ${ref.length}`);
@@ -45,6 +67,8 @@ function checkValue(where, ref, value, rule) {
             problems.push(`${where}: an empty item`);
         return;
     }
+    // {nth} (the ordinal of {n}) may stand for {n}
+    const plain = (text) => placeholders(String(text).replace(/\{nth\}/g, "{n}"));
     const want = placeholders(isPlural(ref) ? ref.other : ref);
     if (isPlural(value)) {
         for (const category of categories(PLURAL_RULES, rule))
@@ -53,13 +77,13 @@ function checkValue(where, ref, value, rule) {
         for (const [category, text] of Object.entries(value)) {
             if (!categories(PLURAL_RULES, rule).includes(category))
                 problems.push(`${where}: plural form "${category}" is not used by this language`);
-            const got = placeholders(text);
+            const got = plain(text);
             if (got !== want && !(want.split(" ").includes("{n}") && got === want.split(" ").filter((p) => p !== "{n}").join(" ")))
                 problems.push(`${where}.${category}: placeholders ${got || "none"}, should be ${want || "none"}`);
         }
     } else if (typeof value !== "string") {
         problems.push(`${where}: should be a text or plural forms`);
-    } else if (placeholders(value) !== want) {
+    } else if (plain(value) !== want) {
         problems.push(`${where}: placeholders ${placeholders(value) || "none"}, should be ${want || "none"}`);
     } else if (!value.trim() && ref.trim()) {
         problems.push(`${where}: empty`);
@@ -75,9 +99,11 @@ for (const lang of languages) {
     if (!ORDINAL_RULES[lang.locale?.ordinal])
         problems.push(`${lang.code}.locale.ordinal: unknown rule ${lang.locale?.ordinal}`);
     else
-        for (const category of categories(ORDINAL_RULES, lang.locale.ordinal))
-            if (typeof lang.locale.ordinalForms?.[category] !== "string")
-                problems.push(`${lang.code}.locale.ordinalForms: "${category}" missing`);
+        for (const forms of ["ordinalForms", "ordinalFormsF", "ordinalFormsN"])
+            if (forms === "ordinalForms" || lang.locale[forms])
+                for (const category of categories(ORDINAL_RULES, lang.locale.ordinal))
+                    if (typeof lang.locale[forms]?.[category] !== "string" || !lang.locale[forms][category].trim())
+                        problems.push(`${lang.code}.locale.${forms}: "${category}" missing`);
     for (const key of ["weekdays", "weekdaysShort", "months", "monthsOf", "monthsShort", "weekNumber", "tag"])
         checkValue(`${lang.code}.locale.${key}`, en.locale[key], lang.locale[key], rule);
     // Date patterns: any of these, in any order
@@ -129,6 +155,8 @@ function widgetTexts(lang) {
         fmt_long_date: l.longDate,
         fmt_month_title: l.monthTitle,
         plural: l.plural,
+        ordinal: l.ordinal,
+        ordinal_forms: l.ordinalForms,
     };
 }
 
@@ -267,6 +295,8 @@ function widgetTexts(lang) {
             "locale.plural": l.plural,
             "locale.ordinal": l.ordinal,
             "locale.ordinalForms": l.ordinalForms,
+            ...(l.ordinalFormsF ? { "locale.ordinalFormsF": l.ordinalFormsF } : {}),
+            ...(l.ordinalFormsN ? { "locale.ordinalFormsN": l.ordinalFormsN } : {}),
             "locale.clock12": l.clock12 ? "yes" : "",
             "locale.am": l.am || "",
             "locale.pm": l.pm || "",

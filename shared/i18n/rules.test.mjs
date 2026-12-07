@@ -3,14 +3,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PLURAL_RULES, ORDINAL_RULES } from "./rules.mjs";
+import { PLURAL_RULES, ORDINAL_RULES, CLDR_ORDINALS } from "./rules.mjs";
 
 const codes = JSON.parse(readFileSync(new URL("./languages.json", import.meta.url), "utf8"));
 const locale = (code) => JSON.parse(readFileSync(new URL(`./${code}.json`, import.meta.url), "utf8")).locale;
 
 test("every language's plural rule gives CLDR's category for 0–1000", () => {
     for (const code of codes) {
-        const cldr = new Intl.PluralRules(code);
+        const cldr = new Intl.PluralRules(locale(code).tag);
         const rule = PLURAL_RULES[locale(code).plural];
         for (let n = 0; n <= 1000; n++) {
             // CLDR's "many" for whole numbers of a million and more (French, Italian…) never comes up here
@@ -19,12 +19,12 @@ test("every language's plural rule gives CLDR's category for 0–1000", () => {
     }
 });
 
-test("ordinal rules other than none are CLDR's", () => {
+test("the ordinal rules taken from CLDR are CLDR's", () => {
     for (const code of codes) {
         const id = locale(code).ordinal;
-        if (id === "none")
+        if (!CLDR_ORDINALS.includes(id))
             continue;
-        const cldr = new Intl.PluralRules(code, { type: "ordinal" });
+        const cldr = new Intl.PluralRules(locale(code).tag, { type: "ordinal" });
         for (let n = 1; n <= 1000; n++)
             assert.equal(ORDINAL_RULES[id](n), cldr.select(n), `${code} ${n}`);
     }
