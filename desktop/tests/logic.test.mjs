@@ -172,11 +172,36 @@ test("the tooltip summary", () => {
     assert.deepEqual(plain(L.commonTimes()), [480, 540, 600, 720, 840, 960, 1080, 1200]);
 });
 
-test("both languages have every text", () => {
-    assert.deepEqual(Object.keys(L.TEXTS.cs).sort(), Object.keys(L.TEXTS.en).sort());
+test("every language has every text, and the language follows the system", () => {
+    for (const lang of Object.keys(L.TEXTS))
+        assert.deepEqual(Object.keys(L.TEXTS[lang]).sort(), Object.keys(L.TEXTS.en).sort(), lang);
     assert.equal(L.language("", "cs_CZ"), "cs");
-    assert.equal(L.language("", "de_DE"), "en");
+    assert.equal(L.language("", "cs_CZ.UTF-8"), "cs");
+    assert.equal(L.language("", "ja_JP"), "en");
+    assert.equal(L.language("", ""), "en");
+    assert.equal(L.language("", "C"), "en");
     assert.equal(L.language("en", "cs_CZ"), "en");
+    assert.equal(L.language("xx", "cs_CZ"), "cs");
+    if (L.TEXTS.nb)
+        assert.equal(L.language("", "nn_NO"), "nb");
+    if (L.TEXTS.sr)
+        assert.equal(L.language("", "sr-Latn-RS"), "sr");
+});
+
+test("plural forms and ordinals", () => {
+    assert.equal(L.daysWord(1, "cs"), "den");
+    assert.equal(L.daysWord(3, "cs"), "dny");
+    assert.equal(L.daysWord(5, "cs"), "dní");
+    assert.equal(L.daysWord(5, "en"), "days");
+    if (L.TEXTS.pl) {
+        assert.equal(L.daysWord(22, "pl"), "dni");
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=22", "pl"), "Co 22 tygodnie");
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=25", "pl"), "Co 25 tygodni");
+    }
+    if (L.TEXTS.sv) {
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=2", "sv"), "Var 2:a vecka");
+        assert.equal(L.repeatLabel("FREQ=WEEKLY;INTERVAL=3", "sv"), "Var 3:e vecka");
+    }
 });
 
 test("ticking a repeating item moves it to the next occurrence", () => {

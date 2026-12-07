@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Napirend</string>
+    <string name="widget_agenda_description">Ami vár rád, kipipálható jelölőnégyzetekkel</string>
+    <string name="widget_countdowns">Visszaszámlálások</string>
+    <string name="widget_countdowns_description">Születésnapok és más dátumok a hátralévő napokkal</string>
+    <string name="widget_week">Hét</string>
+    <string name="widget_week_description">Hét nap egymás mellett</string>
+    <string name="preview_today">Ma</string>
+    <string name="preview_item1">☐  Megbeszélés</string>
+    <string name="preview_item2">☐  Bevásárlás</string>
+    <string name="preview_countdown1">🎂  Péter (21 év)</string>
+    <string name="preview_countdown2">🎉  Újév</string>
+    <string name="preview_month">November</string>
+    <string name="preview_weekdays">H   K   Sze   Cs   P   Szo   V</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Darbotvarkė</string>
+    <string name="widget_agenda_description">Kas laukia, su žymimaisiais langeliais</string>
+    <string name="widget_countdowns">Atgalinės atskaitos</string>
+    <string name="widget_countdowns_description">Gimtadieniai ir kitos datos su likusiomis dienomis</string>
+    <string name="widget_week">Savaitė</string>
+    <string name="widget_week_description">Septynios dienos greta</string>
+    <string name="preview_today">Šiandien</string>
+    <string name="preview_item1">☐  Susitikimas</string>
+    <string name="preview_item2">☐  Apsipirkimas</string>
+    <string name="preview_countdown1">🎂  Petras (21 metai)</string>
+    <string name="preview_countdown2">🎉  Naujieji metai</string>
+    <string name="preview_month">Lapkritis</string>
+    <string name="preview_weekdays">pr   an   tr   kt   pn   št   sk</string>
+</resources>

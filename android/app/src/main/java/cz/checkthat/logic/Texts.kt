@@ -82,6 +82,16 @@ fun ordinalCategory(rule: String, n: Long): String = when (rule) {
         (n % 10 == 7L || n % 10 == 8L) && n % 100 != 17L && n % 100 != 18L -> "many"
         else -> "other"
     }
+    "be" -> if ((n % 10 == 2L || n % 10 == 3L) && n % 100 != 12L && n % 100 != 13L) "few" else "other"
+    "uk" -> if (n % 10 == 3L && n % 100 != 13L) "few" else "other"
+    "sq" -> if (n == 1L) "one" else if (n % 10 == 4L && n % 100 != 14L) "many" else "other"
+    "bg" -> when {
+        n % 10 == 1L && n % 100 != 11L -> "one"
+        n % 10 == 2L && n % 100 != 12L -> "two"
+        (n % 10 == 3L || n % 10 == 4L) && n % 100 != 13L && n % 100 != 14L -> "few"
+        (n % 10 == 7L || n % 10 == 8L) && n % 100 != 17L && n % 100 != 18L -> "many"
+        else -> "other"
+    }
     else -> "other"
 }
 
@@ -218,8 +228,8 @@ interface Texts {
     fun everyWord(n: Int, unit: Int): String
     val afterInterval: String
     fun unitWord(n: Int, unit: Int): String
-    /** '2. po' / '2nd Mon', -1 = last */
-    fun nthWeekday(nth: Int, weekdayShort: String): String
+    /** '2. po' / '2nd Mon', -1 = last; weekday 0 = Monday */
+    fun nthWeekday(nth: Int, weekday: Int): String
     fun monthDay(n: Int): String
     fun timesMore(n: Int): String
 
@@ -340,6 +350,8 @@ class TableTexts(override val code: String) : Texts {
             }
             else -> value as String
         }
+        val n = values.firstOrNull { it.first == "n" }?.second as? Number
+        if (n != null && "{nth}" in text) text = text.replace("{nth}", ordinal(n.toInt()))
         for ((name, v) in values)
             text = text.replace("{$name}", v.toString())
         return text
@@ -364,11 +376,27 @@ class TableTexts(override val code: String) : Texts {
         }
     }
 
-    private fun ordinal(n: Int): String {
-        @Suppress("UNCHECKED_CAST")
-        val forms = raw("locale.ordinalForms") as Map<String, String>
+    /** '2nd', '2.', '2-я'…: the language's ordinal forms; "F" and "N" are the feminine and neuter ones */
+    @Suppress("UNCHECKED_CAST")
+    private fun ordinal(n: Int, gender: String = ""): String {
+        val forms = (table["locale.ordinalForms$gender"] ?: raw("locale.ordinalForms")) as Map<String, String>
         val form = forms[ordinalCategory(s("locale.ordinal"), n.toLong())] ?: forms.getValue("other")
         return form.replace("{n}", n.toString())
+    }
+
+    /** A template that is one text, or one per weekday (where the weekday's gender changes the words) */
+    @Suppress("UNCHECKED_CAST")
+    private fun perWeekday(key: String, weekday: Int): String = when (val value = raw(key)) {
+        is List<*> -> (value as List<String>)[weekday]
+        else -> value as String
+    }
+
+    private fun withOrdinals(template: String, n: Int, vararg more: Pair<String, String>): String {
+        var text = template
+            .replace("{nth}", ordinal(n)).replace("{nthF}", ordinal(n, "F")).replace("{nthN}", ordinal(n, "N"))
+            .replace("{n}", n.toString())
+        for ((name, value) in more) text = text.replace("{$name}", value)
+        return text
     }
 
     private val at9 get() = clock(LocalTime.of(9, 0))
@@ -497,12 +525,12 @@ class TableTexts(override val code: String) : Texts {
     override fun everyWord(n: Int, unit: Int) = f("everyWord" + unitKeys[unit], count = n.toLong())
     override val afterInterval = s("afterInterval")
     override fun unitWord(n: Int, unit: Int) = f("unit" + unitKeys[unit], count = n.toLong())
-    override fun nthWeekday(nth: Int, weekdayShort: String) = when {
-        nth == -1 -> f("lastWeekday", "weekday" to weekdayShort)
-        nth > 0 -> f("nthWeekday", "nth" to ordinal(nth), "n" to nth, "weekday" to weekdayShort)
-        else -> weekdayShort
+    override fun nthWeekday(nth: Int, weekday: Int) = when {
+        nth == -1 -> perWeekday("lastWeekday", weekday).replace("{weekday}", weekdaysShort[weekday])
+        nth > 0 -> withOrdinals(perWeekday("nthWeekday", weekday), nth, "weekday" to weekdaysShort[weekday])
+        else -> weekdaysShort[weekday]
     }
-    override fun monthDay(n: Int) = if (n > 0) f("monthDay", "nth" to ordinal(n), "n" to n) else s("lastDay")
+    override fun monthDay(n: Int) = if (n > 0) withOrdinals(s("monthDay"), n) else s("lastDay")
     override fun timesMore(n: Int) = f("timesMore", "n" to n)
 
     // ── countdowns ──

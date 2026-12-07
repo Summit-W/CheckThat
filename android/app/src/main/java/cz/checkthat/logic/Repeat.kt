@@ -292,7 +292,7 @@ fun repeatLabel(rrule: String?): String {
     val rule = parseRule(rrule) ?: return T.custom
     val n = rule.interval
     val base = T.every(n, rule.freq.ordinal)
-    val days = rule.byDay.joinToString(", ") { (nth, day) -> T.nthWeekday(nth, T.weekdaysShort[day.value - 1]) }
+    val days = rule.byDay.joinToString(", ") { (nth, day) -> T.nthWeekday(nth, day.value - 1) }
     val monthDays = rule.byMonthDay.joinToString(", ") { T.monthDay(it) }
     val extra = listOf(days, monthDays).filter { it.isNotEmpty() } +
         listOfNotNull(rule.count?.let { T.timesMore(it) }, rule.until?.let { T.until(T.date(it)) })

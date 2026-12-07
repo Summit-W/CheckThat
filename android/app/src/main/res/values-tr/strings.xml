@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Ajanda</string>
+    <string name="widget_agenda_description">Sırada ne var, onay kutularıyla</string>
+    <string name="widget_countdowns">Geri sayımlar</string>
+    <string name="widget_countdowns_description">Doğum günleri ve diğer tarihler, kalan günlerle</string>
+    <string name="widget_week">Hafta</string>
+    <string name="widget_week_description">Yan yana yedi gün</string>
+    <string name="preview_today">Bugün</string>
+    <string name="preview_item1">☐  Toplantı</string>
+    <string name="preview_item2">☐  Alışveriş</string>
+    <string name="preview_countdown1">🎂  Ahmet (21 yaş)</string>
+    <string name="preview_countdown2">🎉  Yılbaşı</string>
+    <string name="preview_month">Kasım</string>
+    <string name="preview_weekdays">Pzt   Sal   Çar   Per   Cum   Cmt   Paz</string>
+</resources>

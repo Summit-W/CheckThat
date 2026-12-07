@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Agenda</string>
+    <string name="widget_agenda_description">Det som kommer, med avkrysningsbokser</string>
+    <string name="widget_countdowns">Nedtellinger</string>
+    <string name="widget_countdowns_description">Bursdager og andre datoer med dagene som gjenstår</string>
+    <string name="widget_week">Uke</string>
+    <string name="widget_week_description">Sju dager side om side</string>
+    <string name="preview_today">I dag</string>
+    <string name="preview_item1">☐  Møte</string>
+    <string name="preview_item2">☐  Handle</string>
+    <string name="preview_countdown1">🎂  Per (21 år)</string>
+    <string name="preview_countdown2">🎉  Nyttår</string>
+    <string name="preview_month">November</string>
+    <string name="preview_weekdays">man   tir   ons   tor   fre   lør   søn</string>
+</resources>
