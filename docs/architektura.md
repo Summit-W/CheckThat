@@ -9,7 +9,7 @@ Jednoduchá náhrada TickTicku na vlastním serveru. Jeden uživatel, libovolný
 - **Každá část je ucelený celek s co nejjednodušší instalací:** server = jeden blok v compose, telefon = Obtainium, počítač = jeden příkaz ze serveru.
 - **Lehkost:** server pár MB RAM, žádný webview, Electron ani webové rozhraní.
 - **Na každé platformě nativně:** widget vypadá jako součást svého prostředí (Plasma, GNOME, Cinnamon, Windows), žádný společný multiplatformní program.
-- **Navenek přehledné:** málo nastavení, srozumitelné výchozí hodnoty, angličtina a čeština podle jazyka systému.
+- **Navenek přehledné:** málo nastavení, srozumitelné výchozí hodnoty, 34 evropských jazyků podle jazyka systému (jinak angličtina); server a instalátory jen anglicky.
 
 **Rozsah:** jeden seznam (Inbox), téměř všechny položky mají datum (celodenní, s časem, vícedenní), občas krátká poznámka. Spousta položek jsou spíš události, odškrtávají se po proběhnutí. Opakování a připomínky jen výjimečně. Odpočty (hlavně narozeniny). Podkladové kalendáře z cizích .ics jen pro čtení. Bez priorit, tagů, podúkolů, checklistů, návyků, pomodora a kanbanu.
 
@@ -21,7 +21,7 @@ CheckThat/
 ├── android/    aplikace + 3 widgety (Kotlin, Compose, Glance, Room, WorkManager)
 ├── desktop/    plasmoid/ (KDE Plasma 6), gnome/ (GNOME Shell 46+), cinnamon/ (Cinnamon 6+), packaging/ (instalace, aktualizace), tests/
 ├── windows/    widget pro Windows (C#, WinUI 3, .NET 8)
-├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy)
+├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy), i18n/ (texty všech jazyků)
 ├── deploy/     docker-compose.yml + návod k nasazení
 ├── docs/       tyto dokumenty, design/ (návrhy obrazovek), archiv/ (hotová zadání)
 └── .github/workflows/   ci.yml (testy), release.yml (sestavení a vydání)
@@ -47,7 +47,7 @@ Tabulky: `sync_state` (`rev`, `data_id`), `items`, `countdowns`, `devices`, `cal
 
 Android 12+ (Material You, barvy z tapety). `logic/` jsou čisté funkce testované na JVM (agenda, kalendář, opakování, odpočty, rozpoznání data z textu, fronta, texty), `data/` síť a Room (záznamy jako JSON + příznaky), `ui/` obrazovky v Compose, `widget/` widgety v Glance, `reminder/` přesné alarmy.
 
-- **Obrazovky:** Agenda (po dnech), Kalendář (plynulé posouvání po týdnech, panel dne), Odpočty, Nová položka (rozpoznání data a času z textu, začátek/konec, celý den, opakování, připomínka, poznámka), Podkladové kalendáře.
+- **Obrazovky:** Agenda (po dnech), Kalendář (plynulé posouvání po týdnech, panel dne), Odpočty, Nová položka (rozpoznání dnes/zítra/pozítří a času z textu, začátek/konec, celý den, opakování, připomínka, poznámka), Podkladové kalendáře.
 - **Widgety:** Agenda (odškrtávání, vrácení do 8 s), Odpočty, Týden. Všechny začínají na 4×2 a jdou roztáhnout jen dolů, ve výchozím stavu průhledné, nastavení pozadí 0–80 % a tmavého textu.
 - **Připomínky** plánuje telefon sám přes AlarmManager (funguje offline): max. 200 alarmů, 400 dní dopředu, Hotovo / Odložit v oznámení. One UI alarmy zdržuje – baterie aplikace má být „Neomezeno“.
 - **Sync** při otevření, po změně a WorkManagerem ~15 min. Alarmy a widgety se obnovují jen po synchronizaci, která něco přinesla (a po každém zazvonění alarmu, takže okno 200 alarmů se posouvá samo). Povolené HTTP bez šifrování (server v domácí síti / za VPN), https funguje taky.
@@ -66,6 +66,10 @@ Plasma, GNOME i Cinnamon sdílejí jedna pravidla i postup synchronizace (`syncW
 ### Windows (`windows/`)
 
 WinUI 3, .NET 8, Windows 10 1809+ / 11, samostatná složka (bez MSIX). `CheckThat.Core` jsou pravidla přepsaná z `logic.js` (`Rules.cs`), místní kopie a sync (`Store.cs`) a aktualizace; `CheckThat` je okno v C# bez XAML: bez rámečku, akryl na Windows 11, v pravém horním rohu pod ostatními okny. Instalace `irm …/windows/install | iex` do `%LOCALAPPDATA%\CheckThat`, aktualizace jednou za hodinu ze serveru, nová verze se spustí hned. Paměť ~40 MB vlastní, pracovní sada ~120 MB.
+
+### Jazyky (`shared/i18n/`)
+
+Aplikace i widgety mluví 34 evropskými jazyky podle jazyka systému (Android: i jazyk aplikace v nastavení; Linux: `LANGUAGE`/`LANG`, Plasma `Qt.locale().uiLanguages`; Windows: jazyk rozhraní), jinak anglicky; widgety mají i ruční volbu jazyka. Server a instalátory jsou jen anglicky. Každý jazyk je jeden soubor `shared/i18n/<kód>.json` (`widget` – Plasma, GNOME, Cinnamon, Windows; `app` – Android; `locale` – dny, měsíce, vzory dat, pravidla množného čísla a řadových číslovek; `recognize` – slova pro dnes/zítra/pozítří). `node shared/i18n/generate.mjs` z nich zapíše `TEXTS` v `logic.js`, `Texts.g.cs`, `TextTables.g.kt`, `res/values-*/strings.xml`, `locales_config.xml`, popis plasmoidu a nabídku jazyků Cinnamonu; s `--check` (v testech) hlídá úplnost a aktuálnost. Množná čísla podle CLDR (`rules.mjs`, stejně v `logic.js`, `Texts.cs`, `Texts.kt`), `{nth}` je řadová číslovka; šablony s řadovou číslovkou u dnů v týdnu můžou mít tvar pro každý den (rod).
 
 ## Data a synchronizace
 

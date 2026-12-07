@@ -305,7 +305,7 @@ private fun RepeatDialog(initial: String?, startDay: LocalDate, onDismiss: () ->
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(T.everyWord(n ?: 5), fontSize = 16.sp)
+                    Text(T.everyWord(n ?: 5, freq.ordinal), fontSize = 16.sp)
                     OutlinedTextField(
                         interval, { interval = it.filter(Char::isDigit).take(3) }, Modifier.size(width = 72.dp, height = 56.dp),
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -386,7 +386,7 @@ private fun DayDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalD
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeDialog(initial: LocalTime, onDismiss: () -> Unit, onPick: (LocalTime) -> Unit) {
-    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = T.code == "cs" || Tx.clock24)
+    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = T.clock24)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text(T.ok) } },

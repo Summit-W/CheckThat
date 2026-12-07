@@ -32,7 +32,7 @@ nebo krátký, který se na token zeptá:
 irm http://<server>:<port>/windows/install | iex
 ```
 
-Instalátor stáhne widget z tvého serveru do `%LOCALAPPDATA%\CheckThat` (stahuje se 65 MB, rozbalené 160 MB), uloží adresu serveru a token, zapne spouštění po přihlášení, přidá ho do nabídky Start a do *Nastavení → Aplikace* a spustí ho. Jazyk se bere z Windows; jiný zvolíš za tokenem (`… <token> en` nebo `cs`) nebo v nastavení.
+Instalátor stáhne widget z tvého serveru do `%LOCALAPPDATA%\CheckThat` (stahuje se 65 MB, rozbalené 160 MB), uloží adresu serveru a token, zapne spouštění po přihlášení, přidá ho do nabídky Start a do *Nastavení → Aplikace* a spustí ho. Instalátor mluví anglicky; při první instalaci upozorní, že to pár minut potrvá. Widget se řídí jazykem Windows (34 evropských jazyků, pro ostatní angličtina); jiný jde zvolit v nastavení.
 
 ## Aktualizace
 
@@ -64,7 +64,7 @@ Program si nese vlastní .NET a Windows App SDK, takže zabere víc než widget 
 
 ## Jak je postavený
 
-- `CheckThat.Core/` – pravidla (popisky dat a skupiny, nový úkol z pole Přidat, odškrtnutí opakovaných položek, úpravy, odpočty, podkladové kalendáře), místní kopie s frontou změn a synchronizace, nastavení a aktualizace; bez UI. Pravidla jsou přepsaná z `logic.js` widgetu pro Plasmu funkci po funkci a `CheckThat.Core.Tests` je kontroluje proti odpovědím, které dává `logic.js` (`shared/logic-cases.json`, vytváří `desktop/tests/logic-cases.mjs`), takže se nemůžou rozejít. Texty v obou jazycích se z `logic.js` generují také (`tools/texts.mjs`).
+- `CheckThat.Core/` – pravidla (popisky dat a skupiny, nový úkol z pole Přidat, odškrtnutí opakovaných položek, úpravy, odpočty, podkladové kalendáře), místní kopie s frontou změn a synchronizace, nastavení a aktualizace; bez UI. Pravidla jsou přepsaná z `logic.js` widgetu pro Plasmu funkci po funkci a `CheckThat.Core.Tests` je kontroluje proti odpovědím, které dává `logic.js` (`shared/logic-cases.json`, vytváří `desktop/tests/logic-cases.mjs`), takže se nemůžou rozejít. Texty ve všech jazycích se generují ze `shared/i18n` (`Texts.g.cs`).
 - `CheckThat/` – program ve WinUI 3, nebalený (bez MSIX a certifikátu) a samostatný. UI je napsané v C# bez XAML souborů.
 - `packaging/` – `pack.ps1` sestaví `checkthat-windows.zip`; `install.ps1` rozdává server na `/windows/install`.
 

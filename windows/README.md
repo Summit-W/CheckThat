@@ -32,7 +32,7 @@ or the short one, which asks for the token:
 irm http://<server>:<port>/windows/install | iex
 ```
 
-The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 65 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. It follows your Windows language; to pick one, add it after the token (`… <token> en` or `cs`), or change it in the settings.
+The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 65 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. The installer speaks English; the first install says it can take a few minutes. The widget follows your Windows language (34 European languages, English for any other); another can be picked in its settings.
 
 ## Updates
 
@@ -64,7 +64,7 @@ The program brings its own .NET runtime and Windows App SDK, so it takes more th
 
 ## How it is built
 
-- `CheckThat.Core/` – the rules (date labels and groups, the new task from the add field, ticking off repeating items, edits, countdowns, background calendars), the local copy with its outbox and the sync, the settings and the updates; no UI. The rules are rewritten from the Plasma widget's `logic.js` function by function, and `CheckThat.Core.Tests` checks them against the answers `logic.js` gives (`shared/logic-cases.json`, made by `desktop/tests/logic-cases.mjs`), so the two can't drift apart. The texts in both languages are generated from `logic.js` too (`tools/texts.mjs`).
+- `CheckThat.Core/` – the rules (date labels and groups, the new task from the add field, ticking off repeating items, edits, countdowns, background calendars), the local copy with its outbox and the sync, the settings and the updates; no UI. The rules are rewritten from the Plasma widget's `logic.js` function by function, and `CheckThat.Core.Tests` checks them against the answers `logic.js` gives (`shared/logic-cases.json`, made by `desktop/tests/logic-cases.mjs`), so the two can't drift apart. The texts in every language are generated from `shared/i18n` (`Texts.g.cs`).
 - `CheckThat/` – the WinUI 3 program, unpackaged (no MSIX and no certificate) and self-contained. The UI is written in C# without XAML files.
 - `packaging/` – `pack.ps1` builds `checkthat-windows.zip`; `install.ps1` is what the server hands out at `/windows/install`.
 

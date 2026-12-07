@@ -17,7 +17,7 @@ export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CA
 export XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=X-Cinnamon
 mkdir -p "$XDG_CONFIG_HOME/checkthat"
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
-printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_LANG=cs\nCHECKTHAT_DESKTOP=cinnamon\n' \
+printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_DESKTOP=cinnamon\n' \
     "$CHECKTHAT_URL" "$CHECKTHAT_TOKEN" > "$XDG_CONFIG_HOME/checkthat/desktop.env"
 
 # A free display: Xvfb writes its number once it is ready. On a busy CI runner it can
@@ -45,6 +45,9 @@ export DISPLAY=":$(cat "$scratch/display")"
 # Inside its own session bus (so GSettings, Cinnamon and the probe share it)
 dbus-run-session -- sh -c '
     "$0/checkthat-setup" --place >&2
+    # Czech picked in the desklet'"'"'s settings (the installer leaves the system'"'"'s language)
+    python3 -c "import json, sys; p = sys.argv[1]; d = json.load(open(p)); d[\"language\"][\"value\"] = \"cs\"; json.dump(d, open(p, \"w\"))" \
+        "$XDG_CONFIG_HOME/cinnamon/spices/checkthat@summit-w/checkthat@summit-w.json"
     # No pop-ups over the card (here: about panel applets that miss parts of a full desktop)
     gsettings set org.cinnamon.desktop.notifications display-notifications false
     cinnamon --replace > "$2/cinnamon.log" 2>&1 &

@@ -34,8 +34,9 @@ fi
 [ "${1:-}" = "--place" ] || exit 0
 
 # ── settings (the desklet's own settings file; a running desklet picks them up) ──
+# The language follows the system ("") until it is picked in the desklet's settings.
 # Only the values: Cinnamon fills in the rest from settings-schema.json and keeps them
-python3 - "$SETTINGS" "$(setting CHECKTHAT_URL)" "$(setting CHECKTHAT_TOKEN)" "$(setting CHECKTHAT_LANG)" <<'PY'
+python3 - "$SETTINGS" "$(setting CHECKTHAT_URL)" "$(setting CHECKTHAT_TOKEN)" "" <<'PY'
 import json, os, sys
 path, url, token, language = sys.argv[1:]
 try:

@@ -6,6 +6,8 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Aplikace a widgety mluví 34 evropskými jazyky (nad milion mluvčích v Evropě, srbština cyrilicí, plus irština) podle jazyka systému, jinak anglicky; widgety mají i ruční volbu. Server a instalátory jen anglicky; první instalace na Windows upozorní, že chvíli potrvá. Všechny texty mají jeden zdroj `shared/i18n/<jazyk>.json`, `generate.mjs` z něj píše texty pro všechny platformy a hlídá úplnost; množná čísla a řadové číslovky podle CLDR, u dnů v týdnu i s rodem. | Přání uživatele; jeden zdroj, aby se překlady mezi platformami nerozešly. |
+| 2026-12 | Rozpoznávání v textu nové položky umí jen dnes, zítra, pozítří (v jazyce aplikace a anglicky) a čas nebo rozsah časů; dny v týdnu a data ne. | Spolehlivé ve všech jazycích bez skloňování. |
 | 2026-12 | Migrační kód („mosty“ ze starších verzí) dostane v komentáři verzi nebo podmínku, po které se smaže, a zapíše se do [plan.md](plan.md). | Most z verze 0.4 zůstal v repu dlouho po tom, co ho nikdo nepotřeboval. |
 | 2026-12 | Žádné webové rozhraní. | Zbytečná zátěž; aplikace a widgety stačí. |
 | 2026-12 | Widget na každém prostředí nativně (Plasma, GNOME, Cinnamon, Windows), žádný webview ani společný multiplatformní program (varianta se Slintem zamítnutá). | Má vypadat jako součást prostředí a být lehký. |
@@ -62,9 +64,9 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
 | 2026-12 | Cinnamon: obsah karty je kód rozšíření pro GNOME převedený při balení (`cinnamon-desklet.sh`), ne vlastní kopie; úpravy se vysouvají uvnitř karty jako v GNOME, ne v modálních dialozích. Klávesnici si karta bere jen při psaní (`pushModal`), Esc nebo klik mimo ji vrací. | Jedna kopie kódu pro obě prostředí; desklet nemá vlastní okno. |
-| 2026-12 | Cinnamon: nastavení v okně Cinnamonu (`settings-schema.json`), české popisky přes `settings-override.json`, které desklet sám nastaví podle jazyka; poprvé se sám přesune do pravého horního rohu; po změně motivu ho Cinnamon načte znovu. | Nativní nastavení bez překladových souborů; Cinnamon neumí přebarvit text karty za běhu. |
+| 2026-12 | Cinnamon: nastavení v okně Cinnamonu (`settings-schema.json`), popisky v jiném jazyce přes `settings-override.json`, který desklet sám zapíše z `logic.js` podle jazyka; poprvé se sám přesune do pravého horního rohu; po změně motivu ho Cinnamon načte znovu. | Nativní nastavení bez překladových souborů; Cinnamon neumí přebarvit text karty za běhu. |
 | 2026-12 | Windows: WinUI 3, samostatná složka (bez MSIX), okno bez rámečku v pravém horním rohu pod ostatními okny. | Nativní vzhled bez podpisového certifikátu. |
 | 2026-12 | GNOME: rozšíření Shellu (ikona v liště + nabídka), Cinnamon: desklet. Sdílejí `logic.js` přes varianty z balicího skriptu, kopie se ručně neudržují. | Nativně v každém prostředí, jedna logika. |
 | 2026-11 | Plasma: plasmoid, ne samostatný program; bez vlastních motivů, barvy a písmo z Plasmy. V rohu obrazovky mírně odsazený, následuje přepnutí obrazovky. | Vypadá jako ostatní widgety Plasmy. |
 | 2026-11 | Desktop umí přidat a upravit název, datum, čas, připomínku a popisek; opakování jen zobrazuje (nastavuje se na telefonu); štítky ani přílohy ne. Odpočty nepřipomíná. | Rychlé přidání je hlavní účel widgetu; připomínky řeší telefon. |
-| 2026-11 | Jazyk podle systému nebo zvolený při instalaci (`CHECKTHAT_LANG`). | Čeština i angličtina. |
+| 2026-12 | Jazyk podle systému nebo zvolený v nastavení widgetu; instalátor jazyk neurčuje (`--place` ho vrátí na systémový). | Instalátor je jen anglicky, volba patří k widgetu. |

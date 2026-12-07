@@ -159,7 +159,7 @@ sealed class QuickAdd : StackPanel
         {
             SelectionMode = CalendarViewSelectionMode.Single,
             FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
-            Language = lang == "cs" ? "cs-CZ" : "en-GB",
+            Language = Texts.Tag(lang),
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
         var time = new TimeChooser(lang, Texts.T(lang, "time"));

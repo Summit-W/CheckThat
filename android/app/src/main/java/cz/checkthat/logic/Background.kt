@@ -99,7 +99,7 @@ fun ago(at: Instant, now: Instant, zone: ZoneId): String {
         minutes < 60 -> T.minutesAgo(minutes.toInt())
         minutes < 6 * 60 -> T.hoursAgo((minutes / 60).toInt())
         local.toLocalDate() == today -> "${T.todayLower} ${T.clock(local.toLocalTime())}"
-        local.toLocalDate() == today.minusDays(1) -> "${T.yesterday.lowercase()} ${T.clock(local.toLocalTime())}"
+        local.toLocalDate() == today.minusDays(1) -> "${T.yesterdayLower} ${T.clock(local.toLocalTime())}"
         else -> T.date(local.toLocalDate())
     }
 }

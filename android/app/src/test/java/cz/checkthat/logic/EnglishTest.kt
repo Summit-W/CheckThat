@@ -13,7 +13,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** The English texts and English dates in typed text (the Czech ones are covered by the other tests). */
+/** The English texts and English words in typed text (the Czech ones are covered by the other tests). */
 class EnglishTest {
     // Tuesday 24 November 2026, 10:00
     private val now = LocalDateTime.of(2026, 11, 24, 10, 0)
@@ -21,14 +21,15 @@ class EnglishTest {
     private fun day(m: Int, d: Int, y: Int = 2026) = LocalDate.of(y, m, d)
     private fun at(h: Int, m: Int = 0) = LocalTime.of(h, m)
 
-    @Before fun english() { Tx.forced = EnTexts }
+    @Before fun english() { Tx.forced = Tx.of("en") }
     @After fun reset() { Tx.forced = null; Tx.clock24 = true }
 
     @Test fun languageFollowsTheSystem() {
         Tx.forced = null
         assertEquals("cs", Tx.forLocale(java.util.Locale("cs", "CZ")).code)
         assertEquals("en", Tx.forLocale(java.util.Locale.US).code)
-        assertEquals("en", Tx.forLocale(java.util.Locale.GERMANY).code)
+        assertEquals("en", Tx.forLocale(java.util.Locale.JAPAN).code)
+        assertEquals(Tx.of("nb").code, Tx.forLocale(java.util.Locale("no", "NO")).code)
     }
 
     // ── recognising English ──
@@ -36,30 +37,20 @@ class EnglishTest {
     @Test fun tomorrowAmPm() =
         assertEquals(Recognized("Dentist", day(11, 25), at(9)), recognize("Dentist tomorrow 9am", now))
 
-    @Test fun weekdayWithPm() =
-        assertEquals(Recognized("Meeting", day(11, 25), at(14, 30)), recognize("Meeting on Wednesday 2:30 pm", now))
+    @Test fun dayAfterTomorrowWithPm() =
+        assertEquals(Recognized("Meeting", day(11, 26), at(14, 30)), recognize("Meeting the day after tomorrow at 2:30 pm", now))
 
-    @Test fun weekendTripWithShortWeekdays() =
-        assertEquals(Recognized("Weekend trip", day(11, 28), at(8), day(11, 29), at(16)),
-            recognize("Weekend trip Sat 8:00 – Sun 4pm", now))
+    @Test fun tonight() =
+        assertEquals(Recognized("Cinema", day(11, 24), at(20)), recognize("Cinema tonight 8pm", now))
 
-    @Test fun dayMonthRange() =
-        assertEquals(Recognized("Holidays", day(12, 27), null, day(12, 31), null), recognize("Holidays 27–31 Dec", now))
+    @Test fun timeRange() =
+        assertEquals(Recognized("Call", day(11, 24), at(14), day(11, 24), at(15, 30)), recognize("Call 14:00 – 15:30", now))
 
-    @Test fun monthDayRangeWithYear() =
-        assertEquals(Recognized("Conference", day(3, 3, 2027), null, day(3, 5, 2027), null), recognize("Conference March 3-5, 2027", now))
-
-    @Test fun monthDayAndTime() =
-        assertEquals(Recognized("Exam", day(1, 8, 2027), at(9)), recognize("Exam Jan 8 9:00", now))
-
-    @Test fun ordinalDayOfMonth() =
-        assertEquals(Recognized("Party", day(12, 5), at(19)), recognize("Party on the 5th of December at 7pm".replace("the ", ""), now))
-
-    @Test fun deadline() =
-        assertEquals(Recognized("Submit the report", day(11, 27)), recognize("Submit the report by Friday", now))
-
-    @Test fun timeRangeWithTo() =
-        assertEquals(Recognized("Call", day(11, 24), at(14), day(11, 24), at(15, 30)), recognize("Call 14:00 to 15:30", now))
+    @Test fun weekdaysAndDatesAreNotRecognised() {
+        assertEquals(Recognized("Meeting on Wednesday", day(11, 24), at(14, 30)), recognize("Meeting on Wednesday 2:30 pm", now))
+        assertFalse(recognize("Holidays 27–31 Dec", now).found)
+        assertFalse(recognize("Submit the report by Friday", now).found)
+    }
 
     @Test fun noonAndMidnight() {
         assertEquals(at(12), recognize("Lunch 12pm", now).startTime)

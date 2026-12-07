@@ -32,15 +32,9 @@ docker exec checkthat checkthat token create laptop
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
-The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The widget follows your system language; to pick one, add it after the token: `sh -s <token> en` or `sh -s <token> cs`.
+The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The installer speaks English; the widget follows your system language (34 European languages, English for any other) and another can be picked in its settings.
 
 On Wayland the widget stays in the top-right corner of the screen and moves back there by itself after a screen change (another monitor, another resolution): it is a layer like Plasma's panels, above the desktop and below windows. The widget Plasma keeps on the desktop is then just a small invisible dot (you'll see it in edit mode). In the settings (⋯ → Configure…) you can turn the corner off – then it is an ordinary widget you move and resize in Plasma's edit mode – and set the size, language, transparency, background calendars, server address and token. To add it to a panel, use "Add Widgets…" and search for CheckThat.
-
-The same command also changes the language: write the language instead of the token (the token stays):
-
-```bash
-curl -fsSL http://<server>:<port>/desktop/install | sh -s en     # or cs
-```
 
 ## Updates
 
@@ -69,7 +63,7 @@ Without a connection to the server the widget keeps showing the stored tasks. Ad
 |---|---|
 | `~/.local/share/plasma/plasmoids/cz.checkthat.tasks/` | the widget in Plasma |
 | `~/.local/share/checkthat/` | the install package (current and previous version) and scripts |
-| `~/.config/checkthat/desktop.env` | server address, token and language for installs and updates |
+| `~/.config/checkthat/desktop.env` | server address, token and desktop for installs and updates |
 | `~/.local/share/plasmashell/QML/OfflineStorage/` | the local copy of the tasks and the changes waiting to be sent |
 
 Check for an update by hand: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update`
@@ -86,7 +80,7 @@ Then revoke the device's token on the server: `docker exec checkthat checkthat t
 
 ```
 plasmoid/                  the widget (QML), as Plasma gets it
-  contents/code/logic.js   everything computed without QML: texts in both languages, dates, groups, new items, the queue of changes
+  contents/code/logic.js   everything computed without QML: texts in every language (generated from shared/i18n), dates, groups, new items, the queue of changes
   contents/ui/Store.qml    local copy and sync with the server
 gnome/                     the GNOME Shell extension (gnome/README.md)
 cinnamon/                  the Cinnamon desklet, around the extension's list (cinnamon/README.md)

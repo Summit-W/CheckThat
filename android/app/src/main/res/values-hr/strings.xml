@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Raspored</string>
+    <string name="widget_agenda_description">Što te čeka, s kvačicama</string>
+    <string name="widget_countdowns">Odbrojavanja</string>
+    <string name="widget_countdowns_description">Rođendani i drugi datumi s preostalim danima</string>
+    <string name="widget_week">Tjedan</string>
+    <string name="widget_week_description">Sedam dana jedan uz drugi</string>
+    <string name="preview_today">Danas</string>
+    <string name="preview_item1">☐  Sastanak</string>
+    <string name="preview_item2">☐  Kupnja</string>
+    <string name="preview_countdown1">🎂  Petar (21 godina)</string>
+    <string name="preview_countdown2">🎉  Nova godina</string>
+    <string name="preview_month">Studeni</string>
+    <string name="preview_weekdays">pon   uto   sri   čet   pet   sub   ned</string>
+</resources>

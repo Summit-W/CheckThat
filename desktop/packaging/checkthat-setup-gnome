@@ -37,7 +37,8 @@ fi
 schema() { gsettings --schemadir "$INSTALLED/schemas" "$@"; }
 schema set "$SCHEMA" server-url "$(setting CHECKTHAT_URL)"
 schema set "$SCHEMA" token "$(setting CHECKTHAT_TOKEN)"
-schema set "$SCHEMA" language "$(setting CHECKTHAT_LANG)"
+# The language follows the system until it is picked in the extension's settings
+schema set "$SCHEMA" language ""
 
 # ── switched on ─────────────────────────────────────────────
 # The running Shell knows only extensions it found at login; for a new one the

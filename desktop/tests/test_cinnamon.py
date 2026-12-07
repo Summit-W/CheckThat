@@ -31,7 +31,7 @@ class Package(unittest.TestCase):
             self.assertEqual(metadata["uuid"], "checkthat@summit-w")
             self.assertEqual(metadata["version"], "9.9.9")
             for name in ("desklet.js", "store.js", "widget.js", "pages.js", "parts.js", "logic.js", "stylesheet.css",
-                         "settings-schema.json", "settings-override-cs.json", "icons/checkthat-birthday-symbolic.svg"):
+                         "settings-schema.json", "icons/checkthat-birthday-symbolic.svg"):
                 self.assertTrue((folder / name).is_file(), name)
             # Cinnamon's loader: no ES modules left, its require() instead
             for path in folder.glob("*.js"):
@@ -40,11 +40,10 @@ class Package(unittest.TestCase):
             self.assertIn("= require('./parts.js');", (folder / "widget.js").read_text())
             self.assertIn("imports.gi.versions.Soup = '3.0'; const Soup = imports.gi.Soup;", (folder / "store.js").read_text())
             self.assertIn("const PopupMenu = imports.ui.popupMenu;", (folder / "parts.js").read_text())
-            # Every setting the Czech labels name is in the schema
+            # The language setting offers every language the widget speaks
             schema = json.loads((folder / "settings-schema.json").read_text())
-            czech = json.loads((folder / "settings-override-cs.json").read_text())
-            self.assertLessEqual(set(czech), set(schema))
-            self.assertEqual(sorted(czech["language"]["options"].values()), sorted(schema["language"]["options"].values()))
+            codes = json.loads((DESKTOP.parent / "shared/i18n/languages.json").read_text())
+            self.assertEqual(sorted(schema["language"]["options"].values()), sorted([""] + codes))
 
     @unittest.skipUnless(shutil.which("cjs") or shutil.which("gjs"), "needs cjs or gjs")
     def test_every_module_parses(self):
@@ -53,8 +52,10 @@ class Package(unittest.TestCase):
             js = shutil.which("cjs") or shutil.which("gjs")
             for path in sorted(folder.glob("*.js")):
                 # As Cinnamon does: the file as the body of a function (syntax only)
-                check = f"new Function('require', 'exports', 'module', {json.dumps(path.read_text())});"
-                result = subprocess.run([js, "-c", check], capture_output=True, text=True)
+                # (from a file: logic.js with every language is too long for a command line)
+                check = Path(tmp) / f"check-{path.stem}.js"
+                check.write_text(f"new Function('require', 'exports', 'module', {json.dumps(path.read_text())});")
+                result = subprocess.run([js, str(check)], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
 
 

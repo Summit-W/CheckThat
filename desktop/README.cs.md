@@ -32,15 +32,9 @@ docker exec checkthat checkthat token create notebook
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
-Instalátor nainstaluje widget do Plasmy, dá ho na plochu i s adresou serveru a tokenem a zapne automatické aktualizace. Jazyk se řídí jazykem systému; jinak ho připiš za token: `sh -s <token> cs` nebo `sh -s <token> en`.
+Instalátor nainstaluje widget do Plasmy, dá ho na plochu i s adresou serveru a tokenem a zapne automatické aktualizace. Instalátor mluví anglicky; widget se řídí jazykem systému (34 evropských jazyků, pro ostatní angličtina) a jiný jde zvolit v jeho nastavení.
 
 Na Waylandu drží widget v pravém horním rohu obrazovky a po změně obrazovky (jiný monitor, jiné rozlišení) se tam přesune sám: je to vrstva jako panely Plasmy, nad plochou a pod okny. Widget, který Plasma na ploše eviduje, je pak jen malý neviditelný bod (v režimu úprav plochy ho uvidíš). V nastavení (⋯ → Nastavit…) jde roh vypnout – pak je to obyčejný widget, který se posouvá a zvětšuje v režimu úprav plochy – a nastavit velikost, jazyk, průhlednost, podkladové kalendáře, adresu serveru a token. Do panelu ho přidáš přes „Přidat widgety…“ (hledej CheckThat).
-
-Jazyk jde změnit i stejným příkazem, jen místo tokenu napíšeš jazyk (token zůstane):
-
-```bash
-curl -fsSL http://<server>:<port>/desktop/install | sh -s en     # nebo cs
-```
 
 ## Aktualizace
 
@@ -69,7 +63,7 @@ Bez spojení se serverem widget dál ukazuje uložené úkoly. Přidat, odškrtn
 |---|---|
 | `~/.local/share/plasma/plasmoids/cz.checkthat.tasks/` | widget v Plasmě |
 | `~/.local/share/checkthat/` | instalační balíček (aktuální a předchozí verze) a skripty |
-| `~/.config/checkthat/desktop.env` | adresa serveru, token a jazyk pro instalaci a aktualizace |
+| `~/.config/checkthat/desktop.env` | adresa serveru, token a prostředí pro instalaci a aktualizace |
 | `~/.local/share/plasmashell/QML/OfflineStorage/` | místní kopie úkolů a změny, které čekají na odeslání |
 
 Ručně zkontrolovat aktualizaci: `systemctl --user start checkthat-update` · záznam: `journalctl --user -u checkthat-update`

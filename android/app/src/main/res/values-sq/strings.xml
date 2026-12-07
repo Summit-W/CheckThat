@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Axhenda</string>
+    <string name="widget_agenda_description">Çfarë të pret, me kutiza për t’i shënuar</string>
+    <string name="widget_countdowns">Numërimet</string>
+    <string name="widget_countdowns_description">Ditëlindje dhe data të tjera me ditët e mbetura</string>
+    <string name="widget_week">Java</string>
+    <string name="widget_week_description">Shtatë ditë krah për krah</string>
+    <string name="preview_today">Sot</string>
+    <string name="preview_item1">☐  Takim</string>
+    <string name="preview_item2">☐  Pazar</string>
+    <string name="preview_countdown1">🎂  Petriti (21 vjeç)</string>
+    <string name="preview_countdown2">🎉  Viti i Ri</string>
+    <string name="preview_month">Nëntor</string>
+    <string name="preview_weekdays">Hën   Mar   Mër   Enj   Pre   Sht   Die</string>
+</resources>

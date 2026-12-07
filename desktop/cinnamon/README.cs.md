@@ -20,11 +20,11 @@ Stejným příkazem jako pro Plasmu (viz [`../README.cs.md`](../README.cs.md)). 
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
-Nainstaluje desklet, předá mu adresu serveru, token a jazyk, dá ho na plochu a zapne automatické aktualizace. Jazyk se volí přidáním `cs` nebo `en` za token. Když instalátor běží mimo plochu (třeba přes ssh), přidej pro jistotu `cinnamon`; desklet se pak ukáže po dalším přihlášení.
+Nainstaluje desklet, předá mu adresu serveru a token, dá ho na plochu a zapne automatické aktualizace. Instalátor mluví anglicky; desklet se řídí jazykem systému, jiný jde zvolit v nastavení. Když instalátor běží mimo plochu (třeba přes ssh), přidej pro jistotu `cinnamon`; desklet se pak ukáže po dalším přihlášení.
 
 ## Nastavení
 
-V ⋯ → Nastavit… (nebo pravým klikem na kartu → Nastavit…): adresa serveru, token, jazyk (podle systému, čeština, angličtina), krytí karty a jestli se ukazují podkladové kalendáře. Změny platí hned; po změně jazyka se samotné okno nastavení přepne až po dalším přihlášení.
+V ⋯ → Nastavit… (nebo pravým klikem na kartu → Nastavit…): adresa serveru, token, jazyk (podle systému nebo kterýkoli z 34), krytí karty a jestli se ukazují podkladové kalendáře. Změny platí hned; po změně jazyka se samotné okno nastavení přepne až po dalším přihlášení.
 
 ## Aktualizace
 
@@ -38,7 +38,7 @@ Automaticky, jako u widgetu pro Plasmu: jednou za hodinu se počítač zeptá se
 | `~/.config/cinnamon/spices/checkthat@summit-w/` | jeho nastavení |
 | `~/.local/share/checkthat/` | instalační balíček (aktuální a předchozí verze) a skripty |
 | `~/.local/share/checkthat/data/` | místní kopie úkolů a změny čekající na odeslání (jeden JSON na server) |
-| `~/.config/checkthat/desktop.env` | adresa serveru, token, jazyk a prostředí pro instalace a aktualizace |
+| `~/.config/checkthat/desktop.env` | adresa serveru, token a prostředí pro instalace a aktualizace |
 
 Ruční kontrola aktualizace: `systemctl --user start checkthat-update` · log: `journalctl --user -u checkthat-update` · zprávy samotného deskletu: `~/.xsession-errors` nebo Looking Glass Cinnamonu (Alt+F2, `lg`).
 
@@ -54,7 +54,7 @@ Pak na serveru zruš token zařízení: `docker exec checkthat checkthat token r
 
 ```
 desklet.js                  karta na ploše: nastavení, motiv, klávesnice, první umístění
-settings-schema.json        okno nastavení (anglicky); settings-override-cs.json jeho české popisky
+settings-schema.json        okno nastavení (anglicky; popisky v jiném jazyce zapíše desklet do settings-override.json)
 stylesheet.css              přidává se za styly rozšíření pro GNOME
 ```
 

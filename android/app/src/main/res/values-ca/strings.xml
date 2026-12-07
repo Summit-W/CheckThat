@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from shared/i18n by shared/i18n/generate.mjs. Only what Android itself shows
+     (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
+<resources>
+    <string name="widget_agenda">Agenda</string>
+    <string name="widget_agenda_description">El que ve, amb caselles per marcar</string>
+    <string name="widget_countdowns">Comptes enrere</string>
+    <string name="widget_countdowns_description">Aniversaris i altres dates, amb els dies que falten</string>
+    <string name="widget_week">Setmana</string>
+    <string name="widget_week_description">Set dies un al costat de l’altre</string>
+    <string name="preview_today">Avui</string>
+    <string name="preview_item1">☐  Reunió</string>
+    <string name="preview_item2">☐  Compra</string>
+    <string name="preview_countdown1">🎂  Pere (21 anys)</string>
+    <string name="preview_countdown2">🎉  Cap d’Any</string>
+    <string name="preview_month">Novembre</string>
+    <string name="preview_weekdays">dl   dt   dc   dj   dv   ds   dg</string>
+</resources>
