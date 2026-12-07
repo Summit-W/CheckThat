@@ -32,7 +32,7 @@ or the short one, which asks for the token:
 irm http://<server>:<port>/windows/install | iex
 ```
 
-The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 65 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. It follows your Windows language; to pick one, add it after the token (`… <token> en` or `cs`), or change it in the settings.
+The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 65 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. The installer speaks English; the first install says it can take a few minutes. The widget follows your Windows language (34 European languages, English for any other); another can be picked in its settings.
 
 ## Updates
 

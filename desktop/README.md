@@ -32,15 +32,9 @@ docker exec checkthat checkthat token create laptop
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 ```
 
-The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The widget follows your system language; to pick one, add it after the token: `sh -s <token> en` or `sh -s <token> cs`.
+The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The installer speaks English; the widget follows your system language (34 European languages, English for any other) and another can be picked in its settings.
 
 On Wayland the widget stays in the top-right corner of the screen and moves back there by itself after a screen change (another monitor, another resolution): it is a layer like Plasma's panels, above the desktop and below windows. The widget Plasma keeps on the desktop is then just a small invisible dot (you'll see it in edit mode). In the settings (⋯ → Configure…) you can turn the corner off – then it is an ordinary widget you move and resize in Plasma's edit mode – and set the size, language, transparency, background calendars, server address and token. To add it to a panel, use "Add Widgets…" and search for CheckThat.
-
-The same command also changes the language: write the language instead of the token (the token stays):
-
-```bash
-curl -fsSL http://<server>:<port>/desktop/install | sh -s en     # or cs
-```
 
 ## Updates
 
