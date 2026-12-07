@@ -79,7 +79,7 @@ class SharedCasesTest {
         assertEquals("${failures.size} of $checked cases differ:\n" + failures.joinToString("\n"), 0, failures.size)
     }
 
-    private fun lang(code: JsonElement) { Tx.forced = if (code.strOrNull() == "en") EnTexts else CsTexts }
+    private fun lang(code: JsonElement) { Tx.forced = Tx.of(code.strOrNull() ?: "cs") }
     private fun instant(date: JsonElement) = OffsetDateTime.parse(date.jsonObject["\$date"]!!.jsonPrimitive.content).toInstant()
     private fun str(s: String) = JsonPrimitive(s)
     private fun String?.json(): JsonElement = this?.let { JsonPrimitive(it) } ?: JsonNull

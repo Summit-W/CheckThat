@@ -522,7 +522,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(widget.find("countdownsTab").property("text"), "Countdowns")
         self.assertEqual(widget.find("countdownAddPlaceholder").property("text"), "Add a countdown…")
         self.assertTrue(widget.wait(lambda: self.countdown_names(widget) == ["Nela"]))
-        self.assertEqual(widget.get(widget.store, "countdownsShown")[0]["sub"], "Jan 6")
+        self.assertEqual(widget.get(widget.store, "countdownsShown")[0]["sub"], "6 Jan")
 
 
     # ── background calendars ──

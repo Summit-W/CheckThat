@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import "../code/logic.js" as Logic
 
 // Widget settings: server address, device token and language (the installer
 // fills these in), where it sits on the desktop and how see-through it is, and
@@ -25,33 +26,42 @@ KCM.SimpleKCM {
     property int cfg_cornerWidthDefault
     property int cfg_cornerHeightDefault
 
+    // The page speaks the widget's language (a newly picked one at once)
+    readonly property string lang: Logic.language(cfg_language, Qt.locale().uiLanguages[0] || Qt.locale().name)
+    // "" (the system's), then every language under its own name
+    readonly property var languageCodes: [""].concat(Logic.LANGUAGES.map(language => language[0]))
+
+    function label(key) {
+        return Logic.t(lang, "form_label", { label: Logic.t(lang, key) })
+    }
+
     Kirigami.FormLayout {
         QQC2.TextField {
             id: serverField
-            Kirigami.FormData.label: "Server:"
+            Kirigami.FormData.label: label("server_url")
             placeholderText: "http://server:16384"
         }
 
         Kirigami.PasswordField {
             id: tokenField
-            Kirigami.FormData.label: "Token:"
+            Kirigami.FormData.label: label("token")
         }
 
         QQC2.ComboBox {
-            Kirigami.FormData.label: "Jazyk / Language:"
-            model: ["Čeština", "English"]
-            currentIndex: cfg_language === "en" ? 1 : 0
-            onActivated: index => cfg_language = index === 1 ? "en" : "cs"
+            Kirigami.FormData.label: label("language")
+            model: [Logic.t(lang, "language_system")].concat(Logic.LANGUAGES.map(language => language[1]))
+            currentIndex: Math.max(0, languageCodes.indexOf(cfg_language))
+            onActivated: index => cfg_language = languageCodes[index]
         }
 
         QQC2.CheckBox {
             id: cornerBox
-            Kirigami.FormData.label: "Na ploše / On the desktop:"
-            text: "Vpravo nahoře, i po změně obrazovky / Top right, also after a screen change"
+            Kirigami.FormData.label: label("in_corner")
+            text: Logic.t(lang, "in_corner_text")
         }
 
         RowLayout {
-            Kirigami.FormData.label: "Velikost / Size:"
+            Kirigami.FormData.label: label("size")
             enabled: cornerBox.checked
 
             QQC2.SpinBox {
@@ -79,12 +89,12 @@ KCM.SimpleKCM {
 
         QQC2.CheckBox {
             id: backgroundBox
-            Kirigami.FormData.label: "Podklad / Background calendars:"
-            text: "Zobrazovat podkladové kalendáře / Show background calendars"
+            Kirigami.FormData.label: label("background")
+            text: Logic.t(lang, "show_background")
         }
 
         RowLayout {
-            Kirigami.FormData.label: "Pozadí / Background:"
+            Kirigami.FormData.label: label("opacity")
 
             QQC2.Slider {
                 id: opacitySlider

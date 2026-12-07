@@ -14,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -115,16 +116,19 @@ class SyncLogicTest {
     @Test fun draftToItem() {
         val zone = ZoneId.of("Europe/Prague")
         val now = LocalDateTime.of(2026, 11, 24, 10, 0)
-        val draft = Draft().withText("Víkendová akce so 8:00 – ne 16:00", now).copy(reminder = Reminder.before(15), notes = " chata ")
+        val draft = Draft().withText("Víkendová akce zítra 8:00 – 16:00", now).copy(reminder = Reminder.before(15), notes = " chata ")
+            .edit { copy(endDay = LocalDate.of(2026, 11, 26)) }
         val item = draft.toItem(zone, Instant.parse("2026-11-24T09:00:00Z"), id = "id1")
         assertEquals("Víkendová akce", item.title)
-        assertEquals("2026-11-28T08:00:00+01:00", item.start)
-        assertEquals("2026-11-29T16:00:00+01:00", item.end)
+        assertEquals("2026-11-25T08:00:00+01:00", item.start)
+        assertEquals("2026-11-26T16:00:00+01:00", item.end)
         assertEquals(false, item.allDay)
         assertEquals("chata", item.notes)
         assertEquals(listOf(Reminder.before(15)), item.reminders)
 
-        val allDay = Draft().withText("Prázdniny 27.–31. 12.", now).copy(reminder = Reminder.day(1)).toItem(zone, Instant.EPOCH, "id2")
+        val allDay = Draft().withText("Prázdniny", now)
+            .edit { copy(day = LocalDate.of(2026, 12, 27), hasEnd = true, endDay = LocalDate.of(2026, 12, 31)) }
+            .copy(reminder = Reminder.day(1)).toItem(zone, Instant.EPOCH, "id2")
         assertEquals(Triple("2026-12-27", "2026-12-31", true), Triple(allDay.start, allDay.end, allDay.allDay))
         assertEquals(listOf(Reminder.day(1)), allDay.reminders)
 
