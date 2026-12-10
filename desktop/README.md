@@ -1,6 +1,5 @@
 # CheckThat · KDE Plasma widget
 
-
 For GNOME Shell there is an extension and for Cinnamon a desklet with the same features, installed by the same command: [`gnome/README.md`](gnome/README.md), [`cinnamon/README.md`](cinnamon/README.md).
 
 A widget for Plasma 6 (a plasmoid) that shows your open tasks and countdowns from a CheckThat server. You can check tasks off, add, edit (click a row: title, date, time, reminder, notes) and delete them; countdowns (birthdays and other yearly dates) can be added, edited and deleted too – their reminders ring on the phone only.

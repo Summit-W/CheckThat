@@ -1,6 +1,5 @@
 # CheckThat · GNOME Shell extension
 
-
 An extension for GNOME Shell 46 and newer that shows your open tasks and countdowns from a CheckThat server. An icon in the top bar (a tick in a box) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the list in a menu of the top bar.
 
 The menu has a Tasks / Countdowns switch and a ⋯ button (refresh, settings), an "Add a task…" field with a calendar for the day, time and reminder, and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done. Clicking a row opens it for editing (title, date, time, reminder, notes; Delete). Editing, the date of a new task, countdowns and the detail of a background calendar's event slide in as a page inside the same menu, not as separate windows. Esc goes back to the list, and from the list it closes the menu.

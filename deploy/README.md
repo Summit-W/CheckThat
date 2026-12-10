@@ -1,6 +1,5 @@
 # CheckThat · server
 
-
 The whole server is one small container (a single binary, about 18 MB on disk and a 5 MB download, around 10–20 MB of RAM) and one file: [`docker-compose.yml`](docker-compose.yml). It runs on anything with Docker – a home server, a NAS, a Raspberry Pi (amd64 and arm64 images) or a VPS.
 
 ## 1. Start the server

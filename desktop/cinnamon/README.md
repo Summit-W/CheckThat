@@ -1,6 +1,5 @@
 # CheckThat · Cinnamon desklet
 
-
 A desklet for Cinnamon 6 and newer (Linux Mint 21.3, 22 and later) that shows your open tasks and countdowns from a CheckThat server on a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere.
 
 The card has a Tasks / Countdowns switch and a ⋯ button (refresh, settings), an "Add a task…" field with a calendar for the day, time and reminder, and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done. Clicking a row opens it for editing (title, date, time, reminder, notes; Delete). Editing, the date of a new task, countdowns and the detail of a background calendar's event slide in as a page inside the card. While you type into the card it has the keyboard; Esc goes back to the list and from the list gives the keyboard back, as does a click outside the card.

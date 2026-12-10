@@ -1,6 +1,5 @@
 # CheckThat · Windows widget
 
-
 A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). Events of your background calendars show for today and the next 7 days with a stripe in the calendar's colour; a click shows the detail with a link that hides the whole calendar.
 
 It is a native WinUI 3 program: the blurred desktop behind it (acrylic) on Windows 11, Windows' own date and time pickers, menus and dialogs, your accent colour, light or dark as Windows is, Segoe UI Variable. It sits in the top-right corner of the main screen, under your windows, not on the taskbar or in Alt+Tab, and comes back above the desktop when you show the desktop (Win+D). After a change of monitor, resolution or scale it moves back into the corner. It works offline: changes wait and go up when the server is reachable again.
