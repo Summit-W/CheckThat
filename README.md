@@ -16,7 +16,7 @@ CheckThat keeps tasks, events and birthday countdowns on a server you run yourse
   <img src="docs/screenshots/windows.png" width="172" alt="Windows widget">
 </p>
 
-<sub>The Android app, and the widgets for KDE Plasma, GNOME, Cinnamon and Windows (made-up data).</sub>
+<sub>The Android app, and the widgets for KDE Plasma, GNOME, Cinnamon and Windows.</sub>
 
 ## Features
 
