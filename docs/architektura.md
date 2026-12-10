@@ -23,6 +23,7 @@ CheckThat/
 ├── windows/    widget pro Windows (C#, WinUI 3, .NET 8)
 ├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy), i18n/ (texty všech jazyků)
 ├── deploy/     docker-compose.yml + návod k nasazení
+├── fastlane/   popis aplikace a screenshoty pro F-Droid (jen en-US)
 ├── docs/       tyto dokumenty, design/ (návrhy obrazovek), archiv/ (hotová zadání), screenshots/ (obrázky do README)
 └── .github/   workflows/ci.yml (testy), workflows/release.yml (sestavení a vydání), dependabot.yml
 ```
@@ -51,7 +52,7 @@ Android 12+ (Material You, barvy z tapety). `logic/` jsou čisté funkce testova
 - **Widgety:** Agenda (odškrtávání, vrácení do 8 s), Odpočty, Týden. Všechny začínají na 4×2 a jdou roztáhnout jen dolů, ve výchozím stavu průhledné, nastavení pozadí 0–80 % a tmavého textu.
 - **Připomínky** plánuje telefon sám přes AlarmManager (funguje offline): max. 200 alarmů, 400 dní dopředu, Hotovo / Odložit v oznámení. One UI alarmy zdržuje – baterie aplikace má být „Neomezeno“.
 - **Sync** při otevření, po změně a WorkManagerem ~15 min. Alarmy a widgety se obnovují jen po synchronizaci, která něco přinesla (a po každém zazvonění alarmu, takže okno 200 alarmů se posouvá samo). Povolené HTTP bez šifrování (server v domácí síti / za VPN), https funguje taky.
-- Distribuce: podepsané APK v GitHub Release → Obtainium.
+- Distribuce: podepsané APK v GitHub Release → Obtainium; F-Droid z tagu postaví totéž APK a vydá to naše (reprodukovatelný build, recept `docs/fdroid/cz.checkthat.yml`, popis a screenshoty v `fastlane/metadata/android/en-US/`). Verze je v `android/version.properties`.
 
 ### Desktop Linux (`desktop/`)
 
@@ -85,7 +86,7 @@ Podrobně v [../shared/sync.md](../shared/sync.md). Ve zkratce:
 
 ## Vydávání a aktualizace
 
-Jedna verze pro celý projekt. Release se vydává na webu GitHubu (tag `vX.Y.Z` z `main`); `release.yml` pak sestaví:
+Jedna verze pro celý projekt. Před vydáním se v PR zvýší verze v `android/version.properties` a přidá changelog pro F-Droid; release se pak vydává na webu GitHubu (tag `vX.Y.Z` z `main`, musí sedět se souborem); `release.yml` pak sestaví:
 
 1. zip pro Windows (na `windows-latest`),
 2. podepsané APK (klíč v GitHub Secrets, záloha mimo GitHub – bez stejného klíče Android aktualizaci nepřijme),
@@ -94,7 +95,7 @@ Jedna verze pro celý projekt. Release se vydává na webu GitHubu (tag `vX.Y.Z`
 
 Zařízení si nové verze stahují sama, GitHub nepotřebuje přístup k serveru:
 
-- **Android:** Obtainium sleduje releasy.
+- **Android:** Obtainium sleduje releasy, F-Droid tagy.
 - **Linux a Windows:** jednou za hodinu se zeptají vlastního serveru (`/desktop/version`, `/windows/version`); nová verze widgetu přichází s image serveru.
 - **Server:** `docker compose pull && docker compose up -d`.
 
@@ -108,6 +109,6 @@ Závislosti hlídá Dependabot (jednou měsíčně, menší a opravné verze v j
 | Image | start jako v compose, sync, kopie, obnova, paměť | CI „Server container“ |
 | Plasma, GNOME, Cinnamon | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky, desklet ve skutečném Cinnamonu pod Xvfb (klikání a psaní přes xdotool) | `desktop/tests/`, CI „Desktop widget“, „GNOME extension“, „Cinnamon desklet“ |
 | Windows | `Rules.cs` proti všem sdíleným případům, sync proti serveru, aktualizace; program se spustí a změří | `windows/CheckThat.Core.Tests/`, CI „Windows widget“ |
-| Android | logika (i proti sdíleným případům), sync proti skutečnému serveru, snímky obrazovek (Roborazzi), lint | `android/app/src/test/`, CI „Android app“ |
+| Android | logika (i proti sdíleným případům), sync proti skutečnému serveru, snímky obrazovek (Roborazzi), lint; reprodukovatelnost APK (dva buildy, `apksigcopier compare`) | `android/app/src/test/`, CI „Android app“, „Android reproducible build“ |
 
 CI spouští u pull requestu jen joby částí, kterých se změna týká (změna serveru, `shared/` nebo CI spustí všechno), na `main` všechno. Příkazy pro spuštění jsou v [../CONTRIBUTING.md](../CONTRIBUTING.md) a v `CLAUDE.md`.

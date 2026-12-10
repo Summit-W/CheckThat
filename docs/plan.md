@@ -4,21 +4,11 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot). Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Pořadí: I → J → K. Každá etapa = jedna větev a jeden PR.
-
-### Etapa I – Android na F-Droidu (reprodukovatelný build)
-
-Cíl: F-Droid postaví aplikaci ze zdrojů, ověří, že je bajtově stejná jako APK v GitHub releasu, a vydá APK podepsané **klíčem uživatele**. Obtainium i F-Droid jsou pak zaměnitelné bez přeinstalace.
-
-1. **Reprodukovatelnost:** v `android/app/build.gradle.kts` vypnout `dependenciesInfo` (APK i bundle) a `vcsInfo`; pevné verze Gradle, AGP, JDK a build-tools; žádné časové razítko ani absolutní cesty v APK. Ověřit dvěma buildy v různých složkách (`apksigcopier compare` nebo `diffoscope` na nepodepsaném APK) a přidat to jako job do CI.
-2. **Metadata v repu** podle fastlane: `fastlane/metadata/android/{en-US,cs-CZ}/` – `title.txt`, `short_description.txt` (do 80 znaků), `full_description.txt`, `changelogs/<versionCode>.txt`, `images/icon.png`, `images/phoneScreenshots/` (Roborazzi, jako `docs/screenshots/`). Release workflow začne psát changelog pro novou verzi.
-3. **Soubor pro fdroiddata** `cz.checkthat.yml` připravit do `docs/fdroid/` (Builds podle tagu `vX.Y.Z`, podsložka `android`, `Binaries` = URL APK z GitHub releasu, `AllowedAPKSigningKeys` = SHA-256 certifikátu, `AutoUpdateMode: Version`, `UpdateCheckMode: Tags`). Otisk certifikátu dodá uživatel příkazem `keytool -printcert -jarfile checkthat-<verze>.apk` – tajné klíče z GitHubu nejsou dostupné.
-4. **Návod pro uživatele** (česky, v popisu PR): účet na GitLabu, fork `fdroid/fdroiddata`, vložení souboru, merge request a co čekat (kontrola trvá týdny). Žádná anti-feature by neměla být potřeba; kdyby recenzenti něco chtěli, řeší se v další PR.
-5. Po přijetí doplnit odkaz na F-Droid do README vedle Obtainia.
+Pořadí: J → K. Každá etapa = jedna větev a jeden PR.
 
 ### Etapa J – Android: sdílení do CheckThatu
 
@@ -36,6 +26,7 @@ Cíl: F-Droid postaví aplikaci ze zdrojů, ověří, že je bajtově stejná ja
 
 ## Menší věci
 
+- [ ] F-Droid: po přijetí receptu (`docs/fdroid/cz.checkthat.yml`) do fdroiddata doplnit odkaz na F-Droid do README a `android/README.md` vedle Obtainia; v receptu případně `commit:` na celý hash.
 - [ ] Windows: ikona v oznamovací oblasti s počtem (zatím jen ⋯ → Ukončit).
 - [ ] GNOME: případně zveřejnit na extensions.gnome.org; vyzkoušet na GNOME 47+.
 - [ ] Okamžité změny (SSE) místo synchronizace každou minutu, jen pokud by minuta vadila.

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,25 +9,25 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-// The version comes from the release tag: ./gradlew assembleRelease -PcheckthatVersion=0.6.0
-val appVersion = (findProperty("checkthatVersion") as String?)?.removePrefix("v") ?: "0.0.1"
-val versionParts = appVersion.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 } + listOf(0, 0, 0)
+// The version lives in version.properties (the release workflow checks it against the tag; F-Droid reads it)
+val versionFile = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 
 // Signing: the release workflow decodes the keystore from GitHub Secrets and passes its path here.
-// Without it the release build is signed with the debug key, so it still installs for a try.
+// Without it the release APK stays unsigned (as F-Droid builds it before comparing it with ours).
 val keystorePath: String? = System.getenv("CHECKTHAT_KEYSTORE")
 val keystorePassword: String? = System.getenv("CHECKTHAT_KEYSTORE_PASSWORD")
 
 android {
     namespace = "cz.checkthat"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "cz.checkthat"
         minSdk = 31
         targetSdk = 35
-        versionName = appVersion
-        versionCode = (versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]).coerceAtLeast(1)
+        versionName = versionFile.getProperty("versionName")
+        versionCode = versionFile.getProperty("versionCode").toInt()
     }
 
     signingConfigs {
@@ -44,8 +46,15 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+            // Reproducible: the same APK from the same sources anywhere (F-Droid checks ours against its own build)
+            vcsInfo.include = false
         }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

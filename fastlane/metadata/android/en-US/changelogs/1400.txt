@@ -1,0 +1,2 @@
+• Reproducible builds: the app is now also available from F-Droid
+• Updated libraries

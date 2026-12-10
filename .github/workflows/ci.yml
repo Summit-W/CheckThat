@@ -358,7 +358,7 @@ jobs:
       - name: Unit and screenshot tests
         run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" ./gradlew --no-daemon recordRoborazziDebug lintRelease
 
-      # Signed with the release key when the repository has it, otherwise with a debug key
+      # Signed with the release key when the repository has it, otherwise left unsigned
       - name: Signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -367,22 +367,68 @@ jobs:
             printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/checkthat.jks"
             echo "CHECKTHAT_KEYSTORE=$RUNNER_TEMP/checkthat.jks" >> "$GITHUB_ENV"
           else
-            echo "::warning::Secret ANDROID_KEYSTORE_B64 is missing – the APK is signed with a debug key only (see CONTRIBUTING.md)."
+            echo "::warning::Secret ANDROID_KEYSTORE_B64 is missing – the APK stays unsigned (see CONTRIBUTING.md)."
           fi
       - name: Signed APK
         env:
           CHECKTHAT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           ./gradlew --no-daemon assembleRelease
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner"
-          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "certificate DN"
+          if [ -n "$CHECKTHAT_KEYSTORE" ]; then
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "certificate DN"
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android
           path: |
-            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/roborazzi/
             android/app/build/reports/
           if-no-files-found: ignore
+
+  # F-Droid builds the app from the tag and publishes ours only if its unsigned build is the same
+  # APK byte for byte (apart from the signature). Two builds here, in different folders: one signed
+  # as the release workflow signs it (with a throwaway key), one unsigned as F-Droid builds it.
+  android-reproducible:
+    name: Android reproducible build
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: first
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Signed build, as the release workflow makes it
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -alias checkthat -keyalg RSA -keysize 2048 \
+            -validity 365 -dname CN=throwaway -storepass throwaway -keypass throwaway
+          cd first/android
+          CHECKTHAT_KEYSTORE="$RUNNER_TEMP/throwaway.jks" CHECKTHAT_KEYSTORE_PASSWORD=throwaway \
+            ./gradlew --no-daemon --no-build-cache -q assembleRelease
+      - name: Unsigned build in another folder, as F-Droid makes it
+        run: |
+          mkdir -p "$RUNNER_TEMP/somewhere/else"
+          git -C first archive --format=tar HEAD | tar -x -C "$RUNNER_TEMP/somewhere/else"
+          cd "$RUNNER_TEMP/somewhere/else/android"
+          ./gradlew --no-daemon --no-build-cache -q assembleRelease
+      - name: The same APK
+        run: |
+          pip install -q apksigcopier
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          apksigcopier compare first/android/app/build/outputs/apk/release/app-release.apk \
+            --unsigned "$RUNNER_TEMP/somewhere/else/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          echo "reproducible"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-reproducible
+          path: |
+            first/android/app/build/outputs/apk/release/app-release.apk
+            ${{ runner.temp }}/somewhere/else/android/app/build/outputs/apk/release/app-release-unsigned.apk

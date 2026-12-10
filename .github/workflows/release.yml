@@ -55,6 +55,17 @@ jobs:
             echo "::error::Tag '${GITHUB_REF_NAME}' points at $(git rev-parse --short HEAD), but main is at $(git rev-parse --short origin/main) – probably created before a pull request was merged. Delete the release and the tag and publish it again from main."
             exit 1
           fi
+          # The app's version is in the sources (F-Droid reads it there): it has to be this one
+          name="$(sed -n 's/^versionName=//p' android/version.properties)"
+          code="$(sed -n 's/^versionCode=//p' android/version.properties)"
+          IFS=. read -r major minor patch <<< "$version"
+          if [ "$name" != "$version" ] || [ "$code" != "$((major * 10000 + minor * 100 + patch))" ]; then
+            echo "::error::android/version.properties says versionName=$name, versionCode=$code, but the tag needs versionName=$version, versionCode=$((major * 10000 + minor * 100 + patch)). Raise it in a pull request, merge it, then delete the release and the tag and publish it again."
+            exit 1
+          fi
+          if [ ! -s "fastlane/metadata/android/en-US/changelogs/$code.txt" ]; then
+            echo "::warning::fastlane/metadata/android/en-US/changelogs/$code.txt is missing – F-Droid shows no notes for this version."
+          fi
 
       - name: Read the version from the tag
         run: |
@@ -83,7 +94,7 @@ jobs:
           export CHECKTHAT_KEYSTORE="$RUNNER_TEMP/checkthat.jks"
           mkdir -p dist
           cd android
-          ./gradlew --no-daemon assembleRelease -PcheckthatVersion="${VERSION}"
+          ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "../dist/checkthat-${VERSION}.apk"
 
       # Attached to the release; the image gets its checksum (server/windows.go)

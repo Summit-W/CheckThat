@@ -1,0 +1,17 @@
+CheckThat is a small to-do list and calendar for one person. Your tasks, events and birthday countdowns live on a server you run yourself (one small Docker container) and sync to the app. No account, no cloud, no subscription.
+
+<b>Requires your own CheckThat server.</b> Setting it up takes one Docker Compose file: https://github.com/Summit-W/CheckThat
+
+<ul>
+<li><b>Agenda</b> grouped by day, with overdue items at the top</li>
+<li><b>Calendar</b> that scrolls week by week</li>
+<li><b>Tasks and events</b>: all-day, timed or spanning several days, with notes, repeats and reminders</li>
+<li><b>Quick add</b>: type "Dentist tomorrow 9:00" and the date and time are picked up from the text</li>
+<li><b>Countdowns</b> for birthdays (with the age) and other yearly dates</li>
+<li><b>Background calendars</b>: other .ics calendars (a timetable, shifts, holidays) beside your items, read-only</li>
+<li><b>Three home-screen widgets</b>: Agenda, Countdowns and Week</li>
+<li><b>Works offline</b>: reminders ring without a connection and changes sync when the server is reachable</li>
+<li>Material You colours, 34 European languages</li>
+</ul>
+
+The same list is also on the desktop: widgets for KDE Plasma, GNOME, Cinnamon and Windows, installed from your server.

@@ -1,0 +1,38 @@
+# Recipe for fdroiddata (goes to metadata/cz.checkthat.yml in a merge request to gitlab.com/fdroid/fdroiddata).
+# F-Droid builds the app from the tag and publishes our signed APK from the GitHub release only
+# when its own unsigned build is the same (reproducible build, CI job "Android reproducible build").
+Categories:
+  - Time
+License: MIT
+AuthorName: Summit-W
+SourceCode: https://github.com/Summit-W/CheckThat
+IssueTracker: https://github.com/Summit-W/CheckThat/issues
+Changelog: https://github.com/Summit-W/CheckThat/releases
+
+AutoName: CheckThat
+
+RepoType: git
+Repo: https://github.com/Summit-W/CheckThat.git
+Binaries: https://github.com/Summit-W/CheckThat/releases/download/v%v/checkthat-%v.apk
+
+Builds:
+  - versionName: 0.14.0
+    versionCode: 1400
+    commit: v0.14.0
+    subdir: android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-21-jdk-headless
+      - update-alternatives --auto java
+    gradle:
+      - yes
+
+# SHA-256 of the signing certificate, lower case without colons:
+#   keytool -printcert -jarfile checkthat-0.14.0.apk | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f'
+AllowedAPKSigningKeys: FILL_IN
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: android/version.properties|versionCode=(\d+)|android/version.properties|versionName=(.+)
+CurrentVersion: 0.14.0
+CurrentVersionCode: 1400
