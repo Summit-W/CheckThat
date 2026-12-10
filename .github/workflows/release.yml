@@ -66,7 +66,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # First, so a missing key stops the release before anything is published.
       # Always the same key, or Android refuses the update
