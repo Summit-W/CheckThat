@@ -30,7 +30,7 @@ jobs:
       - name: Build the widget for Windows
         shell: pwsh
         run: ./windows/packaging/pack.ps1 $env:GITHUB_REF_NAME.TrimStart('v') dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: dist/checkthat-windows.zip
@@ -116,7 +116,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" --clobber dist/docker-compose.yml "dist/checkthat-${VERSION}.apk" dist/checkthat-windows.zip
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # amd64 and arm64 (Raspberry Pi, ARM servers); Go cross-compiles, no emulation needed
       - name: Build and push the server image
