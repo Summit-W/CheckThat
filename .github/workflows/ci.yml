@@ -153,7 +153,7 @@ jobs:
       - run: pip install pyside6-essentials
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
       - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=plasma-screenshots python -m unittest discover -s desktop/tests -v
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: plasma-screenshots
@@ -180,7 +180,7 @@ jobs:
       # The store against a real server under gjs, then the extension inside a headless
       # GNOME Shell, installed as checkthat-setup installs it and driven by a test probe
       - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=gnome-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_gnome -v
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gnome-screenshots
@@ -207,7 +207,7 @@ jobs:
       # The desklet inside a real Cinnamon on a virtual screen, installed as checkthat-setup
       # installs it, clicked and typed into like a person would (tests/cinnamon/probe.py)
       - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=cinnamon-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_cinnamon -v
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: cinnamon-screenshots
@@ -324,7 +324,7 @@ jobs:
           } -args $widget.Id, "$PWD\dist\screen.png"
           Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows
@@ -378,7 +378,7 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "certificate DN"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android
@@ -425,7 +425,7 @@ jobs:
           apksigcopier compare first/android/app/build/outputs/apk/release/app-release.apk \
             --unsigned "$RUNNER_TEMP/somewhere/else/android/app/build/outputs/apk/release/app-release-unsigned.apk"
           echo "reproducible"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: android-reproducible
