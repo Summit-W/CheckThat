@@ -1,6 +1,5 @@
 # CheckThat · Windows widget
 
-[Česky](README.cs.md)
 
 A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). Events of your background calendars show for today and the next 7 days with a stripe in the calendar's colour; a click shows the detail with a link that hides the whole calendar.
 

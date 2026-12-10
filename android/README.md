@@ -1,6 +1,5 @@
 # CheckThat for Android
 
-[Česky](README.cs.md)
 
 Agenda, calendar and countdowns on your phone, with three home-screen widgets and reminders that work offline. Android 12 or newer.
 

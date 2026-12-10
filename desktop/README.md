@@ -1,6 +1,5 @@
 # CheckThat · KDE Plasma widget
 
-[Česky](README.cs.md)
 
 For GNOME Shell there is an extension and for Cinnamon a desklet with the same features, installed by the same command: [`gnome/README.md`](gnome/README.md), [`cinnamon/README.md`](cinnamon/README.md).
 

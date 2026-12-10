@@ -1,6 +1,5 @@
 # CheckThat · Cinnamon desklet
 
-[Česky](README.cs.md)
 
 A desklet for Cinnamon 6 and newer (Linux Mint 21.3, 22 and later) that shows your open tasks and countdowns from a CheckThat server on a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere.
 

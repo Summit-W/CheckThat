@@ -2,7 +2,6 @@
 
 **A small, self-hosted to-do list and calendar for one person: your own server, an Android app with home-screen widgets, and desktop widgets for KDE Plasma, GNOME, Cinnamon and Windows.**
 
-[Česky](README.cs.md)
 
 CheckThat keeps tasks, events and birthday countdowns on a server you run yourself and syncs them to your phone and desktop. It started as a replacement for TickTick and covers what a typical personal list needs, with no account, no cloud and no subscription.
 

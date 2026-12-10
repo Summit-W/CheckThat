@@ -22,7 +22,7 @@ sed -i "s/\"Version\": \"dev\"/\"Version\": \"$version\"/" "$pkg/plasmoid/metada
 ext="$pkg/gnome/checkthat@summit-w"
 mkdir -p "$pkg/gnome"
 cp -r "$desktop/gnome" "$ext"
-rm -f "$ext/logic.js" "$ext/README.md" "$ext/README.cs.md" "$ext/schemas/gschemas.compiled"
+rm -f "$ext/logic.js" "$ext/README.md" "$ext/schemas/gschemas.compiled"
 sh "$desktop/packaging/logic-variant.sh" es > "$ext/logic.js"
 sed -i "s/\"version-name\": \"dev\"/\"version-name\": \"$version\"/" "$ext/metadata.json"
 # The Cinnamon desklet (cinnamon-desklet.sh puts it together from GNOME's modules)

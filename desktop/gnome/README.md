@@ -1,6 +1,5 @@
 # CheckThat · GNOME Shell extension
 
-[Česky](README.cs.md)
 
 An extension for GNOME Shell 46 and newer that shows your open tasks and countdowns from a CheckThat server. An icon in the top bar (a tick in a box) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the list in a menu of the top bar.
 
