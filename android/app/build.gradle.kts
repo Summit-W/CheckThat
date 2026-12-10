@@ -69,9 +69,13 @@ android {
             // The answers logic.js gives, which the Kotlin rules must give too (SharedCasesTest)
             test.systemProperty("checkthat.sharedCases", rootProject.file("../shared/logic-cases.json").absolutePath)
             // Where Maven Central can't be reached, a folder with the android-all jars Robolectric needs
-            System.getenv("ROBOLECTRIC_DEPS_DIR")?.let {
+            val depsDir = System.getenv("ROBOLECTRIC_DEPS_DIR")
+            if (depsDir != null) {
                 test.systemProperty("robolectric.offline", "true")
-                test.systemProperty("robolectric.dependency.dir", it)
+                test.systemProperty("robolectric.dependency.dir", depsDir)
+            } else {
+                // repo1.maven.org often answers 429 to CI runners; Google's copy of Maven Central doesn't
+                test.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
             }
         }
     }
