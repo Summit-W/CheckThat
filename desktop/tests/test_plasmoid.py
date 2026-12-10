@@ -269,6 +269,26 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(widget.rows()[0]["date"], "Today")
         self.assertEqual(widget.find("quickAddPlaceholder").property("text"), "Add a task…")
 
+    def test_the_card_in_english_for_the_readme(self):
+        """Made-up items in English; a picture of the card goes to CHECKTHAT_SHOTS when set (CI keeps it)"""
+        today = date.today()
+        day = lambda n: (today + timedelta(days=n)).isoformat()
+        at = lambda n, h, m: datetime.combine(today + timedelta(days=n), dtime(h, m)).astimezone().isoformat()
+        self.push(
+            {"id": "a", "title": "Return the library books", "start": day(-3), "all_day": True},
+            {"id": "b", "title": "Project meeting", "notes": "room B-201", "start": at(0, 15, 30)},
+            {"id": "c", "title": "Statics exam", "start": at(1, 9, 0)},
+            {"id": "d", "title": "Hand in the lab report", "start": day(4), "all_day": True},
+            {"id": "e", "title": "Buy a present"},
+        )
+        widget = self.widget(language="en")
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 5))
+        shots = os.environ.get("CHECKTHAT_SHOTS")
+        if shots:
+            Path(shots).mkdir(parents=True, exist_ok=True)
+            widget.grab(Path(shots) / "plasma.png")
+        self.assertNoWarnings(widget)
+
     def test_without_settings_it_asks_for_them(self):
         widget = Plasmoid(storage=self.storage)
         self.widgets.append(widget)

@@ -77,7 +77,7 @@ async function run() {
     await shot('1-list', indicator);
 
     // A new task from the add field, with Enter
-    view._taskAdd.entry.text = 'Z GNOME Shellu';
+    view._taskAdd.entry.text = 'From GNOME Shell';
     view._taskAdd.entry.clutter_text.emit('activate');
     await wait(1500);
     seen.afterAdd = titles(indicator);

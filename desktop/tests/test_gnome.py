@@ -213,22 +213,22 @@ class InGnomeShell(WithServer, unittest.TestCase):
         day = lambda n: (today + timedelta(days=n)).isoformat()
         offset = datetime.now().astimezone().strftime("%z")
         offset = offset[:3] + ":" + offset[3:]
-        self.put(id="10000000-0000-4000-8000-000000000001", title="Vrátit knihy do knihovny", start=day(-3), all_day=True)
-        self.put(id="10000000-0000-4000-8000-000000000002", title="Konzultace projektu", notes="místnost B-201",
+        self.put(id="10000000-0000-4000-8000-000000000001", title="Return the library books", start=day(-3), all_day=True)
+        self.put(id="10000000-0000-4000-8000-000000000002", title="Project meeting", notes="room B-201",
                  start=f"{day(0)}T23:30:00{offset}")
-        self.put(id="10000000-0000-4000-8000-000000000003", title="Zkouška – Statika", start=f"{day(1)}T09:00:00{offset}")
-        self.put(id="10000000-0000-4000-8000-000000000004", title="Odevzdat protokol", start=day(4), all_day=True)
-        self.put(id="10000000-0000-4000-8000-000000000005", title="Koupit dárek", start=None)
-        self.put(id="20000000-0000-4000-8000-000000000001", name="Babička", date="1950-" + (today + timedelta(days=2)).strftime("%m-%d"),
+        self.put(id="10000000-0000-4000-8000-000000000003", title="Statics exam", start=f"{day(1)}T09:00:00{offset}")
+        self.put(id="10000000-0000-4000-8000-000000000004", title="Hand in the lab report", start=day(4), all_day=True)
+        self.put(id="10000000-0000-4000-8000-000000000005", title="Buy a present", start=None)
+        self.put(id="20000000-0000-4000-8000-000000000001", name="Grandma", date="1950-" + (today + timedelta(days=2)).strftime("%m-%d"),
                  year_known=True, kind="birthday", reminders=[])
         # A background calendar with one event later today
         stamp = (today + timedelta(days=1)).strftime("%Y%m%d")
         ics = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:a1\r\nDTSTAMP:20261101T000000Z\r\n"
-               f"DTSTART;VALUE=DATE:{stamp}\r\nSUMMARY:Přednáška – Dynamika\r\nLOCATION:Konviktská 20\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+               f"DTSTART;VALUE=DATE:{stamp}\r\nSUMMARY:Physics lecture\r\nLOCATION:Hall K-120\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
         boundary = "checkthat-test"
-        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nRozvrh\r\n"
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nTimetable\r\n"
                 f"--{boundary}\r\nContent-Disposition: form-data; name=\"color\"\r\n\r\n#2fa39a\r\n"
-                f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"rozvrh.ics\"\r\n"
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"timetable.ics\"\r\n"
                 f"Content-Type: text/calendar\r\n\r\n{ics}\r\n--{boundary}--\r\n").encode()
         req = urllib.request.Request(self.url + "/api/v1/calendars", data=body, method="POST",
                                      headers={"Authorization": f"Bearer {self.token}",
@@ -259,21 +259,21 @@ class InGnomeShell(WithServer, unittest.TestCase):
         # Overdue 1 + today 1 in the top bar; the event isn't counted
         self.assertEqual(seen["badge"], "2")
         self.assertEqual(seen["groups"][:2], ["overdue", "today"])
-        self.assertIn("Přednáška – Dynamika", seen["rows"])
-        self.assertIn("Z GNOME Shellu", seen["afterAdd"])
+        self.assertIn("Physics lecture", seen["rows"])
+        self.assertIn("From GNOME Shell", seen["afterAdd"])
         self.assertEqual(seen["outboxAfterAdd"], 0)
-        self.assertEqual(seen["ticked"], "Vrátit knihy do knihovny")
-        self.assertNotIn("Vrátit knihy do knihovny", seen["afterTick"])
+        self.assertEqual(seen["ticked"], "Return the library books")
+        self.assertNotIn("Return the library books", seen["afterTick"])
         self.assertEqual(seen["badgeAfterTick"], "1")
         self.assertFalse(seen["pageAfterTick"])
         self.assertTrue(seen["rowOpens"])
         self.assertTrue(seen["escBack"])
         self.assertEqual(list(seen["folded"].values()), [True])
-        self.assertEqual(seen["countdowns"], ["Babička 2"])
+        self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")
         items, _ = self.server_items()
-        self.assertIsNotNone(items["Vrátit knihy do knihovny"]["done_at"])
-        self.assertIn("Z GNOME Shellu", items)
+        self.assertIsNotNone(items["Return the library books"]["done_at"])
+        self.assertIn("From GNOME Shell", items)
 
 
 if __name__ == "__main__":
