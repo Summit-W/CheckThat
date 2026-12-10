@@ -1,6 +1,6 @@
 # Once a month, per ecosystem: minor and patch versions together in one pull request,
 # each major version in a pull request of its own (they may need code changes).
-# CI runs on these pull requests without secrets (the Android APK is then signed with a debug key).
+# CI runs on these pull requests without secrets (the Android APK then stays unsigned).
 version: 2
 updates:
   - package-ecosystem: gomod

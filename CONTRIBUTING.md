@@ -94,11 +94,11 @@ Corrections from native speakers are very welcome.
 
 ## Releases (maintainer)
 
-One version covers the whole project. On GitHub: **Releases → Draft a new release → tag `vX.Y.Z` on `main` → Generate release notes → Publish**. The release workflow then builds and attaches everything:
+One version covers the whole project. First, in a pull request, raise the app's version in `android/version.properties` (`versionName=X.Y.Z`, `versionCode` = X·10000 + Y·100 + Z) and add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (what's new, shown by F-Droid); the release workflow stops if the tag and the file differ. Then on GitHub: **Releases → Draft a new release → tag `vX.Y.Z` on `main` → Generate release notes → Publish**. The release workflow then builds and attaches everything:
 
 - the server image `ghcr.io/summit-w/checkthat-server:<version>` and `:latest` (amd64 and arm64), carrying the desktop widget,
 - `docker-compose.yml`,
-- the signed `checkthat-<version>.apk` for Obtainium.
+- the signed `checkthat-<version>.apk` for Obtainium; F-Droid builds the same tag, checks that its build matches this APK and then publishes it (reproducible build, CI job "Android reproducible build").
 
 ### Android signing key
 
@@ -115,4 +115,4 @@ Android only accepts an update signed with the same key as the first install, so
    - `ANDROID_KEYSTORE_PASSWORD` = the password
 3. Back up `checkthat.jks` and the password outside GitHub, delete the `.b64` file, never commit the key.
 
-Without these secrets the release stops before publishing anything, and CI signs APKs with a debug key only. Secrets are never visible to anyone, and pull requests from forks don't get them.
+Without these secrets the release stops before publishing anything, and CI leaves the APK unsigned. Secrets are never visible to anyone, and pull requests from forks don't get them.
