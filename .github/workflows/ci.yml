@@ -375,7 +375,7 @@ jobs:
         run: |
           ./gradlew --no-daemon assembleRelease
           if [ -n "$CHECKTHAT_KEYSTORE" ]; then
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "certificate DN"
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "certificate DN"
           fi
 
       - uses: actions/upload-artifact@v7
@@ -421,7 +421,7 @@ jobs:
       - name: The same APK
         run: |
           pip install -q apksigcopier
-          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          export PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH"
           apksigcopier compare first/android/app/build/outputs/apk/release/app-release.apk \
             --unsigned "$RUNNER_TEMP/somewhere/else/android/app/build/outputs/apk/release/app-release-unsigned.apk"
           echo "reproducible"
