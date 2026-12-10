@@ -152,7 +152,13 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
       - run: pip install pyside6-essentials
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
-      - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" python -m unittest discover -s desktop/tests -v
+      - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=plasma-screenshots python -m unittest discover -s desktop/tests -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plasma-screenshots
+          path: plasma-screenshots/
+          if-no-files-found: ignore
 
   gnome:
     name: GNOME extension
@@ -255,22 +261,22 @@ jobs:
           $day = { param($n) (Get-Date).Date.AddDays($n).ToString('yyyy-MM-dd') }
           $stamp = '2026-12-01T10:00:00Z'
           $items = @(
-            @{ id = 'ci1'; title = 'Zkouška – Statika'; start = "$(& $day 1)T09:00:00+00:00" },
-            @{ id = 'ci2'; title = 'Vrátit knihy do knihovny'; start = (& $day -2); all_day = $true },
-            @{ id = 'ci3'; title = 'Konzultace projektu'; notes = 'místnost B-201'; start = "$(& $day 0)T23:00:00+00:00" },
-            @{ id = 'ci4'; title = 'Nakoupit na víkend'; start = (& $day 0); all_day = $true },
-            @{ id = 'ci5'; title = 'Exkurze do depa'; start = (& $day 4); end = (& $day 5); all_day = $true },
-            @{ id = 'ci6'; title = 'Prodloužit kolej'; start = $null }
+            @{ id = 'ci1'; title = 'Statics exam'; start = "$(& $day 1)T09:00:00+00:00" },
+            @{ id = 'ci2'; title = 'Return the library books'; start = (& $day -2); all_day = $true },
+            @{ id = 'ci3'; title = 'Project meeting'; notes = 'room B-201'; start = "$(& $day 0)T23:00:00+00:00" },
+            @{ id = 'ci4'; title = 'Weekend shopping'; start = (& $day 0); all_day = $true },
+            @{ id = 'ci5'; title = 'Field trip to the depot'; start = (& $day 4); end = (& $day 5); all_day = $true },
+            @{ id = 'ci6'; title = 'Renew the dorm contract'; start = $null }
           ) | ForEach-Object { $_.created_at = $stamp; $_.updated_at = $stamp; $_ }
-          $countdowns = @(@{ id = 'cd1'; name = 'Jana'; date = '2006-' + (Get-Date).AddDays(3).ToString('MM-dd'); year_known = $true; kind = 'birthday'; created_at = $stamp; updated_at = $stamp })
+          $countdowns = @(@{ id = 'cd1'; name = 'Jane'; date = '2006-' + (Get-Date).AddDays(3).ToString('MM-dd'); year_known = $true; kind = 'birthday'; created_at = $stamp; updated_at = $stamp })
           $body = @{ items = $items; countdowns = $countdowns } | ConvertTo-Json -Depth 5
           Invoke-RestMethod -Method Post -Uri http://127.0.0.1:16384/api/v1/sync -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
           $tomorrow = (Get-Date).Date.AddDays(1).ToString('yyyyMMdd')
-          $ics = "BEGIN:VCALENDAR`r`nVERSION:2.0`r`nX-WR-CALNAME:Rozvrh`r`nBEGIN:VEVENT`r`nUID:p1`r`nDTSTART:${tomorrow}T080000Z`r`nDTEND:${tomorrow}T094000Z`r`nSUMMARY:Přednáška – Dynamika`r`nLOCATION:K-120`r`nEND:VEVENT`r`nEND:VCALENDAR`r`n"
-          Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:16384/api/v1/calendars?filename=rozvrh.ics" -Headers @{ Authorization = "Bearer $token" } -ContentType 'text/calendar; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($ics)) | Out-Null
+          $ics = "BEGIN:VCALENDAR`r`nVERSION:2.0`r`nX-WR-CALNAME:Timetable`r`nBEGIN:VEVENT`r`nUID:p1`r`nDTSTART:${tomorrow}T080000Z`r`nDTEND:${tomorrow}T094000Z`r`nSUMMARY:Physics lecture`r`nLOCATION:K-120`r`nEND:VEVENT`r`nEND:VCALENDAR`r`n"
+          Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:16384/api/v1/calendars?filename=timetable.ics" -Headers @{ Authorization = "Bearer $token" } -ContentType 'text/calendar; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($ics)) | Out-Null
 
           $home_ = "$env:RUNNER_TEMP\widget-home"; New-Item -ItemType Directory -Force $home_ | Out-Null
-          @{ server = 'http://127.0.0.1:16384'; token = $token; language = 'cs' } | ConvertTo-Json | Set-Content -Encoding utf8 "$home_\settings.json"
+          @{ server = 'http://127.0.0.1:16384'; token = $token; language = 'en' } | ConvertTo-Json | Set-Content -Encoding utf8 "$home_\settings.json"
           Expand-Archive dist/checkthat-windows.zip "$env:RUNNER_TEMP\widget"
           if ((Get-Content -Raw "$env:RUNNER_TEMP\widget\VERSION").Trim() -ne 'ci') { throw 'VERSION' }
           if (-not (Test-Path "$env:RUNNER_TEMP\widget\resources.pri")) { throw 'resources.pri is missing (WinUI needs it for its styles)' }

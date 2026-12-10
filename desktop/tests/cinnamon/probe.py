@@ -101,9 +101,9 @@ def main():
     # Typing: a click into the field takes the keyboard, Enter adds, Esc gives it back
     click("d.view._taskAdd.entry")
     seen["grabbed"] = ev("return d._modal")
-    xdotool("type", "--delay", "40", "Z Cinnamonu")
+    xdotool("type", "--delay", "40", "From Cinnamon")
     xdotool("key", "Return")
-    wait_for("return d.store.outbox.length === 0 && d.store.rows.some(r => r.title === 'Z Cinnamonu')", 20)
+    wait_for("return d.store.outbox.length === 0 && d.store.rows.some(r => r.title === 'From Cinnamon')", 20)
     seen["afterAdd"] = ev(TITLES)
     xdotool("key", "Escape")
     seen["escReleases"] = not ev("return d._modal")

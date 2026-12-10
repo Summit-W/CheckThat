@@ -2,9 +2,21 @@
 
 **A small, self-hosted to-do list and calendar for one person: your own server, an Android app with home-screen widgets, and desktop widgets for KDE Plasma, GNOME, Cinnamon and Windows.**
 
-[Česky](README.cs.md)
-
 CheckThat keeps tasks, events and birthday countdowns on a server you run yourself and syncs them to your phone and desktop. It started as a replacement for TickTick and covers what a typical personal list needs, with no account, no cloud and no subscription.
+
+<p>
+  <img src="docs/screenshots/android-agenda.png" width="240" alt="Android app: the agenda">
+  <img src="docs/screenshots/android-calendar.png" width="240" alt="Android app: the calendar, week by week">
+  <img src="docs/screenshots/android-countdowns.png" width="240" alt="Android app: countdowns">
+</p>
+<p>
+  <img src="docs/screenshots/plasma.png" width="190" alt="KDE Plasma widget">
+  <img src="docs/screenshots/gnome.png" width="195" alt="GNOME Shell extension">
+  <img src="docs/screenshots/cinnamon.png" width="191" alt="Cinnamon desklet">
+  <img src="docs/screenshots/windows.png" width="172" alt="Windows widget">
+</p>
+
+<sub>The Android app, and the widgets for KDE Plasma, GNOME, Cinnamon and Windows (made-up data).</sub>
 
 ## Features
 

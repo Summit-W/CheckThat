@@ -6,6 +6,8 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | README (i v podsložkách) jen anglicky, české kopie zrušené; screenshoty v README anglicky s vymyšlenými daty z testů (`docs/screenshots/`), testovací data GNOME, Cinnamonu, Windows a snímku Plasmy jsou proto anglicky. Interní dokumentace (`docs/`) zůstává česky. | Přání uživatele; jedna verze se neopomene aktualizovat. |
+| 2026-12 | Dependabot jednou měsíčně pro Go, Docker, Gradle, NuGet a GitHub Actions; menší a opravné verze v jednom PR na ekosystém, hlavní verze zvlášť. | Aktuální závislosti bez záplavy PR. |
 | 2026-12 | Aplikace a widgety mluví 34 evropskými jazyky (nad milion mluvčích v Evropě, srbština cyrilicí, plus irština) podle jazyka systému, jinak anglicky; widgety mají i ruční volbu. Server a instalátory jen anglicky; první instalace na Windows upozorní, že chvíli potrvá. Všechny texty mají jeden zdroj `shared/i18n/<jazyk>.json`, `generate.mjs` z něj píše texty pro všechny platformy a hlídá úplnost; množná čísla a řadové číslovky podle CLDR, u dnů v týdnu i s rodem. | Přání uživatele; jeden zdroj, aby se překlady mezi platformami nerozešly. |
 | 2026-12 | Rozpoznávání v textu nové položky umí jen dnes, zítra, pozítří (v jazyce aplikace a anglicky) a čas nebo rozsah časů; dny v týdnu a data ne. | Spolehlivé ve všech jazycích bez skloňování. |
 | 2026-12 | Migrační kód („mosty“ ze starších verzí) dostane v komentáři verzi nebo podmínku, po které se smaže, a zapíše se do [plan.md](plan.md). | Most z verze 0.4 zůstal v repu dlouho po tom, co ho nikdo nepotřeboval. |

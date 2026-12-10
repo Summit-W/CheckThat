@@ -23,8 +23,8 @@ CheckThat/
 ├── windows/    widget pro Windows (C#, WinUI 3, .NET 8)
 ├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy), i18n/ (texty všech jazyků)
 ├── deploy/     docker-compose.yml + návod k nasazení
-├── docs/       tyto dokumenty, design/ (návrhy obrazovek), archiv/ (hotová zadání)
-└── .github/workflows/   ci.yml (testy), release.yml (sestavení a vydání)
+├── docs/       tyto dokumenty, design/ (návrhy obrazovek), archiv/ (hotová zadání), screenshots/ (obrázky do README)
+└── .github/   workflows/ci.yml (testy), workflows/release.yml (sestavení a vydání), dependabot.yml
 ```
 
 ### Server (`server/`)
@@ -97,6 +97,8 @@ Zařízení si nové verze stahují sama, GitHub nepotřebuje přístup k server
 - **Android:** Obtainium sleduje releasy.
 - **Linux a Windows:** jednou za hodinu se zeptají vlastního serveru (`/desktop/version`, `/windows/version`); nová verze widgetu přichází s image serveru.
 - **Server:** `docker compose pull && docker compose up -d`.
+
+Závislosti hlídá Dependabot (jednou měsíčně, menší a opravné verze v jednom PR na ekosystém). README jsou jen anglicky; screenshoty v `docs/screenshots/` pocházejí z CI (artefakty `android`, `plasma-screenshots`, `gnome-screenshots`, `cinnamon-screenshots`, `windows`) a ručně se obnovují, když se vzhled výrazně změní.
 
 ## Testy
 

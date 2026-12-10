@@ -193,7 +193,7 @@ class Packaging(unittest.TestCase):
 
     def test_running_the_installer_again_keeps_the_token(self):
         self.install("secret-token")
-        self.install("cs")  # older instructions gave the language: ignored, not taken for a token
+        self.install()  # without a token: the saved one stays
         self.assertIn('token: "secret-token"', self.scripts()[-1])
         self.assertIn("language: ''", self.scripts()[-1])
 
