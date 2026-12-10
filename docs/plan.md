@@ -4,26 +4,18 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace). Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot). Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Pořadí: H → I → J → K. Každá etapa = jedna větev a jeden PR.
-
-### Etapa H – připravit ke zveřejnění
-
-1. **Kontrola osobních dat:** agent `opensource-sanitizer` na celé repo (soubory i historii od nového začátku v listopadu 2026). Skutečné nálezy opravit; sporné ukázat uživateli, ne mazat naslepo.
-2. **Screenshoty do README** (EN i CS) s vymyšlenými daty: Android z Roborazzi, GNOME a Cinnamon z jejich testů (`CHECKTHAT_SHOTS`), Plasma z QML harnessu, pokud jde. Do `docs/screenshots/`, malé PNG (oříznout, zmenšit). Windows jen pokud ho CI job umí vyfotit; jinak vynechat.
-3. **Kontrolní seznam čisté instalace** do popisu PR: kroky podle README (server v Dockeru, Android přes Obtainium, widget pro Plasmu / GNOME / Cinnamon, Windows), které uživatel projde na čistém virtuálním počítači. Co při tom najde, se opraví ve stejném PR.
-4. **Dependabot** (`.github/dependabot.yml`): `gomod` (`/server`), `gradle` (`/android`), `nuget` (`/windows`), `github-actions` (`/`), `docker` (`/server`, build image). Jednou měsíčně, v každém ekosystému menší a opravné verze v jednom PR, hlavní verze zvlášť. Ověřit, že CI na PR od Dependabotu projde bez tajných klíčů.
-5. **Smazat most** v `desktop/packaging/install.sh` (argument `cs`/`en`) hned, ne až po 2027-06 – staré návody nikdo jiný nepoužíval. Odebrat ho i ze sekce Mosty ke smazání.
+Pořadí: I → J → K. Každá etapa = jedna větev a jeden PR.
 
 ### Etapa I – Android na F-Droidu (reprodukovatelný build)
 
 Cíl: F-Droid postaví aplikaci ze zdrojů, ověří, že je bajtově stejná jako APK v GitHub releasu, a vydá APK podepsané **klíčem uživatele**. Obtainium i F-Droid jsou pak zaměnitelné bez přeinstalace.
 
 1. **Reprodukovatelnost:** v `android/app/build.gradle.kts` vypnout `dependenciesInfo` (APK i bundle) a `vcsInfo`; pevné verze Gradle, AGP, JDK a build-tools; žádné časové razítko ani absolutní cesty v APK. Ověřit dvěma buildy v různých složkách (`apksigcopier compare` nebo `diffoscope` na nepodepsaném APK) a přidat to jako job do CI.
-2. **Metadata v repu** podle fastlane: `fastlane/metadata/android/{en-US,cs-CZ}/` – `title.txt`, `short_description.txt` (do 80 znaků), `full_description.txt`, `changelogs/<versionCode>.txt`, `images/icon.png`, `images/phoneScreenshots/` (z etapy H). Release workflow začne psát changelog pro novou verzi.
+2. **Metadata v repu** podle fastlane: `fastlane/metadata/android/{en-US,cs-CZ}/` – `title.txt`, `short_description.txt` (do 80 znaků), `full_description.txt`, `changelogs/<versionCode>.txt`, `images/icon.png`, `images/phoneScreenshots/` (Roborazzi, jako `docs/screenshots/`). Release workflow začne psát changelog pro novou verzi.
 3. **Soubor pro fdroiddata** `cz.checkthat.yml` připravit do `docs/fdroid/` (Builds podle tagu `vX.Y.Z`, podsložka `android`, `Binaries` = URL APK z GitHub releasu, `AllowedAPKSigningKeys` = SHA-256 certifikátu, `AutoUpdateMode: Version`, `UpdateCheckMode: Tags`). Otisk certifikátu dodá uživatel příkazem `keytool -printcert -jarfile checkthat-<verze>.apk` – tajné klíče z GitHubu nejsou dostupné.
 4. **Návod pro uživatele** (česky, v popisu PR): účet na GitLabu, fork `fdroid/fdroiddata`, vložení souboru, merge request a co čekat (kontrola trvá týdny). Žádná anti-feature by neměla být potřeba; kdyby recenzenti něco chtěli, řeší se v další PR.
 5. Po přijetí doplnit odkaz na F-Droid do README vedle Obtainia.
@@ -52,4 +44,4 @@ Cíl: F-Droid postaví aplikaci ze zdrojů, ověří, že je bajtově stejná ja
 
 Kód, který převádí starší instalace a data, a kdy ho jde smazat (viz [rozhodnuti.md](rozhodnuti.md)):
 
-- `desktop/packaging/install.sh`: argument `cs`/`en` ze starších návodů se ignoruje (nebere se jako token). Smazat po 2027-06.
+- (nic)
