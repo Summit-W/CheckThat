@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,7 +10,7 @@ plugins {
 }
 
 // The version lives in version.properties (the release workflow checks it against the tag; F-Droid reads it)
-val versionFile = java.util.Properties().apply { rootProject.file("version.properties").inputStream().use(::load) }
+val versionFile = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 
 // Signing: the release workflow decodes the keystore from GitHub Secrets and passes its path here.
 // Without it the release APK stays unsigned (as F-Droid builds it before comparing it with ours).
