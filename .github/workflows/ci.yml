@@ -432,3 +432,5 @@ jobs:
           path: |
             first/android/app/build/outputs/apk/release/app-release.apk
             ${{ runner.temp }}/somewhere/else/android/app/build/outputs/apk/release/app-release-unsigned.apk
+            first/android/app/build/outputs/mapping/release/mapping.txt
+            ${{ runner.temp }}/somewhere/else/android/app/build/outputs/mapping/release/mapping.txt
