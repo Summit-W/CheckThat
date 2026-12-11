@@ -56,6 +56,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Gradle 9, AGP 9 (vestavěný Kotlin), `compileSdk` 37.2, targetSdk zůstává 35. R8 připnuté na 9.6.1 v `android/build.gradle.kts`. | Nové Compose chce API 37.1+, to umí až AGP 9. R8 9.5.29 z AGP 9.5.3 náhodně mění mapování (a tím otisk v `classes.dex`), build pak není reprodukovatelný. |
 | 2026-12 | Verze aplikace je ve zdrojích (`android/version.properties`, `versionCode` = X·10000 + Y·100 + Z), ne jen v tagu; zvyšuje se v PR před vydáním a release workflow kontroluje, že sedí s tagem. | F-Droid zjišťuje verzi ze zdrojů u tagu; výpočet kódu z tagu jeho dokumentace nepopisuje. |
 | 2026-12 | F-Droid reprodukovatelně: postaví aplikaci z tagu a vydá naše APK podepsané klíčem uživatele (`AllowedAPKSigningKeys`), takže Obtainium a F-Droid jsou zaměnitelné. Build bez `dependenciesInfo` a `vcsInfo`, pevné Gradle (s SHA-256), AGP a build-tools; CI to ověřuje dvěma buildy v různých složkách (`apksigcopier compare`). Release APK bez klíče zůstane nepodepsané (dřív ladicí klíč). Popis pro F-Droid (fastlane) jen anglicky. | Jedna aplikace, jeden klíč, bez přeinstalace; jako F-Droid staví i nepodepsaný build. |
 | 2026-11 | Kalendář se posouvá plynule po týdnech se zachycením na začátku týdne, ne po měsících; tlačítko Dnes. | Přehlednější než stránkování. |
