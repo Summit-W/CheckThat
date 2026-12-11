@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -19,8 +18,11 @@ val keystorePassword: String? = System.getenv("CHECKTHAT_KEYSTORE_PASSWORD")
 
 android {
     namespace = "cz.checkthat"
-    compileSdk = 35
-    buildToolsVersion = "35.0.0"
+    // Compose 2026.12 needs Android API 37.1 or later (a minor API level)
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "cz.checkthat"

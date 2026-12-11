@@ -36,3 +36,7 @@ Pořadí: J → K. Každá etapa = jedna větev a jeden PR.
 Kód, který převádí starší instalace a data, a kdy ho jde smazat (viz [rozhodnuti.md](rozhodnuti.md)):
 
 - (nic)
+
+Dočasná obejití:
+
+- `android/build.gradle.kts`: R8 připnuté na 9.6.1. Odebrat, až AGP přinese R8 9.6 nebo novější (dokud je připnuté, nové AGP s ním dostane starší R8, než by mělo).
