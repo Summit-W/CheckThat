@@ -19,10 +19,8 @@ Pořadí: zatím nic dalšího. Každá etapa = jedna větev a jeden PR.
 
 ### Z kontroly celého repa (prosinec 2026), zatím neopravené
 
-Ověřené, ale větší nebo čekají na rozhodnutí:
+Ověřené, ale větší:
 
-- [ ] **Rozhodnout:** server stahuje podkladové kalendáře z libovolné adresy, i z `127.0.0.1`, sítě LAN a sítě Dockeru (SSRF; zneužít jde jen s platným tokenem). Zakázat soukromé adresy (a povolit je proměnnou pro kalendáře v LAN, např. Nextcloud doma)?
-- [ ] **Rozhodnout:** „poslední zápis vyhrává“ věří hodinám klienta; zařízení s hodinami v budoucnu (rok 2099) vyhraje každý konflikt navždy. Odmítnout `updated_at` víc než den před časem serveru?
 - [ ] Desktop počítá opakování v časovém pásmu počítače, Android v pásmu položky (`item.tz`): u položky z jiného pásma se odškrtnutí posune jinam. Sjednotit (`logic.js` přes `Intl`) a přidat do `logic-cases.json` případ s cizím pásmem.
 - [ ] Odmítnutá úprava existující položky zůstane v místní kopii (všichni klienti), dokud ji nezmění jiné zařízení. Vrátit serverovou verzi (stáhnout ji znovu).
 - [ ] Změna adresy serveru během synchronizace (Plasma, GNOME) může smíchat data dvou serverů: odpovědi starého kola ignorovat (číslo kola).

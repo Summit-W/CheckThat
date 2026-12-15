@@ -20,6 +20,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Při konfliktu rozhodují hodiny serveru: čas změny z budoucnosti server uloží jako svůj aktuální čas a uložený čas z budoucnosti bere při porovnání jako „teď“. | Zařízení s hodinami napřed (třeba rok 2099) by jinak vyhrálo každý další konflikt navždy. |
 | 2026-12 | Místní kopie upraveného záznamu si nechá `rev` (bez něj jde jen na server, `forServer`); odmítnutý záznam se z kopie maže, jen když ho server nikdy neměl (`rev` chybí). Chyba, kterou pravidla nečekala (nečitelná odpověď, databáze), končí synchronizaci jako chyba, ne „synchronizuji“ navždy. | Desktop a Windows dřív `rev` při úpravě zahodily, takže odmítnutá úprava existujícího úkolu ho z widgetu smazala. |
 | 2026-12 | Klient ukládá kopii a překresluje / přeplánovává (Android: alarmy a widgety) jen po synchronizaci, která něco přinesla. Desktopy drží v kopii jen otevřené záznamy, Android maže smazané (hotové drží pro historii kalendáře). Fronta nad 1000 záznamů jde po dávkách. | Desktop synchronizuje každou minutu a skoro vždy beze změn; zbytečné zápisy na disk a práce na baterii. |
 | 2026-12 | Plasma a GNOME sdílejí i postup synchronizace (`syncWith` v `logic.js`), ne jen pravidla. | Stejný kód byl dvakrát a obě kopie měly stejnou chybu (prázdná hláška o odmítnutí). |
@@ -34,6 +35,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Podkladové kalendáře jde stahovat i ze soukromých adres (LAN, `localhost`); server je neblokuje. | Kalendáře z domácí sítě (Nextcloud, NAS) mají fungovat; adresu může zadat jen zařízení s platným tokenem. |
 | 2026-12 | CI APK nepodepisuje (podpis jen ve vydání); vydání odmítne commit, na kterém CI neprošlo; workflow mají jen nutná oprávnění (zápis jen úloha, která vydává). Úlohy CI říkají, které testy musí opravdu běžet (`CHECKTHAT_REQUIRE`, `CI=true` u testů proti serveru): chybějící nástroj tam test shodí, místo aby se přeskočil. | APK podepsané vydávacím klíčem z kteréhokoli commitu do main by si telefon vzal jako aktualizaci; zelená úloha, která nic neotestovala, by klamala. |
 | 2026-12 | Zip pro Windows není v image; server si ho stáhne z GitHub releasu své verze a ověří SHA-256 zabudovaný v binárce. Bez internetu jde zip vložit ručně. | Image ~18 MB místo ~80 MB pro všechny, i bez Windows. Instalace i verze zůstávají vázané na vlastní server. |
 | 2026-11 | Desktopové widgety (Linux i Windows) se instalují a aktualizují z vlastního serveru, ne z GitHubu; Android přes Obtainium z GitHub releasů. | Žádný GitHub token na počítači; verze widgetu odpovídá serveru. |

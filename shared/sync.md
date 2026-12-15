@@ -42,6 +42,9 @@ batch's records one by one and drop the refused ones (a notice names them).
 2. **Last write wins.** The server stores an incoming record unless its own copy has a later
    `updated_at` (then the id is `stale`). The same `updated_at` with the same content is a
    repeated send: `applied`, no new rev. With other content the incoming one is stored.
+   **The server's clock decides:** an `updated_at` (or `created_at`) later than the server's
+   now is stored as now, and a stored stamp ahead of now counts as now when compared. A device
+   whose clock runs ahead can't win every later conflict.
 3. **Stamps.** `updated_at` has whole seconds (`2026-11-24T11:00:00Z`). A record's next version
    is always stamped later than its last change: one second later when that was within this
    second (`stampAfter`). Two versions with the same stamp would be taken for one.
