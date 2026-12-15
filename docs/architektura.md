@@ -20,7 +20,7 @@ CheckThat/
 ├── server/     Go + SQLite, Docker image, CLI `checkthat`; rozdává i desktopové widgety
 ├── android/    aplikace + 3 widgety (Kotlin, Compose, Glance, Room, WorkManager)
 ├── desktop/    plasmoid/ (KDE Plasma 6), gnome/ (GNOME Shell 46+), cinnamon/ (Cinnamon 6+), packaging/ (instalace, aktualizace), tests/
-├── windows/    widget pro Windows (C#, WinUI 3, .NET 8)
+├── windows/    widget pro Windows (C#, WinUI 3, .NET 10)
 ├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy), i18n/ (texty všech jazyků)
 ├── deploy/     docker-compose.yml + návod k nasazení
 ├── fastlane/   popis aplikace a screenshoty pro F-Droid (jen en-US)
@@ -67,7 +67,7 @@ Plasma, GNOME i Cinnamon sdílejí jedna pravidla i postup synchronizace (`syncW
 
 ### Windows (`windows/`)
 
-WinUI 3, .NET 8, Windows 10 1809+ / 11, samostatná složka (bez MSIX). `CheckThat.Core` jsou pravidla přepsaná z `logic.js` (`Rules.cs`), místní kopie a sync (`Store.cs`) a aktualizace; `CheckThat` je okno v C# bez XAML: bez rámečku, akryl na Windows 11, v pravém horním rohu pod ostatními okny. Instalace `irm …/windows/install | iex` do `%LOCALAPPDATA%\CheckThat`, aktualizace jednou za hodinu ze serveru, nová verze se spustí hned. Paměť ~40 MB vlastní, pracovní sada ~120 MB.
+WinUI 3, .NET 10, Windows 10 1809+ / 11, samostatná složka (bez MSIX). `CheckThat.Core` jsou pravidla přepsaná z `logic.js` (`Rules.cs`), místní kopie a sync (`Store.cs`) a aktualizace; `CheckThat` je okno v C# bez XAML: bez rámečku, akryl na Windows 11, v pravém horním rohu pod ostatními okny. Instalace `irm …/windows/install | iex` do `%LOCALAPPDATA%\CheckThat`, aktualizace jednou za hodinu ze serveru, nová verze se spustí hned. Paměť ~57 MB vlastní, pracovní sada ~140 MB, zip ~67 MB (měří CI job „Windows widget“).
 
 ### Jazyky (`shared/i18n/`)
 

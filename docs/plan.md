@@ -4,25 +4,11 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
 Pořadí: K. Každá etapa = jedna větev a jeden PR.
-
-### Etapa M – Windows: přechod na .NET 10
-
-Údržba, malá. Podpora .NET 8 skončila v listopadu 2026 (bez bezpečnostních oprav); .NET 10 je LTS do listopadu 2028.
-
-1. `TargetFramework` na `net10.0` (`CheckThat.Core`, `CheckThat.Core.Tests`) a `net10.0-windows10.0.19041.0` (`CheckThat`); v CI a v release workflow `dotnet-version: 10.0.x`.
-2. Ověřit, že s .NET 10 jde aktuální Windows App SDK; balíčky (Windows App SDK, SDK.BuildTools, testovací xunit/Test.Sdk) zvednout na nejnovější stabilní, pokud to přechod vyžaduje.
-3. Aplikace je self-contained, takže uživatelé nic neinstalují: novou verzi dostanou běžnou aktualizací. Vyzkoušet, že aktualizace ze stávající verze (.NET 8) na novou projde.
-4. Opravit upozornění nového překladače/analyzátorů, pokud se objeví; chování neměnit.
-5. V CI zkontrolovat paměť (job „Windows widget“ ji vypisuje) a velikost zipu proti dnešku (~40 MB vlastní paměti) a čísla přepsat v `docs/architektura.md`; zmínky o .NET 8 v `windows/README.md`, CLAUDE.md a architektuře změnit na .NET 10.
-
-**Testy:** `dotnet test windows/CheckThat.Core.Tests` (lokálně .NET 10 SDK v `~/.dotnet`), `dotnet build windows/CheckThat -t:Compile`, CI job „Windows widget“.
-
-**Vyzkoušet ve Windows:** aktualizace ze stávající instalace se sama spustí v nové verzi, widget se synchronizuje a ukazuje úkoly.
 
 ### Etapa K – klávesová zkratka pro rychlé přidání
 
