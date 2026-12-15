@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"log"
 	"strings"
 	"time"
 )
@@ -101,7 +102,10 @@ func deviceForToken(db *sql.DB, authorization string) (string, error) {
 	}
 	// Desktops sync every minute: a write every few minutes tells "last seen" just as well
 	cutoff := time.Now().UTC().Add(-5 * time.Minute).Format(time.RFC3339)
-	_, err = db.Exec("UPDATE devices SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
-		utcNow(), id, cutoff)
-	return name, err
+	// (only bookkeeping: a write that fails, e.g. busy during a backup, doesn't refuse the request)
+	if _, err := db.Exec("UPDATE devices SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
+		utcNow(), id, cutoff); err != nil {
+		log.Printf("warning: noting when %q was last seen: %v", name, err)
+	}
+	return name, nil
 }
