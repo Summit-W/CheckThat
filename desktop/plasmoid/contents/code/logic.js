@@ -5059,7 +5059,9 @@ function dropRefused(s, refused) {
     refused.forEach(function (e) {
         var kept = s.cache[e.kind][e.record.id];
         if (kept && kept.rev === undefined)
-            delete s.cache[e.kind][e.record.id];
+            delete s.cache[e.kind][e.record.id];  // never on the server, and never will be
+        else if (kept)
+            s.cache.data = 0;  // the server has its own version: the pull that follows brings everything back
     });
     s.persist(["cache"]);
     s.notify(t(s.lang, "refused", { title: refused.map(function (e) { return e.record.title || e.record.name; }).join(", ") }));

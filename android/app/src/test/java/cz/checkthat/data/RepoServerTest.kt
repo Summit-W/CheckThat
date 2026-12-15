@@ -3,6 +3,7 @@ package cz.checkthat.data
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import cz.checkthat.logic.Draft
+import cz.checkthat.logic.stampAfter
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -153,6 +154,17 @@ class RepoServerTest {
         assertEquals("Na Marsu", repo.status.value.message)
         assertNull(repo.item("bad"))
         assertEquals(listOf("Nákup"), other().pull(0).items.map { it.title })
+    }
+
+    @Test fun refusedEditOfAnItemTheServerHasBringsItsVersionBack() = runBlocking {
+        assertTrue(repo.connect(url, token).isSuccess)
+        val good = Draft().withText("Nákup", LocalDateTime.now()).toItem(ZoneId.of("Europe/Prague"), Instant.now())
+        repo.save(good)
+        assertTrue(repo.sync())
+        repo.save(good.copy(title = "Na Marsu", tz = "Mars/Base", updatedAt = stampAfter(good.updatedAt, Instant.now())))
+        assertTrue(repo.sync())
+        assertEquals("Na Marsu", repo.status.value.message)
+        assertEquals("Nákup", repo.item(good.id)?.title)  // as the server has it, not the refused edit
     }
 
     @Test fun serverRestoredFromAnOlderCopy() = runBlocking {

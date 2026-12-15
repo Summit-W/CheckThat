@@ -492,10 +492,13 @@ public sealed class Store : IDisposable
             return;
         foreach (var (kind, record) in refused)
         {
-            // Never on the server, and never will be: take it off the list too
+            // Never on the server, and never will be: take it off the list too. One the server
+            // has: the pull that follows brings everything back, its version with it
             var id = J.Text(record["id"]);
             if (Cache.Of(kind).TryGetValue(id, out var kept) && kept["rev"] is null)
                 Cache.Of(kind).Remove(id);
+            else if (kept != null)
+                Cache.Data = 0;
         }
         Save();
         ShowNotice(Texts.T(Lang, "refused", "title",

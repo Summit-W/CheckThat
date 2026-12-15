@@ -21,7 +21,6 @@ Pořadí: zatím nic dalšího. Každá etapa = jedna větev a jeden PR.
 
 Ověřené, ale větší:
 
-- [ ] Odmítnutá úprava existující položky zůstane v místní kopii (všichni klienti), dokud ji nezmění jiné zařízení. Vrátit serverovou verzi (stáhnout ji znovu).
 - [ ] Změna adresy serveru během synchronizace (Plasma, GNOME) může smíchat data dvou serverů: odpovědi starého kola ignorovat (číslo kola).
 - [ ] Změna adresy serveru (Android `connect`, Windows `Configure`) zahodí neodeslané změny bez varování; adresy porovnávat normalizované a s neprázdnou frontou se zeptat.
 - [ ] Windows: když nová verze po aktualizaci spadne hned po startu, nic nespustí tu starou (přepnout spouštění až po úspěšném startu nové).

@@ -155,6 +155,21 @@ public sealed class StoreServerTest : IDisposable
     });
 
     [Fact]
+    public void ARefusedEditBringsTheServersVersionBack() => OneThread.Run(async () =>
+    {
+        if (string.IsNullOrEmpty(Bin))
+            return;
+        var a = NewStore("a");
+        var id = a.Add(R.BuildFields("Nákup", Today(1), -1, "none"));
+        await a.RefreshAsync();
+        // A title longer than the server takes: refused, and the item stays as the server has it
+        a.EditItem(id, R.ItemForm(a.Cache.Items[id], "cs") with { Title = new string('x', 600) });
+        await a.RefreshAsync();
+        Assert.Empty(a.Outbox);
+        Assert.Equal("Nákup", J.Text(a.Cache.Items[id]["title"]));
+    });
+
+    [Fact]
     public void RepeatingItemMovesOn() => OneThread.Run(async () =>
     {
         if (string.IsNullOrEmpty(Bin))
