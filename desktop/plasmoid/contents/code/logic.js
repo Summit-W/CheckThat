@@ -4698,10 +4698,7 @@ function newItem(fields, now) {
 // Ticking off: a repeating item moves on to its next occurrence (as in TickTick and the
 // Android app), only the last one closes it; anything else is done.
 function doneVersion(item, now) {
-    var done = {};
-    for (var key in item)
-        if (key !== "rev")
-            done[key] = item[key];
+    var done = copyOf(item);
     var next = nextOccurrence(item);
     if (next) {
         done.start = next.start;
@@ -5113,11 +5110,12 @@ function fetchEvents(s, ids, index) {
 
 // ── editing and deleting ───────────────────────────────────────
 
+// (with its rev: the server has had it, so a refused change doesn't throw it away; the
+// upload leaves the rev out, see forServer)
 function copyOf(record) {
     var copy = {};
     for (var key in record)
-        if (key !== "rev")
-            copy[key] = record[key];
+        copy[key] = record[key];
     return copy;
 }
 

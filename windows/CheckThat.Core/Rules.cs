@@ -624,7 +624,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     }
 
     /// <summary>What travels to the server: the record without the server's own counter.</summary>
-    public static JsonObject ForServer(JsonObject item) => J.CopyOf(item);
+    public static JsonObject ForServer(JsonObject item) => J.WithoutRev(item);
 
     /// <summary>A change made here: shown at once, sent with the next upload. Returns the new outbox.</summary>
     public static List<JsonObject> ApplyLocal(Cache cache, List<JsonObject> outbox, JsonObject item, string kind = "items")

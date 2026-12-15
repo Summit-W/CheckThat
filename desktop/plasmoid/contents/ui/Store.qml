@@ -241,10 +241,15 @@ Item {
                 return
             entry.finished = true
             inFlight = inFlight.filter(function (other) { return other !== entry })
-            if (ok)
+            if (!ok)
+                return failed(value)
+            // An answer the rules choke on ends the sync as an error, not with it stuck busy
+            try {
                 done(value)
-            else
-                failed(value)
+            } catch (e) {
+                console.warn("CheckThat: " + e)
+                failed({ status: xhr.status, text: String(e).slice(0, 200) })
+            }
         }
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== XMLHttpRequest.DONE)
@@ -253,11 +258,13 @@ Item {
                 return entry.finish(false, { status: 0, text: "" })
             if (xhr.status >= 300)
                 return entry.finish(false, { status: xhr.status, text: String(xhr.responseText).trim().slice(0, 200) })
+            var value
             try {
-                entry.finish(true, JSON.parse(xhr.responseText))
+                value = JSON.parse(xhr.responseText)
             } catch (e) {
-                entry.finish(false, { status: xhr.status, text: "invalid JSON" })
+                return entry.finish(false, { status: xhr.status, text: "invalid JSON" })
             }
+            entry.finish(true, value)
         }
         xhr.open(method, serverUrl.replace(/\/+$/, "") + path)
         xhr.setRequestHeader("Authorization", "Bearer " + token)

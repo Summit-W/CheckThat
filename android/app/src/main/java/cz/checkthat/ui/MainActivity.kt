@@ -55,7 +55,11 @@ import cz.checkthat.data.CalendarFields
 import cz.checkthat.data.Item
 import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.Draft
+import cz.checkthat.logic.Shared
 import cz.checkthat.logic.draftForEvent
+import cz.checkthat.logic.draftForShared
+import cz.checkthat.logic.splitShared
+import java.time.LocalDateTime
 import android.widget.Toast
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -67,9 +71,10 @@ import cz.checkthat.repo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** What the app was opened for from outside: a new item, an item or a countdown (from a reminder), a tab. */
+/** What the app was opened for from outside: a new item (also from shared text), an item or a countdown (from a reminder), a tab. */
 sealed interface Request {
     data class New(val day: LocalDate? = null) : Request
+    data class Share(val shared: Shared) : Request
     data class OpenItem(val id: String) : Request
     data class OpenCountdown(val id: String) : Request
     data class OpenEvent(val calendarId: String, val uid: String, val occurrence: String) : Request
@@ -93,6 +98,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun request(intent: Intent): Request? {
+        if (intent.action == Intent.ACTION_SEND) {
+            val shared = splitShared(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
+            return shared?.let { Request.Share(it) }
+        }
         intent.getStringExtra(EXTRA_ITEM)?.let { return Request.OpenItem(it) }
         intent.getStringExtra(EXTRA_COUNTDOWN)?.let { return Request.OpenCountdown(it) }
         val calendar = intent.getStringExtra(EXTRA_EVENT_CALENDAR)
@@ -151,12 +160,17 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     var calendarsOpen by rememberSaveable { mutableStateOf(false) }
     var event by remember { mutableStateOf<BgEntry?>(null) }
     var taskFrom by remember { mutableStateOf<Draft?>(null) }
+    // The form for shared text reopens after the screen turns (with the shared text, not
+    // edits, as the other forms); saved only once confirmed
+    var sharedTitle by rememberSaveable { mutableStateOf<String?>(null) }
+    var sharedNotes by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         requests.collect { request ->
             when (request) {
                 is Request.OpenEvent -> event = repo.backgroundEntry(request.calendarId, request.uid, request.occurrence)
                 is Request.New -> { adding = true; addingDay = request.day?.toString() }
+                is Request.Share -> { sharedTitle = request.shared.title; sharedNotes = request.shared.notes }
                 is Request.OpenItem -> editingId = request.id
                 is Request.OpenCountdown -> { tab = Tab.Countdowns; countdownSheet = request.id }
                 is Request.Calendar -> { tab = Tab.Calendar; request.day?.let { calendarDay = it.toString() } }
@@ -183,6 +197,10 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
         )
     }
     taskFrom?.let { draft -> NewItemSheet(repo, onClose = { taskFrom = null }, start = draft) }
+    sharedTitle?.let { title ->
+        val start = remember(title, sharedNotes) { draftForShared(Shared(title, sharedNotes), LocalDateTime.now()) }
+        NewItemSheet(repo, onClose = { sharedTitle = null; sharedNotes = "" }, start = start)
+    }
     if (calendarsOpen) {
         BackgroundCalendarsScreen(repo, onBack = { calendarsOpen = false })
         return

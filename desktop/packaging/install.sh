@@ -14,6 +14,9 @@
 # widget itself follows the system language (or the one picked in its settings).
 set -eu
 
+# All in one function, run at the very end: a download cut short runs nothing
+main() {
+
 SERVER="{{SERVER}}"
 TOKEN=""
 DESKTOP=""
@@ -116,7 +119,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 curl -fsS -o "$tmp/widget.tar.gz" "$SERVER/desktop/checkthat-desktop.tar.gz" || fail "Downloading the widget failed."
 tar -xzf "$tmp/widget.tar.gz" -C "$tmp"
-version="$(cat "$tmp/checkthat-desktop/VERSION")"
+version="$(cat "$tmp/checkthat-desktop/VERSION" 2>/dev/null || true)"
+case "$version" in
+    ''|*[!0-9A-Za-z._-]*) fail "The downloaded widget has no valid VERSION." ;;
+esac
 mkdir -p "$APP/versions"
 rm -rf "$APP/versions/$version"
 mv "$tmp/checkthat-desktop" "$APP/versions/$version"
@@ -173,8 +179,13 @@ OnUnitActiveSec=1h
 [Install]
 WantedBy=timers.target
 UNIT
-systemctl --user daemon-reload
-systemctl --user enable --now checkthat-update.timer >/dev/null 2>&1
-say "✓ updates itself"
+if systemctl --user daemon-reload && systemctl --user enable --now checkthat-update.timer >/dev/null 2>&1; then
+    say "✓ updates itself"
+else
+    say "! automatic updates could not be turned on (no systemd user session); run ~/.local/share/checkthat/current/checkthat-update by hand"
+fi
 
 printf '\n  %s ~/.local/share/checkthat/current/checkthat-uninstall\n\n' "Done. To uninstall:"
+}
+
+main "$@"

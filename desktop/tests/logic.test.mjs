@@ -139,8 +139,9 @@ test("local changes wait in the outbox and survive a pull", () => {
     assert.match(item.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     let outbox = L.applyLocal(cache, [], item);
     const done = L.doneVersion(cache.items.a, new Date(2026, 10, 24, 12, 5));
-    assert.equal(done.rev, undefined);
+    assert.equal(done.rev, 3);  // the local copy remembers the server has it
     outbox = L.applyLocal(cache, outbox, done);
+    assert.equal(outbox[1].rev, undefined);  // the upload leaves it out
     assert.deepEqual(plain(outbox.map(o => o.id)), [item.id, "a"]);
     assert.deepEqual(plain(L.openTasks(cache.items, NOW, "cs").map(r => r.title)), ["Nové"]);
 
@@ -213,7 +214,7 @@ test("ticking a repeating item moves it to the next occurrence", () => {
     assert.equal(weekly.rrule, "FREQ=WEEKLY;COUNT=2");
     assert.equal(weekly.done_at, null);
     assert.equal(weekly.updated_at, "2026-11-24T11:00:00Z");
-    assert.equal("rev" in weekly, false);
+    assert.equal(L.forServer(weekly).rev, undefined);  // (kept locally, never uploaded)
     // The last one closes it
     assert.notEqual(plain(L.doneVersion({ ...base, start: "2026-11-24", all_day: true, rrule: "FREQ=DAILY;COUNT=1" }, NOW)).done_at, null);
     // Summer time keeps the local clock
@@ -299,7 +300,7 @@ test("the countdown window: new, edited and deleted countdowns", () => {
     assert.deepEqual(edited.reminders, [{ kind: "day", days_before: 7, at: "08:00" }]);  // kept
     assert.equal(edited.created_at, made.created_at);
     assert.equal(edited.updated_at, "2026-11-25T07:00:00Z");
-    assert.equal(edited.rev, undefined);
+    assert.equal(L.forServer(edited).rev, undefined);
     const gone = plain(L.deletedVersion(stored, later));
     assert.equal(gone.deleted_at, "2026-11-25T07:00:00Z");
     assert.equal(gone.updated_at, gone.deleted_at);
@@ -347,7 +348,7 @@ test("the task window shows an item and saves only what it changed", () => {
     for (const key of ["start", "end", "all_day", "tz", "rrule", "reminders", "created_at"])
         assert.deepEqual(saved[key], item[key], key);
     assert.equal(saved.updated_at, "2026-11-24T11:00:00Z");
-    assert.equal(saved.rev, undefined);
+    assert.equal(L.forServer(saved).rev, undefined);
 
     // A new time keeps the length; a new reminder replaces only the one shown
     saved = plain(L.editedItem(item, { ...form, minutes: 14 * 60, reminder: "30" }, NOW));

@@ -90,13 +90,15 @@ public static class J
     public static JsonArray Array(IEnumerable<JsonObject> records) =>
         new(records.Select(r => (JsonNode)r.DeepClone()).ToArray());
 
-    /// <summary>A copy without the server's own counter (rev).</summary>
-    public static JsonObject CopyOf(JsonObject record)
+    /// <summary>A copy, with the server's own counter (rev): the local copy keeps it, so a
+    /// refused change of a record the server has isn't thrown away.</summary>
+    public static JsonObject CopyOf(JsonObject record) => (JsonObject)record.DeepClone();
+
+    /// <summary>A copy without the server's own counter (rev), for the upload.</summary>
+    public static JsonObject WithoutRev(JsonObject record)
     {
-        var copy = new JsonObject();
-        foreach (var (key, value) in record)
-            if (key != "rev")
-                copy[key] = value?.DeepClone();
+        var copy = CopyOf(record);
+        copy.Remove("rev");
         return copy;
     }
 

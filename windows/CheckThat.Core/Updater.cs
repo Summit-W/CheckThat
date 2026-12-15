@@ -39,8 +39,10 @@ public sealed class Updater(HttpClient http, string server, string versionsDir)
 
     public static bool Wants(string installed, string? latest) => !string.IsNullOrEmpty(latest) && latest != installed;
 
-    /// <summary>Downloads and unpacks the server's version; its folder, or null when that failed.</summary>
-    public async Task<string?> StageAsync(CancellationToken cancel = default)
+    /// <summary>Downloads and unpacks the server's version; its folder, or null when that failed
+    /// or the download isn't the <paramref name="announced"/> version (never the
+    /// <paramref name="running"/> one's folder, which stays for going back).</summary>
+    public async Task<string?> StageAsync(string announced, string running, CancellationToken cancel = default)
     {
         Directory.CreateDirectory(versionsDir);
         var zip = Path.Combine(versionsDir, "download.zip");
@@ -58,7 +60,8 @@ public sealed class Updater(HttpClient http, string server, string versionsDir)
             ZipFile.ExtractToDirectory(zip, unpacked);
             var versionFile = Path.Combine(unpacked, "VERSION");
             var version = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
-            if (!IsVersionName(version) || !File.Exists(Path.Combine(unpacked, Program)))
+            if (!IsVersionName(version) || version != announced || version == running
+                || !File.Exists(Path.Combine(unpacked, Program)))
                 return null;
             var target = Path.Combine(versionsDir, version);
             TryDelete(target);

@@ -99,6 +99,19 @@ test("refused records: one by one, the refused one dropped, a notice only when t
     assert.equal(s2.outbox.length, 0);
 });
 
+test("a refused edit of an item the server has keeps the item (only a new one is dropped)", () => {
+    const stored = item("old", { rev: 4 });
+    // renamed in the task window
+    const changed = L.editedItem(stored, { ...L.itemForm(stored, "cs"), title: "Změněný" }, new Date(2026, 10, 24, 12, 0));
+    const outbox = L.applyLocal({ items: {} }, [], changed);
+    const s = store((method) => method === "GET" ? nothingNew(method) : { fail: { status: 422, text: "" } },
+        { outbox, cache: { rev: 5, data: L.DATA_VERSION, items: { old: changed } } });
+    L.syncWith(s);
+    assert.equal(s.outbox.length, 0);
+    assert.deepEqual(Object.keys(s.cache.items), ["old"]);
+    assert.equal(s.notices.length, 1);
+});
+
 test("a restored server: the copy is dropped and everything comes down, the outbox kept", () => {
     const waiting = item("w");
     // The upload fails (no connection), so "w" still waits; then the new data comes down

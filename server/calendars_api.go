@@ -70,7 +70,8 @@ func calendarUpload(w http.ResponseWriter, r *http.Request) (data []byte, form m
 	form = map[string]string{}
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if mediaType == "multipart/form-data" {
-		if err := r.ParseMultipartForm(1 << 20); err != nil {
+		// All in memory (the body is capped above): the image has no /tmp for larger parts
+		if err := r.ParseMultipartForm(maxBody + 1<<20); err != nil {
 			return nil, nil, err
 		}
 		for _, key := range []string{"name", "color", "url"} {

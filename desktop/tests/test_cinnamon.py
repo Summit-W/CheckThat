@@ -17,7 +17,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import test_gnome as gnome  # noqa: E402 – the server and the made-up data are shared
+import test_gnome as gnome  # noqa: E402
+from required import needs  # noqa: E402 – the server and the made-up data are shared
 
 DESKTOP = Path(__file__).resolve().parents[1]
 NEEDS = all(shutil.which(tool) for tool in ("cinnamon", "Xvfb", "xdotool", "dbus-run-session"))
@@ -59,7 +60,7 @@ class Package(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
 
 
-@unittest.skipUnless(NEEDS and gnome.SERVER_BIN, "needs cinnamon, Xvfb, xdotool and CHECKTHAT_SERVER_BIN")
+@needs("cinnamon", NEEDS and gnome.SERVER_BIN, "needs cinnamon, Xvfb, xdotool and CHECKTHAT_SERVER_BIN")
 class InCinnamon(gnome.WithServer, unittest.TestCase):
     """Screenshots of the card go to CHECKTHAT_SHOTS when set (CI keeps them)."""
 

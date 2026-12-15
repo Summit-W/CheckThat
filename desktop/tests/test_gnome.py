@@ -12,12 +12,16 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 import urllib.request
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from required import needs  # noqa: E402
 
 DESKTOP = Path(__file__).resolve().parents[1]
 SERVER_BIN = os.environ.get("CHECKTHAT_SERVER_BIN")
@@ -39,7 +43,7 @@ def packed_extension(folder):
     return Path(folder) / "checkthat-desktop/gnome/checkthat@summit-w"
 
 
-@unittest.skipUnless(GJS, "needs gjs")
+@needs("gnome", GJS, "needs gjs")
 class Package(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -131,7 +135,7 @@ class WithServer:
         return {i["title"]: i for i in changes["items"]}, {c["name"]: c for c in changes["countdowns"]}
 
 
-@unittest.skipUnless(GJS and SERVER_BIN, "needs gjs and CHECKTHAT_SERVER_BIN")
+@needs("gnome", GJS and SERVER_BIN, "needs gjs and CHECKTHAT_SERVER_BIN")
 class StoreAgainstServer(WithServer, unittest.TestCase):
     def run_store(self, scenario, url=None):
         env = {**os.environ, "TZ": "Europe/Prague", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "CHECKTHAT_URL": url or self.url,
@@ -202,7 +206,7 @@ SHELL_READY = (shutil.which("gnome-shell") and shutil.which("dbus-run-session") 
                and Path("/run/dbus/system_bus_socket").exists())
 
 
-@unittest.skipUnless(SHELL_READY and SERVER_BIN, "needs GNOME Shell 46+, a system bus and CHECKTHAT_SERVER_BIN")
+@needs("gnome", SHELL_READY and SERVER_BIN, "needs GNOME Shell 46+, a system bus and CHECKTHAT_SERVER_BIN")
 class InGnomeShell(WithServer, unittest.TestCase):
     """The extension inside a real, headless GNOME Shell (tests/gnome-shell): installed as
     checkthat-setup installs it, driven by a probe extension. Screenshots of the menu go

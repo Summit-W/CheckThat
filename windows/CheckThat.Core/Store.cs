@@ -111,9 +111,12 @@ public sealed class Store : IDisposable
         {
             return File.Exists(dataFile) ? JsonNode.Parse(File.ReadAllText(dataFile)) as JsonObject : null;
         }
-        catch (Exception)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            return null;  // a broken copy: start again from the server
+            // A broken copy: start again from the server, but keep the file (with any unsent
+            // changes in it) beside, as data.json.bad
+            try { File.Copy(dataFile, dataFile + ".bad", overwrite: true); } catch (Exception) { }
+            return null;
         }
     }
 
@@ -138,9 +141,10 @@ public sealed class Store : IDisposable
             File.WriteAllText(temporary, data.ToJsonString(), new UTF8Encoding(false));
             File.Move(temporary, dataFile, overwrite: true);
         }
-        catch (Exception e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine("CheckThat: saving the local copy failed: " + e.Message);
+            // Shown, not only logged: until it works again, changes live only in memory
+            Error = Texts.T(Lang, "error", "error", e.Message);
         }
     }
 
@@ -328,6 +332,12 @@ public sealed class Store : IDisposable
                 catch (Problem problem)
                 {
                     Fail(problem);
+                }
+                catch (Exception e) when (e is not OperationCanceledException and not ObjectDisposedException)
+                {
+                    // An answer the rules choke on: an error in the widget, instead of a round
+                    // that quietly fails every minute
+                    Fail(new Problem(-1, e.GetType().Name + ": " + e.Message));
                 }
                 Rebuild();
             } while (again && Configured);

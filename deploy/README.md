@@ -65,7 +65,7 @@ docker exec checkthat checkthat token delete phone    # gone from the list, the 
 
 Then connect the [Android app](../android/README.md), the [Plasma widget](../desktop/README.md) and the [Windows widget](../windows/README.md). For the widgets, `token create` prints the whole install command.
 
-The Windows widget (~65 MB) is not inside the image. The first time a Windows computer asks for it, the server downloads it from the GitHub release of its own version, checks it against the checksum built into the server, and keeps it in `/data/windows/`. A server without internet access can be given the file by hand: put `checkthat-windows.zip` from the release into `/data/windows/<version>/`.
+The Windows widget (~67 MB) is not inside the image. The first time a Windows computer asks for it, the server downloads it from the GitHub release of its own version, checks it against the checksum built into the server, and keeps it in `/data/windows/`. A server without internet access can be given the file by hand: put `checkthat-windows.zip` from the release into `/data/windows/<version>/`.
 
 ## Updates
 

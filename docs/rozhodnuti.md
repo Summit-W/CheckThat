@@ -20,6 +20,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Místní kopie upraveného záznamu si nechá `rev` (bez něj jde jen na server, `forServer`); odmítnutý záznam se z kopie maže, jen když ho server nikdy neměl (`rev` chybí). Chyba, kterou pravidla nečekala (nečitelná odpověď, databáze), končí synchronizaci jako chyba, ne „synchronizuji“ navždy. | Desktop a Windows dřív `rev` při úpravě zahodily, takže odmítnutá úprava existujícího úkolu ho z widgetu smazala. |
 | 2026-12 | Klient ukládá kopii a překresluje / přeplánovává (Android: alarmy a widgety) jen po synchronizaci, která něco přinesla. Desktopy drží v kopii jen otevřené záznamy, Android maže smazané (hotové drží pro historii kalendáře). Fronta nad 1000 záznamů jde po dávkách. | Desktop synchronizuje každou minutu a skoro vždy beze změn; zbytečné zápisy na disk a práce na baterii. |
 | 2026-12 | Plasma a GNOME sdílejí i postup synchronizace (`syncWith` v `logic.js`), ne jen pravidla. | Stejný kód byl dvakrát a obě kopie měly stejnou chybu (prázdná hláška o odmítnutí). |
 | 2026-12 | Data na serveru mají `data_id`; obnova ze zálohy dá nové a klienti pak kopii zahodí a stáhnou vše znovu. | Po `restore` zůstávaly v zařízeních položky, které záloha neměla. |
@@ -33,6 +34,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | CI APK nepodepisuje (podpis jen ve vydání); vydání odmítne commit, na kterém CI neprošlo; workflow mají jen nutná oprávnění (zápis jen úloha, která vydává). Úlohy CI říkají, které testy musí opravdu běžet (`CHECKTHAT_REQUIRE`, `CI=true` u testů proti serveru): chybějící nástroj tam test shodí, místo aby se přeskočil. | APK podepsané vydávacím klíčem z kteréhokoli commitu do main by si telefon vzal jako aktualizaci; zelená úloha, která nic neotestovala, by klamala. |
 | 2026-12 | Zip pro Windows není v image; server si ho stáhne z GitHub releasu své verze a ověří SHA-256 zabudovaný v binárce. Bez internetu jde zip vložit ručně. | Image ~18 MB místo ~80 MB pro všechny, i bez Windows. Instalace i verze zůstávají vázané na vlastní server. |
 | 2026-11 | Desktopové widgety (Linux i Windows) se instalují a aktualizují z vlastního serveru, ne z GitHubu; Android přes Obtainium z GitHub releasů. | Žádný GitHub token na počítači; verze widgetu odpovídá serveru. |
 | 2026-11 | Obyčejné HTTP na portu 16384; šifrování řeší VPN nebo reverse proxy. Android povoluje cleartext. | Server bývá v domácí síti nebo za VPN. |
@@ -56,6 +58,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Sdílený text otevře předvyplněnou Novou položku, neukládá se sám. Předmět (e-mail) je název, jinak první řádek; název max. 100 znaků (zkrácený s „…“), celý řádek pak zůstane v poznámce. | Uživatel vidí, co vznikne, a může upravit datum; delší název by se v agendě a widgetech nevešel, nic se neztratí. |
 | 2026-12 | Gradle 9, AGP 9 (vestavěný Kotlin), `compileSdk` 37.2, targetSdk zůstává 35. R8 připnuté na 9.6.1 v `android/build.gradle.kts`. | Nové Compose chce API 37.1+, to umí až AGP 9. R8 9.5.29 z AGP 9.5.3 náhodně mění mapování (a tím otisk v `classes.dex`), build pak není reprodukovatelný. |
 | 2026-12 | Verze aplikace je ve zdrojích (`android/version.properties`, `versionCode` = X·10000 + Y·100 + Z), ne jen v tagu; zvyšuje se v PR před vydáním a release workflow kontroluje, že sedí s tagem. | F-Droid zjišťuje verzi ze zdrojů u tagu; výpočet kódu z tagu jeho dokumentace nepopisuje. |
 | 2026-12 | F-Droid reprodukovatelně: postaví aplikaci z tagu a vydá naše APK podepsané klíčem uživatele (`AllowedAPKSigningKeys`), takže Obtainium a F-Droid jsou zaměnitelné. Build bez `dependenciesInfo` a `vcsInfo`, pevné Gradle (s SHA-256), AGP a build-tools; CI to ověřuje dvěma buildy v různých složkách (`apksigcopier compare`). Release APK bez klíče zůstane nepodepsané (dřív ladicí klíč). Popis pro F-Droid (fastlane) jen anglicky. | Jedna aplikace, jeden klíč, bez přeinstalace; jako F-Droid staví i nepodepsaný build. |
