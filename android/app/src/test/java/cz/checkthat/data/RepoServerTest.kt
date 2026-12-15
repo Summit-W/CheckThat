@@ -41,6 +41,8 @@ class RepoServerTest {
     private lateinit var repo: Repo
 
     @Before fun setUp() {
+        // In CI a missing server fails the run: green there means the sync was tested
+        if (System.getenv("CI") == "true") assertTrue("CI must set CHECKTHAT_SERVER_BIN", !bin.isNullOrEmpty())
         assumeTrue("needs CHECKTHAT_SERVER_BIN", !bin.isNullOrEmpty())
         // The items are typed in Czech ("zítra", "pozítří"), whatever language Robolectric runs in
         cz.checkthat.logic.Tx.forced = cz.checkthat.logic.Tx.of("cs")

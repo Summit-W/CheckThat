@@ -10,7 +10,7 @@ namespace CheckThat.Core.Tests;
 
 /// <summary>
 /// The widget's sync against the real server: CHECKTHAT_SERVER_BIN=&lt;built server&gt; dotnet test
-/// (CI builds it from server/). Without it these tests pass without doing anything.
+/// (CI builds it from server/). Without it these tests pass without doing anything (in CI they fail).
 /// </summary>
 public sealed class StoreServerTest : IDisposable
 {
@@ -36,6 +36,9 @@ public sealed class StoreServerTest : IDisposable
             ["CHECKTHAT_ADDR"] = "127.0.0.1:" + port,
             ["CHECKTHAT_MIRRORS_DIR"] = Path.Combine(dir, "mirrors"),
         };
+        // In CI a missing server fails the run: green there means the sync was tested
+        if (string.IsNullOrEmpty(Bin) && Environment.GetEnvironmentVariable("CI") == "true")
+            throw new InvalidOperationException("CI must set CHECKTHAT_SERVER_BIN");
         if (string.IsNullOrEmpty(Bin))
             return;
         StartServer();

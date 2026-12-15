@@ -20,6 +20,7 @@ from datetime import date, datetime, time as dtime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from required import needs  # noqa: E402
 
 SERVER_BIN = os.environ.get("CHECKTHAT_SERVER_BIN")
 STAMP = "2026-11-24T13:00:00Z"
@@ -42,7 +43,7 @@ def free_port():
         return s.getsockname()[1]
 
 
-@unittest.skipUnless(Plasmoid and SERVER_BIN, "needs PySide6 and CHECKTHAT_SERVER_BIN")
+@needs("plasmoid", Plasmoid and SERVER_BIN, "needs PySide6 and CHECKTHAT_SERVER_BIN")
 class PlasmoidAgainstServer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

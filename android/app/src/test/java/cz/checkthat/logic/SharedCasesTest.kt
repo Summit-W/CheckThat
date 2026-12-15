@@ -25,7 +25,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 
 /**
- * shared/logic-cases.json holds the answers logic.js (Plasma, GNOME) gives; Windows checks
+ * shared/logic-cases.json holds the answers logic.js (Plasma, GNOME, Cinnamon) gives; Windows checks
  * its rules against all of them. The Android app shares the sync and repeat rules, not the
  * desktop's labels and forms, so it checks the cases of the functions it has too. Labels that
  * are worded for each screen stay out (repeatLabel: the app names the days and the end, the
@@ -63,12 +63,24 @@ class SharedCasesTest {
         "daysWord" to { a -> lang(a[1]); str(T.daysWord(a[0].jsonPrimitive.long())) },
     )
 
+    /** The desktop's own: its labels and forms, and its local copy as one JSON (the app keeps
+     *  rows in Room). A function in the cases on neither list fails the test, so a new shared
+     *  rule can't be left out unnoticed. */
+    private val desktopOnly = setOf(
+        "applyLocal", "brings", "buildFields", "calendarsToFetch", "countdownDayLabel", "countdownFields",
+        "countdownForm", "countdownRows", "countdownsToday", "dayForClock", "deletedVersion", "editedCountdown",
+        "editedItem", "eventDetail", "forServer", "groupCounts", "groupOf", "itemForm", "keptEvents", "listRows",
+        "mergeChanges", "parseClock", "pickedLabel", "quickDays", "reminderLabel", "reminderOptions", "repeatLabel",
+        "restart", "shortLabel", "sinceOf", "summary", "t", "upgradeCache", "uploadBody", "validReminder", "visibleRows",
+    )
+
     @Test fun sameAnswersAsLogicJs() {
         val failures = mutableListOf<String>()
         var checked = 0
         for (case in fixture["cases"]!!.jsonArray) {
             val fn = case.jsonObject["fn"]!!.jsonPrimitive.content
-            val rule = rules[fn] ?: continue
+            val rule = rules[fn] ?: if (fn in desktopOnly) continue
+                else throw AssertionError("logic-cases.json has $fn: add it to the rules here, or to desktopOnly")
             val args = case.jsonObject["args"]!!.jsonArray
             val expected = clean(case.jsonObject["result"]!!)
             val got = runCatching { clean(rule(args)) }.getOrElse { JsonPrimitive("threw $it") }
