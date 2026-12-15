@@ -24,6 +24,7 @@ Self-hosted TickTick replacement for one user, public under MIT. The apps and wi
 - Every user-facing text is in `shared/i18n/<language>.json` for all 34 languages (see CONTRIBUTING.md → Translations); after a change run `node shared/i18n/generate.mjs` (`--check` is in the tests). Screens in other languages: `CHECKTHAT_SCREEN_LANGS=de,fi,el ./gradlew recordRoborazziDebug`. The server and installers speak English only.
 - Write to the user in Czech.
 - When a stage is done: update `docs/architektura.md`, add its decisions to `docs/rozhodnuti.md`, remove it from `docs/plan.md`. Code that only moves older installs along goes to `docs/plan.md` → Mosty ke smazání.
+- A PR that changes what users get (any app, widget or the server) also raises the version, unless it was already raised since the last release (`git tag`): `android/version.properties` (`versionName=X.Y.Z`, `versionCode` = X·10000 + Y·100 + Z; minor for features, patch for fixes) and `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (what's new, a few lines, under 500 characters). Without it the release workflow stops at "Check the tag".
 
 ## Keeping usage low
 - Keep command output short (`tail`, `grep`, `--quiet`); don't print whole build logs or re-read big files.
