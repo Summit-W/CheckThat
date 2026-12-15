@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -132,6 +133,17 @@ func TestHealthTellsWhatFailedOnlyToADevice(t *testing.T) {
 	if detail := obj(list(out["mirrors"])[0])["error"].(string); detail == "failed" {
 		t.Fatalf("this machine should see what failed")
 	}
+	// but not the internet through a reverse proxy on this machine
+	req, _ := http.NewRequest("GET", e.http.URL+"/api/v1/health", nil)
+	req.Header.Set("X-Forwarded-For", "203.0.113.9")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var proxied map[string]any
+	json.NewDecoder(resp.Body).Decode(&proxied)
+	eq(t, obj(list(proxied["mirrors"])[0])["error"].(string), "failed")
 }
 
 func TestAMirrorThatGoesAwayIsReportedAsFailing(t *testing.T) {
