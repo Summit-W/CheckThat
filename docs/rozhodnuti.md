@@ -20,6 +20,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Opakování se všude počítá v časovém pásmu zařízení, ne v pásmu položky (`tz`); Android se přizpůsobil desktopu a Windows. `logic-cases.json` má položku z New Yorku. | JavaScript v Plasmě (Qt V4) nemá `Intl`, jiné pásmo než svoje spočítat neumí; hlavní je, aby se všichni shodli. |
 | 2026-12 | Při konfliktu rozhodují hodiny serveru: čas změny z budoucnosti server uloží jako svůj aktuální čas a uložený čas z budoucnosti bere při porovnání jako „teď“. | Zařízení s hodinami napřed (třeba rok 2099) by jinak vyhrálo každý další konflikt navždy. |
 | 2026-12 | Místní kopie upraveného záznamu si nechá `rev` (bez něj jde jen na server, `forServer`); odmítnutý záznam se z kopie maže, jen když ho server nikdy neměl (`rev` chybí). Chyba, kterou pravidla nečekala (nečitelná odpověď, databáze), končí synchronizaci jako chyba, ne „synchronizuji“ navždy. | Desktop a Windows dřív `rev` při úpravě zahodily, takže odmítnutá úprava existujícího úkolu ho z widgetu smazala. |
 | 2026-12 | Klient ukládá kopii a překresluje / přeplánovává (Android: alarmy a widgety) jen po synchronizaci, která něco přinesla. Desktopy drží v kopii jen otevřené záznamy, Android maže smazané (hotové drží pro historii kalendáře). Fronta nad 1000 záznamů jde po dávkách. | Desktop synchronizuje každou minutu a skoro vždy beze změn; zbytečné zápisy na disk a práce na baterii. |
