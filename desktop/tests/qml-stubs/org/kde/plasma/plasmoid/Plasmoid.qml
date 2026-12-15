@@ -7,6 +7,8 @@ QtObject {
     // Planar (0) on the desktop, Horizontal (2) in a panel
     property int formFactor: testCompact ? 2 : 0
     property int backgroundHints: 0
+    property var globalShortcut: ""
+    signal activated()
     property QtObject containment: QtObject {
         property QtObject corona: QtObject {
             property bool editMode: false

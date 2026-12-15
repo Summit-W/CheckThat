@@ -360,6 +360,76 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertTrue(container.contains(middle))
         self.assertNoWarnings(widget)
 
+    def plasmoid(self, widget):
+        return widget.engine.singletonInstance("org.kde.plasma.plasmoid", "Plasmoid")
+
+    def test_the_shortcut_is_given_once(self):
+        widget = self.widget()
+        self.assertEqual(self.get_shortcut(widget), "Meta+Ctrl+T")
+        self.assertTrue(widget.config.value("shortcutGiven"))
+        self.assertNoWarnings(widget)
+        later = self.widget(shortcut_given=True)  # the user has removed it since
+        self.assertEqual(self.get_shortcut(later), "")
+
+    def get_shortcut(self, widget):
+        return str(widget.get(self.plasmoid(widget), "globalShortcut"))
+
+    def summon(self, widget):
+        self.plasmoid(widget).activated.emit()
+        widget.process(0.1)
+
+    def field_focused(self, widget):
+        return any(f.property("activeFocus") for f in widget.window.findChildren(QObject, "quickAddField"))
+
+    def test_the_shortcut_on_the_desktop_puts_the_cursor_in_the_add_field(self):
+        widget = self.widget()
+        widget.set_config("keepInCorner", False)
+        widget.set_config("view", "countdowns")
+        self.summon(widget)
+        self.assertEqual(widget.config.value("view"), "tasks")
+        self.assertTrue(self.field_focused(widget))
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        widget.process(0.05)
+        self.assertFalse(self.field_focused(widget))
+        self.assertNoWarnings(widget)
+
+    def test_the_shortcut_brings_the_corner_card_above_the_windows_until_added(self):
+        widget = self.widget()
+        widget.root.setProperty("wayland", True)
+        self.assertTrue(widget.wait(lambda: widget.root.property("inCorner")))
+        corner = widget.root.findChild(QObject, "cornerWindow")
+        layer = layershell_stub.made[-1]
+        self.assertEqual((layer.layer, layer.keyboardInteractivity), (1, 2))  # bottom, on demand
+        self.summon(widget)
+        self.assertEqual((layer.layer, layer.keyboardInteractivity), (2, 1))  # top, all keys
+        field = [f for f in corner.findChildren(QObject, "quickAddField")][0]
+        self.assertTrue(field.property("activeFocus"))
+        field.setProperty("text", "Zavolat Petrovi")
+        QTest.keyClick(corner, Qt.Key.Key_Return)
+        widget.process(0.1)
+        self.assertEqual((layer.layer, layer.keyboardInteractivity), (1, 2))
+        self.assertTrue(widget.wait(lambda: any(r["title"] == "Zavolat Petrovi" for r in widget.rows())))
+        self.summon(widget)
+        QTest.keyClick(corner, Qt.Key.Key_Escape)
+        widget.process(0.05)
+        self.assertEqual(layer.layer, 1)
+        self.assertNoWarnings(widget)
+        widget.set_config("keepInCorner", False)
+        widget.process(0.1)
+
+    def test_in_a_panel_the_shortcut_opens_the_popup_with_the_add_field(self):
+        widget = self.widget(compact=True)
+        self.summon(widget)
+        self.assertTrue(widget.root.property("expanded"))
+        self.assertTrue(widget.wait(lambda: self.field_focused(widget)))
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        widget.process(0.05)
+        self.assertFalse(widget.root.property("expanded"))
+        self.summon(widget)
+        self.summon(widget)  # again: closes it
+        self.assertFalse(widget.root.property("expanded"))
+        self.assertNoWarnings(widget)
+
     def test_in_a_panel_it_is_an_icon_with_a_count(self):
         self.push({"id": "a", "title": "A", "start": date.today().isoformat(), "all_day": True})
         widget = self.widget(compact=True)

@@ -32,6 +32,10 @@
         <entry name="showBackground" type="Bool">
             <default>true</default>
         </entry>
+        <!-- the default shortcut (DEFAULT_SHORTCUT in main.qml) was given once; later the user's choice holds -->
+        <entry name="shortcutGiven" type="Bool">
+            <default>false</default>
+        </entry>
         <entry name="backgroundOpacity" type="Int">
             <default>85</default>
             <min>0</min>
