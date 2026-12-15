@@ -46,6 +46,7 @@ Automatic. Once an hour the computer asks your server whether it has a newer ver
 | **Add a task…** and Enter | new item |
 | calendar icon | day, time and reminder for the new item (Cancel / OK); the choice shows in the field in blue |
 | Esc | discards the item you are typing |
+| **Meta+Ctrl+T** (anywhere) | the add field with the cursor in it: in the corner the card comes above the windows, in a panel the popup opens; Enter or Esc puts it back. Change it under ⋯ → Configure… → Keyboard Shortcuts |
 | check box | the item is done (on the phone too) |
 | a row | edit: title, date, time, reminder, notes; Delete |
 | **Add a countdown…** | name, then the calendar icon: date, birthday, known year, reminders |

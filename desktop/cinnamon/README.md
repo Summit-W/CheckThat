@@ -22,7 +22,7 @@ It installs the desklet, gives it the server address and token, puts it on the d
 
 ## Settings
 
-Under ⋯ → Configure… (or right-click the card → Configure…): server address, token, language (the system's or any of the 34), the card's opacity and whether background calendars are shown. Changes apply at once; after a change of language the settings window itself switches at the next login.
+Under ⋯ → Configure… (or right-click the card → Configure…): server address, token, language (the system's or any of the 34), the card's opacity, whether background calendars are shown and the add shortcut (Super+Ctrl+T: the card comes above the windows with the cursor in the add field, Enter or Esc puts it back; one Cinnamon already uses shows a warning there). Changes apply at once; after a change of language the settings window itself switches at the next login.
 
 ## Updates
 
