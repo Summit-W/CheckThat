@@ -161,6 +161,7 @@ def main():
     # Enter adds and puts them back, and so does Esc
     LOWERED = "return !d._summoned && !d._modal && !imports.ui.main.deskletContainer.isModal"
     seen["shortcutTaken"] = ev("return d.settings.getValue('shortcut-taken')")
+    ev("d._release(); return true")  # (while the card has the keyboard, Cinnamon's shortcuts wait)
     xdotool("key", "super+ctrl+t")
     try:
         wait_for("return d._summoned && d._modal", 10)

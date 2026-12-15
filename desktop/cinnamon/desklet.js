@@ -229,10 +229,13 @@ class CheckThatDesklet extends Desklet.Desklet {
     _bindShortcut() {
         const binding = this.settings.getValue('add-shortcut') || '';
         const wanted = binding.split('::').some(b => b.trim() !== '');
+        // Its own name for each load: when Cinnamon loads the desklet again, the new one
+        // binds before the old one is removed (and unbinds its name)
+        this._hotkey ??= `${UUID}-add-${GLib.get_monotonic_time()}`;
         const taken = wanted && (takenElsewhere(binding) ||
-            !Main.keybindingManager.addHotKey(`${UUID}-add`, binding, () => this._summon()));
+            !Main.keybindingManager.addHotKey(this._hotkey, binding, () => this._summon()));
         if (!wanted || taken)
-            Main.keybindingManager.removeHotKey(`${UUID}-add`);
+            Main.keybindingManager.removeHotKey(this._hotkey);
         if (this.settings.getValue('shortcut-taken') !== taken)
             this.settings.setValue('shortcut-taken', taken);
         this._labels(this.settings.getValue('language'));
@@ -332,7 +335,7 @@ class CheckThatDesklet extends Desklet.Desklet {
     }
 
     on_desklet_removed() {
-        Main.keybindingManager.removeHotKey(`${UUID}-add`);
+        Main.keybindingManager.removeHotKey(this._hotkey);
         this._release();
         global.stage.disconnect(this._focusId);
         Main.themeManager.disconnect(this._themeId);
