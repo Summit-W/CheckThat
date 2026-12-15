@@ -16,7 +16,15 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 curl -fsS --max-time 120 -o "$tmp/widget.tar.gz" "$SERVER/desktop/checkthat-desktop.tar.gz"
 tar -xzf "$tmp/widget.tar.gz" -C "$tmp"
-version="$(cat "$tmp/checkthat-desktop/VERSION")"
+version="$(cat "$tmp/checkthat-desktop/VERSION" 2>/dev/null || true)"
+# Only the version the server announced (never the installed one, which stays for going back)
+case "$version" in
+    ''|*[!0-9A-Za-z._-]*) echo "CheckThat widget: the download has no valid VERSION" >&2; exit 1 ;;
+esac
+if [ "$version" != "$latest" ]; then
+    echo "CheckThat widget: the server announced $latest but sent $version" >&2
+    exit 1
+fi
 rm -rf "$APP/versions/$version"
 mv "$tmp/checkthat-desktop" "$APP/versions/$version"
 
