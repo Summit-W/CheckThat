@@ -30,7 +30,7 @@ sealed class Updates(Widget widget)
             var latest = await updater.LatestAsync();
             if (!Updater.Wants(Widget.Version, latest))
                 return;
-            var folder = await updater.StageAsync();
+            var folder = await updater.StageAsync(latest!, Widget.Version);
             if (folder == null)
                 return;
             var exe = Path.Combine(folder, Updater.Program);

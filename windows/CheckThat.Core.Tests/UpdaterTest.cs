@@ -63,7 +63,7 @@ public sealed class UpdaterTest : IDisposable
             ? Ok(Zip(("VERSION", "0.9.0\n"), ("CheckThat.exe", "program"), ("lib/CheckThat.Core.dll", "library")))
             : new HttpResponseMessage(HttpStatusCode.NotFound));
         var updater = new Updater(new HttpClient(server), "http://server:16384", dir);
-        var folder = await updater.StageAsync();
+        var folder = await updater.StageAsync("0.9.0", "0.8.0");
         Assert.Equal(Path.Combine(dir, "0.9.0"), folder);
         Assert.True(File.Exists(Path.Combine(folder!, "CheckThat.exe")));
         Assert.True(File.Exists(Path.Combine(folder!, "lib", "CheckThat.Core.dll")));
@@ -88,7 +88,7 @@ public sealed class UpdaterTest : IDisposable
                  })
         {
             var updater = new Updater(new HttpClient(new FakeServer(_ => answer)), "http://server:16384", dir);
-            Assert.Null(await updater.StageAsync());
+            Assert.Null(await updater.StageAsync("0.9.0", "0.8.0"));
         }
         Assert.Empty(Directory.GetFileSystemEntries(dir));
     }
@@ -98,6 +98,18 @@ public sealed class UpdaterTest : IDisposable
     {
         var updater = new Updater(new HttpClient(), "http://127.0.0.1:1", dir);
         Assert.Null(await updater.LatestAsync());
-        Assert.Null(await updater.StageAsync());
+        Assert.Null(await updater.StageAsync("0.9.0", "0.8.0"));
+    }
+
+    [Fact]
+    public async Task OnlyTheAnnouncedVersionNeverTheRunningOne()
+    {
+        Directory.CreateDirectory(Path.Combine(dir, "0.8.0"));
+        File.WriteAllText(Path.Combine(dir, "0.8.0", "CheckThat.exe"), "running");
+        var server = new FakeServer(_ => Ok(Zip(("VERSION", "0.8.0"), ("CheckThat.exe", "program"))));
+        var updater = new Updater(new HttpClient(server), "http://server:16384", dir);
+        Assert.Null(await updater.StageAsync("0.9.0", "0.8.0"));  // announced 0.9.0, sent the running 0.8.0
+        Assert.Null(await updater.StageAsync("0.8.0", "0.8.0"));
+        Assert.Equal("running", File.ReadAllText(Path.Combine(dir, "0.8.0", "CheckThat.exe")));
     }
 }

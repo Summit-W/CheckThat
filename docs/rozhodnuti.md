@@ -20,6 +20,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Místní kopie upraveného záznamu si nechá `rev` (bez něj jde jen na server, `forServer`); odmítnutý záznam se z kopie maže, jen když ho server nikdy neměl (`rev` chybí). Chyba, kterou pravidla nečekala (nečitelná odpověď, databáze), končí synchronizaci jako chyba, ne „synchronizuji“ navždy. | Desktop a Windows dřív `rev` při úpravě zahodily, takže odmítnutá úprava existujícího úkolu ho z widgetu smazala. |
 | 2026-12 | Klient ukládá kopii a překresluje / přeplánovává (Android: alarmy a widgety) jen po synchronizaci, která něco přinesla. Desktopy drží v kopii jen otevřené záznamy, Android maže smazané (hotové drží pro historii kalendáře). Fronta nad 1000 záznamů jde po dávkách. | Desktop synchronizuje každou minutu a skoro vždy beze změn; zbytečné zápisy na disk a práce na baterii. |
 | 2026-12 | Plasma a GNOME sdílejí i postup synchronizace (`syncWith` v `logic.js`), ne jen pravidla. | Stejný kód byl dvakrát a obě kopie měly stejnou chybu (prázdná hláška o odmítnutí). |
 | 2026-12 | Data na serveru mají `data_id`; obnova ze zálohy dá nové a klienti pak kopii zahodí a stáhnou vše znovu. | Po `restore` zůstávaly v zařízeních položky, které záloha neměla. |
