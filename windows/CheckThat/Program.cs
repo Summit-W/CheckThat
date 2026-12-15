@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CheckThat.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -37,9 +38,17 @@ static class Program
         if (!owned)
             return 0;
         if (from != null && Updater.IsVersionName(from))
+        {
             Updater.Prune(Paths.Versions, Widget.Version, from);  // keep this version and the one before it
+            if (replacing && from != Widget.Version)
+                Trial.Begin(from);
+        }
 
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Crash.Log(e.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            Crash.Log(e.ExceptionObject as Exception);
+            Trial.Failed();
+        };
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
             Crash.Log(e.Exception);
@@ -75,7 +84,11 @@ sealed class App : Application, IXamlMetadataProvider
 
     public App()
     {
-        UnhandledException += (_, e) => Crash.Log(e.Exception, e.Message);
+        UnhandledException += (_, e) =>
+        {
+            Crash.Log(e.Exception, e.Message);
+            Trial.Failed();
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -85,10 +98,12 @@ sealed class App : Application, IXamlMetadataProvider
             Resources.MergedDictionaries.Add(new XamlControlsResources());
             widget = new Widget();
             widget.Show();
+            Trial.ConfirmLater();
         }
         catch (Exception e)
         {
             Crash.Log(e);
+            Trial.Failed();
             throw;
         }
     }
@@ -110,6 +125,58 @@ static class Crash
         catch (Exception)
         {
             // nowhere to write it
+        }
+    }
+}
+
+/// <summary>
+/// A new version on trial: started by the one before it (an update), it takes over the start at
+/// login, the Start menu and Settings → Apps only after a minute without a crash. A crash before
+/// that starts the version before it again and marks this one as failed, so it isn't fetched
+/// again every hour.
+/// </summary>
+static class Trial
+{
+    static string? previous;  // the version before, while on trial
+    static readonly TimeSpan Length = TimeSpan.FromMinutes(1);
+
+    public static void Begin(string from) => previous = from;
+
+    public static void ConfirmLater()
+    {
+        if (previous == null)
+            return;
+        var timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        timer.Interval = Length;
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) =>
+        {
+            previous = null;
+            if (Environment.ProcessPath is { } exe)
+                Startup.PointAt(exe, Widget.Version);
+        };
+        timer.Start();
+    }
+
+    public static void Failed()
+    {
+        var from = Interlocked.Exchange(ref previous, null);
+        if (from == null)
+            return;
+        try
+        {
+            File.WriteAllText(Updater.FailedMark(Paths.Versions, Widget.Version), "");
+            var exe = Path.Combine(Paths.Versions, from, Updater.Program);
+            if (!File.Exists(exe))
+                return;
+            var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
+            start.ArgumentList.Add("--replace");  // (waits until this one is gone)
+            start.ArgumentList.Add(Environment.ProcessId.ToString());
+            Process.Start(start);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            Crash.Log(e, "going back to " + from);
         }
     }
 }

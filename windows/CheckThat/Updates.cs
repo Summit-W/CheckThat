@@ -28,14 +28,14 @@ sealed class Updates(Widget widget)
             using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             var updater = new Updater(http, widget.Settings.Server, Paths.Versions);
             var latest = await updater.LatestAsync();
-            if (!Updater.Wants(Widget.Version, latest))
-                return;
+            if (!Updater.Wants(Widget.Version, latest) || File.Exists(Updater.FailedMark(Paths.Versions, latest!)))
+                return;  // (a version that crashed at its start isn't tried again)
             var folder = await updater.StageAsync(latest!, Widget.Version);
             if (folder == null)
                 return;
             var exe = Path.Combine(folder, Updater.Program);
-            Startup.PointAt(exe, Path.GetFileName(folder));
-            // The new version waits until this one is gone, then shows itself
+            // The new version waits until this one is gone, then shows itself; it takes over the
+            // start at login only once it runs (Trial in Program.cs)
             var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = folder };
             start.ArgumentList.Add("--replace");
             start.ArgumentList.Add(Environment.ProcessId.ToString());

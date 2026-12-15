@@ -21,7 +21,6 @@ Pořadí: zatím nic dalšího. Každá etapa = jedna větev a jeden PR.
 
 Ověřené, ale větší:
 
-- [ ] Windows: když nová verze po aktualizaci spadne hned po startu, nic nespustí tu starou (přepnout spouštění až po úspěšném startu nové).
 - [ ] Android: připomínka, která měla zazvonit, když byl telefon vypnutý, se ztratí (po startu ukázat zmeškané za posledních pár hodin).
 - [ ] F-Droid staví APK s JDK z Debianu, CI kontroluje reprodukovatelnost s Temurinem: kontrolu spustit v kontejneru jako F-Droid.
 - [ ] Akce třetích stran ve workflow připnout na SHA (Dependabot je udržuje).
