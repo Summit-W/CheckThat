@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 const t1 = "2026-11-24T10:00:00Z"
@@ -168,6 +169,38 @@ func TestLaterWriteWinsAndOlderOneIsStale(t *testing.T) {
 	if title := obj(list(e.pull(0)["items"])[0])["title"]; title != "nová verze" {
 		t.Fatalf("title %v", title)
 	}
+}
+
+// A device whose clock runs years ahead: the server's clock decides. Its change is stored
+// as of the server's now, and a later change from another device still wins.
+func TestAClockAheadDoesNotWinForEver(t *testing.T) {
+	e := newTestEnv(t)
+	at := func(s string) func() time.Time {
+		return func() time.Time { v, _ := time.Parse(time.RFC3339, s); return v }
+	}
+	defer func(old func() time.Time) { serverNow = old }(serverNow)
+
+	serverNow = at(t1)
+	e.push([]map[string]any{item(map[string]any{"title": "z budoucnosti", "updated_at": "2099-01-01T00:00:00Z"})}, nil)
+	stored := obj(list(e.pull(0)["items"])[0])
+	eq(t, stored["updated_at"].(string), t1)
+	eq(t, stored["created_at"].(string) <= t1, true)
+
+	serverNow = at(t2)
+	res := e.push([]map[string]any{item(map[string]any{"title": "pozdější", "updated_at": "2026-11-24T10:30:00Z"})}, nil)
+	if len(list(res["stale"])) != 0 {
+		t.Fatalf("the later change was refused: %v", res)
+	}
+
+	// Stored before the server kept stamps back: counts as now, so it doesn't win either
+	if _, err := e.db.Exec("UPDATE items SET updated_at = '2099-01-01T00:00:00Z' WHERE id = 'a1'"); err != nil {
+		t.Fatal(err)
+	}
+	res = e.push([]map[string]any{item(map[string]any{"title": "ještě pozdější", "updated_at": t2})}, nil)
+	if len(list(res["stale"])) != 0 {
+		t.Fatalf("an old stamp from the future still won: %v", res)
+	}
+	eq(t, obj(list(e.pull(0)["items"])[0])["title"].(string), "ještě pozdější")
 }
 
 func TestRepeatedSendDoesNotMakeANewRev(t *testing.T) {

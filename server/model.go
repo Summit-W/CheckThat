@@ -101,6 +101,21 @@ func checkSynced(id string, created, updated time.Time) error {
 	return nil
 }
 
+// serverNow is the server's clock, which has the last word on time: a device whose clock
+// runs ahead can't stamp its changes later than now (they would win every conflict for good).
+var serverNow = func() time.Time { return time.Now().UTC().Truncate(time.Second) }
+
+// notAhead brings the stamps of an incoming change back to the server's now.
+func notAhead(created, updated *time.Time) {
+	now := serverNow()
+	if updated.After(now) {
+		*updated = now
+	}
+	if created.After(*updated) {
+		*created = *updated
+	}
+}
+
 func utcPtr(t *time.Time) *time.Time {
 	if t == nil {
 		return nil
@@ -149,6 +164,7 @@ func (it *Item) normalize() error {
 	if err := checkSynced(it.ID, it.CreatedAt, it.UpdatedAt); err != nil {
 		return err
 	}
+	notAhead(&it.CreatedAt, &it.UpdatedAt)
 	if err := checkText("title", it.Title, 1, 500); err != nil {
 		return err
 	}
@@ -232,6 +248,7 @@ func (cd *Countdown) normalize() error {
 	if err := checkSynced(cd.ID, cd.CreatedAt, cd.UpdatedAt); err != nil {
 		return err
 	}
+	notAhead(&cd.CreatedAt, &cd.UpdatedAt)
 	if err := checkText("name", cd.Name, 1, 200); err != nil {
 		return err
 	}
@@ -383,6 +400,11 @@ func storedUpdatedAt(tx *sql.Tx, table, id string) (time.Time, bool, error) {
 		return time.Time{}, false, err
 	}
 	t, err := parseTime(text)
+	// A stamp ahead of the server (stored before it kept them back) counts as now: it can't
+	// win against every later change
+	if now := serverNow(); t.After(now) {
+		t = now
+	}
 	return t, true, err
 }
 
