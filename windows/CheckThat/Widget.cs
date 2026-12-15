@@ -125,6 +125,7 @@ sealed class Widget
 
     public void Quit()
     {
+        Trial.Confirm();  // (quit on purpose: no crash)
         minute.Stop();
         hour.Stop();
         Store.Dispose();

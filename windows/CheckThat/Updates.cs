@@ -28,8 +28,15 @@ sealed class Updates(Widget widget)
             using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             var updater = new Updater(http, widget.Settings.Server, Paths.Versions);
             var latest = await updater.LatestAsync();
-            if (!Updater.Wants(Widget.Version, latest) || File.Exists(Updater.FailedMark(Paths.Versions, latest!)))
-                return;  // (a version that crashed at its start isn't tried again)
+            if (!Updater.Wants(Widget.Version, latest))
+                return;
+            // A version that crashed at its start isn't tried again; one still marked on trial
+            // while this older one runs died without a word (in native code): the same
+            var trial = Updater.TrialMark(Paths.Versions, latest!);
+            if (File.Exists(trial))
+                File.Move(trial, Updater.FailedMark(Paths.Versions, latest!), overwrite: true);
+            if (File.Exists(Updater.FailedMark(Paths.Versions, latest!)))
+                return;
             var folder = await updater.StageAsync(latest!, Widget.Version);
             if (folder == null)
                 return;

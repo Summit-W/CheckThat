@@ -520,7 +520,8 @@ func (c *calendarService) store(id string, u update) error {
 		// (a timeout's address and port) needn't send the calendar to every device again
 		visible := !lastErr.Valid || !code.Valid || code.String != u.failure.Code
 		if !visible {
-			_, err = tx.Exec("UPDATE calendars SET last_attempt_at = ? WHERE id = ?", now, id)
+			// (the detail kept current for `checkthat status`, without sending it to every device)
+			_, err = tx.Exec("UPDATE calendars SET last_attempt_at = ?, last_error = ? WHERE id = ?", now, u.failure.Detail, id)
 		} else {
 			var rev int64
 			if rev, err = nextRev(tx); err == nil {

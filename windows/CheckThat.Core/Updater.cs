@@ -40,6 +40,9 @@ public sealed class Updater(HttpClient http, string server, string versionsDir)
     /// <summary>A file marking a version that crashed at its start (kept when the folders are pruned).</summary>
     public static string FailedMark(string versionsDir, string version) => Path.Combine(versionsDir, ".failed-" + version);
 
+    /// <summary>A file marking a version on trial (started by an update, not confirmed yet).</summary>
+    public static string TrialMark(string versionsDir, string version) => Path.Combine(versionsDir, ".trial-" + version);
+
     public static bool Wants(string installed, string? latest) => !string.IsNullOrEmpty(latest) && latest != installed;
 
     /// <summary>Downloads and unpacks the server's version; its folder, or null when that failed

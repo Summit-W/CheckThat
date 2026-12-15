@@ -29,7 +29,8 @@ static class Program
         bool owned;
         try
         {
-            owned = once.WaitOne(replacing ? TimeSpan.FromSeconds(30) : TimeSpan.Zero);
+            // (going back after a crash may wait for Windows' error report a while)
+            owned = once.WaitOne(replacing ? TimeSpan.FromMinutes(2) : TimeSpan.Zero);
         }
         catch (AbandonedMutexException)
         {
@@ -140,7 +141,14 @@ static class Trial
     static string? previous;  // the version before, while on trial
     static readonly TimeSpan Length = TimeSpan.FromMinutes(1);
 
-    public static void Begin(string from) => previous = from;
+    // A mark beside the versions while on trial: a crash in native code skips Failed, and the
+    // version before, started again at login, finds the mark and won't fetch this one again
+    public static void Begin(string from)
+    {
+        previous = from;
+        try { File.WriteAllText(Updater.TrialMark(Paths.Versions, Widget.Version), ""); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
 
     public static void ConfirmLater()
     {
@@ -149,13 +157,19 @@ static class Trial
         var timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
         timer.Interval = Length;
         timer.IsRepeating = false;
-        timer.Tick += (_, _) =>
-        {
-            previous = null;
-            if (Environment.ProcessPath is { } exe)
-                Startup.PointAt(exe, Widget.Version);
-        };
+        timer.Tick += (_, _) => Confirm();
         timer.Start();
+    }
+
+    /// <summary>The trial passed: a minute without a crash, or quit by the user before that.</summary>
+    public static void Confirm()
+    {
+        if (Interlocked.Exchange(ref previous, null) == null)
+            return;  // (not on trial, or a crash got there first)
+        try { File.Delete(Updater.TrialMark(Paths.Versions, Widget.Version)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        if (Environment.ProcessPath is { } exe)
+            Startup.PointAt(exe, Widget.Version);
     }
 
     public static void Failed()
@@ -168,13 +182,16 @@ static class Trial
             File.WriteAllText(Updater.FailedMark(Paths.Versions, Widget.Version), "");
             var exe = Path.Combine(Paths.Versions, from, Updater.Program);
             if (!File.Exists(exe))
+            {
+                Crash.Log(null, "cannot go back: " + exe + " is missing");
                 return;
+            }
             var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
             start.ArgumentList.Add("--replace");  // (waits until this one is gone)
             start.ArgumentList.Add(Environment.ProcessId.ToString());
             Process.Start(start);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception e)  // (inside a crash handler: anything, logged)
         {
             Crash.Log(e, "going back to " + from);
         }
