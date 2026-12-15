@@ -77,6 +77,7 @@ android {
             test.systemProperty("user.language", "cs")
             test.systemProperty("user.country", "CZ")
             test.environment("CHECKTHAT_SERVER_BIN", System.getenv("CHECKTHAT_SERVER_BIN") ?: "")
+            test.environment("CI", System.getenv("CI") ?: "")
             // The answers logic.js gives, which the Kotlin rules must give too (SharedCasesTest)
             test.systemProperty("checkthat.sharedCases", rootProject.file("../shared/logic-cases.json").absolutePath)
             // Where Maven Central can't be reached, a folder with the android-all jars Robolectric needs

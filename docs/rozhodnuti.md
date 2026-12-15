@@ -34,6 +34,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | CI APK nepodepisuje (podpis jen ve vydání); vydání odmítne commit, na kterém CI neprošlo; workflow mají jen nutná oprávnění (zápis jen úloha, která vydává). Úlohy CI říkají, které testy musí opravdu běžet (`CHECKTHAT_REQUIRE`, `CI=true` u testů proti serveru): chybějící nástroj tam test shodí, místo aby se přeskočil. | APK podepsané vydávacím klíčem z kteréhokoli commitu do main by si telefon vzal jako aktualizaci; zelená úloha, která nic neotestovala, by klamala. |
 | 2026-12 | Zip pro Windows není v image; server si ho stáhne z GitHub releasu své verze a ověří SHA-256 zabudovaný v binárce. Bez internetu jde zip vložit ručně. | Image ~18 MB místo ~80 MB pro všechny, i bez Windows. Instalace i verze zůstávají vázané na vlastní server. |
 | 2026-11 | Desktopové widgety (Linux i Windows) se instalují a aktualizují z vlastního serveru, ne z GitHubu; Android přes Obtainium z GitHub releasů. | Žádný GitHub token na počítači; verze widgetu odpovídá serveru. |
 | 2026-11 | Obyčejné HTTP na portu 16384; šifrování řeší VPN nebo reverse proxy. Android povoluje cleartext. | Server bývá v domácí síti nebo za VPN. |

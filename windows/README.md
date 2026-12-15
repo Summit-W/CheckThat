@@ -30,7 +30,7 @@ or the short one, which asks for the token:
 irm http://<server>:<port>/windows/install | iex
 ```
 
-The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 65 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. The installer speaks English; the first install says it can take a few minutes. The widget follows your Windows language (34 European languages, English for any other); another can be picked in its settings.
+The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 67 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. The installer speaks English; the first install says it can take a few minutes. The widget follows your Windows language (34 European languages, English for any other); another can be picked in its settings.
 
 ## Updates
 
@@ -58,7 +58,7 @@ In the settings: server address, token, language, background calendars on or off
 
 ## Memory and size
 
-The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma. Measured in CI (Windows Server, no graphics card) a while after the start: about 40 MB of memory of its own – roughly what Task Manager shows – and a working set of about 120 MB, most of it the Windows and .NET libraries other programs share. The CI measures it on every change (the *Start the widget* step of the *Windows widget* job). The download is 65 MB (160 MB unpacked). It is not in the server image: the server fetches it from the GitHub release once and keeps it.
+The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma. Measured in CI (Windows Server, no graphics card) a while after the start: about 57 MB of memory of its own – roughly what Task Manager shows – and a working set of about 140 MB, most of it the Windows and .NET libraries other programs share. The CI measures it on every change (the *Start the widget* step of the *Windows widget* job). The download is about 67 MB (160 MB unpacked). It is not in the server image: the server fetches it from the GitHub release once and keeps it.
 
 ## How it is built
 

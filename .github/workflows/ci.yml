@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+
+permissions:
+  contents: read
+
 jobs:
   # Which parts a pull request touches; everything runs on main and when the server,
   # the shared rules or CI itself change (every client is tested against the server)
@@ -32,11 +36,12 @@ jobs:
           fi
           echo "$files"
           touched() { [ "$files" = everything ] || printf '%s\n' "$files" | grep -qE "$1"; }
-          all='^(server/|shared/|\.github/workflows/ci\.yml)'
+          all='^(server/|shared/|\.github/workflows/(ci|release)\.yml)'
           part() { if touched "$all" || touched "$2"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"; }
           part server  '^windows/packaging/install\.ps1$'
           part image   '^(desktop/|windows/packaging/|deploy/|\.dockerignore$|LICENSE$)'
-          part desktop '^(desktop/|windows/CheckThat\.Core/Texts\.g\.cs$)'
+          # (the desktop job also checks that every generated text file is up to date)
+          part desktop '^(desktop/|windows/CheckThat\.Core/Texts\.g\.cs$|android/app/src/main/java/cz/checkthat/logic/TextTables\.g\.kt$|android/app/src/main/res/(values[^/]*/strings\.xml|xml/locales_config\.xml)$)'
           part windows '^(windows/|desktop/plasmoid/contents/code/logic\.js$)'
           part android '^android/'
           cat "$GITHUB_OUTPUT"
@@ -152,7 +157,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
       - run: pip install pyside6-essentials
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
-      - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=plasma-screenshots python -m unittest discover -s desktop/tests -v
+      - run: CHECKTHAT_REQUIRE=plasmoid CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=plasma-screenshots python -m unittest discover -s desktop/tests -v
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -179,7 +184,7 @@ jobs:
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
       # The store against a real server under gjs, then the extension inside a headless
       # GNOME Shell, installed as checkthat-setup installs it and driven by a test probe
-      - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=gnome-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_gnome -v
+      - run: CHECKTHAT_REQUIRE=gnome CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=gnome-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_gnome -v
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -206,7 +211,7 @@ jobs:
       - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
       # The desklet inside a real Cinnamon on a virtual screen, installed as checkthat-setup
       # installs it, clicked and typed into like a person would (tests/cinnamon/probe.py)
-      - run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=cinnamon-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_cinnamon -v
+      - run: CHECKTHAT_REQUIRE=cinnamon CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" CHECKTHAT_SHOTS=cinnamon-screenshots TZ=Europe/Prague python3 -m unittest desktop.tests.test_cinnamon -v
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -358,25 +363,10 @@ jobs:
       - name: Unit and screenshot tests
         run: CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" ./gradlew --no-daemon recordRoborazziDebug lintRelease
 
-      # Signed with the release key when the repository has it, otherwise left unsigned
-      - name: Signing key
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/checkthat.jks"
-            echo "CHECKTHAT_KEYSTORE=$RUNNER_TEMP/checkthat.jks" >> "$GITHUB_ENV"
-          else
-            echo "::warning::Secret ANDROID_KEYSTORE_B64 is missing – the APK stays unsigned (see CONTRIBUTING.md)."
-          fi
-      - name: Signed APK
-        env:
-          CHECKTHAT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          ./gradlew --no-daemon assembleRelease
-          if [ -n "$CHECKTHAT_KEYSTORE" ]; then
-            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "certificate DN"
-          fi
+      # Unsigned: only a release is signed with the release key (release.yml), so no APK that
+      # phones would take as an update comes from an unreleased commit
+      - name: Release APK (unsigned)
+        run: ./gradlew --no-daemon assembleRelease
 
       - uses: actions/upload-artifact@v7
         if: always()
