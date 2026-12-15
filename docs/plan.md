@@ -8,7 +8,28 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 ## Další etapy
 
-Pořadí: J → K. Každá etapa = jedna větev a jeden PR.
+Pořadí: L → J → K. Každá etapa = jedna větev a jeden PR.
+
+### Etapa L – Plasma: neviditelný widget na ploše nesmí chytat myš
+
+Oprava chyby, malá; dělat první.
+
+**Projev:** Když je karta připnutá v rohu (`keepInCorner`), reaguje na ploše prázdný obdélník asi 380×640 jako CheckThat: pravé tlačítko tam otevře nabídku widgetu místo nabídky plochy. V režimu úprav je v tom místě vidět prázdný rámeček s úchyty.
+
+**Příčina:** Kartu v rohu kreslí samostatné okno (`CornerWindow.qml`), widget v Plasmě zůstává na ploše jen jako jeho hostitel. `main.qml` ho chce zmenšit na jeden `gridUnit` přes `Layout.maximumWidth/Height`, jenže Plasma maximum u widgetů na ploše ignoruje: v `GridLayoutManager::adjustToItemSizeHints` (plasma-workspace, `components/containmentlayoutmanager`) je ta část zakomentovaná, uplatní se jen minimum a preferovaná velikost, a ty umí widget pouze zvětšit. Hostiteli tak zůstane velikost, se kterou ho `checkthat-setup --place` přidal (`addWidget(…, 380, 640)`), nebo ta uložená. Obsah je prázdný, ale `ContainmentItem::mousePressEvent` (libplasma) hledá widget pod myší přes `isVisible() && contains()` a hostitele najde. Levé tlačítko bere jeho obal `AppletContainer` (podržení spouští režim úprav).
+
+**Řešení:**
+
+1. V `main.qml` dát `PlasmoidItem` masku `containmentMask`: při `root.inCorner` prázdná položka (`Item` 0×0), jinak `null`. `contains()` pak vrací `false` a pravé tlačítko dostane plocha. Ověřeno v čistém Qt Quick (PySide6), v běžící Plasmě zatím ne.
+2. Stejnou masku dát obalu widgetu (předek s vlastností `editModeCondition`), aby plochou procházelo i levé tlačítko. Jen mimo režim úprav (`Plasmoid.containment.corona.editMode`): v něm musí jít hostitel dál vybrat, přesunout i odebrat. Když se obal nenajde, nic se neděje a platí aspoň bod 1.
+3. Velikost hostitele ani instalátor neměnit: po vypnutí rohu se na stejném místě ukáže celá karta a maska se zruší. Nepoužívat `visible: false` – Plasma ho při vložení widgetu přepisuje na `true`.
+4. Neúčinné `Layout.maximum*` z `main.qml` odebrat a opravit větu o „small invisible dot“ v `desktop/README.md`.
+
+**Testy** (`test_plasmoid.py`): s připnutým rohem `contains()` uprostřed widgetu vrací `false`, po vypnutí `keepInCorner` `true`; obal (náhradní položka v testu) má masku jen mimo režim úprav. Harness běží mimo Wayland, takže `inCorner` je v něm vždy `false` – podmínku pro test zpřístupnit.
+
+**Vyzkoušet v Plasmě:** pravé tlačítko v místě hostitele otevře nabídku plochy, tažení levým tam kreslí výběr, karta v rohu funguje beze změny, v režimu úprav jde hostitel odebrat, po vypnutí rohu jde karta normálně ovládat. Stávající instalace se musí spravit samotnou aktualizací.
+
+**Zeptat se uživatele:** na jeho snímku je hostitel na levém monitoru a karta na pravém, i když ji `CornerWindow.placeOnScreen` má dávat na obrazovku hostitele. Příčina není zjištěná; opravovat jen když kartu chce na monitoru hostitele.
 
 ### Etapa J – Android: sdílení do CheckThatu
 
