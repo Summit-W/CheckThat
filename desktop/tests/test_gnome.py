@@ -271,9 +271,15 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")
+        self.assertTrue(seen["shortcutOpens"])
+        self.assertTrue(seen["shortcutFocus"])
+        self.assertTrue(seen["shortcutAdded"])
+        self.assertTrue(seen["shortcutClosesAfterAdd"])
+        self.assertTrue(seen["shortcutEscCloses"])
         items, _ = self.server_items()
         self.assertIsNotNone(items["Return the library books"]["done_at"])
         self.assertIn("From GNOME Shell", items)
+        self.assertIn("From the shortcut", items)
 
 
 if __name__ == "__main__":

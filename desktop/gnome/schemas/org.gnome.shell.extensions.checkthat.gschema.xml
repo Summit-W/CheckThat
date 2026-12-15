@@ -26,6 +26,11 @@
       <summary>Background calendars</summary>
       <description>Show the events of background calendars between the tasks</description>
     </key>
+    <key name="add-shortcut" type="as">
+      <default>['&lt;Super&gt;&lt;Control&gt;t']</default>
+      <summary>Shortcut to add</summary>
+      <description>Opens the menu with the cursor in the add field</description>
+    </key>
     <key name="view" type="s">
       <choices>
         <choice value='tasks'/>

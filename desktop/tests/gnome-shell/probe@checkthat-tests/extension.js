@@ -40,6 +40,17 @@ function press(keyval) {
     keyboard.notify_keyval(GLib.get_monotonic_time(), keyval, Clutter.KeyState.RELEASED);
 }
 
+// Keys held down (modifiers), one pressed, all let go
+function combo(held, keyval) {
+    const keyboard = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+    for (const key of held)
+        keyboard.notify_keyval(GLib.get_monotonic_time(), key, Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(GLib.get_monotonic_time(), keyval, Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(GLib.get_monotonic_time(), keyval, Clutter.KeyState.RELEASED);
+    for (const key of held.reverse())
+        keyboard.notify_keyval(GLib.get_monotonic_time(), key, Clutter.KeyState.RELEASED);
+}
+
 // A real click of the mouse in the middle of an actor
 async function click(actor) {
     const [x, y] = actor.get_transformed_position();
@@ -153,6 +164,25 @@ async function run() {
     seen.english = view._tabs.tasks.label;
     await shot('8-english', indicator);
     indicator.menu.close();
+    await wait(300);
+
+    // The add shortcut (Super+Ctrl+T): the menu opens with the cursor in the add field;
+    // adding closes it, and so does Esc
+    combo([Clutter.KEY_Super_L, Clutter.KEY_Control_L], Clutter.KEY_t);
+    await wait(500);
+    seen.shortcutOpens = indicator.menu.isOpen;
+    seen.shortcutFocus = global.stage.key_focus === view._taskAdd.entry.clutter_text;
+    await shot('10-shortcut', indicator);
+    view._taskAdd.entry.text = 'From the shortcut';
+    press(Clutter.KEY_Return);
+    await wait(500);
+    seen.shortcutAdded = titles(indicator).includes('From the shortcut');
+    seen.shortcutClosesAfterAdd = !indicator.menu.isOpen;
+    combo([Clutter.KEY_Super_L, Clutter.KEY_Control_L], Clutter.KEY_t);
+    await wait(500);
+    press(Clutter.KEY_Escape);
+    await wait(400);
+    seen.shortcutEscCloses = !indicator.menu.isOpen;
 
     // The settings window (prefs.js, in the Extensions app's own process)
     indicator._settings.set_string('language', 'cs');

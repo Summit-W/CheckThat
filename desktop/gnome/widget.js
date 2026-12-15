@@ -168,6 +168,8 @@ export class View {
         this._taskAdd.entry.text = '';
         this._setQuick(new When());
         this.store.add(fields);
+        if (this.summoned)
+            this.onDismissed?.();
     }
 
     _setQuick(when) {
@@ -403,8 +405,19 @@ export class View {
         });
     }
 
+    // Opened by the keyboard shortcut: the cursor in the add field; adding an item or Esc
+    // closes the menu again (onDismissed)
+    summon() {
+        if (this.page !== 'tasks')
+            this.settings.set_string('view', 'tasks');
+        this.reset();
+        this.summoned = true;
+        this._taskAdd.entry.grab_key_focus();
+    }
+
     // When the menu closes, the next opening starts at the list
     reset() {
+        this.summoned = false;
         this._closeSub(false);
         this._moreBox.hide();
     }
