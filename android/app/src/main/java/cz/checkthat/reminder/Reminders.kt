@@ -1,5 +1,7 @@
 package cz.checkthat.reminder
 
+import cz.checkthat.logic.missedCountdownAlarms
+import cz.checkthat.logic.missedAlarms
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -114,7 +116,24 @@ object Alarms {
             if (exact) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
             else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
         }
-        prefs.edit().putStringSet("keys", keys).apply()
+        prefs.edit().putStringSet("keys", keys).putLong(PLANNED_AT, now.toEpochMilli()).apply()
+    }
+
+    private const val PLANNED_AT = "planned_at"
+
+    /** After the phone starts (or its clock jumps): the reminders it missed, shown now. */
+    suspend fun showMissed(context: Context) = planning.withLock {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val plannedAt = prefs.getLong(PLANNED_AT, 0L).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+        val repo = context.repo
+        val zone = ZoneId.systemDefault()
+        val now = Instant.now()
+        val items = repo.openItems().associateBy { it.id }
+        for (alarm in missedAlarms(items.values.toList(), zone, plannedAt, now))
+            items[alarm.itemId]?.let { Notifications.showItem(context, it, alarm.day) }
+        val countdowns = repo.countdowns().associateBy { it.id }
+        for (alarm in missedCountdownAlarms(countdowns.values.toList(), zone, plannedAt, now))
+            countdowns[alarm.countdownId]?.let { Notifications.showCountdown(context, it, alarm.day) }
     }
 
     /** The reminder about [target] rings again in [minutes]. */
@@ -245,6 +264,7 @@ class SnoozeReceiver : BroadcastReceiver() {
 /** After a restart, an update of the app or a change of the clock, the alarms are planned again. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = work(context) { app ->
+        Alarms.showMissed(app)  // before the planning below moves on its time
         refreshOutside(app)
         SyncWorker.schedulePeriodic(app)
     }

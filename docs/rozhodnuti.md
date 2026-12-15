@@ -63,6 +63,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Připomínky zmeškané při vypnutém telefonu (nebo skoku hodin) se po startu ukážou, nejvýš 6 h zpátky: od posledního plánování (`planned_at`), které se posune s každou zazvoněnou připomínkou. | Připomínka nesmí potichu zmizet; starší by po probuzení jen obtěžovaly. |
 | 2026-12 | Sdílený text otevře předvyplněnou Novou položku, neukládá se sám. Předmět (e-mail) je název, jinak první řádek; název max. 100 znaků (zkrácený s „…“), celý řádek pak zůstane v poznámce. | Uživatel vidí, co vznikne, a může upravit datum; delší název by se v agendě a widgetech nevešel, nic se neztratí. |
 | 2026-12 | Gradle 9, AGP 9 (vestavěný Kotlin), `compileSdk` 37.2, targetSdk zůstává 35. R8 připnuté na 9.6.1 v `android/build.gradle.kts`. | Nové Compose chce API 37.1+, to umí až AGP 9. R8 9.5.29 z AGP 9.5.3 náhodně mění mapování (a tím otisk v `classes.dex`), build pak není reprodukovatelný. |
 | 2026-12 | Verze aplikace je ve zdrojích (`android/version.properties`, `versionCode` = X·10000 + Y·100 + Z), ne jen v tagu; zvyšuje se v PR před vydáním a release workflow kontroluje, že sedí s tagem. | F-Droid zjišťuje verzi ze zdrojů u tagu; výpočet kódu z tagu jeho dokumentace nepopisuje. |

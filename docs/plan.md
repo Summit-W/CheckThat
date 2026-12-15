@@ -21,7 +21,6 @@ Pořadí: zatím nic dalšího. Každá etapa = jedna větev a jeden PR.
 
 Ověřené, ale větší:
 
-- [ ] Android: připomínka, která měla zazvonit, když byl telefon vypnutý, se ztratí (po startu ukázat zmeškané za posledních pár hodin).
 - [ ] F-Droid staví APK s JDK z Debianu, CI kontroluje reprodukovatelnost s Temurinem: kontrolu spustit v kontejneru jako F-Droid.
 - [ ] Akce třetích stran ve workflow připnout na SHA (Dependabot je udržuje).
 - [ ] Drobnosti: Cinnamon neodebírá `idle_add` při odebrání deskletu; Windows `async void ShowNotice`; server `calendars.Update` čte mimo zámek, chyba kalendáře s měnícím se textem zvedá `rev` každou hodinu, `/health` bez přihlášení ukazuje text chyby zrcadla (cesty).

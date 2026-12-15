@@ -30,7 +30,7 @@ You can change the server later in the app's menu.
 - **Agenda** – everything ahead, by day; tick an item off (undo is offered for a moment), tap it to edit or delete it.
 - **Calendar** – scrolls week by week; tap a day for its list, including faded history.
 - **Countdowns** – sorted by the days left; new ones get reminders 3 days before and on the day at 9:00.
-- **Reminders** – a notification with **Done**, **In 10 min** and **In 1 h**; tapping it opens the item.
+- **Reminders** – a notification with **Done**, **In 10 min** and **In 1 h**; tapping it opens the item. Reminders missed while the phone was off (up to 6 hours back) show when it starts again.
 
 ## Widgets
 

@@ -1,5 +1,7 @@
 package cz.checkthat.logic
 
+import cz.checkthat.data.Countdown
+import java.time.Duration
 import cz.checkthat.data.Item
 import cz.checkthat.data.Reminder
 import java.time.Instant
@@ -62,6 +64,21 @@ fun upcomingAlarms(items: List<Item>, zone: ZoneId, now: Instant): List<Alarm> =
         .sortedBy { it.at }
         .take(MAX_ALARMS)
         .toList()
+
+/** How far back reminders missed while the phone was off are still shown after it starts. */
+val MISSED_FOR: Duration = Duration.ofHours(6)
+
+/** The reminders that should have rung after [plannedAt] (the last planning) up to [now], at most
+ *  [MISSED_FOR] back: the phone was off, or its clock jumped. None without a last planning. */
+fun missedAlarms(items: List<Item>, zone: ZoneId, plannedAt: Instant?, now: Instant): List<Alarm> {
+    if (plannedAt == null || !plannedAt.isBefore(now)) return emptyList()
+    return upcomingAlarms(items, zone, maxOf(plannedAt, now.minus(MISSED_FOR))).filter { !it.at.isAfter(now) }
+}
+
+fun missedCountdownAlarms(countdowns: List<Countdown>, zone: ZoneId, plannedAt: Instant?, now: Instant): List<CountdownAlarm> {
+    if (plannedAt == null || !plannedAt.isBefore(now)) return emptyList()
+    return countdownAlarms(countdowns, zone, maxOf(plannedAt, now.minus(MISSED_FOR))).filter { !it.at.isAfter(now) }
+}
 
 // The choices in the new item form, as in the desktop widget.
 
