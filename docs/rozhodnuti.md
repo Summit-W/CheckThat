@@ -68,6 +68,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Plasma: hostitel karty v rohu si nechá velikost i místo a pouští myš na plochu přes prázdnou `containmentMask` (na sobě; na obalu `AppletContainer` jen mimo režim úprav). Karta v rohu se ukáže až se známou obrazovkou hostitele. | Plasma u widgetů na ploše ignoruje maximální velikost a `visible: false` přepisuje; v režimu úprav musí jít hostitel přesunout a odebrat, po vypnutí rohu se na jeho místě ukáže celá karta. |
 | 2026-12 | Cinnamon: obsah karty je kód rozšíření pro GNOME převedený při balení (`cinnamon-desklet.sh`), ne vlastní kopie; úpravy se vysouvají uvnitř karty jako v GNOME, ne v modálních dialozích. Klávesnici si karta bere jen při psaní (`pushModal`), Esc nebo klik mimo ji vrací. | Jedna kopie kódu pro obě prostředí; desklet nemá vlastní okno. |
 | 2026-12 | Cinnamon: nastavení v okně Cinnamonu (`settings-schema.json`), popisky v jiném jazyce přes `settings-override.json`, který desklet sám zapíše z `logic.js` podle jazyka; poprvé se sám přesune do pravého horního rohu; po změně motivu ho Cinnamon načte znovu. | Nativní nastavení bez překladových souborů; Cinnamon neumí přebarvit text karty za běhu. |
 | 2026-12 | Windows: WinUI 3, samostatná složka (bez MSIX), okno bez rámečku v pravém horním rohu pod ostatními okny. | Nativní vzhled bez podpisového certifikátu. |

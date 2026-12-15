@@ -34,10 +34,16 @@ Window {
     height: 660
     visible: true
     color: "transparent"
-    Loader {
-        objectName: "plasmoid"
+    // stands in for Plasma's AppletContainer around the widget
+    Item {
+        objectName: "container"
+        property int editModeCondition: 0
         anchors.fill: parent
-        source: MAIN
+        Loader {
+            objectName: "plasmoid"
+            anchors.fill: parent
+            source: MAIN
+        }
     }
 }
 """

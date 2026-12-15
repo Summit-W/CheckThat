@@ -12,15 +12,52 @@ import "../code/logic.js" as Logic
 // the widget Plasma places on the desktop then only hosts it. Without a Wayland
 // layer shell, or with the corner turned off in the settings, it shows on the
 // desktop like any widget. In a panel it is an icon that opens the list.
+//
+// Plasma keeps the host at its old size (it ignores a maximum size for desktop
+// widgets), so while the card is in the corner the host lets the mouse through
+// to the desktop: an empty containmentMask on it and, outside edit mode, on the
+// container Plasma wraps it in.
 PlasmoidItem {
     id: root
 
     readonly property string lang: Logic.language(Plasmoid.configuration.language, Qt.locale().uiLanguages[0] || Qt.locale().name)
     // On the desktop the widget draws its own card; in a panel the popup has Plasma's
     readonly property bool onDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
-    readonly property bool wantCorner: onDesktop && Plasmoid.configuration.keepInCorner === true
-                                       && Qt.platform.pluginName === "wayland"
+    property bool wayland: Qt.platform.pluginName === "wayland"   // the tests set it
+    readonly property bool wantCorner: onDesktop && Plasmoid.configuration.keepInCorner === true && wayland
     readonly property bool inCorner: wantCorner && cornerLoader.status === Loader.Ready
+    readonly property bool editMode: Plasmoid.containment && Plasmoid.containment.corona
+                                     ? Plasmoid.containment.corona.editMode === true : false
+
+    // Where the mouse goes through: a mask with nothing in it
+    Item {
+        id: noArea
+        width: 0
+        height: 0
+    }
+    containmentMask: inCorner ? noArea : null
+
+    // Plasma's AppletContainer (the ancestor with editModeCondition) takes the left
+    // button itself; in edit mode it keeps it, so the host can still be moved or removed
+    property Item container: null
+    function findContainer() {
+        var item = parent
+        while (item && !("editModeCondition" in item))
+            item = item.parent
+        if (item === container)
+            return
+        if (container)
+            container.containmentMask = null
+        container = item
+        if (item)
+            item.containmentMask = Qt.binding(() => root.inCorner && !root.editMode ? noArea : null)
+    }
+    onParentChanged: findContainer()
+    onInCornerChanged: findContainer()
+    Component.onDestruction: {
+        if (container)
+            container.containmentMask = null
+    }
 
     Store {
         id: tasks
@@ -42,13 +79,11 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
-        // Pinned to the corner, what stays on the desktop is just a small, empty spot
+        // Pinned to the corner, the host is empty (a new one asks for a small size)
         Layout.preferredWidth: root.inCorner ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 21
         Layout.preferredHeight: root.inCorner ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 30
         Layout.minimumWidth: root.inCorner ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 14
         Layout.minimumHeight: root.inCorner ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 14
-        Layout.maximumWidth: root.inCorner ? Kirigami.Units.gridUnit : Infinity
-        Layout.maximumHeight: root.inCorner ? Kirigami.Units.gridUnit : Infinity
 
         Loader {
             anchors.fill: parent
@@ -82,7 +117,7 @@ PlasmoidItem {
     }
 
     onExpandedChanged: {
-        if (expanded)
+        if (root.expanded)
             tasks.refresh()
     }
 
@@ -91,5 +126,8 @@ PlasmoidItem {
     }
 
     onOnDesktopChanged: updateBackground()
-    Component.onCompleted: updateBackground()
+    Component.onCompleted: {
+        updateBackground()
+        findContainer()
+    }
 }

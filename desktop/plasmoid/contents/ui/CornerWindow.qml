@@ -49,7 +49,9 @@ Window {
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
     onHostScreenChanged: replaceTimer.restart()
-    Component.onCompleted: placeOnScreen()
+    // Not right away: main.qml sets hostScreen only after loading, and a first
+    // surface on another screen did not always move over
+    Component.onCompleted: Qt.callLater(placeOnScreen)
 
     // Screens settle a moment after a change; then show the widget where the desktop is
     Timer {

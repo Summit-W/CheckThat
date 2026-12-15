@@ -29,6 +29,8 @@ try:
     from PySide6.QtCore import QMetaObject, QObject, QPointF, Qt, QUrl
     from PySide6.QtTest import QTest
     from PySide6.QtQml import QQmlComponent
+    from PySide6.QtQuick import QQuickItem
+    from shiboken6 import Shiboken
     import layershell_stub  # noqa: F401  (registers org.kde.layershell for CornerWindow.qml)
 except ImportError:
     Plasmoid = None
@@ -332,6 +334,31 @@ class PlasmoidAgainstServer(unittest.TestCase):
         corner.close()
         corner.deleteLater()
         widget.process(0.1)
+
+    def test_pinned_to_the_corner_the_host_lets_the_mouse_through(self):
+        widget = self.widget()
+        root = Shiboken.wrapInstance(Shiboken.getCppPointer(widget.root)[0], QQuickItem)
+        container = Shiboken.wrapInstance(Shiboken.getCppPointer(widget.find("container"))[0], QQuickItem)
+        middle = QPointF(root.width() / 2, root.height() / 2)
+        self.assertTrue(root.contains(middle))
+        self.assertIsNone(container.property("containmentMask"))
+        root.setProperty("wayland", True)  # the harness runs off Wayland
+        self.assertTrue(widget.wait(lambda: root.property("inCorner")))
+        self.assertFalse(root.contains(middle))  # the right button goes to the desktop
+        self.assertFalse(container.contains(middle))  # and so does the left one
+        corona = widget.engine.singletonInstance("org.kde.plasma.plasmoid", "Plasmoid").property("containment").property("corona")
+        corona.setProperty("editMode", True)
+        widget.process(0.05)
+        self.assertTrue(container.contains(middle))  # in edit mode the host can be moved and removed
+        self.assertFalse(root.contains(middle))
+        corona.setProperty("editMode", False)
+        widget.process(0.05)
+        self.assertFalse(container.contains(middle))
+        widget.set_config("keepInCorner", False)
+        self.assertTrue(widget.wait(lambda: not root.property("inCorner")))
+        self.assertTrue(root.contains(middle))
+        self.assertTrue(container.contains(middle))
+        self.assertNoWarnings(widget)
 
     def test_in_a_panel_it_is_an_icon_with_a_count(self):
         self.push({"id": "a", "title": "A", "start": date.today().isoformat(), "all_day": True})
