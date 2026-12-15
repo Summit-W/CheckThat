@@ -157,6 +157,30 @@ def main():
     shot("8-countdown")
     ev("d.view.back(); d.view.settings.set_string('view', 'tasks'); return true")
 
+    # The add shortcut: the desklets above the windows with the cursor in the add field;
+    # Enter adds and puts them back, and so does Esc
+    LOWERED = "return !d._summoned && !d._modal && !imports.ui.main.deskletContainer.isModal"
+    seen["shortcutTaken"] = ev("return d.settings.getValue('shortcut-taken')")
+    xdotool("key", "super+ctrl+t")
+    wait_for("return d._summoned && d._modal", 10)
+    seen["shortcutRaises"] = ev("return imports.ui.main.deskletContainer.isModal")
+    seen["shortcutFocus"] = ev("return global.stage.get_key_focus() === d.view._taskAdd.entry.clutter_text")
+    shot("10-shortcut")
+    xdotool("type", "--delay", "40", "From the shortcut")
+    xdotool("key", "Return")
+    wait_for("return d.store.rows.some(r => r.title === 'From the shortcut')", 20)
+    seen["shortcutLowersAfterAdd"] = ev(LOWERED)
+    xdotool("key", "super+ctrl+t")
+    wait_for("return d._summoned && d._modal", 10)
+    xdotool("key", "Escape")
+    seen["shortcutLowersOnEsc"] = ev(LOWERED)
+    # One Cinnamon uses itself (Alt+F4 closes windows): the settings say so
+    change_setting("add-shortcut", "<Alt>F4::")
+    wait_for("return d.settings.getValue('shortcut-taken') === true", 10)
+    seen["takenLabel"] = json.loads((FOLDER / "settings-override.json").read_text())["shortcut-taken-label"]["description"]
+    change_setting("add-shortcut", "<Super><Control>t::")
+    wait_for("return d.settings.getValue('shortcut-taken') === false", 10)
+
     # Settings as the settings window changes them
     change_setting("language", "en")
     wait_for("return d.view._tabs.tasks.label === 'Tasks'", 10)
