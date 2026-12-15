@@ -69,7 +69,7 @@ fun upcomingAlarms(items: List<Item>, zone: ZoneId, now: Instant): List<Alarm> =
 val MISSED_FOR: Duration = Duration.ofHours(6)
 
 /** The reminders that should have rung after [plannedAt] (the last planning) up to [now], at most
- *  [MISSED_FOR] back: the phone was off, or its clock jumped. None without a last planning. */
+ *  [MISSED_FOR] back: the phone was off. None without a last planning. */
 fun missedAlarms(items: List<Item>, zone: ZoneId, plannedAt: Instant?, now: Instant): List<Alarm> {
     if (plannedAt == null || !plannedAt.isBefore(now)) return emptyList()
     return upcomingAlarms(items, zone, maxOf(plannedAt, now.minus(MISSED_FOR))).filter { !it.at.isAfter(now) }

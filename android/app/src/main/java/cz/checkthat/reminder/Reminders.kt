@@ -1,5 +1,7 @@
 package cz.checkthat.reminder
 
+import kotlinx.coroutines.CancellationException
+import android.util.Log
 import cz.checkthat.logic.missedCountdownAlarms
 import cz.checkthat.logic.missedAlarms
 import android.Manifest
@@ -264,7 +266,17 @@ class SnoozeReceiver : BroadcastReceiver() {
 /** After a restart, an update of the app or a change of the clock, the alarms are planned again. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = work(context) { app ->
-        Alarms.showMissed(app)  // before the planning below moves on its time
+        // Only after the phone was off: when the clock jumps, the system rings what's due itself.
+        // Before the planning below moves its time on; a failure here mustn't stop that planning
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            try {
+                Alarms.showMissed(app)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("CheckThat", "showing missed reminders failed", e)
+            }
+        }
         refreshOutside(app)
         SyncWorker.schedulePeriodic(app)
     }
