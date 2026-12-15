@@ -58,6 +58,10 @@ Type naturally, and the date and time are taken from the text:
 
 You can always adjust the date, time, reminder and repeat by hand before saving.
 
+## Sharing into CheckThat
+
+Share text from any app (a message, a web page, an e-mail) and choose **CheckThat**: a new item opens filled in. The first line, or an e-mail's subject, is the title and the rest goes to the note. A date and time in the title are recognised as when typing. Nothing is saved until you tap **Save**, and it works offline too.
+
 ## Background calendars
 
 Someone else's calendar – a timetable, shifts, holidays – can show beside your items, in its own colour and read-only: **Agenda → ⋯ → Background calendars → Add calendar**. Paste its `.ics` (or `webcal://`) address, which the server refreshes every hour, or upload an `.ics` file. The server keeps them, so every device sees the same ones.
@@ -70,6 +74,7 @@ See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for building and testing. A map of t
 
 | File | What it does |
 |---|---|
+| `logic/Share.kt` | title and note from shared text |
 | `logic/Recognize.kt` | today, tomorrow, the day after tomorrow and times from text |
 | `logic/Agenda.kt` | groups by day and month, time labels, occurrences of repeating items |
 | `logic/Repeat.kt` | repeats (RRULE): occurrences; checking one off moves to the next – same as the desktop (`logic.js`) |
