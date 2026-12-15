@@ -317,15 +317,23 @@ jobs:
                   foreach (var c in text.ToUpperInvariant()) Press((byte)c);
               }
               public static bool InFront(int pid) { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p == pid; }
+              [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int size);
+              public static string Front() {
+                  var h = GetForegroundWindow(); uint p; GetWindowThreadProcessId(h, out p);
+                  var name = new System.Text.StringBuilder(256); GetClassName(h, name, 256);
+                  return name + " (process " + p + ")";
+              }
           }
           '@
           if (-not [Keys]::Taken()) { throw 'the widget did not take Win+Ctrl+T' }
           [Keys]::Press(0x5B, 0x11, 0x54)  # Win, Ctrl, T
+          "in front after Win+Ctrl+T: $([Keys]::Front()), the widget is process $id"
           if (-not [Keys]::InFront($id)) { throw 'Win+Ctrl+T did not bring the widget to the front' }
           [Keys]::Type('SHORTCUT')
           [Keys]::Press(0x0D)  # Enter
           "shortcut: works"
           } -args $widget.Id
+          if ($LASTEXITCODE -ne 0) { throw 'the add shortcut' }
           Start-Sleep 3
           if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'shortcut')) { throw 'the item typed after Win+Ctrl+T was not added' }
           # What it looks like (Windows Server, no acrylic): its window into the artifact, even

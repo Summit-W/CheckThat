@@ -109,7 +109,17 @@ sealed class DesktopWindow : Window
         if (Native.IsIconic(hwnd))
             Native.ShowWindow(hwnd, Native.SwShowNoActivate);
         Native.SetWindowPos(hwnd, Native.HwndTop, 0, 0, 0, 0, Native.SwpNoMove | Native.SwpNoSize | Native.SwpShowWindow);
-        Native.SetForegroundWindow(hwnd);  // allowed: the shortcut was pressed for this program
+        if (Native.SetForegroundWindow(hwnd) && Native.GetForegroundWindow() == hwnd)
+            return;
+        // Windows may keep the front for the window that has it: joined to its input for a
+        // moment, this one may take it
+        var other = Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), IntPtr.Zero);
+        var self = Native.GetCurrentThreadId();
+        if (other == 0 || other == self)
+            return;
+        Native.AttachThreadInput(self, other, true);
+        Native.SetForegroundWindow(hwnd);
+        Native.AttachThreadInput(self, other, false);
     }
 
     /// <summary>Back under the windows, and the keyboard back to the window that had it.</summary>

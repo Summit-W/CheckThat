@@ -162,7 +162,15 @@ def main():
     LOWERED = "return !d._summoned && !d._modal && !imports.ui.main.deskletContainer.isModal"
     seen["shortcutTaken"] = ev("return d.settings.getValue('shortcut-taken')")
     xdotool("key", "super+ctrl+t")
-    wait_for("return d._summoned && d._modal", 10)
+    try:
+        wait_for("return d._summoned && d._modal", 10)
+    except RuntimeError:
+        state = ev("const f = global.stage.get_key_focus(); return {summoned: !!d._summoned, modal: d._modal, "
+                   "raised: imports.ui.main.deskletContainer.isModal, taken: d.settings.getValue('shortcut-taken'), "
+                   "binding: d.settings.getValue('add-shortcut'), focus: f ? f.toString() : null, "
+                   "bound: [...imports.ui.main.keybindingManager.bindings.values()].map(b => b.name + ' ' + b.bindings)"
+                   ".filter(s => s.includes('checkthat') || s.includes('Super'))}")
+        raise RuntimeError(f"the shortcut: {json.dumps(state)}")
     seen["shortcutRaises"] = ev("return imports.ui.main.deskletContainer.isModal")
     seen["shortcutFocus"] = ev("return global.stage.get_key_focus() === d.view._taskAdd.entry.clutter_text")
     shot("10-shortcut")
