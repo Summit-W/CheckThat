@@ -1,0 +1,6 @@
+• Share text from any app into CheckThat: a new item opens filled in
+• Reminders missed while the phone was off show when it starts again
+• Repeats follow the phone's time zone, as on the desktop
+• A change the server refuses no longer stays on the phone as if saved
+• Unsent changes survive switching to another server
+• Fixes: sync errors no longer leave it "syncing", reminders planned one at a time
