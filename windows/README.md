@@ -42,6 +42,7 @@ Automatic. Once an hour the widget asks your server whether it has another versi
 |---|---|
 | **Tasks** / **Countdowns** | switches the view (remembered) |
 | **Add a task…** and Enter | new task; Esc discards it |
+| **Win+Ctrl+T** (anywhere) | the widget comes above the windows with the cursor in the add field; Enter or Esc puts it back |
 | calendar icon in the field | Today / Tomorrow / Next Monday / No date, a calendar, the time and the reminder (Cancel / OK); the choice shows in the field in your accent colour |
 | check box | the task is done (on the phone too); a repeating one moves on to its next date |
 | a row | edit: title, date, time, reminder, notes; Delete |
@@ -50,7 +51,7 @@ Automatic. Once an hour the widget asks your server whether it has another versi
 | **Add a countdown…** and Enter | name, date, birthday, known year, reminders |
 | ⋯ | refresh now (otherwise every minute), settings, quit |
 
-In the settings: server address, token, language, background calendars on or off, starting after sign-in. Start the widget again from the Start menu (*CheckThat*).
+In the settings: server address, token, language, background calendars on or off, starting after sign-in, the add shortcut (typed like `Win+Ctrl+T`, empty for none; one another program already uses is refused). Start the widget again from the Start menu (*CheckThat*).
 
 ## Uninstall
 

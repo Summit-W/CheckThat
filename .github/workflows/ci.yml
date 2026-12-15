@@ -292,6 +292,42 @@ jobs:
           "memory: working set $([Math]::Round($widget.WorkingSet64 / 1MB)) MB, private $([Math]::Round($widget.PrivateMemorySize64 / 1MB)) MB"
           if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'ci1')) { throw 'the widget did not sync' }
           "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"
+          # The add shortcut: taken by the widget, Win+Ctrl+T brings it to the front with the
+          # cursor in the add field, Enter adds
+          powershell.exe -NoProfile -Command {
+          param($id)
+          Add-Type -TypeDefinition @'
+          using System; using System.Runtime.InteropServices; using System.Threading;
+          public static class Keys {
+              [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr hwnd, int id, uint mods, uint key);
+              [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hwnd, int id);
+              [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+              [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+              [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+              public static bool Taken() {
+                  if (RegisterHotKey(IntPtr.Zero, 7, 0x8 | 0x2, 0x54)) { UnregisterHotKey(IntPtr.Zero, 7); return false; }
+                  return Marshal.GetLastWin32Error() == 1409;  // ERROR_HOTKEY_ALREADY_REGISTERED
+              }
+              public static void Press(params byte[] keys) {
+                  foreach (var k in keys) keybd_event(k, 0, 0, UIntPtr.Zero);
+                  for (var i = keys.Length - 1; i >= 0; i--) keybd_event(keys[i], 0, 2, UIntPtr.Zero);
+                  Thread.Sleep(800);
+              }
+              public static void Type(string text) {
+                  foreach (var c in text.ToUpperInvariant()) Press((byte)c);
+              }
+              public static bool InFront(int pid) { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p == pid; }
+          }
+          '@
+          if (-not [Keys]::Taken()) { throw 'the widget did not take Win+Ctrl+T' }
+          [Keys]::Press(0x5B, 0x11, 0x54)  # Win, Ctrl, T
+          if (-not [Keys]::InFront($id)) { throw 'Win+Ctrl+T did not bring the widget to the front' }
+          [Keys]::Type('SHORTCUT')
+          [Keys]::Press(0x0D)  # Enter
+          "shortcut: works"
+          } -args $widget.Id
+          Start-Sleep 3
+          if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'shortcut')) { throw 'the item typed after Win+Ctrl+T was not added' }
           # What it looks like (Windows Server, no acrylic): its window into the artifact, even
           # though it sits under the runner's console
           # (in Windows PowerShell, whose .NET Framework has System.Drawing at hand)

@@ -32,6 +32,7 @@ public sealed class Settings
     public string Language { get; set; } = "";   // a language code (Texts.Languages), or "" for the system's
     public bool ShowBackground { get; set; } = true;
     public string View { get; set; } = "tasks";  // "tasks" or "countdowns"
+    public string Shortcut { get; set; } = Hotkey.Default;  // the add shortcut, "" for none
 
     public static Settings Load(string? file = null)
     {
@@ -45,7 +46,9 @@ public sealed class Settings
                     Token = J.Text(o["token"]).Trim(),
                     Language = Texts.Known(J.Text(o["language"])) ? J.Text(o["language"]) : "",
                     ShowBackground = o["show_background"] is null || J.Truthy(o["show_background"]),
-                    View = J.Text(o["view"]) == "countdowns" ? "countdowns" : "tasks"
+                    View = J.Text(o["view"]) == "countdowns" ? "countdowns" : "tasks",
+                    Shortcut = o["shortcut"] is null ? Hotkey.Default
+                        : J.Text(o["shortcut"]) == "" ? "" : Hotkey.Parse(J.Text(o["shortcut"]))?.ToString() ?? Hotkey.Default
                 };
         }
         catch (Exception)
@@ -64,7 +67,8 @@ public sealed class Settings
             ["token"] = Token,
             ["language"] = Language,
             ["show_background"] = ShowBackground,
-            ["view"] = View
+            ["view"] = View,
+            ["shortcut"] = Shortcut
         };
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
         var temporary = file + ".tmp";

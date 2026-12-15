@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace CheckThat;
 
 // The few Win32 calls WinUI has no API for: keeping the window under the others,
-// rounded corners, noticing a new foreground window or a changed screen.
+// rounded corners, noticing a new foreground window or a changed screen, the add shortcut.
 static partial class Native
 {
     public static readonly IntPtr HwndTop = IntPtr.Zero;
@@ -23,6 +23,8 @@ static partial class Native
     public const uint WmSettingChange = 0x001A;
     public const uint WmDpiChanged = 0x02E0;
     public const uint WmSysCommand = 0x0112;
+    public const uint WmHotkey = 0x0312;
+    public const uint ModNoRepeat = 0x4000;
     public const int SpiSetWorkArea = 0x002F;
     public const int ScMinimize = 0xF020;
 
@@ -93,6 +95,22 @@ static partial class Native
 
     [LibraryImport("user32.dll")]
     public static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool UnregisterHotKey(IntPtr hwnd, int id);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsWindow(IntPtr hwnd);
 
     // Windows 11 is build 22000 and later
     public static bool IsWindows11 => Environment.OSVersion.Version.Build >= 22000;

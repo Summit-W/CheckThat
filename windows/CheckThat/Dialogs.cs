@@ -227,9 +227,13 @@ static class Dialogs
 
     // ── settings ─────────────────────────────────────────────────
 
-    public sealed record SettingsForm(string Server, string Token, string Language, bool ShowBackground, bool StartAtLogin);
+    public sealed record SettingsForm(string Server, string Token, string Language, bool ShowBackground, bool StartAtLogin,
+        string Shortcut);
 
-    public static async Task<SettingsForm?> SettingsAsync(XamlRoot root, string lang, SettingsForm form, string version)
+    /// <param name="taken">The shortcut in the form is refused now.</param>
+    /// <param name="tryShortcut">Registers a shortcut; false when Windows refuses it.</param>
+    public static async Task<SettingsForm?> SettingsAsync(XamlRoot root, string lang, SettingsForm form, string version,
+        bool taken, Func<string, bool> tryShortcut)
     {
         var dialog = Dialog(root, Texts.T(lang, "settings"), lang);
         dialog.PrimaryButtonText = Texts.T(lang, "save");
@@ -245,6 +249,27 @@ static class Dialogs
         language.SelectedIndex = Math.Max(0, Array.IndexOf(languages, form.Language));
         var background = new ToggleSwitch { Header = Texts.T(lang, "show_background"), IsOn = form.ShowBackground };
         var login = new ToggleSwitch { Header = Texts.T(lang, "start_at_login"), IsOn = form.StartAtLogin };
+        // Typed as text ("Win+Ctrl+T"): pressing Win in a field would reach Windows itself
+        var shortcut = new TextBox { Header = Texts.T(lang, "shortcut"), Text = form.Shortcut, PlaceholderText = Hotkey.Default };
+        var shortcutProblem = Ui.Text("", 12, Ui.Tertiary);
+        shortcutProblem.TextWrapping = TextWrapping.Wrap;
+        void ShowProblem(string text)
+        {
+            shortcutProblem.Text = text == "" ? "" : Texts.T(lang, "shortcut_taken", "shortcut", text);
+            shortcutProblem.Visibility = text == "" ? Visibility.Collapsed : Visibility.Visible;
+        }
+        ShowProblem(taken ? form.Shortcut : "");
+        shortcut.TextChanged += (_, _) => ShowProblem("");
+        dialog.PrimaryButtonClick += (_, e) =>
+        {
+            var text = shortcut.Text.Trim();
+            var key = Hotkey.Parse(text);
+            if (text != "" && (key == null || !tryShortcut(key.ToString()!)))
+            {
+                e.Cancel = true;
+                ShowProblem(key?.ToString() ?? text);
+            }
+        };
 
         var panel = new StackPanel { Spacing = 12, MinWidth = 260 };
         panel.Children.Add(server);
@@ -252,12 +277,14 @@ static class Dialogs
         panel.Children.Add(language);
         panel.Children.Add(background);
         panel.Children.Add(login);
+        panel.Children.Add(shortcut);
+        panel.Children.Add(shortcutProblem);
         panel.Children.Add(Ui.Text(Texts.T(lang, "version", "version", version), 12, Ui.Tertiary));
         dialog.Content = Scroll(panel);
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
             return null;
         return new SettingsForm(server.Text.Trim(), token.Password.Trim(), languages[Math.Max(0, language.SelectedIndex)],
-            background.IsOn, login.IsOn);
+            background.IsOn, login.IsOn, Hotkey.Parse(shortcut.Text)?.ToString() ?? "");
     }
 }
