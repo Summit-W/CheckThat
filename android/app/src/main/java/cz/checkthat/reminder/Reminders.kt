@@ -29,6 +29,8 @@ import cz.checkthat.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -66,14 +68,19 @@ object Alarms {
             flags or PendingIntent.FLAG_IMMUTABLE,
         )
 
+    // One planning at a time (a sync, a reminder ringing, a snooze, a restart can come
+    // together), each from data read inside it: an older read can't undo a newer plan
+    private val planning = Mutex()
+    private val prefsLock = Any()
+
     /** Plans the alarms for what is in the app now. */
-    suspend fun refresh(context: Context) {
+    suspend fun refresh(context: Context) = planning.withLock {
         val repo = context.repo
         reschedule(context, repo.openItems(), repo.countdowns())
     }
 
     /** Plans exactly the reminders of [items] and [countdowns] still to come (and the snoozed ones), and cancels the rest. */
-    fun reschedule(context: Context, items: List<Item>, countdowns: List<Countdown>) {
+    fun reschedule(context: Context, items: List<Item>, countdowns: List<Countdown>) = synchronized(prefsLock) {
         val manager = context.getSystemService(AlarmManager::class.java)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val zone = ZoneId.systemDefault()
@@ -111,7 +118,7 @@ object Alarms {
     }
 
     /** The reminder about [target] rings again in [minutes]. */
-    fun snooze(context: Context, target: Target, minutes: Long) {
+    fun snooze(context: Context, target: Target, minutes: Long) = synchronized(prefsLock) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val at = Instant.now().plusSeconds(minutes * 60).toEpochMilli()
         val others = prefs.getStringSet(SNOOZES, emptySet()).orEmpty().filterNot { it.endsWith("|" + target.path) }
