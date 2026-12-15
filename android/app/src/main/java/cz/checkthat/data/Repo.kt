@@ -1,5 +1,7 @@
 package cz.checkthat.data
 
+import kotlinx.coroutines.CancellationException
+import android.util.Log
 import android.content.Context
 import androidx.room.withTransaction
 import cz.checkthat.logic.BgEntry
@@ -270,6 +272,16 @@ class Repo(context: Context) {
                     else it.copy(state = SyncStatus.State.Error,
                         message = "${e.status}${if (e.message.isNullOrEmpty()) "" else " " + e.message}")
                 }
+                dataChanged = true  // (a pull can stop after part of it is stored)
+                false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An answer it can't read (a newer server, a proxy's page) or a database error:
+                // said in the status, instead of "syncing" for ever
+                Log.w("CheckThat", "sync failed", e)
+                _status.update { it.copy(state = SyncStatus.State.Error, message = e.message ?: e.javaClass.simpleName) }
+                dataChanged = true
                 false
             }
             _status.update { it.copy(pending = pendingCount()) }

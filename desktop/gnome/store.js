@@ -358,7 +358,13 @@ export class Store {
                 failed({status, text: 'invalid JSON'});
                 return;
             }
-            done(value);
+            // An answer the rules choke on ends the sync as an error, not with it stuck busy
+            try {
+                done(value);
+            } catch (e) {
+                console.warn(`CheckThat: ${e}`);
+                failed({status, text: String(e).slice(0, 200)});
+            }
         });
     }
 
