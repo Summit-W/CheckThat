@@ -327,6 +327,12 @@ jobs:
                   EnumWindows((h, d) => { if (IsWindowVisible(h)) { uint p; GetWindowThreadProcessId(h, out p); var n = new System.Text.StringBuilder(256); GetClassName(h, n, 256); list.Add(p + ":" + n); } return list.Count < 8; }, IntPtr.Zero);
                   return string.Join(", ", list);
               }
+              [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+              // WM_HOTKEY straight to the widget's window (does it react at all?)
+              public static void PostHotkey(int pid) {
+                  EnumWindows((h, d) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { PostMessage(h, 0x0312, (IntPtr)1, IntPtr.Zero); return false; } return true; }, IntPtr.Zero);
+                  Thread.Sleep(800);
+              }
               public static string Front() {
                   var h = GetForegroundWindow(); uint p; GetWindowThreadProcessId(h, out p);
                   var name = new System.Text.StringBuilder(256); GetClassName(h, name, 256);
@@ -337,7 +343,11 @@ jobs:
           if (-not [Keys]::Taken()) { throw 'the widget did not take Win+Ctrl+T' }
           [Keys]::Press(0x5B, 0x11, 0x54)  # Win, Ctrl, T
           "in front after Win+Ctrl+T: $([Keys]::Front()), the widget is process $id; windows from the front: $([Keys]::Order())"
-          if (-not [Keys]::InFront($id)) { throw 'Win+Ctrl+T did not bring the widget to the front' }
+          if (-not [Keys]::InFront($id)) {
+            [Keys]::PostHotkey($id)
+            "after WM_HOTKEY posted to it: in front $([Keys]::Front()); windows from the front: $([Keys]::Order())"
+            throw 'Win+Ctrl+T did not bring the widget to the front'
+          }
           [Keys]::Type('SHORTCUT')
           [Keys]::Press(0x0D)  # Enter
           "shortcut: works"
