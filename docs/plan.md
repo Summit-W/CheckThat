@@ -31,6 +31,22 @@ Pořadí: J → K. Každá etapa = jedna větev a jeden PR.
 - [ ] GNOME: případně zveřejnit na extensions.gnome.org; vyzkoušet na GNOME 47+.
 - [ ] Okamžité změny (SSE) místo synchronizace každou minutu, jen pokud by minuta vadila.
 
+### Z kontroly celého repa (prosinec 2026), zatím neopravené
+
+Ověřené, ale větší nebo čekají na rozhodnutí:
+
+- [ ] **Rozhodnout:** server stahuje podkladové kalendáře z libovolné adresy, i z `127.0.0.1`, sítě LAN a sítě Dockeru (SSRF; zneužít jde jen s platným tokenem). Zakázat soukromé adresy (a povolit je proměnnou pro kalendáře v LAN, např. Nextcloud doma)?
+- [ ] **Rozhodnout:** „poslední zápis vyhrává“ věří hodinám klienta; zařízení s hodinami v budoucnu (rok 2099) vyhraje každý konflikt navždy. Odmítnout `updated_at` víc než den před časem serveru?
+- [ ] Desktop počítá opakování v časovém pásmu počítače, Android v pásmu položky (`item.tz`): u položky z jiného pásma se odškrtnutí posune jinam. Sjednotit (`logic.js` přes `Intl`) a přidat do `logic-cases.json` případ s cizím pásmem.
+- [ ] Odmítnutá úprava existující položky zůstane v místní kopii (všichni klienti), dokud ji nezmění jiné zařízení. Vrátit serverovou verzi (stáhnout ji znovu).
+- [ ] Změna adresy serveru během synchronizace (Plasma, GNOME) může smíchat data dvou serverů: odpovědi starého kola ignorovat (číslo kola).
+- [ ] Změna adresy serveru (Android `connect`, Windows `Configure`) zahodí neodeslané změny bez varování; adresy porovnávat normalizované a s neprázdnou frontou se zeptat.
+- [ ] Windows: když nová verze po aktualizaci spadne hned po startu, nic nespustí tu starou (přepnout spouštění až po úspěšném startu nové).
+- [ ] Android: připomínka, která měla zazvonit, když byl telefon vypnutý, se ztratí (po startu ukázat zmeškané za posledních pár hodin).
+- [ ] F-Droid staví APK s JDK z Debianu, CI kontroluje reprodukovatelnost s Temurinem: kontrolu spustit v kontejneru jako F-Droid.
+- [ ] Akce třetích stran ve workflow připnout na SHA (Dependabot je udržuje).
+- [ ] Drobnosti: Cinnamon neodebírá `idle_add` při odebrání deskletu; Windows `async void ShowNotice`; server `calendars.Update` čte mimo zámek, chyba kalendáře s měnícím se textem zvedá `rev` každou hodinu, `/health` bez přihlášení ukazuje text chyby zrcadla (cesty).
+
 ## Mosty ke smazání
 
 Kód, který převádí starší instalace a data, a kdy ho jde smazat (viz [rozhodnuti.md](rozhodnuti.md)):
