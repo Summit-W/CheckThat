@@ -131,7 +131,7 @@ public sealed class StoreServerTest : IDisposable
         await a.RefreshAsync();
         Assert.Equal("Konzultace – B-201", J.Text(a.Cache.Items[id]["title"]));
         Assert.Equal("vzít výkresy", Assert.Single(a.Rows, r => r.TaskId == id).Note);
-        Assert.Equal(1, J.Objects(a.Cache.Items[id]["reminders"]).Count);
+        Assert.Single(J.Objects(a.Cache.Items[id]["reminders"]));
 
         // Ticked off here, gone there
         await a.CompleteAsync(id, delayMs: 0);

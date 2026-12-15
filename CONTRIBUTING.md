@@ -11,7 +11,7 @@ CheckThat is deliberately small: one user, a few devices, few settings with sens
 | [`server/`](server/) | sync server and the `checkthat` admin command | Go, SQLite (pure Go) |
 | [`desktop/`](desktop/) | KDE Plasma 6 widget, GNOME Shell extension (`desktop/gnome`), Cinnamon desklet (`desktop/cinnamon`), their installer and updater | QML, JavaScript (GJS), shell |
 | [`android/`](android/) | Android app and widgets | Kotlin, Jetpack Compose, Glance, Room |
-| [`windows/`](windows/) | Windows widget | C#, .NET 8, WinUI 3 |
+| [`windows/`](windows/) | Windows widget | C#, .NET 10, WinUI 3 |
 | [`shared/`](shared/) | the sync protocol and the cases every client's rules are checked against | |
 | [`deploy/`](deploy/) | compose file and server guide | |
 | [`docs/`](docs/) | architecture, decisions and plans, screen mock-ups (Czech) | |
@@ -51,7 +51,7 @@ CHECKTHAT_SERVER_BIN=/tmp/checkthat ./gradlew testDebugUnitTest   # logic + sync
 ./gradlew assembleDebug
 ```
 
-**Windows widget** (.NET 8 SDK; the tests run on Linux too, the app itself builds only on Windows):
+**Windows widget** (.NET 10 SDK; the tests run on Linux too, the app itself builds only on Windows):
 
 ```bash
 CHECKTHAT_SERVER_BIN=/tmp/checkthat dotnet test windows/CheckThat.Core.Tests
