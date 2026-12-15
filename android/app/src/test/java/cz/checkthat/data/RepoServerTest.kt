@@ -167,6 +167,17 @@ class RepoServerTest {
         assertEquals("Nákup", repo.item(good.id)?.title)  // as the server has it, not the refused edit
     }
 
+    @Test fun unsentChangesSurviveAChangeOfServer() = runBlocking {
+        assertTrue(repo.connect(url, token).isSuccess)
+        val waiting = Draft().withText("Neodesláno", LocalDateTime.now()).toItem(ZoneId.of("Europe/Prague"), Instant.now())
+        repo.save(waiting)  // not synced yet
+        // Another address (the same server here, reached another way)
+        assertTrue(repo.connect("$url/", token).isSuccess)
+        assertEquals("Neodesláno", repo.item(waiting.id)?.title)
+        assertTrue(repo.sync())
+        assertEquals(listOf("Neodesláno"), other().pull(0).items.map { it.title })
+    }
+
     @Test fun serverRestoredFromAnOlderCopy() = runBlocking {
         assertTrue(repo.connect(url, token).isSuccess)
         val now = Instant.now()

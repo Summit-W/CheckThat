@@ -20,6 +20,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Jiný server (Android, Windows): data se stáhnou znovu, neodeslané změny zůstanou a odejdou na nový server. Adresy se porovnávají bez koncového lomítka a velikosti písmen. Plasma a GNOME drží kopii a frontu pro každý server zvlášť. | Žádná změna se nesmí ztratit kvůli překlepu nebo stěhování serveru; je to stále tentýž uživatel. |
 | 2026-12 | Když server odmítne změnu záznamu, který má, klient v tomtéž kole stáhne vše od nuly a jeho verze přepíše tu odmítnutou (Android, desktop, Windows). | Jinak by klient ukazoval verzi, kterou server nikdy nepřijal, a ostatní zařízení jinou. Odmítnutí je vzácné, celé stažení nevadí. |
 | 2026-12 | Opakování se všude počítá v časovém pásmu zařízení, ne v pásmu položky (`tz`); Android se přizpůsobil desktopu a Windows. `logic-cases.json` má položku z New Yorku. | JavaScript v Plasmě (Qt V4) nemá `Intl`, jiné pásmo než svoje spočítat neumí; hlavní je, aby se všichni shodli. |
 | 2026-12 | Při konfliktu rozhodují hodiny serveru: čas změny z budoucnosti server uloží jako svůj aktuální čas a uložený čas z budoucnosti bere při porovnání jako „teď“. | Zařízení s hodinami napřed (třeba rok 2099) by jinak vyhrálo každý další konflikt navždy. |

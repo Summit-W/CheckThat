@@ -155,6 +155,26 @@ public sealed class StoreServerTest : IDisposable
     });
 
     [Fact]
+    public void UnsentChangesSurviveAChangeOfServer() => OneThread.Run(async () =>
+    {
+        if (string.IsNullOrEmpty(Bin))
+            return;
+        var a = NewStore("a");
+        var id = a.Add(R.BuildFields("Neodesláno", Today(1), -1, "none"));  // not sent yet
+        a.Configure(Url.ToUpperInvariant() + "/", token, "cs", true);       // the same address written otherwise
+        Assert.Single(a.Outbox);
+        // Another address (the same server here, reached another way)
+        a.Configure(Url.Replace("127.0.0.1", "localhost"), token, "cs", true);
+        Assert.Single(a.Outbox);
+        Assert.Equal("Neodesláno", J.Text(a.Cache.Items[id]["title"]));
+        await a.RefreshAsync();
+        Assert.Empty(a.Outbox);
+        var b = NewStore("b");
+        await b.RefreshAsync();
+        Assert.Contains(b.Rows, r => r.TaskId == id);
+    });
+
+    [Fact]
     public void ARefusedEditBringsTheServersVersionBack() => OneThread.Run(async () =>
     {
         if (string.IsNullOrEmpty(Bin))

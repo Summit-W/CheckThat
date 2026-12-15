@@ -231,20 +231,27 @@ class Repo(context: Context) {
     suspend fun connect(server: String, token: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             Api(server, token).pull(Long.MAX_VALUE / 2)
-            syncLock.withLock {
-                if (server != serverUrl) {
+            val switched = syncLock.withLock {
+                val switched = server != serverUrl
+                if (switched) {
+                    // Another server: its data comes down from scratch, but changes not sent yet
+                    // stay and go to it (as after a restored server), none is lost
                     db.withTransaction {
+                        val outbox = loadOutbox()
+                        val countdownOutbox = loadCountdownOutbox()
                         dao.clear()
-                        dao.clearOutbox()
                         dao.clearCountdowns()
-                        dao.clearCountdownOutbox()
                         dao.clearCalendars()
                         dao.clearEvents()
                         dao.clearMeta()
+                        dao.put(outbox.map { it.toRow() })
+                        dao.putCountdowns(countdownOutbox.map { it.toRow() })
                     }
                 }
                 prefs.edit().putString("server", server).putString("token", token).apply()
+                switched
             }
+            if (switched) changed()
         }
     }
 
