@@ -104,6 +104,21 @@ func TestABrokenMirrorIsReportedAndOthersStillWork(t *testing.T) {
 	}
 }
 
+func TestAMirrorThatGoesAwayIsReportedAsFailing(t *testing.T) {
+	e := newTestEnv(t)
+	nas := filepath.Join(e.dir, "mirrors", "nas")
+	os.MkdirAll(nas, 0o755)
+	e.push([]map[string]any{weekendItem("x1", "A")}, nil)
+	if states := e.mirrors.CopyNow(); len(states) != 1 || !states[0].OK {
+		t.Fatalf("first copy: %+v", states)
+	}
+	os.RemoveAll(nas) // unmounted
+	states := e.mirrors.CopyNow()
+	if len(states) != 1 || states[0].OK || states[0].Error == nil || states[0].LastCopy == nil {
+		t.Fatalf("after the folder went: %+v", states)
+	}
+}
+
 func TestPreviousDayIsKeptInHistoryAndOldDaysPruned(t *testing.T) {
 	e := newTestEnv(t)
 	target := filepath.Join(e.dir, "mirrors", "nas")

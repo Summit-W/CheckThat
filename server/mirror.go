@@ -17,8 +17,10 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -76,6 +78,9 @@ func newMirrors(db *sql.DB, root string, historyDays int, requireMount bool) *Mi
 func (m *Mirrors) Targets() []string {
 	entries, err := os.ReadDir(m.root)
 	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			log.Printf("warning: reading the mirrors folder %s: %v", m.root, err)
+		}
 		return nil
 	}
 	var mounts map[string]bool
@@ -217,6 +222,15 @@ func (m *Mirrors) CopyNow() []MirrorState {
 		if prev, ok := m.states[name]; ok && !s.OK {
 			s.LastCopy = prev.LastCopy
 			fresh[name] = s
+		}
+	}
+	// A folder that was a mirror and isn't now (a NAS unmounted, a disk gone) stays in the
+	// report as failing: backups stopped, and that must not look like nothing's wrong
+	for name, prev := range m.states {
+		if _, still := fresh[name]; !still {
+			msg := "the folder is gone or not mounted"
+			prev.OK, prev.Error = false, &msg
+			fresh[name] = prev
 		}
 	}
 	m.states = fresh

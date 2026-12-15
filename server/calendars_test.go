@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -272,6 +273,29 @@ func TestUploadingFiles(t *testing.T) {
 	// Refreshing a file only expands it again.
 	code, _ = e.request("POST", "/api/v1/calendars/"+id+"/refresh", e.token, nil)
 	eq(t, code, 200)
+}
+
+// A file over 1 MB from a phone's file picker, on a system without a temporary folder
+// (the Docker image is FROM scratch)
+func TestALargeMultipartUploadNeedsNoTempFolder(t *testing.T) {
+	prague(t)
+	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	e := newTestEnv(t)
+	lines := []string{}
+	day := time.Now()
+	for i := 0; len(strings.Join(lines, "\r\n")) < 2<<20; i++ {
+		lines = append(lines, "BEGIN:VEVENT", fmt.Sprintf("UID:e%d", i), "SUMMARY:"+strings.Repeat("Přednáška ", 20),
+			"DTSTART;VALUE=DATE:"+day.AddDate(0, 0, i%300).Format("20060102"), "END:VEVENT")
+	}
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	part, _ := mw.CreateFormFile("file", "velky.ics")
+	part.Write(ics(lines...))
+	mw.Close()
+	code, out := e.send("POST", "/api/v1/calendars", mw.FormDataContentType(), buf.Bytes())
+	if code != 201 {
+		t.Fatalf("a 2 MB multipart upload: %d %v", code, out)
+	}
 }
 
 func TestEditingHidingAndDeleting(t *testing.T) {
