@@ -17,12 +17,6 @@ Pořadí: zatím nic dalšího. Každá etapa = jedna větev a jeden PR.
 - [ ] GNOME: případně zveřejnit na extensions.gnome.org; vyzkoušet na GNOME 47+.
 - [ ] Okamžité změny (SSE) místo synchronizace každou minutu, jen pokud by minuta vadila.
 
-### Z kontroly celého repa (prosinec 2026), zatím neopravené
-
-Ověřené, ale větší:
-
-- [ ] Drobnosti: Cinnamon neodebírá `idle_add` při odebrání deskletu; Windows `async void ShowNotice`; server `calendars.Update` čte mimo zámek, chyba kalendáře s měnícím se textem zvedá `rev` každou hodinu, `/health` bez přihlášení ukazuje text chyby zrcadla (cesty).
-
 ## Mosty ke smazání
 
 Kód, který převádí starší instalace a data, a kdy ho jde smazat (viz [rozhodnuti.md](rozhodnuti.md)):

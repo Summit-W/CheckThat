@@ -518,15 +518,27 @@ public sealed class Store : IDisposable
             string.Join(", ", refused.Select(e => J.Truthy(e.Record["title"]) ? J.Text(e.Record["title"]) : J.Text(e.Record["name"])))));
     }
 
-    async void ShowNotice(string text)
+    // Shown for 10 s; the wait runs on its own (no async void: a failure there would end the program)
+    void ShowNotice(string text)
     {
         Notice = text;
         Rebuild();
+        _ = ClearNoticeAsync(text);
+    }
+
+    async Task ClearNoticeAsync(string text)
+    {
         await Task.Delay(10_000);
-        if (Notice == text)
+        if (Notice != text)
+            return;
+        Notice = "";
+        try
         {
-            Notice = "";
             Rebuild();
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine("CheckThat: " + e);
         }
     }
 

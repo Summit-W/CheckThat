@@ -123,11 +123,9 @@ class CheckThatDesklet extends Desklet.Desklet {
         // After a change of theme the card's text keeps its old colour (Cinnamon puts
         // this desklet's stylesheet into the new theme only after restyling everything):
         // Cinnamon loads the desklet again, as after an update
+        this._idles = new Set();  // removed with the desklet (see _idle)
         this._themeId = Main.themeManager.connect('theme-set', () => {
-            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                Extension.reloadExtension(UUID, Extension.Type.DESKLET);
-                return GLib.SOURCE_REMOVE;
-            });
+            this._idle(() => Extension.reloadExtension(UUID, Extension.Type.DESKLET));
         });
         this._look();
 
@@ -310,10 +308,17 @@ class CheckThatDesklet extends Desklet.Desklet {
         // The first time, the card goes to the top-right corner of the main screen
         if (this.settings.getValue('placed'))
             return;
-        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            this._placeInCorner();
+        this._idle(() => this._placeInCorner());
+    }
+
+    // Once, when Cinnamon is idle; not at all once the desklet is gone
+    _idle(run) {
+        const id = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._idles.delete(id);
+            run();
             return GLib.SOURCE_REMOVE;
         });
+        this._idles.add(id);
     }
 
     _placeInCorner() {
@@ -337,6 +342,9 @@ class CheckThatDesklet extends Desklet.Desklet {
     }
 
     on_desklet_removed() {
+        for (const id of this._idles)
+            GLib.source_remove(id);
+        this._idles.clear();
         Main.keybindingManager.removeHotKey(this._hotkey);
         this._release();
         global.stage.disconnect(this._focusId);

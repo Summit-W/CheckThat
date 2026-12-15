@@ -516,7 +516,9 @@ func (c *calendarService) store(id string, u update) error {
 	_, today := c.windowDay()
 
 	if u.failure != nil {
-		visible := !lastErr.Valid || lastErr.String != u.failure.Detail
+		// Clients show the code (unreachable, http_status…): a detail that changes with each try
+		// (a timeout's address and port) needn't send the calendar to every device again
+		visible := !lastErr.Valid || !code.Valid || code.String != u.failure.Code
 		if !visible {
 			_, err = tx.Exec("UPDATE calendars SET last_attempt_at = ? WHERE id = ?", now, id)
 		} else {
@@ -722,12 +724,37 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 				return err
 			}
 			defer tx.Rollback()
+			// Read again inside the lock: only the fields this patch names change, and the name
+			// is checked against what is stored now (two edits at once can't undo each other)
+			fresh, err := calendarByID(tx, id)
+			if err != nil {
+				return err
+			}
+			if fresh == nil {
+				return errCalendarNotFound
+			}
+			n, col, hid := fresh.Name, fresh.Color, fresh.Hidden
+			if p.Name != nil {
+				n = name
+				if taken, err := nameTaken(tx, n, id); err != nil || taken {
+					if err != nil {
+						return err
+					}
+					return &calError{Status: http.StatusConflict, Code: "name_taken", Detail: "a calendar named '" + n + "' already exists"}
+				}
+			}
+			if p.Color != nil {
+				col = color
+			}
+			if p.Hidden != nil {
+				hid = hidden
+			}
 			rev, err := nextRev(tx)
 			if err != nil {
 				return err
 			}
 			if _, err := tx.Exec("UPDATE calendars SET name = ?, color = ?, hidden = ?, updated_at = ?, rev = ? WHERE id = ?",
-				name, color, hidden, utcNow(), rev, id); err != nil {
+				n, col, hid, utcNow(), rev, id); err != nil {
 				return err
 			}
 			return tx.Commit()
