@@ -1,8 +1,8 @@
 # Sync protocol
 
-What every CheckThat client (Android, Plasma, GNOME, Windows) and the server agree on.
+What every CheckThat client (Android, Plasma, GNOME, Cinnamon, Windows) and the server agree on.
 The rules here are implemented once per language: `desktop/plasmoid/contents/code/logic.js`
-(Plasma and GNOME), `windows/CheckThat.Core/Rules.cs` and `android/…/logic/*.kt`. The answers
+(Plasma, GNOME and Cinnamon), `windows/CheckThat.Core/Rules.cs` and `android/…/logic/*.kt`. The answers
 `logic.js` gives are saved in [`logic-cases.json`](logic-cases.json); the Windows and Android
 tests check their rules against them (see [README](README.md)).
 

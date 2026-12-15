@@ -6,7 +6,7 @@ package main
 //	irm http://<server>:<port>/windows/install | iex
 //
 // The installer (install.ps1) is small and built into the binary like the desktop widget.
-// The program itself (checkthat-windows.zip, ~65 MB: it brings its own .NET and Windows
+// The program itself (checkthat-windows.zip, ~67 MB: it brings its own .NET and Windows
 // App SDK) is not in the image, so servers without Windows computers stay small. The
 // first time a computer asks for it, the server downloads the zip of its own version from
 // the GitHub release, checks it against the SHA-256 the release build put into the binary,
