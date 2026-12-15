@@ -181,7 +181,11 @@ function cases() {
         item("r", "Pracovní dny", "2026-11-27T07:00:00+01:00", { rrule: "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR" }),
         item("r", "Neznámé", "2026-11-24T08:00:00+01:00", { rrule: "FREQ=HOURLY" }),
         item("r", "Bez data", null, { rrule: "FREQ=DAILY" }),
-        item("r", "Obyčejné", "2026-11-24T08:00:00+01:00")
+        item("r", "Obyčejné", "2026-11-24T08:00:00+01:00"),
+        // Made in another time zone: the repeat follows this device's zone, as everywhere
+        // (Plasma's JavaScript has no time zones but its own), so Monday 23:00 in New York
+        // is a Tuesday here
+        item("r", "Z New Yorku", "2026-11-23T23:00:00-05:00", { tz: "America/New_York", rrule: "FREQ=WEEKLY;BYDAY=MO" })
     ];
     for (const r of repeating) {
         add("doneVersion", r, NOW);

@@ -113,6 +113,19 @@ class SyncLogicTest {
         )
     }
 
+    @Test fun missedWhileThePhoneWasOff() {
+        val zone = ZoneId.of("Europe/Prague")
+        val timed = item("a", "1").copy(start = "2026-11-28T08:00:00+01:00", reminders = listOf(Reminder.before(15), Reminder.before(0)))
+        val early = item("e", "1").copy(start = "2026-11-28T01:00:00+01:00", reminders = listOf(Reminder.before(0)))
+        val plannedAt = Instant.parse("2026-11-27T20:00:00Z")  // the evening before; off overnight
+        val now = Instant.parse("2026-11-28T06:50:00Z")         // 7:50 in Prague
+        // 7:45 rang while off; 8:00 is still to come; 1:00 is more than 6 hours back
+        assertEquals(listOf(Alarm("a", 0, Instant.parse("2026-11-28T06:45:00Z"))),
+            missedAlarms(listOf(timed, early), zone, plannedAt, now))
+        assertEquals(emptyList<Alarm>(), missedAlarms(listOf(timed), zone, null, now))  // never planned
+        assertEquals(emptyList<Alarm>(), missedAlarms(listOf(timed), zone, now, plannedAt))  // clock set back
+    }
+
     @Test fun draftToItem() {
         val zone = ZoneId.of("Europe/Prague")
         val now = LocalDateTime.of(2026, 11, 24, 10, 0)

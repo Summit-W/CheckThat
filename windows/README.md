@@ -34,7 +34,7 @@ The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckTh
 
 ## Updates
 
-Automatic. Once an hour the widget asks your server whether it has another version; if so, it downloads it and switches to it on its own (the widget disappears for a second). If the download fails, the old version stays. No GitHub access is needed: new versions come with server updates.
+Automatic. Once an hour the widget asks your server whether it has another version; if so, it downloads it and switches to it on its own (the widget disappears for a second). If the download fails, the old version stays; if the new one crashes within its first minute, the old one starts again and that version isn't tried again. No GitHub access is needed: new versions come with server updates.
 
 ## Controls
 

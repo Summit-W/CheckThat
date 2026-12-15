@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"sort"
@@ -102,6 +104,46 @@ func TestABrokenMirrorIsReportedAndOthersStillWork(t *testing.T) {
 	if states["broken"].OK || states["broken"].Error == nil {
 		t.Fatalf("broken: %+v", states["broken"])
 	}
+}
+
+func TestHealthTellsWhatFailedOnlyToADevice(t *testing.T) {
+	e := newTestEnv(t)
+	os.MkdirAll(filepath.Join(e.dir, "mirrors", "broken", "checkthat.db", "x"), 0o755)
+	e.push([]map[string]any{weekendItem("x1", "A")}, nil)
+	e.mirrors.CopyNow()
+	// Asked from another machine (the test server itself is on this one)
+	errorOf := func(token string) string {
+		req := httptest.NewRequest("GET", "/api/v1/health", nil)
+		req.RemoteAddr = "192.0.2.7:40000"
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		rec := httptest.NewRecorder()
+		e.http.Config.Handler.ServeHTTP(rec, req)
+		var out map[string]any
+		json.Unmarshal(rec.Body.Bytes(), &out)
+		return obj(list(out["mirrors"])[0])["error"].(string)
+	}
+	eq(t, errorOf(""), "failed")
+	if detail := errorOf(e.token); detail == "failed" || detail == "" {
+		t.Fatalf("a device should see what failed, got %q", detail)
+	}
+	// and `checkthat status` in the container (this machine) too
+	_, out := e.request("GET", "/api/v1/health", "", nil)
+	if detail := obj(list(out["mirrors"])[0])["error"].(string); detail == "failed" {
+		t.Fatalf("this machine should see what failed")
+	}
+	// but not the internet through a reverse proxy on this machine
+	req, _ := http.NewRequest("GET", e.http.URL+"/api/v1/health", nil)
+	req.Header.Set("X-Forwarded-For", "203.0.113.9")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var proxied map[string]any
+	json.NewDecoder(resp.Body).Decode(&proxied)
+	eq(t, obj(list(proxied["mirrors"])[0])["error"].(string), "failed")
 }
 
 func TestAMirrorThatGoesAwayIsReportedAsFailing(t *testing.T) {

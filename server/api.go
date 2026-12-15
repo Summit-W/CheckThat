@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"strconv"
 )
@@ -72,8 +73,36 @@ func internalError(w http.ResponseWriter, err error) {
 }
 
 // health is unauthenticated: Docker and `checkthat status` use it, and it shows the live copies.
+// What went wrong with a copy (it may name folders) only to this machine (`checkthat status` in
+// the container) or a device; anyone else sees that it failed.
 func (s *server) health(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, health{Status: "ok", Version: version, Mirrors: s.mirrors.States()})
+	mirrors := s.mirrors.States()
+	if !fromThisMachine(r) {
+		if name, err := deviceForToken(s.db, r.Header.Get("Authorization")); err != nil || name == "" {
+			for i := range mirrors {
+				if mirrors[i].Error != nil {
+					failed := "failed"
+					mirrors[i].Error = &failed
+				}
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, health{Status: "ok", Version: version, Mirrors: mirrors})
+}
+
+// (a reverse proxy on the same machine also connects from loopback, but says it forwards)
+func fromThisMachine(r *http.Request) bool {
+	for _, header := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-Ip"} {
+		if r.Header.Get(header) != "" {
+			return false
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 func (s *server) withDevice(next http.HandlerFunc) http.HandlerFunc {

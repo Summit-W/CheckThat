@@ -92,7 +92,17 @@ Item {
         }
     }
 
+    // Grows with each reload: answers of a sync that started before it (from the old server)
+    // are dropped, so they can't reach the new server's copy
+    property int round: 0
+
     function reload() {
+        round++
+        var stale = inFlight
+        inFlight = []
+        stale.forEach(function (entry) { entry.finished = true; entry.xhr.abort() })
+        busy = false
+        again = false
         cache = Logic.upgradeCache(serverUrl ? load("cache", null) : null)
         outbox = serverUrl ? load("outbox", []) : []
         countdownOutbox = serverUrl ? load("countdownOutbox", []) : []
@@ -236,8 +246,9 @@ Item {
     function request(method, path, body, done, failed) {
         var xhr = new XMLHttpRequest()
         var entry = { xhr: xhr, started: Date.now(), finished: false }
+        var mine = round
         entry.finish = function (ok, value) {
-            if (entry.finished)
+            if (entry.finished || mine !== round)
                 return
             entry.finished = true
             inFlight = inFlight.filter(function (other) { return other !== entry })

@@ -99,16 +99,22 @@ test("refused records: one by one, the refused one dropped, a notice only when t
     assert.equal(s2.outbox.length, 0);
 });
 
-test("a refused edit of an item the server has keeps the item (only a new one is dropped)", () => {
+test("a refused edit of an item the server has: the server's version comes back (only a new one is dropped)", () => {
     const stored = item("old", { rev: 4 });
     // renamed in the task window
     const changed = L.editedItem(stored, { ...L.itemForm(stored, "cs"), title: "Změněný" }, new Date(2026, 10, 24, 12, 0));
     const outbox = L.applyLocal({ items: {} }, [], changed);
-    const s = store((method) => method === "GET" ? nothingNew(method) : { fail: { status: 422, text: "" } },
-        { outbox, cache: { rev: 5, data: L.DATA_VERSION, items: { old: changed } } });
+    const asked = [];
+    const s = store((method, path) => {
+        if (method !== "GET") return { fail: { status: 422, text: "" } };
+        asked.push(path);
+        return path.includes("since=0") ? { rev: 5, data_id: "aaaa", items: [stored], countdowns: [], calendars: [] } : nothingNew(method);
+    }, { outbox, cache: { rev: 5, data: L.DATA_VERSION, data_id: "aaaa", items: { old: changed } } });
     L.syncWith(s);
     assert.equal(s.outbox.length, 0);
-    assert.deepEqual(Object.keys(s.cache.items), ["old"]);
+    assert.ok(asked.some(p => p.includes("since=0")), asked.join(" "));
+    assert.equal(s.cache.items.old.title, "OLD");  // as the server has it
+    assert.equal(s.cache.data, L.DATA_VERSION);
     assert.equal(s.notices.length, 1);
 });
 

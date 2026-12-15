@@ -55,6 +55,7 @@ export class Store {
         this._listeners = [];
         this._sources = new Set();
         this._cancellables = new Set();
+        this._round = 0;  // see reload()
         this._destroyed = false;
         this._session = new Soup.Session({timeout: TIMEOUT});
         this._every(INTERVAL, () => this.configured ? this.refresh() : this.rebuild());
@@ -170,6 +171,14 @@ export class Store {
     }
 
     reload() {
+        // A sync still running talks to the old server: its answers are dropped (_round) and
+        // its requests cancelled, so they can't reach the new server's copy
+        this._round++;
+        for (const cancellable of this._cancellables)
+            cancellable.cancel();
+        this._cancellables.clear();
+        this.busy = false;
+        this.again = false;
         const saved = this._load();
         this.cache = Logic.upgradeCache(saved.cache || null);
         this.outbox = saved.outbox || [];
@@ -333,9 +342,10 @@ export class Store {
         }
         const cancellable = new Gio.Cancellable();
         this._cancellables.add(cancellable);
+        const round = this._round;
         this._session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
             this._cancellables.delete(cancellable);
-            if (this._destroyed)
+            if (this._destroyed || round !== this._round)
                 return;
             let bytes;
             try {

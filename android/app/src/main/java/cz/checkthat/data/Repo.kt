@@ -231,20 +231,27 @@ class Repo(context: Context) {
     suspend fun connect(server: String, token: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             Api(server, token).pull(Long.MAX_VALUE / 2)
-            syncLock.withLock {
-                if (server != serverUrl) {
+            val switched = syncLock.withLock {
+                val switched = server != serverUrl
+                if (switched) {
+                    // Another server: its data comes down from scratch, but changes not sent yet
+                    // stay and go to it (as after a restored server), none is lost
                     db.withTransaction {
+                        val outbox = loadOutbox()
+                        val countdownOutbox = loadCountdownOutbox()
                         dao.clear()
-                        dao.clearOutbox()
                         dao.clearCountdowns()
-                        dao.clearCountdownOutbox()
                         dao.clearCalendars()
                         dao.clearEvents()
                         dao.clearMeta()
+                        dao.put(outbox.map { it.toRow() })
+                        dao.putCountdowns(countdownOutbox.map { it.toRow() })
                     }
                 }
                 prefs.edit().putString("server", server).putString("token", token).apply()
+                switched
             }
+            if (switched) changed()
         }
     }
 
@@ -337,9 +344,18 @@ class Repo(context: Context) {
         }
         db.withTransaction {
             dropSent(sending, sendingCountdowns)
-            // Never on the server, and never will be: take it off the list too
-            for (item in refused) if (dao.json(item.id)?.toItem()?.rev == null) dao.delete(item.id)
-            for (cd in refusedCountdowns) if (dao.countdownJson(cd.id)?.toCountdown()?.rev == null) dao.deleteCountdown(cd.id)
+            // Never on the server, and never will be: take it off the list too. One the server
+            // has: the pull that follows brings everything back, its version with it
+            var serverHasOne = false
+            for (item in refused) {
+                val kept = dao.json(item.id)?.toItem() ?: continue
+                if (kept.rev == null) dao.delete(item.id) else serverHasOne = true
+            }
+            for (cd in refusedCountdowns) {
+                val kept = dao.countdownJson(cd.id)?.toCountdown() ?: continue
+                if (kept.rev == null) dao.deleteCountdown(cd.id) else serverHasOne = true
+            }
+            if (serverHasOne) dao.putMeta(MetaRow("data", ""))
         }
         return refused.map { it.title } + refusedCountdowns.map { it.name }
     }

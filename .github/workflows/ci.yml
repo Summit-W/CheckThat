@@ -406,7 +406,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
       - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
@@ -448,7 +448,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
       - name: Signed build, as the release workflow makes it
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -alias checkthat -keyalg RSA -keysize 2048 \
@@ -456,12 +456,20 @@ jobs:
           cd first/android
           CHECKTHAT_KEYSTORE="$RUNNER_TEMP/throwaway.jks" CHECKTHAT_KEYSTORE_PASSWORD=throwaway \
             ./gradlew --no-daemon --no-build-cache -q assembleRelease
+      # Debian's own JDK as on F-Droid's build server (docs/fdroid/cz.checkthat.yml), not Temurin
+      # as above and in the release: the two must still give the same APK
       - name: Unsigned build in another folder, as F-Droid makes it
         run: |
           mkdir -p "$RUNNER_TEMP/somewhere/else"
           git -C first archive --format=tar HEAD | tar -x -C "$RUNNER_TEMP/somewhere/else"
-          cd "$RUNNER_TEMP/somewhere/else/android"
-          ./gradlew --no-daemon --no-build-cache -q assembleRelease
+          docker run --rm -v "$RUNNER_TEMP/somewhere/else:/home/vagrant/build/cz.checkthat" \
+            -v "$ANDROID_HOME:/opt/android-sdk:ro" -e ANDROID_HOME=/opt/android-sdk \
+            -w /home/vagrant/build/cz.checkthat/android debian:trixie sh -ec '
+              apt-get update -qq
+              apt-get install -y -qq openjdk-21-jdk-headless >/dev/null
+              java -version 2>&1 | head -1
+              ./gradlew --no-daemon --no-build-cache -q assembleRelease
+              chmod -R a+rX app/build'
       - name: The same APK
         run: |
           pip install -q apksigcopier

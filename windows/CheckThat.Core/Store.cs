@@ -78,7 +78,7 @@ public sealed class Store : IDisposable
     public void Configure(string serverUrl, string token, string lang, bool showBackground)
     {
         serverUrl = (serverUrl ?? "").Trim();
-        var serverChanged = serverUrl != ServerUrl;
+        var serverChanged = SameServer(serverUrl) != SameServer(ServerUrl);
         ServerUrl = serverUrl;
         Token = (token ?? "").Trim();
         Lang = lang;
@@ -91,13 +91,26 @@ public sealed class Store : IDisposable
 
     // ── storage ─────────────────────────────────────────────────
 
+    // "http://Server:16384/" and "http://server:16384" are one server
+    static string SameServer(string url) => url.Trim().TrimEnd('/').ToLowerInvariant();
+
     void Reload()
     {
         var saved = Load();
-        var sameServer = saved != null && J.Str(saved["server"]) == ServerUrl && ServerUrl != "";
+        var sameServer = saved != null && ServerUrl != "" && SameServer(J.Text(saved["server"])) == SameServer(ServerUrl);
         Cache = Rules.UpgradeCache(sameServer ? Cache.FromJson(saved!["cache"]) : null);
-        Outbox = sameServer ? J.Objects(saved!["outbox"]) : [];
-        CountdownOutbox = sameServer ? J.Objects(saved!["countdownOutbox"]) : [];
+        // Another server: its data comes down from scratch, but changes not sent yet stay and
+        // go to it (as after a restored server), none is lost
+        var carry = sameServer || (saved != null && ServerUrl != "");
+        Outbox = carry ? J.Objects(saved!["outbox"]) : [];
+        CountdownOutbox = carry ? J.Objects(saved!["countdownOutbox"]) : [];
+        if (!sameServer)
+        {
+            foreach (var item in Outbox)
+                Cache.Items[J.Text(item["id"])] = J.CopyOf(item);
+            foreach (var countdown in CountdownOutbox)
+                Cache.Countdowns[J.Text(countdown["id"])] = J.CopyOf(countdown);
+        }
         Events = sameServer ? CalendarEvents.MapFromJson(saved!["events"]) : new();
         Collapsed = (saved?["collapsed"] as JsonObject)?.ToDictionary(p => p.Key, p => J.Truthy(p.Value)) ?? new();
         Offline = false;
@@ -492,25 +505,40 @@ public sealed class Store : IDisposable
             return;
         foreach (var (kind, record) in refused)
         {
-            // Never on the server, and never will be: take it off the list too
+            // Never on the server, and never will be: take it off the list too. One the server
+            // has: the pull that follows brings everything back, its version with it
             var id = J.Text(record["id"]);
             if (Cache.Of(kind).TryGetValue(id, out var kept) && kept["rev"] is null)
                 Cache.Of(kind).Remove(id);
+            else if (kept != null)
+                Cache.Data = 0;
         }
         Save();
         ShowNotice(Texts.T(Lang, "refused", "title",
             string.Join(", ", refused.Select(e => J.Truthy(e.Record["title"]) ? J.Text(e.Record["title"]) : J.Text(e.Record["name"])))));
     }
 
-    async void ShowNotice(string text)
+    // Shown for 10 s; the wait runs on its own (no async void: a failure there would end the program)
+    void ShowNotice(string text)
     {
         Notice = text;
         Rebuild();
+        _ = ClearNoticeAsync(text);
+    }
+
+    async Task ClearNoticeAsync(string text)
+    {
         await Task.Delay(10_000);
-        if (Notice == text)
+        if (Notice != text)
+            return;
+        Notice = "";
+        try
         {
-            Notice = "";
             Rebuild();
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine("CheckThat: " + e);
         }
     }
 

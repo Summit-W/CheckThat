@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CheckThat.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -28,7 +29,8 @@ static class Program
         bool owned;
         try
         {
-            owned = once.WaitOne(replacing ? TimeSpan.FromSeconds(30) : TimeSpan.Zero);
+            // (going back after a crash may wait for Windows' error report a while)
+            owned = once.WaitOne(replacing ? TimeSpan.FromMinutes(2) : TimeSpan.Zero);
         }
         catch (AbandonedMutexException)
         {
@@ -37,9 +39,17 @@ static class Program
         if (!owned)
             return 0;
         if (from != null && Updater.IsVersionName(from))
+        {
             Updater.Prune(Paths.Versions, Widget.Version, from);  // keep this version and the one before it
+            if (replacing && from != Widget.Version)
+                Trial.Begin(from);
+        }
 
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Crash.Log(e.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            Crash.Log(e.ExceptionObject as Exception);
+            Trial.Failed();
+        };
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
             Crash.Log(e.Exception);
@@ -75,7 +85,11 @@ sealed class App : Application, IXamlMetadataProvider
 
     public App()
     {
-        UnhandledException += (_, e) => Crash.Log(e.Exception, e.Message);
+        UnhandledException += (_, e) =>
+        {
+            Crash.Log(e.Exception, e.Message);
+            Trial.Failed();
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -85,10 +99,12 @@ sealed class App : Application, IXamlMetadataProvider
             Resources.MergedDictionaries.Add(new XamlControlsResources());
             widget = new Widget();
             widget.Show();
+            Trial.ConfirmLater();
         }
         catch (Exception e)
         {
             Crash.Log(e);
+            Trial.Failed();
             throw;
         }
     }
@@ -110,6 +126,74 @@ static class Crash
         catch (Exception)
         {
             // nowhere to write it
+        }
+    }
+}
+
+/// <summary>
+/// A new version on trial: started by the one before it (an update), it takes over the start at
+/// login, the Start menu and Settings → Apps only after a minute without a crash. A crash before
+/// that starts the version before it again and marks this one as failed, so it isn't fetched
+/// again every hour.
+/// </summary>
+static class Trial
+{
+    static string? previous;  // the version before, while on trial
+    static readonly TimeSpan Length = TimeSpan.FromMinutes(1);
+
+    // A mark beside the versions while on trial: a crash in native code skips Failed, and the
+    // version before, started again at login, finds the mark and won't fetch this one again
+    public static void Begin(string from)
+    {
+        previous = from;
+        try { File.WriteAllText(Updater.TrialMark(Paths.Versions, Widget.Version), ""); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    public static void ConfirmLater()
+    {
+        if (previous == null)
+            return;
+        var timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        timer.Interval = Length;
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => Confirm();
+        timer.Start();
+    }
+
+    /// <summary>The trial passed: a minute without a crash, or quit by the user before that.</summary>
+    public static void Confirm()
+    {
+        if (Interlocked.Exchange(ref previous, null) == null)
+            return;  // (not on trial, or a crash got there first)
+        try { File.Delete(Updater.TrialMark(Paths.Versions, Widget.Version)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        if (Environment.ProcessPath is { } exe)
+            Startup.PointAt(exe, Widget.Version);
+    }
+
+    public static void Failed()
+    {
+        var from = Interlocked.Exchange(ref previous, null);
+        if (from == null)
+            return;
+        try
+        {
+            File.WriteAllText(Updater.FailedMark(Paths.Versions, Widget.Version), "");
+            var exe = Path.Combine(Paths.Versions, from, Updater.Program);
+            if (!File.Exists(exe))
+            {
+                Crash.Log(null, "cannot go back: " + exe + " is missing");
+                return;
+            }
+            var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
+            start.ArgumentList.Add("--replace");  // (waits until this one is gone)
+            start.ArgumentList.Add(Environment.ProcessId.ToString());
+            Process.Start(start);
+        }
+        catch (Exception e)  // (inside a crash handler: anything, logged)
+        {
+            Crash.Log(e, "going back to " + from);
         }
     }
 }

@@ -30,12 +30,19 @@ sealed class Updates(Widget widget)
             var latest = await updater.LatestAsync();
             if (!Updater.Wants(Widget.Version, latest))
                 return;
+            // A version that crashed at its start isn't tried again; one still marked on trial
+            // while this older one runs died without a word (in native code): the same
+            var trial = Updater.TrialMark(Paths.Versions, latest!);
+            if (File.Exists(trial))
+                File.Move(trial, Updater.FailedMark(Paths.Versions, latest!), overwrite: true);
+            if (File.Exists(Updater.FailedMark(Paths.Versions, latest!)))
+                return;
             var folder = await updater.StageAsync(latest!, Widget.Version);
             if (folder == null)
                 return;
             var exe = Path.Combine(folder, Updater.Program);
-            Startup.PointAt(exe, Path.GetFileName(folder));
-            // The new version waits until this one is gone, then shows itself
+            // The new version waits until this one is gone, then shows itself; it takes over the
+            // start at login only once it runs (Trial in Program.cs)
             var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = folder };
             start.ArgumentList.Add("--replace");
             start.ArgumentList.Add(Environment.ProcessId.ToString());

@@ -162,7 +162,11 @@ fun repeatDays(rule: Rule, start: LocalDate): Sequence<LocalDate> = sequence {
     }
 }
 
-private fun itemZone(item: Item, zone: ZoneId): ZoneId = runCatching { ZoneId.of(item.tz) }.getOrDefault(zone)
+// Repeats follow this device's time zone, not the item's own (tz), as on every desktop and on
+// Windows: Plasma's JavaScript knows no time zone but its own, and all of them must agree
+// (shared/logic-cases.json has an item made in New York)
+@Suppress("UNUSED_PARAMETER")
+private fun itemZone(item: Item, zone: ZoneId): ZoneId = zone
 
 /** The day an item starts on, in [zone]. */
 fun startDay(item: Item, zone: ZoneId): LocalDate? {
