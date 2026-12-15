@@ -111,7 +111,7 @@ class CheckThatDesklet extends Desklet.Desklet {
         this._dir = metadata.path;
         // The settings window's labels follow the language: they have to be in place
         // before the settings are read (settings-override.json)
-        this._labels(this._savedLanguage());
+        this._labels(this._saved('language', ''));
         this.settings = new Settings.DeskletSettings(this, UUID, id);
 
         this.store = new Store({lang: this._lang(), showBackground: this.settings.getValue('show-background')});
@@ -171,15 +171,17 @@ class CheckThatDesklet extends Desklet.Desklet {
 
     // ── the settings window's language ─────────────────────────────
 
-    // The language saved in this desklet's settings file, before the settings are read
+    // A setting: once read, from Cinnamon; before that, from this desklet's settings file
     // (one desklet at most, so Cinnamon names the file after the uuid)
-    _savedLanguage() {
+    _saved(key, fallback) {
+        if (this.settings)
+            return this.settings.getValue(key);
         try {
             const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'cinnamon', 'spices', UUID, `${UUID}.json`]);
             const [, bytes] = GLib.file_get_contents(path);
-            return JSON.parse(new TextDecoder().decode(bytes)).language?.value ?? '';
+            return JSON.parse(new TextDecoder().decode(bytes))[key]?.value ?? fallback;
         } catch (e) {
-            return '';
+            return fallback;
         }
     }
 
@@ -190,7 +192,7 @@ class CheckThatDesklet extends Desklet.Desklet {
         const lang = Logic.language(setting, GLib.get_language_names()[0]);
         const override = Gio.File.new_for_path(`${this._dir}/settings-override.json`);
         try {
-            const taken = this.settings.getValue('shortcut-taken');
+            const taken = this._saved('shortcut-taken', false);
             if (lang === 'en' && !taken) {
                 if (override.query_exists(null))
                     override.delete(null);
@@ -212,7 +214,7 @@ class CheckThatDesklet extends Desklet.Desklet {
                 'show-background': label(text('background'), text('background_help')),
                 'head-keys': label(text('shortcut')),
                 'add-shortcut': label(text('shortcut')),
-                'shortcut-taken-label': label(Logic.t(lang, 'shortcut_taken', {shortcut: shortcutLabel(this.settings.getValue('add-shortcut'))})),
+                'shortcut-taken-label': label(Logic.t(lang, 'shortcut_taken', {shortcut: shortcutLabel(this._saved('add-shortcut', ''))})),
             };
             override.replace_contents(new TextEncoder().encode(JSON.stringify(labels, null, 4)), null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION, null);
