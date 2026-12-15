@@ -26,6 +26,9 @@ sealed class Widget
     readonly Updates updates;
     bool dialogOpen;
 
+    /// <summary>Windows refused the add shortcut (another program has it); the settings say so.</summary>
+    public bool ShortcutTaken { get; private set; }
+
     public Widget()
     {
         Store = new Store(Rules, Paths.DataFile);
@@ -33,6 +36,7 @@ sealed class Widget
         if (!window.HasBackdrop)
             root.Background = DesktopWindow.PlainBackground();
         window.Content = root;
+        window.HotkeyPressed += Summon;
         root.ActualThemeChanged += (_, _) => ShowView();  // the brushes come from the theme
         ApplySettings();
 
@@ -69,8 +73,30 @@ sealed class Widget
 
     void ApplySettings()
     {
+        ShortcutTaken = !window.SetHotkey(Settings.Shortcut);
         Store.Configure(Settings.Server, Settings.Token, Lang, Settings.ShowBackground);
         ShowView();
+    }
+
+    // The add shortcut: above the windows with the cursor in the add field; again, an
+    // added item or Esc puts it back under the windows
+    void Summon()
+    {
+        if (window.Summoned)
+        {
+            window.Lower();
+            return;
+        }
+        if (root.Children.FirstOrDefault() is not WidgetView view)
+            return;
+        window.Raise();
+        view.Summon();
+    }
+
+    public void Dismiss()
+    {
+        if (window.Summoned)
+            window.Lower();
     }
 
     void ShowView()
@@ -161,14 +187,21 @@ sealed class Widget
 
     public Task OpenSettingsAsync() => WithDialog(async xamlRoot =>
     {
-        var form = new Dialogs.SettingsForm(Settings.Server, Settings.Token, Settings.Language, Settings.ShowBackground, Startup.StartsAtLogin);
-        var changed = await Dialogs.SettingsAsync(xamlRoot, Lang, form, Version);
+        var form = new Dialogs.SettingsForm(Settings.Server, Settings.Token, Settings.Language, Settings.ShowBackground,
+            Startup.StartsAtLogin, Settings.Shortcut);
+        // A new shortcut is tried right away, so the window can say when it is taken
+        var changed = await Dialogs.SettingsAsync(xamlRoot, Lang, form, Version, ShortcutTaken,
+            shortcut => shortcut == Settings.Shortcut && !ShortcutTaken || window.SetHotkey(shortcut));
         if (changed == null)
+        {
+            ShortcutTaken = !window.SetHotkey(Settings.Shortcut);  // (a refused try took the old one away)
             return;
+        }
         Settings.Server = changed.Server;
         Settings.Token = changed.Token;
         Settings.Language = changed.Language;
         Settings.ShowBackground = changed.ShowBackground;
+        Settings.Shortcut = changed.Shortcut;
         Save();
         Startup.SetStartAtLogin(changed.StartAtLogin);
         ApplySettings();

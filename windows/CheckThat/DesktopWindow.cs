@@ -4,6 +4,7 @@ using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using CheckThat.Core;
 using WinRT.Interop;
 
 namespace CheckThat;
@@ -13,7 +14,8 @@ namespace CheckThat;
 /// Acrylic on Windows 11, a plain colour before), in the top-right corner of the main
 /// screen's work area. It stays under the other windows, isn't on the taskbar or in
 /// Alt+Tab, and comes back into view when the desktop is shown (Win+D). After a change of
-/// monitor, resolution or scale it moves back into the corner.
+/// monitor, resolution or scale it moves back into the corner. The add shortcut brings it
+/// above the windows with the keyboard.
 /// </summary>
 sealed class DesktopWindow : Window
 {
@@ -26,6 +28,15 @@ sealed class DesktopWindow : Window
     readonly Native.WinEventProc foreground;   // kept alive too
     readonly IntPtr hook;
     bool raised;                                // shown above the windows while the desktop is in front
+    const int HotkeyId = 1;
+    bool hotkeyRegistered;
+    IntPtr before;                              // the window in front before the shortcut raised this one
+
+    /// <summary>In front because of the add shortcut, until lowered or another window comes forward.</summary>
+    public bool Summoned { get; private set; }
+
+    /// <summary>The add shortcut was pressed.</summary>
+    public event Action? HotkeyPressed;
 
     public DesktopWindow()
     {
@@ -56,6 +67,7 @@ sealed class DesktopWindow : Window
             foreground, 0, 0, Native.WinEventOutOfContext);
         Closed += (_, _) =>
         {
+            SetHotkey("");
             if (hook != IntPtr.Zero)
                 Native.UnhookWinEvent(hook);
         };
@@ -69,6 +81,54 @@ sealed class DesktopWindow : Window
         PlaceInCorner();
         AppWindow.Show(false);  // shown without taking the focus from what the user is doing
         SendToBottom();
+    }
+
+    /// <summary>The add shortcut; false when Windows refuses it (another program has it).
+    /// "" turns it off.</summary>
+    public bool SetHotkey(string shortcut)
+    {
+        if (hotkeyRegistered)
+            Native.UnregisterHotKey(hwnd, HotkeyId);
+        hotkeyRegistered = false;
+        if (shortcut == "")
+            return true;
+        if (Hotkey.Parse(shortcut) is not { } key)
+            return false;
+        hotkeyRegistered = Native.RegisterHotKey(hwnd, HotkeyId, key.Modifiers | Native.ModNoRepeat, key.Key);
+        return hotkeyRegistered;
+    }
+
+    /// <summary>Above the other windows with the keyboard (the add shortcut), until the next
+    /// window comes to the front or <see cref="Lower"/>.</summary>
+    public void Raise()
+    {
+        var front = Native.GetForegroundWindow();
+        before = front != hwnd ? front : IntPtr.Zero;
+        Summoned = true;
+        raised = true;
+        if (Native.IsIconic(hwnd))
+            Native.ShowWindow(hwnd, Native.SwShowNoActivate);
+        Native.SetWindowPos(hwnd, Native.HwndTop, 0, 0, 0, 0, Native.SwpNoMove | Native.SwpNoSize | Native.SwpShowWindow);
+        if (Native.SetForegroundWindow(hwnd) && Native.GetForegroundWindow() == hwnd)
+            return;
+        // Windows may keep the front for the window that has it: joined to its input for a
+        // moment, this one may take it
+        var other = Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), IntPtr.Zero);
+        var self = Native.GetCurrentThreadId();
+        if (other == 0 || other == self)
+            return;
+        Native.AttachThreadInput(self, other, true);
+        Native.SetForegroundWindow(hwnd);
+        Native.AttachThreadInput(self, other, false);
+    }
+
+    /// <summary>Back under the windows, and the keyboard back to the window that had it.</summary>
+    public void Lower()
+    {
+        var previous = before;
+        SendToBottom();
+        if (previous != IntPtr.Zero && Native.IsWindow(previous))
+            Native.SetForegroundWindow(previous);
     }
 
     double Scale => Math.Max(1, Native.GetDpiForWindow(hwnd)) / 96.0;
@@ -86,6 +146,8 @@ sealed class DesktopWindow : Window
     void SendToBottom()
     {
         raised = false;
+        Summoned = false;
+        before = IntPtr.Zero;
         Native.SetWindowPos(hwnd, Native.HwndBottom, 0, 0, 0, 0, Native.SwpNoMove | Native.SwpNoSize | Native.SwpNoActivate);
     }
 
@@ -125,6 +187,9 @@ sealed class DesktopWindow : Window
                 }
                 break;
             }
+            case Native.WmHotkey when (int)wParam == HotkeyId:
+                HotkeyPressed?.Invoke();
+                return IntPtr.Zero;
             case Native.WmSysCommand when ((int)wParam & 0xFFF0) == Native.ScMinimize:
                 return IntPtr.Zero;  // Win+M and the like don't hide it
             case Native.WmDisplayChange:

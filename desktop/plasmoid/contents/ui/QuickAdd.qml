@@ -19,6 +19,7 @@ ColumnLayout {
     property alias textField: input
 
     signal submitted(var fields)
+    signal done()             // added, or Esc on an empty field
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -53,6 +54,7 @@ ColumnLayout {
         var fields = Logic.buildFields(input.text, day, minutes, reminder)
         reset()
         submitted(fields)
+        done()
     }
 
     // The date window exists only while open, so it costs nothing the rest of the time
@@ -103,8 +105,10 @@ ColumnLayout {
             Keys.onEscapePressed: event => {
                 if (input.text !== "" || bar.day !== "")
                     bar.reset()
-                else
+                else {
                     input.focus = false
+                    bar.done()
+                }
             }
 
             Text {

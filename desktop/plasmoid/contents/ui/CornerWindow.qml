@@ -20,6 +20,17 @@ Window {
     property string hostScreen: ""      // name of the screen the desktop with the widget is on
     readonly property int inset: 20     // how far in from the screen's edges
     property bool placing: false
+    // Called up by the keyboard shortcut: above the windows, with the keyboard, until the
+    // item is added or Esc is pressed
+    property bool summoned: false
+
+    function summon() {
+        if (!cardLoader.item)
+            return
+        summoned = true
+        requestActivate()
+        cardLoader.item.summon()
+    }
 
     // Show it on the desktop's screen. A layer surface can't move between screens
     // while shown, so for another screen it is hidden first.
@@ -43,10 +54,11 @@ Window {
     title: "CheckThat"
 
     LayerShell.Window.scope: "checkthat"
-    LayerShell.Window.layer: LayerShell.Window.LayerBottom
+    LayerShell.Window.layer: summoned ? LayerShell.Window.LayerTop : LayerShell.Window.LayerBottom
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorRight
     LayerShell.Window.exclusionZone: 0
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
+    LayerShell.Window.keyboardInteractivity: summoned ? LayerShell.Window.KeyboardInteractivityExclusive
+                                                      : LayerShell.Window.KeyboardInteractivityOnDemand
 
     onHostScreenChanged: replaceTimer.restart()
     // Not right away: main.qml sets hostScreen only after loading, and a first
@@ -74,6 +86,7 @@ Window {
     }
 
     Loader {
+        id: cardLoader
         anchors {
             fill: parent
             topMargin: corner.inset
@@ -85,6 +98,7 @@ Window {
             lang: corner.lang
             card: true
             cardOpacity: corner.cardOpacity
+            onDismissed: corner.summoned = false
         }
     }
 }

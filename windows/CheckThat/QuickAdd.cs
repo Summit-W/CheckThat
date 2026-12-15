@@ -32,6 +32,8 @@ sealed class QuickAdd : StackPanel
     /// <summary>A new task's fields (tasks), or the name for the countdown window (countdowns).</summary>
     public event Action<System.Text.Json.Nodes.JsonObject>? Submitted;
     public event Action<string>? CountdownRequested;
+    /// <summary>An item added, or Esc on an empty field.</summary>
+    public event Action? Done;
 
     public QuickAdd(Rules rules, string lang, bool countdowns)
     {
@@ -114,6 +116,8 @@ sealed class QuickAdd : StackPanel
             e.Handled = true;
             if (field.Text != "" || day != "")
                 Reset();
+            else
+                Done?.Invoke();
         }
     }
 
@@ -129,6 +133,7 @@ sealed class QuickAdd : StackPanel
         var fields = rules.BuildFields(field.Text, day, minutes, reminder);
         Reset();
         Submitted?.Invoke(fields);
+        Done?.Invoke();
     }
 
     void ShowPicked()

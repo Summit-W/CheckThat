@@ -75,6 +75,24 @@
         "description": "Background calendars",
         "tooltip": "Events of background calendars between the tasks (today and the next 7 days)"
     },
+    "head-keys": {
+        "type": "header",
+        "description": "Keyboard shortcut to add"
+    },
+    "add-shortcut": {
+        "type": "keybinding",
+        "default": "<Super><Control>t",
+        "description": "Keyboard shortcut to add"
+    },
+    "shortcut-taken": {
+        "type": "generic",
+        "default": false
+    },
+    "shortcut-taken-label": {
+        "type": "label",
+        "description": "The shortcut is already in use, choose another",
+        "dependency": "shortcut-taken"
+    },
     "view": {
         "type": "generic",
         "default": "tasks"

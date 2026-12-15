@@ -4,18 +4,11 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy). Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Pořadí: K. Každá etapa = jedna větev a jeden PR.
-
-### Etapa K – klávesová zkratka pro rychlé přidání
-
-1. Globální zkratka otevře pole **Přidat úkol…** se zaměřeným kurzorem tak, aby bylo vidět i přes otevřená okna (widget jinak leží pod okny). Esc nebo uložení ho zase schová.
-2. **Výchozí zkratka:** Meta+Shift+T, pokud v daném prostředí není obsazená; jinak Meta+Alt+T – na všech platformách stejná. Před volbou ověřit výchozí zkratky Plasmy 6, GNOME, Cinnamonu a Windows 11 (podezřelé: ve Windows Win+Shift+T prochází hlavní panel pozpátku a Win+Alt+T může patřit Herní liště). Jsou-li ve Windows obsazené obě, navrhnout uživateli jinou a počkat na odpověď.
-3. Zkratka jde změnit v nastavení každého widgetu; když ji systém odmítne (je obsazená), nastavení to ukáže.
-4. Plasma: globální zkratka plasmoidu; GNOME: klávesová vazba rozšíření (otevře menu v horní liště s polem); Cinnamon: vazba deskletu; Windows: `RegisterHotKey`, okno do popředí. Testy v harnessu každé platformy tam, kde jdou; nové texty do všech 34 jazyků.
+Pořadí: zatím nic dalšího. Každá etapa = jedna větev a jeden PR.
 
 ## Menší věci
 

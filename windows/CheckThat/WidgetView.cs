@@ -64,6 +64,7 @@ sealed class WidgetView : Grid
         // ── the add fields ──
         taskAdd = new QuickAdd(rules, lang, countdowns: false);
         taskAdd.Submitted += fields => store.Add(fields);
+        taskAdd.Done += widget.Dismiss;
         countdownAdd = new QuickAdd(rules, lang, countdowns: true);
         countdownAdd.CountdownRequested += name => _ = widget.OpenCountdownAsync(null, name, () => countdownAdd.Reset());
         SetRow(taskAdd, 1);
@@ -109,6 +110,17 @@ sealed class WidgetView : Grid
     }
 
     string Page => widget.Settings.View;
+
+    /// <summary>The add shortcut: the tasks, with the cursor in the add field.</summary>
+    public void Summon()
+    {
+        if (Page != "tasks")
+        {
+            widget.ShowPage("tasks");
+            Refresh();
+        }
+        taskAdd.Focus();
+    }
 
     Button Tab(string text, string page)
     {

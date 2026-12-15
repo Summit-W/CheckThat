@@ -22,6 +22,18 @@ Item {
     // "tasks" or "countdowns", kept in the widget's settings so it survives a restart
     readonly property string page: Plasmoid.configuration.view === "countdowns" ? "countdowns" : "tasks"
 
+    // Opened by the keyboard shortcut: the add field has the cursor until the item is
+    // added or Esc is pressed; then 'dismissed' puts the widget back
+    property bool summoned: false
+    signal dismissed()
+
+    function summon() {
+        if (page !== "tasks")
+            showPage("tasks")
+        summoned = true
+        taskAdd.textField.forceActiveFocus()
+    }
+
     function showPage(name) {
         Plasmoid.configuration.view = name
     }
@@ -146,11 +158,18 @@ Item {
         }
 
         QuickAdd {
+            id: taskAdd
             Layout.fillWidth: true
             visible: view.page === "tasks"
             lang: view.lang
             enabled: view.store.configured
             onSubmitted: fields => view.store.add(fields)
+            onDone: {
+                if (view.summoned) {
+                    view.summoned = false
+                    view.dismissed()
+                }
+            }
         }
 
         CountdownAdd {

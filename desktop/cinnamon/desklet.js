@@ -32,6 +32,45 @@ const ACCENTS = {
 const GREEN = '#35a854';
 
 // The Cinnamon theme's name → light or dark card and the accent
+// Where Cinnamon keeps its own shortcuts; one of them on the same keys makes ours taken
+// (Muffin itself takes two bindings on the same keys without a word)
+const SYSTEM_SHORTCUTS = ['org.cinnamon.desktop.keybindings.wm', 'org.cinnamon.desktop.keybindings.media-keys',
+    'org.cinnamon.desktop.keybindings'];
+const MODIFIERS = {control: 'ctrl', primary: 'ctrl', ctrl: 'ctrl', super: 'super', mod4: 'super', alt: 'alt', mod1: 'alt', shift: 'shift'};
+
+// '<Control><Super>T' and '<Super><Primary>t' alike: 'ctrl+super+t'
+function keysOf(accel) {
+    const mods = [...accel.matchAll(/<([^>]+)>/g)].map(m => MODIFIERS[m[1].toLowerCase()] || m[1].toLowerCase());
+    const key = accel.replace(/<[^>]+>/g, '').trim().toLowerCase();
+    return key ? [...new Set(mods)].sort().concat(key).join('+') : '';
+}
+
+function takenElsewhere(binding) {
+    const wanted = new Set(binding.split('::').map(keysOf).filter(k => k));
+    const source = Gio.SettingsSchemaSource.get_default();
+    for (const id of SYSTEM_SHORTCUTS) {
+        const schema = source.lookup(id, true);
+        if (!schema)
+            continue;
+        const settings = new Gio.Settings({settings_schema: schema});
+        for (const name of schema.list_keys()) {
+            const value = settings.get_value(name);
+            if (value.get_type_string() === 'as' && value.deep_unpack().some(a => wanted.has(keysOf(a))))
+                return true;
+        }
+    }
+    return false;
+}
+
+// '<Super><Control>t::' → 'Super+Ctrl+T'
+function shortcutLabel(binding) {
+    const first = (binding || '').split('::').find(b => b.trim() !== '') || '';
+    const names = {Control: 'Ctrl', Primary: 'Ctrl', Super: 'Super', Shift: 'Shift', Alt: 'Alt', Mod4: 'Super'};
+    const mods = [...first.matchAll(/<([^>]+)>/g)].map(m => names[m[1]] || m[1]);
+    const key = first.replace(/<[^>]+>/g, '');
+    return mods.concat(key.length === 1 ? key.toUpperCase() : key).join('+');
+}
+
 function themeLook(name) {
     const words = String(name || '').toLowerCase().split('-');
     const dark = name === '' || name === 'cinnamon' || words.includes('dark');
@@ -72,7 +111,7 @@ class CheckThatDesklet extends Desklet.Desklet {
         this._dir = metadata.path;
         // The settings window's labels follow the language: they have to be in place
         // before the settings are read (settings-override.json)
-        this._labels(this._savedLanguage());
+        this._labels(this._saved('language', ''));
         this.settings = new Settings.DeskletSettings(this, UUID, id);
 
         this.store = new Store({lang: this._lang(), showBackground: this.settings.getValue('show-background')});
@@ -103,8 +142,11 @@ class CheckThatDesklet extends Desklet.Desklet {
             this.settings.connect('changed::show-background', () =>
                 this.store.setShowBackground(this.settings.getValue('show-background'))),
             this.settings.connect('changed::opacity', () => this._look()),
+            this.settings.connect('changed::add-shortcut', () => this._bindShortcut()),
         ];
+        this.view.onDismissed = () => this._release();
         this._keyboard();
+        this._bindShortcut();
         this._configure();
     }
 
@@ -129,15 +171,17 @@ class CheckThatDesklet extends Desklet.Desklet {
 
     // ── the settings window's language ─────────────────────────────
 
-    // The language saved in this desklet's settings file, before the settings are read
+    // A setting: once read, from Cinnamon; before that, from this desklet's settings file
     // (one desklet at most, so Cinnamon names the file after the uuid)
-    _savedLanguage() {
+    _saved(key, fallback) {
+        if (this.settings)
+            return this.settings.getValue(key);
         try {
             const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'cinnamon', 'spices', UUID, `${UUID}.json`]);
             const [, bytes] = GLib.file_get_contents(path);
-            return JSON.parse(new TextDecoder().decode(bytes)).language?.value ?? '';
+            return JSON.parse(new TextDecoder().decode(bytes))[key]?.value ?? fallback;
         } catch (e) {
-            return '';
+            return fallback;
         }
     }
 
@@ -148,7 +192,8 @@ class CheckThatDesklet extends Desklet.Desklet {
         const lang = Logic.language(setting, GLib.get_language_names()[0]);
         const override = Gio.File.new_for_path(`${this._dir}/settings-override.json`);
         try {
-            if (lang === 'en') {
+            const taken = this._saved('shortcut-taken', false);
+            if (lang === 'en' && !taken) {
                 if (override.query_exists(null))
                     override.delete(null);
                 return;
@@ -167,6 +212,9 @@ class CheckThatDesklet extends Desklet.Desklet {
                 'language': Object.assign(label(text('language')), {options}),
                 'opacity': label(text('opacity')),
                 'show-background': label(text('background'), text('background_help')),
+                'head-keys': label(text('shortcut')),
+                'add-shortcut': label(text('shortcut')),
+                'shortcut-taken-label': label(Logic.t(lang, 'shortcut_taken', {shortcut: shortcutLabel(this._saved('add-shortcut', ''))})),
             };
             override.replace_contents(new TextEncoder().encode(JSON.stringify(labels, null, 4)), null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION, null);
@@ -176,6 +224,34 @@ class CheckThatDesklet extends Desklet.Desklet {
     }
 
     // ── the keyboard ──────────────────────────────────────────────
+
+    // The add shortcut (Super+Ctrl+T, changed in the settings): the desklets come above
+    // the windows (as with Cinnamon's own Super+S) with the cursor in the add field, until
+    // the item is added, Esc or a click outside. A shortcut in use elsewhere shows in the settings.
+    _bindShortcut() {
+        const binding = this.settings.getValue('add-shortcut') || '';
+        const wanted = binding.split('::').some(b => b.trim() !== '');
+        // Its own name for each load: when Cinnamon loads the desklet again, the new one
+        // binds before the old one is removed (and unbinds its name)
+        this._hotkey ??= `${UUID}-add-${GLib.get_monotonic_time()}`;
+        const taken = wanted && (takenElsewhere(binding) ||
+            !Main.keybindingManager.addHotKey(this._hotkey, binding, () => this._summon()));
+        if (!wanted || taken)
+            Main.keybindingManager.removeHotKey(this._hotkey);
+        if (this.settings.getValue('shortcut-taken') !== taken)
+            this.settings.setValue('shortcut-taken', taken);
+        this._labels(this.settings.getValue('language'));
+    }
+
+    _summon() {
+        if (this._summoned) {
+            this._release();
+            return;
+        }
+        this._summoned = true;
+        Main.deskletContainer.raise();
+        this.view.summon();  // the field takes the focus, and with it the card the keyboard
+    }
 
     // The desktop gets no keys of its own: while a field or a page of the card has the
     // focus, the card takes the keyboard (like a menu); a click outside it or Esc on
@@ -209,6 +285,10 @@ class CheckThatDesklet extends Desklet.Desklet {
     }
 
     _release() {
+        if (this._summoned) {
+            this._summoned = false;
+            Main.deskletContainer.lower();
+        }
         if (!this._modal)
             return;
         this._modal = false;
@@ -257,6 +337,7 @@ class CheckThatDesklet extends Desklet.Desklet {
     }
 
     on_desklet_removed() {
+        Main.keybindingManager.removeHotKey(this._hotkey);
         this._release();
         global.stage.disconnect(this._focusId);
         Main.themeManager.disconnect(this._themeId);

@@ -22,7 +22,7 @@ It installs the extension with `gnome-extensions install`, stores the server add
 
 ## Settings
 
-Under ⋯ → Configure… (or in the Extensions app): server address, token, language (the system's or any of the 34) and whether background calendars are shown. Changes apply at once.
+Under ⋯ → Configure… (or in the Extensions app): server address, token, language (the system's or any of the 34) whether background calendars are shown and the add shortcut (Super+Ctrl+T: the menu opens with the cursor in the add field; click the row and press new keys, one GNOME already uses is refused). Changes apply at once.
 
 ## Updates
 

@@ -6,6 +6,8 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -36,6 +38,7 @@ class Indicator extends PanelMenu.Button {
         readAccent(this._accent);
 
         this.view = new View(this.store, this._settings, extension.path, () => extension.openPreferences());
+        this.view.onDismissed = () => this.menu.close();
         const section = new PopupMenu.PopupMenuSection();
         section.actor.add_child(this.view.actor);
         this.menu.addMenuItem(section);
@@ -71,6 +74,21 @@ class Indicator extends PanelMenu.Button {
         this._configure();
     }
 
+    // The keyboard shortcut: the menu with the cursor in the add field; again, it closes
+    summon() {
+        if (this.menu.isOpen) {
+            this.menu.close();
+            return;
+        }
+        this.menu.open();
+        this._summonId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._summonId = 0;
+            if (this.menu.isOpen)
+                this.view.summon();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     _lang() {
         return Logic.language(this._settings.get_string('language'), GLib.get_language_names()[0]);
     }
@@ -88,6 +106,8 @@ class Indicator extends PanelMenu.Button {
     }
 
     destroy() {
+        if (this._summonId)
+            GLib.source_remove(this._summonId);
         for (const id of this._settingsIds)
             this._settings.disconnect(id);
         if (this._accentId)
@@ -102,9 +122,13 @@ export default class CheckThatExtension extends Extension {
     enable() {
         this._indicator = new Indicator(this);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
+        // (the settings window checks whether the shortcut is taken)
+        Main.wm.addKeybinding('add-shortcut', this._indicator._settings, Meta.KeyBindingFlags.NONE,
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this._indicator.summon());
     }
 
     disable() {
+        Main.wm.removeKeybinding('add-shortcut');
         this._indicator?.destroy();
         this._indicator = null;
     }

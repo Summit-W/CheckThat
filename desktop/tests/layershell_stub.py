@@ -61,4 +61,9 @@ class Window(QObject):
 
     @staticmethod
     def qmlAttachedProperties(self, o):
-        return LayerShellWindow(o)
+        attached = LayerShellWindow(o)
+        made.append(attached)
+        return attached
+
+
+made = []  # every window's layer-shell settings, newest last (for the tests)

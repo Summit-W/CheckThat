@@ -79,6 +79,11 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
+        function summon() {
+            if (view.item)
+                view.item.summon()
+        }
+
         // Pinned to the corner, the host is empty (a new one asks for a small size)
         Layout.preferredWidth: root.inCorner ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 21
         Layout.preferredHeight: root.inCorner ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 30
@@ -86,6 +91,7 @@ PlasmoidItem {
         Layout.minimumHeight: root.inCorner ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 14
 
         Loader {
+            id: view
             anchors.fill: parent
             active: !root.inCorner
             sourceComponent: FullView {
@@ -93,6 +99,10 @@ PlasmoidItem {
                 lang: root.lang
                 card: root.onDesktop
                 cardOpacity: Plasmoid.configuration.backgroundOpacity / 100
+                onDismissed: {
+                    if (!root.onDesktop)
+                        root.expanded = false
+                }
             }
         }
     }
@@ -116,6 +126,30 @@ PlasmoidItem {
         }
     }
 
+    // The keyboard shortcut (Plasma's own "Keyboard Shortcuts" page of the settings) opens
+    // the add field: in the corner above the windows, in a panel in the popup
+    readonly property string defaultShortcut: "Meta+Ctrl+T"
+    activationTogglesExpanded: false
+    function summon() {
+        if (inCorner) {
+            cornerLoader.item.summon()
+        } else if (onDesktop) {
+            if (fullRepresentationItem)
+                fullRepresentationItem.summon()
+        } else if (expanded) {
+            expanded = false
+        } else {
+            expanded = true
+            Qt.callLater(() => { if (root.fullRepresentationItem) root.fullRepresentationItem.summon() })
+        }
+    }
+    Connections {
+        target: Plasmoid
+        function onActivated() {
+            root.summon()
+        }
+    }
+
     onExpandedChanged: {
         if (root.expanded)
             tasks.refresh()
@@ -129,5 +163,10 @@ PlasmoidItem {
     Component.onCompleted: {
         updateBackground()
         findContainer()
+        if (!Plasmoid.configuration.shortcutGiven) {
+            if (String(Plasmoid.globalShortcut) === "")
+                Plasmoid.globalShortcut = defaultShortcut
+            Plasmoid.configuration.shortcutGiven = true
+        }
     }
 }
