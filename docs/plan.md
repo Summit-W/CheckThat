@@ -8,7 +8,7 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 ## Další etapy
 
-Pořadí: J → K. Každá etapa = jedna větev a jeden PR.
+Pořadí: K. Každá etapa = jedna větev a jeden PR.
 
 ### Etapa M – Windows: přechod na .NET 10
 
@@ -23,13 +23,6 @@ Pořadí: J → K. Každá etapa = jedna větev a jeden PR.
 **Testy:** `dotnet test windows/CheckThat.Core.Tests` (lokálně .NET 10 SDK v `~/.dotnet`), `dotnet build windows/CheckThat -t:Compile`, CI job „Windows widget“.
 
 **Vyzkoušet ve Windows:** aktualizace ze stávající instalace se sama spustí v nové verzi, widget se synchronizuje a ukazuje úkoly.
-
-### Etapa J – Android: sdílení do CheckThatu
-
-1. Aplikace přijímá `ACTION_SEND` s `text/plain` (Sdílet → CheckThat) a otevře obrazovku **Nová položka** předvyplněnou; uloží se až po potvrzení uživatelem.
-2. **Rozdělení textu:** je-li `EXTRA_SUBJECT` (e-mail), je to název a celý text jde do poznámky. Jinak první neprázdný řádek = název, zbytek = poznámka. Příliš dlouhý název se zkrátí na hranici slova a celý původní řádek zůstane v poznámce.
-3. Na názvu běží stejné rozpoznání dnes/zítra/pozítří a času jako při ručním psaní.
-4. Funguje i bez spojení se serverem (běžná fronta změn). Rozdělení textu jako čistá funkce v `logic/` s testy; obrazovka v Roborazzi. Nové texty (pokud budou) do všech 34 jazyků.
 
 ### Etapa K – klávesová zkratka pro rychlé přidání
 
