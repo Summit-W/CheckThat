@@ -18,6 +18,8 @@ import cz.checkthat.logic.bgEntries
 import cz.checkthat.data.Reminder
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.logic.Draft
+import cz.checkthat.logic.draftForShared
+import cz.checkthat.logic.splitShared
 import cz.checkthat.logic.agenda
 import cz.checkthat.widget.WidgetLook
 import cz.checkthat.widget.WidgetKind
@@ -141,6 +143,14 @@ class ScreenshotTest(private val lang: String) {
 
     @Test fun newItem() = shot("nova-polozka") {
         val draft = Draft().withText(tr("Víkendová akce pozítří 8:00 – 16:00", "Trip the day after tomorrow 8:00 – 4pm"), now).copy(reminder = Reminder.before(15))
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
+            NewItemContent(draft, onDraft = {}, onCancel = {}, onSave = {}, now = { now })
+        }
+    }
+
+    @Test fun shared() = shot("sdileni") {
+        val text = tr("Zubař zítra 9:00\nObjednáno telefonem, vzít kartičku pojišťovny.", "Dentist tomorrow 9:00\nBooked by phone, bring the insurance card.")
+        val draft = draftForShared(splitShared(null, text)!!, now)
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
             NewItemContent(draft, onDraft = {}, onCancel = {}, onSave = {}, now = { now })
         }
