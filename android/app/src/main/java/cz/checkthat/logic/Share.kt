@@ -5,8 +5,8 @@ import java.time.LocalDateTime
 /** Longest title taken from shared text; a longer one is cut at a word boundary. */
 const val SHARED_TITLE_MAX = 100
 
-/** Longest notes from shared text (a whole article); more would not fit the screen's saved state. */
-const val SHARED_NOTES_MAX = 50_000
+/** Longest notes from shared text: what the server takes (characters; a Kotlin length is never fewer). */
+const val SHARED_NOTES_MAX = 10_000
 
 /** Title and notes of text shared from another app (Share → CheckThat). */
 data class Shared(val title: String, val notes: String)
@@ -31,7 +31,7 @@ fun splitShared(subject: String?, text: String?, max: Int = SHARED_TITLE_MAX): S
     }
     val title = shorten(line, max)
     if (title != line) notes = if (notes.isEmpty()) line else "$line\n\n$notes"
-    if (notes.length > SHARED_NOTES_MAX) notes = notes.take(SHARED_NOTES_MAX - 1).trimEnd() + "…"
+    if (notes.length > SHARED_NOTES_MAX) notes = notes.take(SHARED_NOTES_MAX - 1).trimEnd().trimEnd { it.isHighSurrogate() } + "…"
     return Shared(title, notes)
 }
 
