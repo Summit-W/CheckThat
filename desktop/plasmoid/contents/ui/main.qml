@@ -35,7 +35,13 @@ PlasmoidItem {
         width: 0
         height: 0
     }
-    containmentMask: inCorner ? noArea : null
+    // Set through Binding: Plasma's PlasmoidItem type doesn't offer the QtQuick
+    // revision of Item that has containmentMask, so 'containmentMask:' won't load
+    Binding {
+        target: root
+        property: "containmentMask"
+        value: root.inCorner ? noArea : null
+    }
 
     // Plasma's AppletContainer (the ancestor with editModeCondition) takes the left
     // button itself; in edit mode it keeps it, so the host can still be moved or removed
