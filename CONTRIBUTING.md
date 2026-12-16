@@ -94,7 +94,7 @@ Corrections from native speakers are very welcome.
 
 ## Releases (maintainer)
 
-One version covers the whole project. First, in a pull request, raise the app's version in `android/version.properties` (`versionName=X.Y.Z`, `versionCode` = X·10000 + Y·100 + Z) and add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (what's new, shown by F-Droid); the release workflow stops if the tag and the file differ, or if CI hasn't passed on that commit. Then on GitHub: **Releases → Draft a new release → tag `vX.Y.Z` on `main` → Generate release notes → Publish**. The release workflow then builds and attaches everything:
+One version covers the whole project. First, in a pull request, raise the app's version in `android/version.properties` (`versionName=X.Y.Z`, `versionCode` = X·10000 + Y·100 + Z) and add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (what's new, shown by F-Droid); the release workflow stops if the tag and the file differ, or if CI fails on that commit (it waits for CI still running). Then on GitHub: **Releases → Draft a new release → tag `vX.Y.Z` on `main` → Generate release notes → Publish**. The release workflow then builds and attaches everything:
 
 - the server image `ghcr.io/summit-w/checkthat-server:<version>` and `:latest` (amd64 and arm64), carrying the desktop widget,
 - `docker-compose.yml`,

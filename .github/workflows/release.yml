@@ -71,17 +71,24 @@ jobs:
             echo "::warning::fastlane/metadata/android/en-US/changelogs/$code.txt is missing – F-Droid shows no notes for this version."
           fi
 
-      # Only what CI tested: its last run on this commit (the push to main) has passed
+      # Only what CI tested: its last run on this commit (the push to main) has passed. A release
+      # published right after a merge waits for that run (up to an hour) instead of failing
       - name: Check CI on this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ci="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push \
-                --limit 1 --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"')"
-          if [ "$ci" != "completed success" ]; then
-            echo "::error::CI on $(git rev-parse --short HEAD) is '${ci:-not run}', not passed. Wait for it (or fix it), then delete the release and the tag and publish it again."
-            exit 1
-          fi
+          for minute in $(seq 1 60); do
+            ci="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push \
+                  --limit 1 --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"')"
+            case "$ci" in
+              "completed success") echo "CI passed on $(git rev-parse --short HEAD)"; exit 0 ;;
+              completed*) break ;;
+            esac
+            echo "CI is '${ci:-not started}', waiting…"
+            sleep 60
+          done
+          echo "::error::CI on $(git rev-parse --short HEAD) is '${ci:-not run}', not passed. Fix it, then delete the release and the tag and publish it again."
+          exit 1
 
       - name: Read the version from the tag
         run: |
