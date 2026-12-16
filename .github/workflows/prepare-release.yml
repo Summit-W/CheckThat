@@ -1,0 +1,82 @@
+name: Prepare release
+
+# Actions → Prepare release → Run workflow with a version such as 0.15.2: raises the app's
+# version in the sources (android/version.properties, which F-Droid reads at the tag) and adds
+# the F-Droid notes, on a branch verze-<version> with a pull request into main. Merge it, then
+# publish the release with tag v<version> from main (release.yml checks that they match).
+#
+# A pull request opened by this workflow needs Settings → Actions → General → "Allow GitHub
+# Actions to create and approve pull requests"; without it the job leaves a link to open one.
+# CI doesn't run on a pull request opened by GITHUB_TOKEN; it runs on main after the merge,
+# and the release waits for it there.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, X.Y.Z (e.g. 0.15.2)"
+        required: true
+      notes:
+        description: "What's new in the app, for F-Droid: items separated by ';' (empty: a placeholder to edit in the pull request)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Raise the version
+        env:
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$'; then
+            echo "::error::'$VERSION' is not of the form X.Y.Z with Y and Z below 100 (e.g. 0.15.2)."
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$VERSION"
+          code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
+          old="$(sed -n 's/^versionCode=//p' android/version.properties)"
+          if [ "$code" -le "$old" ]; then
+            echo "::error::$VERSION (versionCode $code) is not above the current version (versionCode $old)."
+            exit 1
+          fi
+          if git ls-remote --exit-code origin "refs/heads/verze-$VERSION" >/dev/null; then
+            echo "::error::Branch verze-$VERSION already exists; delete it or merge its pull request."
+            exit 1
+          fi
+          sed -i "s/^versionName=.*/versionName=$VERSION/; s/^versionCode=.*/versionCode=$code/" android/version.properties
+          notes="fastlane/metadata/android/en-US/changelogs/$code.txt"
+          if [ -n "$NOTES" ]; then
+            printf '%s\n' "$NOTES" | tr ';' '\n' | sed 's/^ *//; s/ *$//; /^$/d; s/^/• /' > "$notes"
+          else
+            echo "• Fixes and improvements" > "$notes"
+          fi
+          echo "CODE=$code" >> "$GITHUB_ENV"
+
+      - name: Push the branch and open the pull request
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "verze-$VERSION"
+          git add android/version.properties fastlane/metadata/android/en-US/changelogs/
+          git commit -q -m "Version $VERSION"
+          git push -q origin "verze-$VERSION"
+          body="Raises the app's version to $VERSION (versionCode $CODE) and adds the F-Droid notes (fastlane/metadata/android/en-US/changelogs/$CODE.txt; edit them here if needed). After the merge, publish the release with tag v$VERSION from main."
+          if url="$(gh pr create --base main --head "verze-$VERSION" --title "Version $VERSION" --body "$body" 2>&1)"; then
+            echo "Pull request: $url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The pull request couldn't be opened here ($url). Open it from the link in the summary."
+            echo "Branch verze-$VERSION is pushed. Open its pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...verze-$VERSION?expand=1" >> "$GITHUB_STEP_SUMMARY"
+          fi

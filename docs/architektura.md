@@ -88,7 +88,7 @@ Podrobně v [../shared/sync.md](../shared/sync.md). Ve zkratce:
 
 ## Vydávání a aktualizace
 
-Jedna verze pro celý projekt. Před vydáním se v PR zvýší verze v `android/version.properties` a přidá changelog pro F-Droid; release se pak vydává na webu GitHubu (tag `vX.Y.Z` z `main`, musí sedět se souborem); `release.yml` pak sestaví:
+Jedna verze pro celý projekt. Před vydáním se v PR zvýší verze v `android/version.properties` a přidá changelog pro F-Droid (to udělá workflow `prepare-release.yml` spuštěný ručně s číslem verze: větev `verze-X.Y.Z` a PR, případně jen odkaz na jeho otevření); release se pak vydává na webu GitHubu (tag `vX.Y.Z` z `main`, musí sedět se souborem); `release.yml` pak sestaví:
 
 1. zip pro Windows (na `windows-latest`),
 2. podepsané APK (klíč v GitHub Secrets, záloha mimo GitHub – bez stejného klíče Android aktualizaci nepřijme),
@@ -109,7 +109,7 @@ Závislosti hlídá Dependabot (jednou měsíčně, menší a opravné verze v j
 | --- | --- | --- |
 | Server | jednotky, API, kalendáře, kopie, obnova, rozdávání widgetů (`go test -race`) | `server/*_test.go`, CI „Server tests“ |
 | Image | start jako v compose, sync, kopie, obnova, paměť | CI „Server container“ |
-| Plasma, GNOME, Cinnamon | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky, desklet ve skutečném Cinnamonu pod Xvfb (klikání a psaní přes xdotool) | `desktop/tests/`, CI „Desktop widget“, „GNOME extension“, „Cinnamon desklet“ |
+| Plasma, GNOME, Cinnamon | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, načtení widgetu ve skutečné Plasmě (`plasmawindowed` bez obrazovky, Fedora), instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky, desklet ve skutečném Cinnamonu pod Xvfb (klikání a psaní přes xdotool) | `desktop/tests/`, CI „Desktop widget“, „Plasma widget in real Plasma“, „GNOME extension“, „Cinnamon desklet“ |
 | Windows | `Rules.cs` proti všem sdíleným případům, sync proti serveru, aktualizace; program se spustí a změří | `windows/CheckThat.Core.Tests/`, CI „Windows widget“ |
 | Android | logika (i proti sdíleným případům), sync proti skutečnému serveru, snímky obrazovek (Roborazzi), lint; reprodukovatelnost APK (dva buildy, `apksigcopier compare`) | `android/app/src/test/`, CI „Android app“, „Android reproducible build“ |
 

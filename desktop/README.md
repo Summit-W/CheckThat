@@ -94,4 +94,4 @@ kpackagetool6 -t Plasma/Applet -u plasmoid        # install your working copy
 plasmawindowed cz.checkthat.tasks                 # run it in a window
 ```
 
-Tests: see [`CONTRIBUTING.md`](../CONTRIBUTING.md). The widget tests run with stand-ins for the Plasma modules (`tests/qml-stubs/`), so they check logic and behaviour, not looks.
+Tests: see [`CONTRIBUTING.md`](../CONTRIBUTING.md). The widget tests run with stand-ins for the Plasma modules (`tests/qml-stubs/`), so they check logic and behaviour, not looks; `tests/test_plasma.py` checks that real Plasma loads the widget.
