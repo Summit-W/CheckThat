@@ -40,6 +40,8 @@ cd desktop && CHECKTHAT_SERVER_BIN=/tmp/checkthat python3 -m unittest discover -
 
 The GNOME tests (`desktop/tests/test_gnome.py`) skip what they can't run here: the store needs `gjs` and `gir1.2-soup-3.0`; the run inside a headless GNOME Shell needs `gnome-shell`, `gnome-shell-extension-prefs`, `adwaita-icon-theme`, `librsvg2-common` and a system D-Bus (Ubuntu 24.04 has all of them; CI's "GNOME extension" job installs them). Set `CHECKTHAT_SHOTS=<folder>` to keep its screenshots of the menu.
 
+The Plasma test (`desktop/tests/test_plasma.py`) loads the widget in real Plasma (`plasmawindowed` off screen) and needs `plasmawindowed` (Fedora: `plasma-workspace`) and `dbus-run-session`; CI's "Plasma widget in real Plasma" job runs it in a Fedora container.
+
 The Cinnamon test (`desktop/tests/test_cinnamon.py`) runs the desklet inside Cinnamon on a virtual screen and needs `cinnamon`, `xvfb`, `xdotool` and `dbus-x11` (Ubuntu 24.04 has Cinnamon 6.0; CI's "Cinnamon desklet" job installs them). `CHECKTHAT_SHOTS` keeps its screenshots of the card too.
 
 **Android** (JDK 21, Android SDK platform 37.2):
