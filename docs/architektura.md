@@ -88,7 +88,7 @@ Podrobně v [../shared/sync.md](../shared/sync.md). Ve zkratce:
 
 ## Vydávání a aktualizace
 
-Jedna verze pro celý projekt. Před vydáním se v PR zvýší verze v `android/version.properties` a přidá changelog pro F-Droid; release se pak vydává na webu GitHubu (tag `vX.Y.Z` z `main`, musí sedět se souborem); `release.yml` pak sestaví:
+Jedna verze pro celý projekt. Před vydáním se v PR zvýší verze v `android/version.properties` a přidá changelog pro F-Droid (to udělá workflow `prepare-release.yml` spuštěný ručně s číslem verze: větev `verze-X.Y.Z` a PR, případně jen odkaz na jeho otevření); release se pak vydává na webu GitHubu (tag `vX.Y.Z` z `main`, musí sedět se souborem); `release.yml` pak sestaví:
 
 1. zip pro Windows (na `windows-latest`),
 2. podepsané APK (klíč v GitHub Secrets, záloha mimo GitHub – bez stejného klíče Android aktualizaci nepřijme),
