@@ -165,6 +165,21 @@ jobs:
           path: plasma-screenshots/
           if-no-files-found: ignore
 
+  plasma:
+    name: Plasma widget in real Plasma
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    # Fedora follows Plasma releases closely; the Desktop widget job only has stand-ins
+    # for the Plasma modules, so what real Plasma refuses to load shows up here
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: dnf install -y -q --setopt=install_weak_deps=False plasma-workspace dbus-daemon python3
+      - run: rpm -q libplasma plasma-workspace
+      # plasmawindowed off screen with the widget from the sources: it has to load
+      - run: CHECKTHAT_REQUIRE=plasma python3 -m unittest desktop.tests.test_plasma -v
+
   gnome:
     name: GNOME extension
     needs: changes

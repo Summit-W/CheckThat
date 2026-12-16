@@ -109,7 +109,7 @@ Závislosti hlídá Dependabot (jednou měsíčně, menší a opravné verze v j
 | --- | --- | --- |
 | Server | jednotky, API, kalendáře, kopie, obnova, rozdávání widgetů (`go test -race`) | `server/*_test.go`, CI „Server tests“ |
 | Image | start jako v compose, sync, kopie, obnova, paměť | CI „Server container“ |
-| Plasma, GNOME, Cinnamon | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky, desklet ve skutečném Cinnamonu pod Xvfb (klikání a psaní přes xdotool) | `desktop/tests/`, CI „Desktop widget“, „GNOME extension“, „Cinnamon desklet“ |
+| Plasma, GNOME, Cinnamon | `logic.js` a jeho varianty (Node), QML v PySide6 proti skutečnému serveru, načtení widgetu ve skutečné Plasmě (`plasmawindowed` bez obrazovky, Fedora), instalace v testovacím domově, rozšíření v GNOME Shellu bez obrazovky, desklet ve skutečném Cinnamonu pod Xvfb (klikání a psaní přes xdotool) | `desktop/tests/`, CI „Desktop widget“, „Plasma widget in real Plasma“, „GNOME extension“, „Cinnamon desklet“ |
 | Windows | `Rules.cs` proti všem sdíleným případům, sync proti serveru, aktualizace; program se spustí a změří | `windows/CheckThat.Core.Tests/`, CI „Windows widget“ |
 | Android | logika (i proti sdíleným případům), sync proti skutečnému serveru, snímky obrazovek (Roborazzi), lint; reprodukovatelnost APK (dva buildy, `apksigcopier compare`) | `android/app/src/test/`, CI „Android app“, „Android reproducible build“ |
 
