@@ -262,7 +262,9 @@ interface Texts {
     val transparent: String
     val darkText: String
     val darkTextHint: String
-    val show: String
+    val showTasks: String
+    val showBackground: String
+    val rangeOff: String
     val rangeShort: String
     val rangeWeek: String
     val rangeAll: String
@@ -562,7 +564,9 @@ class TableTexts(override val code: String) : Texts {
     override val transparent = s("transparent")
     override val darkText = s("darkText")
     override val darkTextHint = s("darkTextHint")
-    override val show = s("show")
+    override val showTasks = s("showTasks")
+    override val showBackground = s("showBackground")
+    override val rangeOff = s("rangeOff")
     override val rangeShort = s("rangeShort")
     override val rangeWeek = s("rangeWeek")
     override val rangeAll = s("rangeAll")

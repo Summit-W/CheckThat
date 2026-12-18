@@ -176,8 +176,9 @@ private fun sectionOrder(key: SectionKey): Pair<Int, Long> = when (key) {
 
 /**
  * The agenda: sections in order, rows sorted with all-day items first, then by time.
- * [lastDay] keeps only what is listed on or before that day (the widget's range); items without a date then drop out.
- * Events of [background] calendars join the days up to [DAY_SECTIONS] ahead while they are not over.
+ * [lastDay] keeps only own items listed on or before that day (the widget's range); items without a date then drop out.
+ * Events of [background] calendars join while they are not over, up to [backgroundLastDay] (null: all of them,
+ * later ones by month like own items); never among the overdue ones.
  */
 fun agenda(
     items: List<Item>,
@@ -185,6 +186,7 @@ fun agenda(
     zone: ZoneId,
     lastDay: LocalDate? = null,
     background: List<BgEntry> = emptyList(),
+    backgroundLastDay: LocalDate? = now.toLocalDate().plusDays(DAY_SECTIONS.toLong()),
 ): List<Section> {
     val today = now.toLocalDate()
     data class Entry(val item: Item, val m: Moments?, val key: SectionKey, val day: LocalDate?, val bg: BgEntry? = null)
@@ -194,18 +196,18 @@ fun agenda(
             val m = moments(occ, zone)
             Entry(occ, m, sectionKey(m, now), if (repeating) startDay(occ, zone) else null)
         }
-    }
-    // Never among the overdue ones, and not by month: a timetable would flood the list
+    }.filter { e -> lastDay == null || (e.m != null && filingDay(e.m, now) <= lastDay) }
+    // Own range and background range are set apart: a timetable can stay short while tasks show all
     val events = background.mapNotNull { bg ->
         val item = bg.asItem()
         val m = moments(item, zone) ?: return@mapNotNull null
         if (endsAt(m) <= now) return@mapNotNull null
-        val key = sectionKey(m, now) as? SectionKey.Day ?: return@mapNotNull null
+        if (backgroundLastDay != null && filingDay(m, now) > backgroundLastDay) return@mapNotNull null
+        val key = sectionKey(m, now)
+        if (key == SectionKey.Overdue) return@mapNotNull null
         Entry(item, m, key, null, bg)
     }
-    val entries = (own + events).filter { e ->
-        lastDay == null || (e.m != null && filingDay(e.m, now) <= lastDay)
-    }
+    val entries = own + events
     return entries.groupBy { it.key }
         .toList()
         .sortedWith(compareBy({ sectionOrder(it.first).first }, { sectionOrder(it.first).second }))

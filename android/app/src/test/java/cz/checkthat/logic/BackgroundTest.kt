@@ -81,9 +81,28 @@ class BackgroundTest {
             ),
             got,
         )
-        // The widget's range cuts them too
-        assertEquals(listOf("Prošlé", "Dnes", "Zítra · út 1. 12."),
+        // The range of own items leaves events alone
+        assertEquals(listOf("Prošlé", "Dnes", "Zítra · út 1. 12.", "Pátek 4. 12."),
             agenda(items, now, zone, LocalDate.of(2026, 12, 1), all).map { it.label })
+    }
+
+    @Test fun backgroundRange() {
+        fun shown(bgLastDay: LocalDate?) = agenda(emptyList(), now, zone, background = all, backgroundLastDay = bgLastDay)
+            .flatMap { s -> s.rows.map { "${s.label}: ${it.title}" } }
+        // Today and tomorrow
+        assertEquals(listOf("Dnes: Dnešní svátek", "Dnes: Fyzika – cvičení", "Zítra · út 1. 12.: bez názvu"),
+            shown(LocalDate.of(2026, 12, 1)))
+        // All of them: later ones by month, like own items; past ones still out
+        assertEquals(
+            listOf(
+                "Dnes: Dnešní svátek", "Dnes: Fyzika – cvičení", "Zítra · út 1. 12.: bez názvu",
+                "Pátek 4. 12.: Den otevřených dveří", "Prosinec: Vánoce", "Leden: Za měsíc",
+            ),
+            shown(null),
+        )
+        // Without a range the default is a week, as in the app
+        assertEquals(shown(LocalDate.of(2026, 12, 7)), agenda(emptyList(), now, zone, background = all)
+            .flatMap { s -> s.rows.map { "${s.label}: ${it.title}" } })
     }
 
     @Test fun calendarDimsHistory() {
