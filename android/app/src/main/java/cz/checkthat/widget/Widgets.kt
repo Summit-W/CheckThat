@@ -56,7 +56,13 @@ enum class WidgetRange(val days: Long?) {
 }
 
 /** The look of each widget: transparent by default, light text unless set dark for a light wallpaper. */
-data class WidgetLook(val opacity: Int = 0, val darkText: Boolean = false, val range: WidgetRange = WidgetRange.Week) {
+data class WidgetLook(
+    val opacity: Int = 0,
+    val darkText: Boolean = false,
+    val range: WidgetRange = WidgetRange.Week,
+    /** How far ahead background calendars show in Agenda; null hides them. */
+    val backgroundRange: WidgetRange? = WidgetRange.Week,
+) {
     val background: Color get() = (if (darkText) Color.White else Color(0xFF121016)).copy(alpha = opacity / 100f)
     val text: Color get() = if (darkText) Color(0xFF1C1A20) else Color(0xFFF4F2F7)
     val muted: Color get() = if (darkText) Color(0xFF4F4A57) else Color(0xFFB9B4C2)
@@ -67,12 +73,19 @@ data class WidgetLook(val opacity: Int = 0, val darkText: Boolean = false, val r
         val OPACITY = intPreferencesKey("opacity")
         val DARK_TEXT = booleanPreferencesKey("dark_text")
         val RANGE = stringPreferencesKey("range")
+        val BACKGROUND_RANGE = stringPreferencesKey("background_range")
+        private const val OFF = "Off"
+
+        fun rangeName(range: WidgetRange?) = range?.name ?: OFF
 
         fun from(prefs: Preferences) = WidgetLook(
             opacity = prefs[OPACITY] ?: 0,
             darkText = prefs[DARK_TEXT] ?: false,
-            range = prefs[RANGE]?.let { name -> WidgetRange.entries.firstOrNull { it.name == name } } ?: WidgetRange.Week,
+            range = prefs[RANGE]?.let(::rangeOf) ?: WidgetRange.Week,
+            backgroundRange = prefs[BACKGROUND_RANGE].let { if (it == OFF) null else it?.let(::rangeOf) ?: WidgetRange.Week },
         )
+
+        private fun rangeOf(name: String) = WidgetRange.entries.firstOrNull { it.name == name }
     }
 }
 

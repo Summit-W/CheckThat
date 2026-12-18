@@ -86,6 +86,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                 prefs[WidgetLook.OPACITY] = current.opacity
                                 prefs[WidgetLook.DARK_TEXT] = current.darkText
                                 prefs[WidgetLook.RANGE] = current.range.name
+                                prefs[WidgetLook.BACKGROUND_RANGE] = WidgetLook.rangeName(current.backgroundRange)
                             }
                             // Each class redraws only its own widgets
                             Widgets.updateAll(this@WidgetConfigActivity)
@@ -98,7 +99,7 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 }
 
-/** The three widgets share one settings screen; only Agenda has the range. */
+/** The three widgets share one settings screen; only Agenda has the ranges. */
 enum class WidgetKind {
     Agenda, Countdowns, Week;
 
@@ -196,24 +197,34 @@ fun WidgetSettings(kind: WidgetKind, look: WidgetLook, sample: List<Row>, onChan
                 Switch(look.darkText, onCheckedChange = { onChange(look.copy(darkText = it)) })
             }
             HorizontalDivider()
-            var menu by remember { mutableStateOf(false) }
-            if (kind == WidgetKind.Agenda) Box {
-                Row(Modifier.height(56.dp).fillMaxWidth().clickable { menu = true }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(T.show, Modifier.weight(1f), fontSize = 16.sp)
-                    Text(look.range.label, color = colors.onSurfaceVariant, fontSize = 15.sp)
-                }
-                DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    WidgetRange.entries.forEach { range ->
-                        DropdownMenuItem(text = { Text(range.label) }, onClick = { menu = false; onChange(look.copy(range = range)) })
-                    }
-                }
+            if (kind == WidgetKind.Agenda) {
+                RangeRow(T.showTasks, look.range, WidgetRange.entries) { onChange(look.copy(range = it!!)) }
+                HorizontalDivider()
+                RangeRow(T.showBackground, look.backgroundRange, listOf(null) + WidgetRange.entries) { onChange(look.copy(backgroundRange = it)) }
+                HorizontalDivider()
             }
-            if (kind == WidgetKind.Agenda) HorizontalDivider()
         }
         Spacer(Modifier.weight(1f))
         Button(onDone, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp).fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp)) {
             Text(T.done, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** A setting picked from a menu: its name, and the choice below it (null: hidden). */
+@Composable
+private fun RangeRow(label: String, value: WidgetRange?, choices: List<WidgetRange?>, onPick: (WidgetRange?) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Column(Modifier.height(64.dp).fillMaxWidth().clickable { menu = true }, verticalArrangement = Arrangement.Center) {
+            Text(label, fontSize = 16.sp)
+            Text(value?.label ?: T.rangeOff, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        }
+        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+            choices.forEach { choice ->
+                DropdownMenuItem(text = { Text(choice?.label ?: T.rangeOff) }, onClick = { menu = false; onPick(choice) })
+            }
         }
     }
 }

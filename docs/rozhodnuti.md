@@ -53,6 +53,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 | --- | --- | --- |
 | 2026-11 | Podkladové kalendáře (.ics z adresy nebo souboru) ukládá server, jsou jen pro čtení, neodškrtávají se, nemají připomínky. Pevná sada 8 barev, modrá zůstává vlastním položkám. | Rozvrh, směny a svátky vedle vlastních položek. |
 | 2026-11 | Vlastní položky jsou vždy vidět, nikdy schované za podkladem. Podklad v agendě jen v denních oddílech (dnes + 7 dní), nikdy mezi Prošlými ani v Později, nepočítá se do čísel. | Rozvrh by agendu zaplavil. |
+| 2026-12 | Widget Agenda na Androidu má vedle viditelnosti úkolů vlastní viditelnost podkladů (skryté / dnes a zítra / dnes, zítra a 7 dní / vše); „vše“ řadí pozdější podklady po měsících jako úkoly. Rozsah úkolů podklady neovlivňuje. Aplikace a desktopy dál ukazují podklady na týden. | Při „Vše“ widget dřív podklady za týden potichu vynechal; uživatel si rozsah volí sám. |
 | 2026-11 | V kalendáři aplikace zůstává historie (proběhlý podklad i odškrtnuté ztlumené, nepřeškrtnuté); widgety proběhlé a odškrtnuté skrývají. | Kalendář slouží i jako přehled, widget jako seznam toho, co zbývá. |
 | 2026-11 | Proběhlé časované položky se samy neodškrtávají, zůstávají mezi Prošlými. | Jako v TickTicku. |
 | 2026-11 | Časovaná položka má začátek i konec s datem a časem, i přes více dní (so 8:00 → ne 16:00). | Akce přes víkend. |

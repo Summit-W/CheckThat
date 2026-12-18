@@ -1,0 +1,2 @@
+• Agenda widget: separate settings for how far ahead tasks and background calendars show
+• Fix: with "All" the Agenda widget left out background events more than a week ahead
