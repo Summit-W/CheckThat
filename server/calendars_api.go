@@ -107,9 +107,7 @@ func (s *server) addCalendar(w http.ResponseWriter, r *http.Request) {
 			Color string `json:"color"`
 			URL   string `json:"url"`
 		}
-		dec := json.NewDecoder(bytes.NewReader(data))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&body); err != nil {
+		if err := json.NewDecoder(bytes.NewReader(data)).Decode(&body); err != nil {
 			fail(w, http.StatusUnprocessableEntity, "invalid JSON: "+err.Error())
 			return
 		}
@@ -121,9 +119,7 @@ func (s *server) addCalendar(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) patchCalendar(w http.ResponseWriter, r *http.Request) {
 	var patch CalendarPatch
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&patch); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&patch); err != nil {
 		fail(w, http.StatusUnprocessableEntity, "invalid JSON: "+err.Error())
 		return
 	}

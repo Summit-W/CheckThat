@@ -278,12 +278,29 @@ func TestInvalidItemsAreRejected(t *testing.T) {
 		item(map[string]any{"title": ""}),
 		item(map[string]any{"id": "s mezerou"}),
 		item(map[string]any{"reminders": []any{map[string]any{"kind": "day", "minutes": 5}}}),
-		item(map[string]any{"color": "red"}),
 	}
 	for _, it := range bad {
 		if code, out := e.request("POST", "/api/v1/sync", e.token, map[string]any{"items": []any{it}}); code != 422 {
 			t.Errorf("expected 422 for %v, got %d %v", it, code, out)
 		}
+	}
+}
+
+// A newer app may send fields this server doesn't know yet: its changes must not be refused
+func TestUnknownFieldsAreIgnored(t *testing.T) {
+	e := newTestEnv(t)
+	it := item(map[string]any{"color": "red", "reminders": []any{map[string]any{"kind": "before", "minutes": 5, "sound": "bell"}}})
+	code, out := e.request("POST", "/api/v1/sync", e.token, map[string]any{"items": []any{it}, "habits": []any{}})
+	if code != 200 || len(out["applied"].([]any)) != 1 {
+		t.Fatalf("sync: %d %v", code, out)
+	}
+	code, out = e.request("POST", "/api/v1/calendars", e.token, map[string]any{"name": "Práce", "url": newFeed(t, timetable("Porada")).srv.URL, "icon": "x"})
+	if code != 201 {
+		t.Fatalf("add a calendar: %d %v", code, out)
+	}
+	code, out = e.request("POST", "/api/v1/calendars/"+out["id"].(string), e.token, map[string]any{"hidden": true, "icon": "x"})
+	if code != 200 || out["hidden"] != true {
+		t.Fatalf("change a calendar: %d %v", code, out)
 	}
 }
 
