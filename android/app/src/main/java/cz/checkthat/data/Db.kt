@@ -73,9 +73,6 @@ interface ItemDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putMeta(row: MetaRow)
 
-    @Query("DELETE FROM outbox")
-    suspend fun clearOutbox()
-
     @Query("DELETE FROM meta")
     suspend fun clearMeta()
 
@@ -107,9 +104,6 @@ interface ItemDao {
 
     @Query("SELECT COUNT(*) FROM countdown_outbox")
     suspend fun countdownOutboxCount(): Int
-
-    @Query("DELETE FROM countdown_outbox")
-    suspend fun clearCountdownOutbox()
 
     /** Deleted ones are needed nowhere once the server has them (the outbox keeps its own copy). */
     @Query("DELETE FROM items WHERE open = 0 AND json LIKE '%\"deleted_at\":%'")

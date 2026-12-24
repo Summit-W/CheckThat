@@ -13,7 +13,7 @@ dotnet publish (Join-Path $root 'windows\CheckThat\CheckThat.csproj') -c Release
     "-p:InformationalVersion=$Version" -p:DebugType=none -o $publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
-# The Windows App SDK brings its messages in ~90 languages; the widget speaks English and Czech
+# The Windows App SDK brings its messages in ~90 languages; only English and Czech are kept (the widget's own texts are inside it)
 Get-ChildItem -Directory $publish | Where-Object { $_.Name -match '^[a-z]{2,3}(-[A-Za-z]+)+$' -and $_.Name -notin 'en-us', 'en-GB', 'cs-CZ' } |
     Remove-Item -Recurse -Force
 

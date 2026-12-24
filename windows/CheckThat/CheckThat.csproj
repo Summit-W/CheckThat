@@ -26,7 +26,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Only the two languages the widget speaks; no debugging symbols in the download -->
+    <!-- The SDK's own messages only in English and Czech (the widget's texts are in Texts.g.cs); no debugging symbols in the download -->
     <SatelliteResourceLanguages>en;cs</SatelliteResourceLanguages>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <!-- The release sets the version: -p:InformationalVersion=0.9.0 -->
