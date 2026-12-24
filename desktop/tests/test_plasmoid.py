@@ -251,9 +251,9 @@ class PlasmoidAgainstServer(unittest.TestCase):
         widget.process(0.2)
         popup = widget.find("datePopup")
         self.assertTrue(popup.property("visible"))
-        widget.call(bar, "setDay", "2026-12-24")
+        widget.call(bar, "setDay", "2035-12-24")  # far off: today and tomorrow read as words
         widget.call(bar, "setMinutes", 18 * 60)
-        self.assertEqual(widget.find("pickedLabel").property("text"), "čt 24. 12. 18:00")
+        self.assertEqual(widget.find("pickedLabel").property("text"), "po 24. 12. 18:00")
         for name, count in (("timeMenu", 11), ("reminderMenu", 7)):  # times + separator + other; timed reminders
             menu = widget.find(name)
             QMetaObject.invokeMethod(menu, "popup")
@@ -609,6 +609,34 @@ class PlasmoidAgainstServer(unittest.TestCase):
         QTest.mouseClick(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
         self.assertTrue(widget.wait(lambda: self.titles(widget) == []))
         self.assertIsNone(widget.window.findChild(QObject, "taskDialog"))
+        self.assertNoWarnings(widget)
+
+    def test_the_checkbox_and_the_date_are_centred_in_the_row(self):
+        today = date.today()
+        day = lambda n: (today + timedelta(days=n)).isoformat()
+        self.push(
+            {"id": "long", "title": "Prázdniny", "notes": "chata u jezera, vzít spacáky, svítilny a deskové hry " * 3,
+             "start": day(2), "end": day(5), "all_day": True},
+            {"id": "plain", "title": "Zubař", "start": day(1), "all_day": True},
+        )
+        self.add_calendar("Rozvrh", self.calendar_ics())
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 3))
+        rows = {row["taskId"]: row for row in widget.rows()}
+        event = next(row for row in rows.values() if row["stripe"])
+        # Events come without a note; the row must hold with one too
+        event_row = self.item_named(widget.window.contentItem(), "taskRow-" + event["taskId"])
+        event_row.setProperty("note", "Aula")
+        widget.process(0.1)
+        self.assertIn(" – ", rows["long"]["date"])
+        for task_id in rows:
+            with self.subTest(task_id):
+                row = self.item_named(widget.window.contentItem(), "taskRow-" + task_id)
+                check, texts, when = (self.item_named(row, name) for name in ("check", "texts", "date"))
+                for item in (check, texts, when):
+                    self.assertAlmostEqual(item.y() + item.height() / 2, row.height() / 2, delta=1)
+                self.assertGreater(texts.width(), 0)
+                self.assertLess(texts.x() + texts.width(), when.x())
         self.assertNoWarnings(widget)
 
     def test_an_older_copy_downloads_everything_once_to_get_the_countdowns(self):
