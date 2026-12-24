@@ -317,6 +317,15 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
 
     public static bool ValidReminder(string key, bool hasTime) => ReminderOptions(hasTime).Contains(key);
 
+    /// <summary>
+    /// The reminder after the time was added, changed or taken away: the picked one while it
+    /// fits, else the item's own from TickTick ("other", which fits only the kind of time the
+    /// item came with), else none. The same as in the Plasma and GNOME edit windows.
+    /// </summary>
+    public static string FittingReminder(string key, bool hasTime, bool otherFits) =>
+        key == "other" ? (otherFits ? key : "none")
+        : ValidReminder(key, hasTime) ? key : otherFits ? "other" : "none";
+
     public static string ReminderLabel(string key, string lang) => key switch
     {
         "none" => T(lang, "reminder_none"),
@@ -649,7 +658,6 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     public static List<JsonObject> AfterSent(List<JsonObject> outbox, List<JsonObject> sent) =>
         outbox.Where(w => !sent.Any(s => J.Same(s["id"], w["id"]) && J.Same(s["updated_at"], w["updated_at"]))).ToList();
 
-    /// <summary>A fresh local copy holding only what waits to be sent (the server went back in time).</summary>
     /// <summary>
     /// The server holds other data than this copy came from: restored from a backup
     /// (a new data_id) or started again from an older database (the rev went back).
@@ -666,6 +674,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return J.Long(changes["rev"]) < since;
     }
 
+    /// <summary>A fresh local copy holding only what waits to be sent (the server went back in time).</summary>
     public static Cache Restart(List<JsonObject> outbox, List<JsonObject>? countdownOutbox)
     {
         var cache = new Cache { Data = DataVersion };

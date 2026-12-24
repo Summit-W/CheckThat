@@ -71,5 +71,5 @@ batch's records one by one and drop the refused ones (a notice names them).
 
 Old clients must keep working with a new server and the other way round, because the server and
 the apps are updated separately: add fields, never rename or remove them; servers ignore
-unknown fields they don't need, clients ignore unknown fields. After changing a rule in
+unknown fields (0.15.2 and older refuse them with 422), clients ignore unknown fields. After changing a rule in
 `logic.js`, regenerate `logic-cases.json` and make `Rules.cs` and the Kotlin rules match.

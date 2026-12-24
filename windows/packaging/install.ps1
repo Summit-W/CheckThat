@@ -90,12 +90,13 @@ Get-ChildItem -Directory $versions | Where-Object { $_.Name -ne $version } | For
 $exe = Join-Path $target 'CheckThat.exe'
 Say "+ widget $version"
 
-# ── settings (the language, calendars and view as they were) ───
+# ── settings (the language, calendars, view and shortcut as they were) ───
 $settings = [ordered]@{ server = $Server; token = $Token; language = ''; show_background = $true; view = 'tasks' }
 if ($saved) {
     if ($saved.language) { $settings.language = $saved.language }
     if ($null -ne $saved.show_background) { $settings.show_background = [bool]$saved.show_background }
     if ($saved.view) { $settings.view = $saved.view }
+    if ($null -ne $saved.shortcut) { $settings['shortcut'] = $saved.shortcut }  # '' is none
 }
 [IO.File]::WriteAllText($SettingsFile, (New-Object PSObject -Property $settings | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 

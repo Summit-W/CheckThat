@@ -4832,7 +4832,7 @@ function periodDays(rule, start, k) {
     return days;
 }
 
-// The first occurrence after the start: {day, used} (used = occurrences passed, for COUNT), or null
+// The first occurrence after the start: its day, or null
 function nextRepeatDay(rule, start) {
     if (rule.count !== null && rule.count <= 1)
         return null;
@@ -4993,7 +4993,7 @@ function brings(cache, changes) {
         || (changes.calendars || []).length > 0;
 }
 
-// ── one sync with the server (Plasma, GNOME) ───────────────────
+// ── one sync with the server (Plasma, GNOME, Cinnamon) ───────────────────
 
 var MAX_BATCH = 1000; // records of each kind the server takes in one POST
 

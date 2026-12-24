@@ -157,9 +157,8 @@ func (s *server) pull(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) push(w http.ResponseWriter, r *http.Request) {
 	var body syncPush
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&body); err != nil {
+	// Fields it doesn't know (from a newer app) are ignored, see shared/sync.md
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&body); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
 			fail(w, http.StatusRequestEntityTooLarge, "request too large")

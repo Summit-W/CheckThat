@@ -183,7 +183,7 @@ func (s *server) windowsInstall(w http.ResponseWriter, r *http.Request) {
 	// Ready by the time the script asks for it
 	go s.windows.archive(context.Background())
 	// The address the computer used to reach the server is the one the widget will use.
-	// PowerShell reads the charset to decode the Czech messages.
+	// PowerShell reads the charset to decode the script.
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Write([]byte(strings.ReplaceAll(string(script), "{{SERVER}}", requestBase(r))))
 }
