@@ -73,9 +73,9 @@ static class Dialogs
             var day = Day();
             var hasTime = day != "" && time.Minutes >= 0;
             time.Enabled = day != "";
-            if (!Rules.ValidReminder(key, hasTime) && key != "other")
-                key = "none";
-            reminder.Show(day != "", hasTime, key);
+            var otherFits = form.Reminder == "other" && hasTime == form.Minutes >= 0;
+            key = Rules.FittingReminder(key, hasTime, otherFits);
+            reminder.Show(day != "", hasTime, key, otherFits);
             noDate.Visibility = day != "" ? Visibility.Visible : Visibility.Collapsed;
         }
         date.DateChanged += (_, _) => Update();

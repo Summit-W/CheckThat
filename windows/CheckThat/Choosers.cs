@@ -106,13 +106,14 @@ sealed class ReminderChooser : ComboBox
 
     public string Key => SelectedIndex >= 0 && SelectedIndex < keys.Count ? keys[SelectedIndex] : "none";
 
-    /// <summary>Fills the choices for an item with or without a time; keeps the key when it fits.</summary>
-    public void Show(bool hasDay, bool hasTime, string key)
+    /// <summary>Fills the choices for an item with or without a time and picks the key;
+    /// <paramref name="other"/> offers the item's own reminder from TickTick too.</summary>
+    public void Show(bool hasDay, bool hasTime, string key, bool other = false)
     {
         quiet = true;
         Items.Clear();
         keys = Rules.ReminderOptions(hasTime);
-        if (key == "other")
+        if (other)
             keys.Add("other");  // one from TickTick the menu can't show: kept as it is
         foreach (var k in keys)
             Items.Add(Rules.ReminderLabel(k, lang));
