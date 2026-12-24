@@ -251,9 +251,9 @@ class PlasmoidAgainstServer(unittest.TestCase):
         widget.process(0.2)
         popup = widget.find("datePopup")
         self.assertTrue(popup.property("visible"))
-        widget.call(bar, "setDay", "2026-12-24")
+        widget.call(bar, "setDay", "2035-12-24")  # far off: today and tomorrow read as words
         widget.call(bar, "setMinutes", 18 * 60)
-        self.assertEqual(widget.find("pickedLabel").property("text"), "čt 24. 12. 18:00")
+        self.assertEqual(widget.find("pickedLabel").property("text"), "po 24. 12. 18:00")
         for name, count in (("timeMenu", 11), ("reminderMenu", 7)):  # times + separator + other; timed reminders
             menu = widget.find(name)
             QMetaObject.invokeMethod(menu, "popup")

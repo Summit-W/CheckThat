@@ -70,8 +70,7 @@ Item {
         width: Kirigami.Units.gridUnit * 1.6
         height: width
         anchors.left: parent.left
-        // level with the title's line (anchors can't reach into the column)
-        y: texts.y + titleText.y + (titleText.height - height) / 2
+        anchors.verticalCenter: parent.verticalCenter
         Accessible.role: row.event ? Accessible.NoRole : Accessible.CheckBox
         Accessible.name: row.event ? "" : Logic.t(row.lang, "mark_done") + ": " + row.title
         Accessible.checked: row.ticked
@@ -116,6 +115,7 @@ Item {
 
     Column {
         id: texts
+        objectName: "texts"
         anchors {
             left: checkArea.right
             leftMargin: Kirigami.Units.smallSpacing
@@ -126,7 +126,6 @@ Item {
         spacing: 1
 
         Text {
-            id: titleText
             width: parent.width
             text: row.title
             textFormat: Text.PlainText
@@ -151,9 +150,10 @@ Item {
 
     Text {
         id: dateText
+        objectName: "date"
         anchors.right: parent.right
         anchors.rightMargin: Kirigami.Units.smallSpacing
-        y: texts.y + titleText.y + (titleText.height - height) / 2
+        anchors.verticalCenter: parent.verticalCenter
         text: row.date
         color: row.tone === "overdue" ? Kirigami.Theme.negativeTextColor
              : row.tone === "today" ? Kirigami.Theme.highlightColor
