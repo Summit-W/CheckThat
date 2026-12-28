@@ -1,6 +1,5 @@
 package cz.checkthat.data
 
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import android.util.Log
 import android.content.Context
@@ -20,6 +19,8 @@ import cz.checkthat.logic.nearestFixed
 import cz.checkthat.logic.stampAfter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -326,7 +327,9 @@ class Repo(context: Context) {
         val token = newToken ?: token
         runCatching {
             Api(server, token).pull(Long.MAX_VALUE / 2)
-            val switched = syncLock.withLock {
+            // Left meanwhile: nothing changes. From here on it is done to the end.
+            ensureActive()
+            val switched = withContext(NonCancellable) { syncLock.withLock {
                 val switched = server != serverUrl
                 if (switched) {
                     // Another server: its data comes down from scratch, but changes not sent yet
@@ -344,8 +347,10 @@ class Repo(context: Context) {
                     }
                 }
                 prefs.edit().putString("server", server).putString("token", token).apply()
+                // What the last sync said was about the old address or token
+                _status.update { SyncStatus(pending = it.pending, lastSync = it.lastSync.takeIf { !switched }, finished = it.finished) }
                 switched
-            }
+            } }
             if (switched) changed()
         }
     }

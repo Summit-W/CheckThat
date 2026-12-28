@@ -253,6 +253,7 @@
     "acknowledge": "Tuigim é seo",
     "verifyConnection": "Fíoraigh an nasc",
     "notCheckThat": "Níl aon fhreastalaí CheckThat ag an seoladh seo.",
+    "notTrusted": "Níl teastas an fhreastalaí iontaofa. Úsáid teastas ó údarás deimhniúcháin aitheanta.",
     "tokenText": "Tá a chomhartha rochtana féin ag gach gléas. Cruthaigh é ar an bhfreastalaí leis an ordú seo:",
     "tokenNote": "Baineann an t-ordú le Docker agus le hainm réamhshocraithe an choimeádáin; athraigh é i gcásanna eile. Ní thaispeántar an comhartha ach uair amháin.",
     "tokenPlaceholder": "Greamaigh an comhartha",

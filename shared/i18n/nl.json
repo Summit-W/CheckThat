@@ -253,6 +253,7 @@
     "acknowledge": "Ter kennis genomen",
     "verifyConnection": "Verbinding controleren",
     "notCheckThat": "Op dit adres bevindt zich geen CheckThat-server.",
+    "notTrusted": "Het servercertificaat wordt niet vertrouwd. Gebruik een certificaat van een erkende certificeringsinstantie.",
     "tokenText": "Elk apparaat heeft een eigen toegangstoken. Maak dit op de server aan met deze opdracht:",
     "tokenNote": "De opdracht geldt voor Docker en de standaardnaam van de container; pas deze anders aan. Het token wordt slechts één keer weergegeven.",
     "tokenPlaceholder": "Plak het token",

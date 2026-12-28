@@ -253,6 +253,7 @@
     "acknowledge": "Otan tiedon huomioon",
     "verifyConnection": "Tarkista yhteys",
     "notCheckThat": "Tässä osoitteessa ei ole CheckThat-palvelinta.",
+    "notTrusted": "Palvelimen varmenne ei ole luotettu. Käytä tunnustetun varmentajan myöntämää varmennetta.",
     "tokenText": "Jokaisella laitteella on oma käyttötunnus. Luo se palvelimella tällä komennolla:",
     "tokenNote": "Komento koskee Dockeria ja säilön oletusnimeä; muuta sitä muissa tapauksissa. Tunnus näytetään vain kerran.",
     "tokenPlaceholder": "Liitä tunnus",

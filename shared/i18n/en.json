@@ -255,6 +255,7 @@
     "acknowledge": "I acknowledge",
     "verifyConnection": "Verify connection",
     "notCheckThat": "There is no CheckThat server at this address.",
+    "notTrusted": "The server certificate is not trusted. Use a certificate from a recognized certificate authority.",
     "tokenText": "Every device has its own access token. Create it on the server with this command:",
     "tokenNote": "The command applies to Docker and the default container name; adjust it otherwise. The token is shown only once.",
     "tokenPlaceholder": "Paste the token",

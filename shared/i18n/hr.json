@@ -253,6 +253,7 @@
     "acknowledge": "Primam na znanje",
     "verifyConnection": "Provjeri vezu",
     "notCheckThat": "Na ovoj adresi nema poslužitelja CheckThat.",
+    "notTrusted": "Certifikat poslužitelja nije pouzdan. Upotrijebite certifikat priznatog izdavatelja certifikata.",
     "tokenText": "Svaki uređaj ima vlastiti pristupni token. Izradite ga na poslužitelju ovom naredbom:",
     "tokenNote": "Naredba vrijedi za Docker i zadani naziv kontejnera, u suprotnom je prilagodite. Token se prikazuje samo jednom.",
     "tokenPlaceholder": "Zalijepite token",

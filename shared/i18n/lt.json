@@ -253,6 +253,7 @@
     "acknowledge": "Susipažinau",
     "verifyConnection": "Patikrinti ryšį",
     "notCheckThat": "Šiuo adresu nėra „CheckThat“ serverio.",
+    "notTrusted": "Serverio sertifikatas nepatikimas. Naudokite pripažintos sertifikavimo įstaigos sertifikatą.",
     "tokenText": "Kiekvienas įrenginys turi savo prieigos raktą. Sukurkite jį serveryje šia komanda:",
     "tokenNote": "Komanda tinka „Docker“ ir numatytajam konteinerio pavadinimui, kitu atveju ją pritaikykite. Prieigos raktas rodomas tik vieną kartą.",
     "tokenPlaceholder": "Įklijuokite prieigos raktą",

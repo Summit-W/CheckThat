@@ -253,6 +253,7 @@
     "acknowledge": "Potrjujem seznanjenost",
     "verifyConnection": "Preveri povezavo",
     "notCheckThat": "Na tem naslovu ni strežnika CheckThat.",
+    "notTrusted": "Potrdilo strežnika ni zaupanja vredno. Uporabite potrdilo priznanega overitelja.",
     "tokenText": "Vsaka naprava ima svoj žeton za dostop. Ustvarite ga v strežniku s tem ukazom:",
     "tokenNote": "Ukaz velja za Docker in privzeto ime vsebnika, sicer ga prilagodite. Žeton je prikazan samo enkrat.",
     "tokenPlaceholder": "Prilepite žeton",

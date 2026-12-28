@@ -253,6 +253,7 @@
     "acknowledge": "Jag har tagit del av informationen",
     "verifyConnection": "Verifiera anslutningen",
     "notCheckThat": "Det finns ingen CheckThat-server på den här adressen.",
+    "notTrusted": "Servercertifikatet är inte betrott. Använd ett certifikat från en erkänd certifikatutfärdare.",
     "tokenText": "Varje enhet har en egen åtkomsttoken. Skapa den på servern med det här kommandot:",
     "tokenNote": "Kommandot gäller Docker och containerns standardnamn; anpassa det annars. Token visas bara en gång.",
     "tokenPlaceholder": "Klistra in token",

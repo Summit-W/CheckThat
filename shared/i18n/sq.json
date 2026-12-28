@@ -254,6 +254,7 @@
     "acknowledge": "Marr dijeni",
     "verifyConnection": "Verifiko lidhjen",
     "notCheckThat": "Në këtë adresë nuk ka server CheckThat.",
+    "notTrusted": "Certifikata e serverit nuk është e besueshme. Përdorni një certifikatë nga një autoritet i njohur certifikimi.",
     "tokenText": "Çdo pajisje ka token-in e vet të qasjes. Krijojeni në server me këtë komandë:",
     "tokenNote": "Komanda vlen për Docker dhe emrin e parazgjedhur të kontejnerit, përndryshe përshtateni. Token-i shfaqet vetëm një herë.",
     "tokenPlaceholder": "Ngjitni token-in",

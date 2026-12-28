@@ -254,6 +254,7 @@
     "acknowledge": "Am luat la cunoștință",
     "verifyConnection": "Verificați conexiunea",
     "notCheckThat": "La această adresă nu există un server CheckThat.",
+    "notTrusted": "Certificatul serverului nu este de încredere. Utilizați un certificat emis de o autoritate de certificare recunoscută.",
     "tokenText": "Fiecare dispozitiv are propriul token de acces. Creați-l pe server cu această comandă:",
     "tokenNote": "Comanda este valabilă pentru Docker și numele implicit al containerului; în caz contrar, adaptați-o. Tokenul este afișat o singură dată.",
     "tokenPlaceholder": "Lipiți tokenul",

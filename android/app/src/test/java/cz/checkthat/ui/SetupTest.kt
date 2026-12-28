@@ -52,7 +52,7 @@ class SetupTest {
             val token = call.requestHeaders.getFirst("Authorization")
             asked += "${call.requestURI.path} $token"
             val (status, body) = when {
-                call.requestURI.path.endsWith("/health") -> 200 to health
+                call.requestURI.path.endsWith("/health") -> (if (health.isEmpty()) 502 else 200) to health
                 token == "Bearer good" -> 200 to """{"rev":0,"items":[],"countdowns":[],"calendars":[]}"""
                 else -> 401 to """{"error":"unauthorized"}"""
             }
@@ -93,6 +93,10 @@ class SetupTest {
         health = "<html>Router</html>"
         tap(T.verifyConnection)
         waitFor(T.notCheckThat)
+        // A proxy whose server is down
+        health = ""
+        tap(T.verifyConnection)
+        waitFor(T.serverAnswered(502))
         health = right
         tap(T.verifyConnection)
         waitFor(T.tokenText)

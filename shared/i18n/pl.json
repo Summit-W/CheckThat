@@ -253,6 +253,7 @@
     "acknowledge": "Przyjmuję do wiadomości",
     "verifyConnection": "Sprawdź połączenie",
     "notCheckThat": "Pod tym adresem nie ma serwera CheckThat.",
+    "notTrusted": "Certyfikat serwera nie jest zaufany. Użyj certyfikatu wydanego przez uznany urząd certyfikacji.",
     "tokenText": "Każde urządzenie ma własny token dostępu. Utwórz go na serwerze tym poleceniem:",
     "tokenNote": "Polecenie dotyczy Dockera i domyślnej nazwy kontenera, w innym przypadku należy je dostosować. Token jest wyświetlany tylko raz.",
     "tokenPlaceholder": "Wklej token",

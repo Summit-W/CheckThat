@@ -253,6 +253,7 @@
     "acknowledge": "Võtan teadmiseks",
     "verifyConnection": "Kontrolli ühendust",
     "notCheckThat": "Sellel aadressil pole CheckThati serverit.",
+    "notTrusted": "Serveri sertifikaat pole usaldusväärne. Kasutage tunnustatud sertifitseerimisasutuse sertifikaati.",
     "tokenText": "Igal seadmel on oma juurdepääsutõend. Looge see serveris selle käsuga:",
     "tokenNote": "Käsk kehtib Dockeri ja konteineri vaikenime korral, muul juhul kohandage seda. Tõend kuvatakse ainult üks kord.",
     "tokenPlaceholder": "Kleepige tõend",

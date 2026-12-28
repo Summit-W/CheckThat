@@ -2,6 +2,7 @@ package cz.checkthat.logic
 
 import cz.checkthat.data.ApiException
 import cz.checkthat.data.Health
+import cz.checkthat.data.NOT_TRUSTED
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.data.SyncStatus.State
 import org.junit.After
@@ -45,6 +46,7 @@ class ServerStateTest {
 
     @Test fun whyConnectingFailed() {
         assertEquals("${T.offlineLong}. ${T.serverHint}", connectProblem(ApiException(0, "refused")))
+        assertEquals(T.notTrusted, connectProblem(ApiException(0, "handshake", NOT_TRUSTED)))
         assertEquals(T.tokenRejected, connectProblem(ApiException(401, "unauthorized")))
         assertEquals(T.serverAnswered(502), connectProblem(ApiException(502, "bad gateway")))
     }

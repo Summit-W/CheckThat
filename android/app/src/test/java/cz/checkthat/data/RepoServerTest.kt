@@ -220,7 +220,7 @@ class RepoServerTest {
         try {
             val address = "https://localhost:${proxy.address.port}/checkthat"
             // A certificate nobody vouches for
-            assertEquals(0, (repo.checkServer(address).exceptionOrNull() as ApiException).status)
+            assertEquals(NOT_TRUSTED, (repo.checkServer(address).exceptionOrNull() as ApiException).code)
             HttpsURLConnection.setDefaultSSLSocketFactory(tls.socketFactory)
             assertTrue(repo.checkServer(address).isSuccess)
             assertEquals(401, (repo.connect(address, "wrong").exceptionOrNull() as ApiException).status)
@@ -238,6 +238,8 @@ class RepoServerTest {
         assertTrue(repo.connect(url, token).isSuccess)
         assertTrue(repo.connect("http://localhost:$port", null).isSuccess)
         assertEquals("http://localhost:$port", repo.serverUrl)
+        // Another address: what the last sync said no longer holds
+        assertNull(repo.status.value.lastSync)
         // A wrong token changes nothing
         assertTrue(repo.connect(url, "wrong").isFailure)
         assertEquals("http://localhost:$port", repo.serverUrl)

@@ -149,7 +149,8 @@ fun PageField(label: String, value: String, placeholder: String, keyboard: Keybo
     val colors = MaterialTheme.colorScheme
     val style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, color = colors.onSurface)
     BasicTextField(
-        value, onValue, Modifier.fillMaxWidth().padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 6.dp), textStyle = style,
+        // (merged: the name belongs to the field for TalkBack too)
+        value, onValue, Modifier.semantics(mergeDescendants = true) {}.fillMaxWidth().padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 6.dp), textStyle = style,
         keyboardOptions = keyboard, singleLine = true, cursorBrush = SolidColor(colors.primary),
     ) { field ->
         Column(Modifier.clip(ROW_SHAPE).background(colors.surfaceContainerHigh).padding(horizontal = ROW_PADDING, vertical = 10.dp)) {
