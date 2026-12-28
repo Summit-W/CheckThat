@@ -21,6 +21,9 @@ Self-hosted TickTick replacement for one user, public under MIT. The apps and wi
 ## Texts (key requirement)
 Every user-facing text, in the product and in mock-ups, is strictly formal and professional: impersonal labels, real values below them, formal address (Czech vykání), no colloquialisms, no personified software. Read `CONTRIBUTING.md` → Writing texts before writing or changing any text, and check every new text against it before opening a PR.
 
+## One consistent UI (key requirement)
+The UI matters most to the user and has to be uniform. When a look, icon, colour, spacing, motion or label changes in one place, find every related place first (app screens, Android widgets, Plasma, GNOME, Cinnamon, Windows, mock-ups, screenshots in the docs) and change them in the same stage; use shared constants and components instead of copies. One meaning has one icon and one name everywhere. Each desktop widget still keeps its environment's native look. List the checked places in the PR.
+
 ## Workflow
 - Work on a feature branch; never commit to main. Open PRs with `gh api repos/Summit-W/checkthat/pulls -f title=… -f head=… -f base=main -F body=@file` (`gh pr create` is blocked). Wait for CI (`gh api repos/Summit-W/checkthat/commits/<branch>/check-runs`).
 - Tag pushes and GitHub secrets are not reachable from the sandbox. The user merges PRs and publishes releases on github.com (tag `vX.Y.Z` from main); the release workflow builds everything.

@@ -6,6 +6,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Vzhled je jednotný v celém projektu: změna vzhledu, ikony, barvy, odsazení, pohybu nebo názvu na jednom místě se v téže etapě promítne do všech souvisejících částí. Jeden význam má všude stejnou ikonu i název; widgety na desktopu si nechávají vzhled svého prostředí. | Přání uživatele, klíčový požadavek. |
 | 2026-12 | Všechny texty pro uživatele jsou formální a neosobní: vykání, název a pod ním skutečná hodnota, žádné hovorové výrazy ani polidšťování. Pravidla v `CONTRIBUTING.md` → Writing texts, závazná pro každou změnu i pro návrhy obrazovek. | Přání uživatele, klíčový požadavek: seriózní aplikace má mít seriózní texty jako ostatní software. |
 | 2026-12 | README (i v podsložkách) jen anglicky, české kopie zrušené; screenshoty v README anglicky s vymyšlenými daty z testů (`docs/screenshots/`), testovací data GNOME, Cinnamonu, Windows a snímku Plasmy jsou proto anglicky. Interní dokumentace (`docs/`) zůstává česky. | Přání uživatele; jedna verze se neopomene aktualizovat. |
 | 2026-12 | Dependabot jednou měsíčně pro Go, Docker, Gradle, NuGet a GitHub Actions; menší a opravné verze v jednom PR na ekosystém, hlavní verze zvlášť. | Aktuální závislosti bez záplavy PR. |
