@@ -89,7 +89,8 @@ Testy: `SpacingTest` porovná polohu nadpisu, podtitulku a dlaždice Nastavení 
 5. **O aplikaci**: Jazyk (systémové nastavení jazyka aplikace, od Androidu 13; na starším řádek skrýt), Verze (aplikace z balíčku, server z `/api/v1/health`; nedostupný server neukazovat jako chybu), Zdrojový kód a licence.
 6. **Podstránka Server**: adresa, přístupový token „Uložen v tomto zařízení“ s tlačítkem Změnit, „Uložit a ověřit“. Změna adresy nesmí vyžadovat nový token; nic se neuloží, dokud ověření neprojde. Token se nikdy nezobrazuje.
 7. **První spuštění** na stejných prvcích: krok 1 adresa, krok 2 token s příkazem `docker exec checkthat checkthat token create telefon` a tlačítkem Zkopírovat. Při chybě zůstane vše vyplněné.
-8. Přechody mezi stránkami plynulé jako ostatní (`screenChange`), systémové Zpět vrací o jednu úroveň.
+8. **Zabezpečení spojení**: pod adresou serveru, v prvním spuštění i na podstránce Server, karta se štítem a trvalým textem „Za zabezpečení spojení odpovídá provozovatel serveru. Důrazně se doporučuje používat CheckThat pouze v místní síti nebo prostřednictvím zabezpečeného tunelu (VPN).“ Stejný text (jeden klíč v `shared/i18n`) dostane nastavení serveru ve widgetech pro Plasmu, GNOME, Cinnamon a Windows; stejné doporučení uvést v README, které dnes staví místní síť, VPN i HTTPS proxy naroveň.
+9. Přechody mezi stránkami plynulé jako ostatní (`screenChange`), systémové Zpět vrací o jednu úroveň.
 
 Testy: všechny stavy řádků (připojeno, nedostupný server, omezený běh, vypnutá oznámení), změna adresy s ponechaným tokenem proti skutečnému serveru, snímky česky a v `de,fi,el`.
 
