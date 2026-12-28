@@ -1,5 +1,6 @@
 package cz.checkthat.data
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import android.util.Log
 import android.content.Context
@@ -378,7 +379,13 @@ class Repo(context: Context) {
                 dataChanged = true
                 false
             }
-            val pending = pendingCount()
+            // Always gets to the end: the tile waits for it
+            val pending = try {
+                withContext(NonCancellable) { pendingCount() }
+            } catch (e: Exception) {
+                Log.w("CheckThat", "counting the waiting changes failed", e)
+                _status.value.pending
+            }
             _status.update { it.copy(pending = pending, finished = it.finished + 1) }
             ok to dataChanged
         }.let { (ok, dataChanged) ->

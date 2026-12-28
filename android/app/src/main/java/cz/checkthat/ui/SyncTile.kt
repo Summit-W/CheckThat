@@ -86,7 +86,8 @@ class SyncTileState(status: SyncStatus) {
         if (moving) while (tile.moving) withFrameMillis { tile = tile.at(it) }
         else if (wakeAt != null) {
             delay(withFrameMillis { wakeAt - it })
-            withFrameMillis { tile = tile.at(it) }
+            // (the frame can still be a little before the time)
+            do withFrameMillis { tile = tile.at(it) } while (tile.wakeAt == wakeAt)
         }
     }
 
