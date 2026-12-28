@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CheckThat – návrh</title><style>body{margin:0 auto;max-width:360px;font-family:sans-serif}.sr-only{display:none}</style>
+<h2 class="sr-only">Čtyři živé návrhy animace synchronizace, spouští se klepnutím na štítek</h2>
+<style>
+.sy{background:#1C110F;border-radius:12px;padding:16px;color:#F2DEDB}
+.sy .v{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.sy .n{font-size:15px;font-weight:500}.sy .d{font-size:13px;color:#D8C2BF}
+.sy .p{all:unset;flex:none;width:152px;height:44px;border-radius:22px;background:#352726;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+.sy .p:focus-visible{outline:2px solid #FEB3AE;outline-offset:2px}
+.sy .o{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sy .o button{color:#F2DEDB;border:1px solid #534341;background:transparent;min-height:40px;padding:0 12px;font-size:13px;border-radius:12px}
+.sy .o button[aria-pressed=true]{background:#5D3F3D;border-color:#5D3F3D}
+</style>
+<div class="sy">
+<div class="v"><div><div class="n">A · Prstenec</div><div class="d">tečka se rozevře v kruh</div></div><button class="p" data-k="A" aria-label="Spustit návrh A"></button></div>
+<div class="v"><div><div class="n">B · Tři tečky</div><div class="d">tečky se spojí ve fajfku</div></div><button class="p" data-k="B" aria-label="Spustit návrh B"></button></div>
+<div class="v"><div><div class="n">C · Vlnka</div><div class="d">linka se složí do fajfky</div></div><button class="p" data-k="C" aria-label="Spustit návrh C"></button></div>
+<div class="v"><div><div class="n">D · Obrys</div><div class="d">světlo oběhne okraj</div></div><button class="p" data-k="D" aria-label="Spustit návrh D"></button></div>
+<div class="o" role="group" aria-label="Odpověď serveru"><button data-s="ok" aria-pressed="true">Server hned</button><button data-s="slow" aria-pressed="false">Server za 3 s</button><button data-s="off" aria-pressed="false">Bez spojení</button><button data-slow aria-pressed="false">Zpomaleně</button></div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',W=152,H=44,CX=76,CY=22,DX=15,PINK='#FEB3AE',TXT='#D8C2BF',GREY='#A08C8A',N=48;
+const T={in:460,min:1000,done:520,hold:560,out:560};
+let server='ok',speed=1;
+const cl=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,t)=>a+(b-a)*t,io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},out=x=>1-Math.pow(1-cl(x),3),seg=(p,a,b)=>cl((p-a)/(b-a));
+const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(lerp(parseInt(a.substr(i,2),16),parseInt(b.substr(i,2),16),t)).toString(16).padStart(2,'0')).join('');
+const CK=[[-6.5,.5],[-2,5],[7,-4.5]],L1=Math.hypot(4.5,4.5),L2=Math.hypot(9,9.5),LL=L1+L2;
+const ck=u=>{const d=u*LL;if(d<=L1){const t=d/L1;return[lerp(CK[0][0],CK[1][0],t),lerp(CK[0][1],CK[1][1],t)]}const t=(d-L1)/L2;return[lerp(CK[1][0],CK[2][0],t),lerp(CK[1][1],CK[2][1],t)]};
+const ckPath=(x,y,s,u)=>{let a='';for(let i=0;i<=N;i++){const q=ck(i/N*u);a+=(i?'L':'M')+(x+q[0]*s).toFixed(2)+' '+(y+q[1]*s).toFixed(2)}return a};
+const el=(n,at,par)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);par.appendChild(e);return e};
+const set=(e,at)=>{for(const k in at)e.setAttribute(k,at[k])};
+function pill(btn){
+ const k=btn.dataset.k,s=el('svg',{viewBox:'0 0 152 44',width:W,height:H,style:'display:block;overflow:visible','aria-hidden':'true'},btn);
+ const txt=el('text',{x:27,y:26.7,'font-size':13,'letter-spacing':.2,textLength:112,lengthAdjust:'spacingAndGlyphs',fill:TXT,'font-family':'Roboto,sans-serif'},s);
+ const g=el('g',{fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},s);
+ const dots=[0,1,2].map(()=>el('circle',{fill:PINK,r:0},g)),line=el('path',{stroke:PINK},g),check=el('path',{stroke:PINK,'stroke-width':2.6},g);
+ const rim=el('rect',{x:1,y:1,width:150,height:42,rx:21,stroke:PINK,'stroke-width':2,opacity:0,pathLength:100},g);
+ let st='rest',t0=0,start=0,raf=0,label='Synchronizováno',tone=PINK,snap={};
+ const word=(w)=>{txt.textContent=w;if(w==='Synchronizováno')txt.setAttribute('textLength',112);else txt.removeAttribute('textLength')};
+ const wave=(u,t,a)=>[lerp(30,122,u),CY+Math.sin(u*Math.PI*2*3.5-t/115)*a*Math.min(1,Math.min(u,1-u)*7)];
+ const poly=p=>p.map((q,i)=>(i?'L':'M')+q[0].toFixed(2)+' '+q[1].toFixed(2)).join('');
+ const ringAt=(t)=>({rot:t*.36+60*Math.sin(t/330),f:.40+.26*Math.sin(t/330-1.2)});
+ const ring=(x,r,w,rot,f)=>{f=Math.min(f,.9999);const a0=rot*Math.PI/180-Math.PI/2,n=60;let d='';for(let i=0;i<=n;i++){const a=a0+f*2*Math.PI*i/n;d+=(i?'L':'M')+(x+r*Math.cos(a)).toFixed(2)+' '+(CY+r*Math.sin(a)).toFixed(2)}set(line,{d:d+(f>.999?'Z':''),'stroke-width':w})};
+ const clear=()=>{dots.forEach(c=>c.setAttribute('r',0));line.setAttribute('d','');check.setAttribute('d','');rim.setAttribute('opacity',0)};
+ function rest(){clear();word(label);set(txt,{opacity:1,x:27});set(dots[0],{cx:DX,cy:CY,r:4,fill:tone})}
+ function draw(ph,p,t,lt){
+  clear();dots.forEach(c=>c.setAttribute('fill',PINK));line.setAttribute('stroke',PINK);
+  const ok=server_of()!=='off';let to=0,tx=0;
+  if(ph==='in'){to=1-io(seg(p,0,.32));tx=-3*io(seg(p,0,.32))}
+  if(ph==='out'){to=io(seg(p,.62,1));tx=5*(1-out(seg(p,.62,1)));word(label)}
+  if(k==='D'){to=ph==='in'?lerp(1,.45,io(p)):ph==='load'?.45:ph==='done'?lerp(.45,1,io(p)):1;tx=0;if(ph==='done'&&!ok&&p>.5)word(label)}
+  set(txt,{opacity:to.toFixed(3),x:27+tx});
+  const back=c=>mix(PINK,tone,c);
+  if(k==='A'){
+   if(ph==='in'){const m=io(seg(p,.12,.82)),o=io(seg(p,.45,1)),q=ringAt(0);ring(lerp(DX,CX,m),lerp(2,9,o),lerp(4,2.6,o),q.rot*o,lerp(1,q.f,o))}
+   if(ph==='load'){const q=ringAt(lt);snap=q;ring(CX,9,2.6,q.rot,q.f)}
+   if(ph==='done'){const c=io(seg(p,0,.55));ring(CX,9+(ok?1.6*Math.sin(Math.PI*seg(p,.3,.9)):0),2.6,snap.rot+130*out(seg(p,0,.6)),lerp(snap.f,1,c));if(ok){const u=out(seg(p,.42,1));if(u>0)check.setAttribute('d',ckPath(CX,CY,.68,u))}}
+   if(ph==='hold'){ring(CX,9,2.6,0,1);if(ok)check.setAttribute('d',ckPath(CX,CY,.68,1))}
+   if(ph==='out'){const c=io(seg(p,0,.55)),m=io(seg(p,.12,.82));line.setAttribute('stroke',back(p));ring(lerp(CX,DX,m),lerp(9,2,c),lerp(2.6,4,c),0,1);const sc=1-io(seg(p,0,.35));if(ok&&sc>.02){check.setAttribute('d',ckPath(lerp(CX,DX,m),CY,.68*sc,1));check.setAttribute('stroke-width',2.6*sc)}else check.setAttribute('d','')}
+   if(ph!=='out')check.setAttribute('stroke-width',2.4);
+  }
+  if(k==='B'){
+   const y=(i,t)=>-5.5*Math.pow(Math.max(0,Math.sin(t/170-i*.75)),1.4);
+   if(ph==='in'){const m=io(seg(p,.12,.82)),o=io(seg(p,.5,1));dots.forEach((c,i)=>set(c,{cx:lerp(DX,CX,m)+(i-1)*13*o,cy:CY,r:lerp(4,3.4,o)}))}
+   if(ph==='load'){dots.forEach((c,i)=>{const v=y(i,lt);snap[i]=v;set(c,{cx:CX+(i-1)*13,cy:CY+v,r:3.4})})}
+   if(ph==='done'||ph==='hold'){const q=ph==='hold'?1:p,m=io(seg(q,0,.5)),u=out(seg(q,.4,1));dots.forEach((c,i)=>{if(ok)set(c,{cx:lerp(CX+(i-1)*13,CX+CK[i][0]*1.15,m),cy:lerp(CY+(snap[i]||0),CY+CK[i][1]*1.15,m),r:lerp(3.4,1.4,io(seg(q,.3,.8)))});else set(c,{cx:lerp(CX+(i-1)*13,CX,m),cy:lerp(CY+(snap[i]||0),CY,m),r:lerp(3.4,4,m)})});if(ok&&u>0){check.setAttribute('d',ckPath(CX,CY,1.15,u));check.setAttribute('stroke-width',2.8)}}
+   if(ph==='out'){const c=io(seg(p,0,.5)),m=io(seg(p,.12,.82)),x=lerp(CX,DX,m);if(ok){check.setAttribute('d',ckPath(x,CY,1.15*(1-c),1));check.setAttribute('stroke-width',lerp(2.8,8,c));check.setAttribute('stroke',back(p))}else set(dots[0],{cx:x,cy:CY,r:4,fill:back(p)})}
+   if(ph!=='out')check.setAttribute('stroke',PINK);
+  }
+  if(k==='C'){
+   const pts=f=>Array.from({length:N+1},(_,i)=>f(i/N));
+   if(ph==='in'){const m=io(seg(p,.08,1)),q=pts(u=>wave(u,0,3.6));line.setAttribute('d',poly(q.map(a=>[lerp(DX,a[0],m),lerp(CY,a[1],m)])));line.setAttribute('stroke-width',lerp(8,2.8,out(p)))}
+   if(ph==='load'){snap.t=lt;line.setAttribute('d',poly(pts(u=>wave(u,lt,3.6))));line.setAttribute('stroke-width',2.8)}
+   if(ph==='done'||ph==='hold'){const m=ph==='hold'?1:io(seg(p,0,.85)),pop=ph==='hold'?1:1+.12*Math.sin(Math.PI*seg(p,.6,1));line.setAttribute('d',poly(pts(u=>{const a=wave(u,snap.t+p*T.done,3.6*(1-m)),c=ok?ck(u):[0,0];return[lerp(a[0],CX+c[0]*1.15*pop,m),lerp(a[1],CY+c[1]*1.15*pop,m)]})));line.setAttribute('stroke-width',ok?2.8:lerp(2.8,8,m))}
+   if(ph==='out'){const c=io(seg(p,0,.55)),m=io(seg(p,.12,.82));line.setAttribute('d',poly(pts(u=>{const q=ok?ck(u):[0,0];return[lerp(CX,DX,m)+q[0]*1.15*(1-c),CY+q[1]*1.15*(1-c)]})));line.setAttribute('stroke-width',ok?lerp(2.8,8,c):8);line.setAttribute('stroke',back(p))}
+  }
+  if(k==='D'){
+   const off=t=>-(t/11)%100;let c=0;
+   if(ph==='in'){set(rim,{opacity:io(p),'stroke-dasharray':lerp(1,26,io(p))+' 100','stroke-dashoffset':off(0)})}
+   if(ph==='load'){snap.o=off(lt);set(rim,{opacity:1,'stroke-dasharray':'26 100','stroke-dashoffset':snap.o})}
+   if(ph==='done'){const m=io(seg(p,0,.7));set(rim,{opacity:1,'stroke-dasharray':lerp(26,100,m)+' 100','stroke-dashoffset':snap.o-lerp(0,20,m)});c=io(seg(p,.4,1))}
+   if(ph==='hold'){set(rim,{opacity:1-io(p),'stroke-dasharray':'none'});c=1}
+   if(ph==='out')c=1-io(p);
+   if(ok){const r=4*(1-c);if(r>.05)set(dots[0],{cx:DX,cy:CY,r});if(c>.02){check.setAttribute('d',ckPath(DX,CY,.72,c));check.setAttribute('stroke-width',2.2*Math.min(1,c*2))}}
+   else set(dots[0],{cx:DX,cy:CY,r:4,fill:back(ph==='done'?p:ph==='hold'||ph==='out'?1:0)});
+  }
+ }
+ let mine='ok';const server_of=()=>mine;
+ function frame(now){
+  if(st==='rest')return;
+  const e=(now-t0)/speed;
+  const ph=st;let p=ph==='load'?0:cl(e/T[ph]);
+  draw(ph,p,e,e);
+  const answered=(now-start)/speed>(mine==='slow'?3000:20);
+  if(ph==='load'){if(e>=T.min&&answered){st='done';t0=now}}
+  else if(e>=T[ph]){const nx={in:'load',done:'hold',hold:'out',out:'rest'}[ph];if(ph==='done'){if(mine==='off'){label='Bez spojení';tone=GREY}else{label='Synchronizováno';tone=PINK}}st=nx;t0=now;if(nx==='rest'){rest();return}}
+  raf=requestAnimationFrame(frame);
+ }
+ btn.addEventListener('click',()=>{if(st!=='rest')return;mine=server;if(mine==='off'&&k==='D'){}st='in';t0=start=performance.now();raf=requestAnimationFrame(frame)});
+ btn._draw=draw;btn._set=(m)=>{mine=m;word('Synchronizováno')};
+ rest();
+}
+document.querySelectorAll('.sy .p').forEach(pill);
+const ss=[...document.querySelectorAll('.sy [data-s]')];
+ss.forEach(b=>b.addEventListener('click',()=>{server=b.dataset.s;ss.forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+const z=document.querySelector('.sy [data-slow]');z.addEventListener('click',()=>{speed=speed===1?4:1;z.setAttribute('aria-pressed',speed!==1)});
+})();
+</script>
