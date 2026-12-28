@@ -1,10 +1,19 @@
 # ─────────────────────────────────────────────────────────────
 #  CheckThat · server
 #
-#  Start:     docker compose up -d
-#  Update:    docker compose pull && docker compose up -d
-#  Status:    docker exec checkthat checkthat status
-#  Address:   http://<server>:16384   (or the port you pick below)
+#  One small container that keeps all your tasks, countdowns and calendars.
+#  The phone and the desktop widgets connect to it and sync through it.
+#
+#  Before the first start, go through the four parts marked ①–④ below.
+#  Only the time zone ② has to be changed; the rest works as it is.
+#
+#  Start, or apply changes made here:   docker compose up -d
+#  Check that everything works:         docker exec checkthat checkthat status
+#  Add a device (prints its token):     docker exec checkthat checkthat token create phone
+#  Update to the newest version:        docker compose pull && docker compose up -d
+#  Stop (the data stays):               docker compose down
+#
+#  Never run "docker compose down -v": -v also deletes the volume with your data.
 #
 #  Guide: https://github.com/Summit-W/CheckThat/blob/main/deploy/README.md
 # ─────────────────────────────────────────────────────────────
@@ -12,29 +21,70 @@
 services:
   checkthat:
     image: ghcr.io/summit-w/checkthat-server:latest
-    container_name: checkthat
-    restart: unless-stopped
+    container_name: checkthat        # the name used in the "docker exec checkthat …" commands
+    restart: unless-stopped          # starts again after a crash or a reboot, unless you stopped it yourself
 
+    # ── ① Port: where devices reach the server ─────────────────
+    # "<port on this computer>:<port inside the container>"
+    # Change only the left number, e.g. "8080:16384". Devices then use http://<this computer>:8080
+    #
+    # The connection itself is not encrypted. Use it on your home network, over a VPN
+    # (Tailscale, WireGuard) or behind a reverse proxy with HTTPS; never open this port to the
+    # internet directly. To listen on one network only, put this computer's address in it first:
+    # "10.0.0.5:16384:16384"
     ports:
-      # "<port on your server>:16384". Change the left number to use another port.
-      # To listen on one network only (e.g. a VPN), prefix its address:
-      # "10.0.0.5:16384:16384".
       - "16384:16384"
 
     environment:
-      TZ: Europe/London            # ← set your time zone, e.g. Europe/Prague, America/New_York (default UTC)
-      PUID: 1000                   # owner of the files in the live copies (id -u)
-      PGID: 1000                   # (id -g)
-      # How devices reach the server; only used in the hints `token create` prints.
+      # ── ② Time zone: set your own ────────────────────────────
+      # E.g. Europe/Prague or America/New_York. Used for the daily history of copies, the names of
+      # backups, and items and calendar events that don't say their own zone. All names:
+      # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+      TZ: Europe/London
+
+      # Who owns the files the server writes: the numbers of your user on this computer, shown by
+      # the commands "id -u" (PUID) and "id -g" (PGID). On most systems the first user has 1000.
+      PUID: 1000
+      PGID: 1000
+
+      # Optional. Remove the # in front of a line to use it.
+      #
+      # The address your devices use. Only fills in the install commands that "token create" prints.
       # CHECKTHAT_PUBLIC_URL: https://tasks.example.com
+      #
+      # For how many days the copies in ④ keep the state at the end of each day (14 if not set).
+      # CHECKTHAT_HISTORY_DAYS: 30
 
+    # Every line is "<place on this computer>:<folder inside the container>".
+    # Choose the left side; the right side has to stay as described.
     volumes:
+      # ── ③ Main storage: where your data lives ────────────────
+      # The server works with this one and cannot run without it. "checkthat-data" is a volume:
+      # Docker keeps it in its own folder, and it survives updates and restarts.
       - checkthat-data:/data
+      #
+      # To keep the data in a folder of your choice, replace the line above with this one:
+      # - /srv/checkthat:/data
+      # Use an empty folder meant only for CheckThat (everything in it will belong to PUID) on a
+      # disk of this computer, not on a network drive: the database needs a local disk.
+      #
+      # Moving a server that already has data: run "docker compose stop", then
+      # "docker cp checkthat:/data/. /srv/checkthat/", change the line and run "docker compose up -d".
 
-      # Live copies of the data: every line is one more folder that gets the
-      # whole data after each change. Add as many as you like:
-      # - /mnt/nas/checkthat:/mirrors/nas
+      # ── ④ Copies on other disks: strongly recommended ────────
+      # If the disk with the main storage fails, everything on it is lost. Each line here is one
+      # more place that gets a complete copy after every change, plus the state at the end of each
+      # day. A second disk, a USB drive or a NAS will do; add as many as you like.
+      # Remove the # and set the left side. On the right, keep /mirrors/ and give each copy its
+      # own name; "checkthat status" shows it under that name.
+      # The disk has to be connected and mounted when the server starts, otherwise Docker creates
+      # an empty folder of that name on the main disk and the copy ends up there.
       # - /media/backup/checkthat:/mirrors/disk
+      # - /mnt/nas/checkthat:/mirrors/nas
+      #
+      # Getting the data back from a copy:
+      # docker exec checkthat checkthat restore /mirrors/disk/checkthat.db
 
+# Creates the volume used in ③. Leave it here even if you use a folder instead.
 volumes:
   checkthat-data:

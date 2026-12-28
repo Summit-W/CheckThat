@@ -86,6 +86,17 @@ Every text is in [`shared/i18n/`](shared/i18n/), one file per language (`en.json
 
 Corrections from native speakers are very welcome.
 
+### Writing texts
+
+Every text a user sees is formal, neutral and precise, in every language. This is a requirement for each change, not a matter of taste. It follows the [Android settings guidelines](https://source.android.com/docs/core/settings/settings-guidelines).
+
+- **Labels are impersonal nouns** ("Background activity", not "Runs on time"). The line below shows the current value or state, not a description of the label.
+- **Address the user formally** where the language's software does (Czech *zadejte*, not *zadej*; German *Sie*), and only when needed.
+- **No colloquial words, jokes or exclamation marks.** The software is not a person: no first person, no "the widget doesn't know the server".
+- **Errors say what happened, then what to do**: "Server unavailable. Check the address and the network connection."
+- **Buttons name the action** ("Save", "Connect"). The same thing has the same name everywhere, in the app and in every widget.
+- Sentence case, numerals, short sentences, no jargon where a common word exists.
+
 ## Pull requests
 
 - Branch from `main`, keep a pull request to one topic.
