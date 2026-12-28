@@ -3,9 +3,10 @@ package main
 // Managing background calendars over the API (the Android app uses it):
 //
 //	GET    /api/v1/calendars                 all calendars
-//	POST   /api/v1/calendars                 add: JSON {name, color, url}, multipart (name, color, url or file)
-//	                                         or a .ics body (text/calendar) with ?name=&color=&filename=
-//	PATCH  /api/v1/calendars/{id}            JSON {name, color, hidden, url}, each optional
+//	POST   /api/v1/calendars                 add: JSON {name, color, palette, url}, multipart (the same, or file)
+//	                                         or a .ics body (text/calendar) with ?name=&color=&palette=&filename=
+//	PATCH  /api/v1/calendars/{id}            JSON {name, color, palette, hidden, url}, each optional
+//	PUT    /api/v1/calendars/order           {ids: […]}: the order of the calendars; answers {calendars} in it
 //	POST   /api/v1/calendars/{id}            the same (Java's HttpURLConnection can't send PATCH)
 //	PUT    /api/v1/calendars/{id}/file       a newer file (body or multipart "file")
 //	POST   /api/v1/calendars/{id}/refresh    download again now
@@ -25,6 +26,7 @@ import (
 	"mime"
 	"net/http"
 	"path/filepath"
+	"strconv"
 )
 
 func (s *server) calendarRoutes(mux *http.ServeMux) {
@@ -32,6 +34,7 @@ func (s *server) calendarRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/calendars", s.withDevice(s.addCalendar))
 	mux.HandleFunc("PATCH /api/v1/calendars/{id}", s.withDevice(s.patchCalendar))
 	mux.HandleFunc("POST /api/v1/calendars/{id}", s.withDevice(s.patchCalendar))
+	mux.HandleFunc("PUT /api/v1/calendars/order", s.withDevice(s.orderCalendars))
 	mux.HandleFunc("PUT /api/v1/calendars/{id}/file", s.withDevice(s.uploadCalendar))
 	mux.HandleFunc("POST /api/v1/calendars/{id}/refresh", s.withDevice(s.refreshCalendar))
 	mux.HandleFunc("DELETE /api/v1/calendars/{id}", s.withDevice(s.deleteCalendar))
@@ -56,7 +59,7 @@ func calendarResult(w http.ResponseWriter, status int, cal *Calendar, err error)
 }
 
 func (s *server) listCalendars(w http.ResponseWriter, r *http.Request) {
-	list, err := queryCalendars(s.db, "WHERE deleted_at IS NULL ORDER BY created_at, id")
+	list, err := queryCalendars(s.db, "WHERE deleted_at IS NULL"+calendarOrder)
 	if err != nil {
 		internalError(w, err)
 		return
@@ -74,7 +77,7 @@ func calendarUpload(w http.ResponseWriter, r *http.Request) (data []byte, form m
 		if err := r.ParseMultipartForm(maxBody + 1<<20); err != nil {
 			return nil, nil, err
 		}
-		for _, key := range []string{"name", "color", "url"} {
+		for _, key := range []string{"name", "color", "palette", "url"} {
 			form[key] = r.FormValue(key)
 		}
 		if file, header, err := r.FormFile("file"); err == nil {
@@ -86,7 +89,7 @@ func calendarUpload(w http.ResponseWriter, r *http.Request) (data []byte, form m
 		return nil, form, nil
 	}
 	query := r.URL.Query()
-	for _, key := range []string{"name", "color", "filename"} {
+	for _, key := range []string{"name", "color", "palette", "filename"} {
 		form[key] = query.Get(key)
 	}
 	data, err = io.ReadAll(r.Body)
@@ -100,18 +103,27 @@ func (s *server) addCalendar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in := NewCalendar{Name: form["name"], Color: form["color"], URL: form["url"], Data: data, FileName: form["filename"]}
+	if form["palette"] != "" {
+		place, err := strconv.Atoi(form["palette"])
+		if err != nil {
+			calendarResult(w, 0, nil, badInput("invalid_color", "palette must be a number"))
+			return
+		}
+		in.Palette = &place
+	}
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if mediaType == "application/json" || (mediaType == "" && bytes.HasPrefix(bytes.TrimSpace(data), []byte("{"))) {
 		var body struct {
-			Name  string `json:"name"`
-			Color string `json:"color"`
-			URL   string `json:"url"`
+			Name    string `json:"name"`
+			Color   string `json:"color"`
+			Palette *int   `json:"palette"`
+			URL     string `json:"url"`
 		}
 		if err := json.NewDecoder(bytes.NewReader(data)).Decode(&body); err != nil {
 			fail(w, http.StatusUnprocessableEntity, "invalid JSON: "+err.Error())
 			return
 		}
-		in = NewCalendar{Name: body.Name, Color: body.Color, URL: body.URL}
+		in = NewCalendar{Name: body.Name, Color: body.Color, Palette: body.Palette, URL: body.URL}
 	}
 	cal, err := s.calendars.Add(in)
 	calendarResult(w, http.StatusCreated, cal, err)
@@ -125,6 +137,26 @@ func (s *server) patchCalendar(w http.ResponseWriter, r *http.Request) {
 	}
 	cal, err := s.calendars.Update(r.PathValue("id"), patch)
 	calendarResult(w, http.StatusOK, cal, err)
+}
+
+func (s *server) orderCalendars(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IDs *[]string `json:"ids"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&body); err != nil {
+		fail(w, http.StatusUnprocessableEntity, "invalid JSON: "+err.Error())
+		return
+	}
+	if body.IDs == nil {
+		fail(w, http.StatusUnprocessableEntity, "ids is missing")
+		return
+	}
+	list, err := s.calendars.Reorder(*body.IDs)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"calendars": list})
 }
 
 func (s *server) uploadCalendar(w http.ResponseWriter, r *http.Request) {

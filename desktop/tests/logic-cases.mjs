@@ -48,10 +48,10 @@ const ITEMS = {
 };
 
 const CALENDARS = {
-    cal1: { id: "cal1", name: "Rozvrh", color: "#2FA39A", hidden: false, events_rev: 5, deleted_at: null },
+    cal1: { id: "cal1", name: "Rozvrh", color: "#2FA39A", hidden: false, events_rev: 5, position: 2, deleted_at: null },
     cal2: { id: "cal2", name: "Svátky", color: "#B8466F", hidden: true, events_rev: 2, deleted_at: null },
     cal3: { id: "cal3", name: "Staré", color: "#123456", hidden: false, events_rev: 1, deleted_at: "2026-11-01T00:00:00Z" },
-    cal4: { id: "cal4", name: "Nový", color: "", hidden: false, events_rev: 1, deleted_at: null }
+    cal4: { id: "cal4", name: "Nový", color: "", hidden: false, events_rev: 1, position: 1, deleted_at: null }
 };
 
 const event = (uid, title, start, extra = {}) => ({
@@ -71,7 +71,9 @@ const EVENTS = {
         event("p7", "Dnes celý den", "2026-11-24", { all_day: true })
     ] },
     cal2: { events_rev: 2, events: [event("s1", "Skrytý", "2026-11-25", { all_day: true })] },
-    cal3: { events_rev: 1, events: [event("o1", "Ze smazaného", "2026-11-25", { all_day: true })] }
+    cal3: { events_rev: 1, events: [event("o1", "Ze smazaného", "2026-11-25", { all_day: true })] },
+    // At the same time as in cal1: the calendar's position decides before the title
+    cal4: { events_rev: 1, events: [event("n1", "Zkouška", "2026-11-24T12:30:00+01:00", { end: "2026-11-24T13:00:00+01:00" })] }
 };
 
 const COUNTDOWNS = {

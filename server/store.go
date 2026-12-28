@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -115,14 +117,28 @@ var migrations = []string{`
 	-- Which data this is: a new id after a restore (and for a new database), so
 	-- clients know to drop their copy and download everything again.
 	ALTER TABLE sync_state ADD COLUMN data_id TEXT NOT NULL DEFAULT '';
+`, `
+	-- palette: the place (1-16) of a colour taken from the phone's wallpaper, NULL for a fixed colour.
+	-- position: the user's order of the calendars, from 1. The calendars get a new rev, so clients fetch them again.
+	ALTER TABLE calendars ADD COLUMN palette INTEGER;
+	ALTER TABLE calendars ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+` + positionsByAge + `
+	UPDATE sync_state SET rev = rev + 1 WHERE EXISTS (SELECT 1 FROM calendars WHERE deleted_at IS NULL);
+	UPDATE calendars SET rev = (SELECT rev FROM sync_state WHERE id = 1) WHERE deleted_at IS NULL;
 `}
+
+// positionsByAge orders the calendars as they were added: when positions came, and after restoring a backup without them.
+const positionsByAge = `
+	UPDATE calendars SET position = (SELECT COUNT(*) FROM calendars AS o WHERE o.deleted_at IS NULL
+		AND (o.created_at, o.id) <= (calendars.created_at, calendars.id)) WHERE deleted_at IS NULL;
+`
 
 const (
 	itemColumns      = `id, title, notes, start, "end", all_day, tz, rrule, reminders, done_at, created_at, updated_at, deleted_at, rev`
 	countdownColumns = `id, name, date, year_known, kind, reminders, created_at, updated_at, deleted_at, rev`
 
 	calendarStoredColumns = `id, name, color, source, url, hidden, data, data_hash, etag, last_modified, last_attempt_at,
-		last_fetch_at, last_error, error_code, expanded_on, events_hash, event_count, events_rev, created_at, updated_at, deleted_at, rev`
+		last_fetch_at, last_error, error_code, expanded_on, events_hash, event_count, events_rev, created_at, updated_at, deleted_at, rev, palette, position`
 	calendarEventColumns = `calendar_id, uid, occurrence, title, notes, location, start, "end", all_day, tz, rrule`
 )
 
@@ -273,15 +289,11 @@ func restoreFrom(db *sql.DB, source string) error {
 	if err := tx.QueryRow("SELECT rev FROM src.sync_state WHERE id = 1").Scan(&srcRev); err != nil {
 		return err
 	}
-	for _, step := range []string{
-		"DELETE FROM main.items",
-		"INSERT INTO main.items (" + itemColumns + ") SELECT " + itemColumns + " FROM src.items",
-		"DELETE FROM main.countdowns",
-		"INSERT INTO main.countdowns (" + countdownColumns + ") SELECT " + countdownColumns + " FROM src.countdowns",
-	} {
-		if _, err := tx.Exec(step); err != nil {
-			return err
-		}
+	if _, err := copyTable(tx, "items", itemColumns); err != nil {
+		return err
+	}
+	if _, err := copyTable(tx, "countdowns", countdownColumns); err != nil {
+		return err
 	}
 	// Background calendars too, when the backup has them (older ones do not:
 	// then the calendars in use now stay).
@@ -292,15 +304,17 @@ func restoreFrom(db *sql.DB, source string) error {
 		return err
 	}
 	if hasCalendars == 2 {
-		for _, step := range []string{
-			"DELETE FROM main.calendar_events",
-			"DELETE FROM main.calendars",
-			"INSERT INTO main.calendars (" + calendarStoredColumns + ") SELECT " + calendarStoredColumns + " FROM src.calendars",
-			"INSERT INTO main.calendar_events (" + calendarEventColumns + ") SELECT " + calendarEventColumns + " FROM src.calendar_events",
-		} {
-			if _, err := tx.Exec(step); err != nil {
+		missing, err := copyTable(tx, "calendars", calendarStoredColumns) // (takes the events with it)
+		if err != nil {
+			return err
+		}
+		if slices.Contains(missing, "position") {
+			if _, err := tx.Exec(positionsByAge); err != nil {
 				return err
 			}
+		}
+		if _, err := copyTable(tx, "calendar_events", calendarEventColumns); err != nil {
+			return err
 		}
 		renumber = append(renumber, "calendars")
 	}
@@ -325,6 +339,30 @@ func restoreFrom(db *sql.DB, source string) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// copyTable replaces a table with the one in the attached backup. Columns an older backup
+// lacks keep their defaults; they are returned.
+func copyTable(tx *sql.Tx, table, columns string) (missing []string, err error) {
+	have, err := columnStrings(tx, "SELECT name FROM pragma_table_info(?, 'src')", table)
+	if err != nil {
+		return nil, err
+	}
+	var shared []string
+	for _, column := range strings.Split(columns, ",") {
+		column = strings.TrimSpace(column)
+		if name := strings.Trim(column, `"`); slices.Contains(have, name) {
+			shared = append(shared, column)
+		} else {
+			missing = append(missing, name)
+		}
+	}
+	if _, err := tx.Exec("DELETE FROM main." + table); err != nil {
+		return nil, err
+	}
+	list := strings.Join(shared, ", ")
+	_, err = tx.Exec("INSERT INTO main." + table + " (" + list + ") SELECT " + list + " FROM src." + table)
+	return missing, err
 }
 
 func columnStrings(q querier, query string, args ...any) ([]string, error) {

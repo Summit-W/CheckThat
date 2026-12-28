@@ -4,28 +4,13 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Pořadí: Q → R → S. Každá etapa = jedna větev a jeden PR. R a S potřebují server z etapy Q (vydat Q–S společně, nebo Q dřív).
+Pořadí: R → S. Každá etapa = jedna větev a jeden PR. Obě potřebují server s poli `palette` a `position` (vydat společně, nebo server dřív).
 
 Podklad: snímky a zadání uživatele z 28. 12. 2026 (Galaxy S25, One UI, růžová paleta z tapety).
-
-### Etapa Q – server a desktopy: barva z palety a pořadí kalendářů
-
-Zásada: **`color` je vždy skutečná barva, kterou všichni ukazují.** Server si pamatuje odstín z telefonu a předá ho všem, takže je kalendář všude stejný. Widgety na počítači už dnes berou jakýkoli hex a kvůli barvě se nemění.
-
-1. **Nová pole** v `calendars` (migrace, sync, `sync.md`, JSON kopie):
-   - `palette`: 1–16 = barva podle tapety a její místo v paletě (etapa R), `null` = pevná barva;
-   - `position`: pořadí. Migrace ho vyplní podle `created_at` a zvedne `rev` kalendářů (ne `events_rev`), aby si ho klienti stáhli. Nový kalendář jde na konec.
-2. **Pravidla barvy:** s `palette` server přijme libovolné `#RRGGBB`; bez něj jen dnešní osmici. Změna samotného `color` (starší aplikace, výběr pevné barvy) `palette` zruší. `palette` bez `color` = 422 `invalid_color`. Stávající kalendáře zůstávají pevné.
-3. **Pořadí:** `PUT /api/v1/calendars/order` s `{ids: […]}`; všechno v jedné transakci, nové `rev` jen těm, které se posunuly; neznámá nebo chybějící id nevadí (chybějící zůstanou za ostatními). Podle `position` řadí i `GET /api/v1/calendars` a CLI `list`.
-4. **CLI:** u automatické barvy vypsat `auto`. `calendar add` dál přiděluje pevnou barvu.
-5. **Obnova ze starší zálohy:** `restoreFrom` kopíruje pevný seznam sloupců a na záloze bez nových sloupců by spadla. Kopírovat jen sloupce, které záloha má, ostatní nechat výchozí a pořadí doplnit.
-6. **Desktopy:** při stejném čase rozhoduje pořadí kalendáře, až pak název (`logic.js`, `Rules.cs`, případ do `logic-cases.json`). Nic jiného neschovávají, takže tím priorita končí.
-
-**Testy:** migrace a obnova ze zálohy starého schématu, pravidla `palette` / `color`, pořadí, starší klient bez nových polí.
 
 ### Etapa R – Android: automatická barva podkladového kalendáře
 

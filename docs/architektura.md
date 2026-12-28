@@ -37,7 +37,7 @@ Jedna binárka v Go se SQLite (čistě Go driver, bez C). Image `ghcr.io/summit-
 | `main.go`, `cli.go` | start serveru a CLI: `serve`, `health`, `version`, `status`, `token create/list/revoke/delete`, `calendar list/add/refresh/remove`, `backup`, `restore` |
 | `store.go` | SQLite (WAL, jedno spojení), migrace přes `PRAGMA user_version`, počítadlo `rev`, `data_id`, záloha (`VACUUM INTO`) a obnova |
 | `model.go`, `api.go`, `auth.go` | položky a odpočty, validace, `GET/POST /api/v1/sync`, tokeny zařízení (v DB jen SHA-256) |
-| `calendars*.go`, `ical.go`, `recur.go` | podkladové kalendáře: odběr z adresy (každou hodinu, ETag) nebo nahraný soubor, vlastní čtečka .ics, rozbalení opakování (RRULE, EXDATE, RECURRENCE-ID) do výskytů ±1 rok, REST `/api/v1/calendars` |
+| `calendars*.go`, `ical.go`, `recur.go` | podkladové kalendáře: odběr z adresy (každou hodinu, ETag) nebo nahraný soubor, vlastní čtečka .ics, rozbalení opakování (RRULE, EXDATE, RECURRENCE-ID) do výskytů ±1 rok, REST `/api/v1/calendars`, pořadí (`position`, `PUT …/order`) a barva z tapety (`palette`) |
 | `mirror.go` | živé kopie: po každé změně do každé složky v `/mirrors/*` celá DB, čitelný JSON a denní historie (14 dní); při víc složkách se DB vypíše jednou a zkopíruje |
 | `desktop.go` | `/desktop/install`, `/desktop/version` a archiv widgetu pro Plasmu, GNOME i Cinnamon, zabudovaný v binárce |
 | `windows.go` | `/windows/install` (skript zabudovaný v binárce), `/windows/version`, zip (stáhne si ho z GitHub releasu své verze, ověří SHA-256 a drží v `/data/windows/`) |
@@ -83,7 +83,7 @@ Podrobně v [../shared/sync.md](../shared/sync.md). Ve zkratce:
 - **Položka:** `id` (tvoří klient, takže jde vytvářet offline), `title`, `notes`, `start`/`end` (datum u celodenních, RFC 3339 s offsetem u časovaných, i přes více dní), `all_day`, `tz`, `rrule` (iCalendar), `reminders`, `done_at`, `created_at`, `updated_at`, `deleted_at`, `rev`.
 - **Odpočet:** `id`, `name`, `date`, `year_known` (věk), `kind` (narozeniny / jiné), `reminders`. Nové dostanou výchozí připomínky 3 dny předem a v den v 9:00 (nastavuje klient).
 - **Připomínky:** `{"kind": "before", "minutes": 15}` u časovaných, `{"kind": "day", "days_before": 3, "at": "09:00"}` u celodenních a odpočtů.
-- **Podkladový kalendář:** metadata se synchronizují s ostatním, výskyty si klient stáhne celé, když se změní `events_rev`.
+- **Podkladový kalendář:** metadata se synchronizují s ostatním, výskyty si klient stáhne celé, když se změní `events_rev`. `color` je vždy skutečná barva, kterou všichni ukazují; `palette` (1–16) říká, že ji telefon odvodil z tapety. `position` je pořadí: při stejném čase rozhoduje před názvem.
 - Každá změna na serveru dostane rostoucí `rev`, vyhrává pozdější `updated_at`, mazání jen přes `deleted_at`. Změny čekají ve frontě, takže všichni klienti fungují offline. Po obnově ze zálohy (nové `data_id`) klienti kopii zahodí a stáhnou vše znovu.
 - Opakování vlastních položek počítají klienti (opakovaná položka má v `start` nejbližší nesplněný výskyt, odškrtnutí ji posune), opakování podkladů rozbaluje server.
 - API se mění jen přidáváním, protože server a aplikace se aktualizují v různou dobu.

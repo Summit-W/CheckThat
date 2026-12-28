@@ -218,7 +218,7 @@ func status(db querier, stdout io.Writer) error {
 	fmt.Fprintf(stdout, "  Countdowns  %d\n", countdowns)
 	fmt.Fprintf(stdout, "  Devices     %d\n", devices)
 
-	calendars, err := queryCalendars(db, "WHERE deleted_at IS NULL ORDER BY created_at, id")
+	calendars, err := queryCalendars(db, "WHERE deleted_at IS NULL"+calendarOrder)
 	if err != nil {
 		return err
 	}
@@ -279,7 +279,11 @@ func calendarLine(c Calendar) string {
 	if c.Hidden {
 		hidden = " (hidden)"
 	}
-	return fmt.Sprintf("%s %-16s %-9s %-4s %5d events  %s%s", mark, c.Name, colorLabels[c.Color], c.Source, c.EventCount, detail, hidden)
+	color := colorLabels[c.Color]
+	if c.Palette != nil {
+		color = "auto" // from the phone's wallpaper
+	}
+	return fmt.Sprintf("%s %-16s %-9s %-4s %5d events  %s%s", mark, c.Name, color, c.Source, c.EventCount, detail, hidden)
 }
 
 func calendarCommand(db *sql.DB, args []string, stdout io.Writer) error {
@@ -310,7 +314,7 @@ func calendarCommand(db *sql.DB, args []string, stdout io.Writer) error {
 	}
 	switch {
 	case rest[0] == "list" && len(rest) == 1:
-		list, err := queryCalendars(db, "WHERE deleted_at IS NULL ORDER BY created_at, id")
+		list, err := queryCalendars(db, "WHERE deleted_at IS NULL"+calendarOrder)
 		if err != nil {
 			return err
 		}

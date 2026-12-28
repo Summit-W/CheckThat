@@ -17,6 +17,7 @@ device, read and write; `checkthat token create <name>`). Errors are JSON `{"det
 | `GET /api/v1/sync?since=<rev>` | `{rev, data_id, items, countdowns, calendars}`: every record with a rev above `since` |
 | `POST /api/v1/sync` `{items, countdowns}` | `{rev, applied: [id…], stale: [id…]}` |
 | `GET /api/v1/calendars/{id}/events` | `{calendar_id, events_rev, events}` of one background calendar |
+| `PUT /api/v1/calendars/order` `{ids: [id…]}` | `{calendars}` in the new order; unknown ids are skipped, calendars not named stay behind the others |
 | `GET/POST/PATCH/DELETE /api/v1/calendars…` | managing background calendars (`docs/archiv/podklady.md`) |
 
 Limits on POST: 5 MB (413) and 1000 items + 1000 countdowns (422); clients send a longer outbox in
@@ -32,6 +33,10 @@ batch's records one by one and drop the refused ones (a notice names them).
 - **Countdown:** `id`, `name`, `date`, `year_known`, `kind`, `reminders`, `created_at`,
   `updated_at`, `deleted_at`, `rev`.
 - **Calendar** (background, owned by the server; never sent up): metadata with `events_rev`.
+  `color` is always the real colour every client shows. `palette` (1–16) is set when the phone took it from
+  the wallpaper: then `color` can be any `#RRGGBB`, and sending `color` alone makes it a fixed one again
+  (one of eight; `palette` without `color` is refused as `invalid_color`). `position` is the user's order
+  of the calendars, from 1: at the same time it decides before the title, own items first.
   Its occurrences come from the events endpoint, already expanded.
 - Nothing is ever removed: deleting sets `deleted_at`, so the deletion syncs.
 

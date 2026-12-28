@@ -23,6 +23,8 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -54,7 +56,9 @@ const (
 type Calendar struct {
 	ID          string     `json:"id"`
 	Name        string     `json:"name"`
-	Color       string     `json:"color"`
+	Color       string     `json:"color"`   // what every client shows, whether fixed or from a wallpaper
+	Palette     *int       `json:"palette"` // place 1-16 of a colour from the phone's wallpaper, null for a fixed one
+	Position    int        `json:"position"`
 	Source      string     `json:"source"` // "url" or "file"
 	URL         *string    `json:"url"`
 	Hidden      bool       `json:"hidden"`
@@ -70,7 +74,10 @@ type Calendar struct {
 }
 
 const calendarColumns = `id, name, color, source, url, hidden, last_fetch_at, last_error, error_code,
-	event_count, events_rev, created_at, updated_at, deleted_at, rev`
+	event_count, events_rev, created_at, updated_at, deleted_at, rev, palette, position`
+
+// calendarOrder is the user's order of the calendars.
+const calendarOrder = " ORDER BY position, created_at, id"
 
 func queryCalendars(q querier, where string, args ...any) ([]Calendar, error) {
 	rows, err := q.Query("SELECT "+calendarColumns+" FROM calendars "+where, args...)
@@ -84,7 +91,7 @@ func queryCalendars(q querier, where string, args ...any) ([]Calendar, error) {
 		var u, fetched, lastErr, code, deleted sql.NullString
 		var created, updated string
 		if err := rows.Scan(&c.ID, &c.Name, &c.Color, &c.Source, &u, &c.Hidden, &fetched, &lastErr, &code,
-			&c.EventCount, &c.EventsRev, &created, &updated, &deleted, &c.Rev); err != nil {
+			&c.EventCount, &c.EventsRev, &created, &updated, &deleted, &c.Rev, &c.Palette, &c.Position); err != nil {
 			return nil, err
 		}
 		c.URL, c.LastError, c.ErrorCode = ptrString(u), ptrString(lastErr), ptrString(code)
@@ -186,6 +193,26 @@ func normalizeColor(s string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+const paletteSize = 16
+
+var hexColor = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+// checkColor gives the colour to store. One from the phone's wallpaper (with its place in the palette)
+// can be any #RRGGBB; without a place it must be one of the fixed set.
+func checkColor(color string, palette *int) (string, error) {
+	if palette == nil {
+		if fixed, ok := normalizeColor(color); ok {
+			return fixed, nil
+		}
+		return "", badInput("invalid_color", "unknown colour; use one of "+strings.Join(calendarColors, " "))
+	}
+	color = strings.TrimSpace(color)
+	if *palette < 1 || *palette > paletteSize || !hexColor.MatchString(color) {
+		return "", badInput("invalid_color", fmt.Sprintf("a palette colour needs palette 1 to %d and color #RRGGBB", paletteSize))
+	}
+	return strings.ToUpper(color), nil
 }
 
 func checkCalendarName(name string) error {
@@ -368,6 +395,7 @@ func firstFreeColor(q querier) (string, error) {
 type NewCalendar struct {
 	Name     string
 	Color    string
+	Palette  *int // see Calendar.Palette; needs Color
 	URL      string
 	Data     []byte
 	FileName string
@@ -383,10 +411,10 @@ func (c *calendarService) Add(in NewCalendar) (*Calendar, error) {
 		}
 	}
 	color := ""
-	if strings.TrimSpace(in.Color) != "" {
-		var ok bool
-		if color, ok = normalizeColor(in.Color); !ok {
-			return nil, badInput("invalid_color", "unknown colour; use one of "+strings.Join(calendarColors, " "))
+	if strings.TrimSpace(in.Color) != "" || in.Palette != nil {
+		var err error
+		if color, err = checkColor(in.Color, in.Palette); err != nil {
+			return nil, err
 		}
 	}
 	source, data := "file", in.Data
@@ -448,10 +476,11 @@ func (c *calendarService) Add(in NewCalendar) (*Calendar, error) {
 	id, now := newCalendarID(), utcNow()
 	_, today := c.windowDay()
 	_, err = tx.Exec(`INSERT INTO calendars (id, name, color, source, url, hidden, data, data_hash, etag, last_modified,
-		last_attempt_at, last_fetch_at, expanded_on, events_hash, event_count, events_rev, created_at, updated_at, rev)
-		VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		last_attempt_at, last_fetch_at, expanded_on, events_hash, event_count, events_rev, created_at, updated_at, rev, palette, position)
+		VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+			(SELECT COALESCE(MAX(position), 0) + 1 FROM calendars WHERE deleted_at IS NULL))`,
 		id, name, color, source, nullString(address), string(data), hashBytes(data), nullString(etag), nullString(lastModified),
-		now, now, today, hashEvents(events), len(events), rev, now, now, rev)
+		now, now, today, hashEvents(events), len(events), rev, now, now, rev, in.Palette)
 	if err != nil {
 		return nil, err
 	}
@@ -661,10 +690,12 @@ func (c *calendarService) Upload(id string, data []byte) (*Calendar, error) {
 
 // CalendarPatch changes what is set; a new URL is downloaded first and refused if it fails.
 type CalendarPatch struct {
-	Name   *string `json:"name"`
-	Color  *string `json:"color"`
-	Hidden *bool   `json:"hidden"`
-	URL    *string `json:"url"`
+	Name *string `json:"name"`
+	// A colour alone is a fixed one; with its place in the palette it comes from a wallpaper
+	Color   *string `json:"color"`
+	Palette *int    `json:"palette"`
+	Hidden  *bool   `json:"hidden"`
+	URL     *string `json:"url"`
 }
 
 func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) {
@@ -675,7 +706,7 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 	if current == nil {
 		return nil, errCalendarNotFound
 	}
-	name, color, hidden := current.Name, current.Color, current.Hidden
+	name, color, palette, hidden := current.Name, current.Color, current.Palette, current.Hidden
 	if p.Name != nil {
 		name = strings.TrimSpace(*p.Name)
 		if err := checkCalendarName(name); err != nil {
@@ -688,11 +719,11 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 			return nil, &calError{Status: http.StatusConflict, Code: "name_taken", Detail: "a calendar named '" + name + "' already exists"}
 		}
 	}
-	if p.Color != nil {
-		var ok bool
-		if color, ok = normalizeColor(*p.Color); !ok {
-			return nil, badInput("invalid_color", "unknown colour; use one of "+strings.Join(calendarColors, " "))
+	if p.Color != nil || p.Palette != nil {
+		if color, err = checkColor(ptrValue(p.Color), p.Palette); err != nil {
+			return nil, err
 		}
+		palette = p.Palette
 	}
 	if p.Hidden != nil {
 		hidden = *p.Hidden
@@ -716,7 +747,7 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 				succeeded: true, source: "url", address: &u}
 		}
 	}
-	if name != current.Name || color != current.Color || hidden != current.Hidden {
+	if name != current.Name || color != current.Color || !samePlace(palette, current.Palette) || hidden != current.Hidden {
 		err := func() error {
 			c.mu.Lock()
 			defer c.mu.Unlock()
@@ -734,7 +765,7 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 			if fresh == nil {
 				return errCalendarNotFound
 			}
-			n, col, hid := fresh.Name, fresh.Color, fresh.Hidden
+			n, col, pal, hid := fresh.Name, fresh.Color, fresh.Palette, fresh.Hidden
 			if p.Name != nil {
 				n = name
 				if taken, err := nameTaken(tx, n, id); err != nil || taken {
@@ -745,7 +776,7 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 				}
 			}
 			if p.Color != nil {
-				col = color
+				col, pal = color, palette
 			}
 			if p.Hidden != nil {
 				hid = hidden
@@ -754,8 +785,8 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 			if err != nil {
 				return err
 			}
-			if _, err := tx.Exec("UPDATE calendars SET name = ?, color = ?, hidden = ?, updated_at = ?, rev = ? WHERE id = ?",
-				n, col, hid, utcNow(), rev, id); err != nil {
+			if _, err := tx.Exec("UPDATE calendars SET name = ?, color = ?, palette = ?, hidden = ?, updated_at = ?, rev = ? WHERE id = ?",
+				n, col, pal, hid, utcNow(), rev, id); err != nil {
 				return err
 			}
 			return tx.Commit()
@@ -771,6 +802,74 @@ func (c *calendarService) Update(id string, p CalendarPatch) (*Calendar, error) 
 		}
 	}
 	return calendarByID(c.db, id)
+}
+
+func samePlace(a, b *int) bool {
+	return a == b || (a != nil && b != nil && *a == *b)
+}
+
+// Reorder puts the calendars in the order of ids. Unknown ids are skipped and calendars not
+// named stay behind the others, in the order they had. Only those that moved get a new rev.
+func (c *calendarService) Reorder(ids []string) ([]Calendar, error) {
+	c.mu.Lock()
+	list, moved, err := func() (list []Calendar, moved bool, err error) {
+		tx, err := c.db.Begin()
+		if err != nil {
+			return nil, false, err
+		}
+		defer tx.Rollback()
+		if list, err = queryCalendars(tx, "WHERE deleted_at IS NULL"+calendarOrder); err != nil {
+			return nil, false, err
+		}
+		place := map[string]int{}
+		for _, id := range ids {
+			if _, ok := place[id]; !ok {
+				place[id] = len(place)
+			}
+		}
+		before := slices.Clone(list)
+		slices.SortStableFunc(list, func(a, b Calendar) int {
+			pa, oka := place[a.ID]
+			pb, okb := place[b.ID]
+			switch {
+			case oka && okb:
+				return pa - pb
+			case oka:
+				return -1
+			case okb:
+				return 1
+			}
+			return 0
+		})
+		if slices.EqualFunc(before, list, func(a, b Calendar) bool { return a.ID == b.ID }) {
+			return list, false, nil
+		}
+		now := utcNow()
+		for i := range list {
+			if list[i].Position == i+1 {
+				continue
+			}
+			rev, err := nextRev(tx)
+			if err != nil {
+				return nil, false, err
+			}
+			if _, err := tx.Exec("UPDATE calendars SET position = ?, updated_at = ?, rev = ? WHERE id = ?", i+1, now, rev, list[i].ID); err != nil {
+				return nil, false, err
+			}
+		}
+		if list, err = queryCalendars(tx, "WHERE deleted_at IS NULL"+calendarOrder); err != nil {
+			return nil, false, err
+		}
+		return list, true, tx.Commit()
+	}()
+	c.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	if moved {
+		c.notify()
+	}
+	return list, nil
 }
 
 // Remove deletes a calendar; clients learn of it as a record with deleted_at.

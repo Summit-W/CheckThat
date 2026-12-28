@@ -4516,7 +4516,8 @@ function isOpen(item) {
 }
 
 // The rows of the list, in order: [{taskId, title, date, tone, note, group, stripe}]
-// (stripe: the colour of a background event's calendar, "" for the user's own items)
+// (stripe: the colour of a background event's calendar, "" for the user's own items; place: the calendar's
+// position in the user's order, 0 for own items)
 function openTasks(items, now, lang) {
     var rows = [];
     for (var id in items) {
@@ -4533,6 +4534,7 @@ function openTasks(items, now, lang) {
             note: String(item.notes || "").split("\n")[0].trim(),
             group: groupOf(item, now),
             order: when ? when.getTime() : Infinity,
+            place: 0,
             stripe: ""
         });
     }
@@ -4543,6 +4545,7 @@ function sortRows(rows) {
     rows.sort(function (a, b) {
         return GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group)
             || (a.order === b.order ? 0 : a.order < b.order ? -1 : 1)
+            || a.place - b.place
             || a.title.localeCompare(b.title);
     });
     return rows;
@@ -5422,7 +5425,8 @@ function backgroundRows(calendars, events, now, lang) {
                 continue;
             var label = shortLabel(item, now, lang);
             rows.push({ taskId: item.id, title: item.title, date: label.text, tone: label.tone, note: "",
-                        group: group, order: whenOf(item, now).getTime(), stripe: calendar.color || "#8F889B" });
+                        group: group, order: whenOf(item, now).getTime(),
+                        place: calendar.position || 0, stripe: calendar.color || "#8F889B" });
         }
     });
     return rows;

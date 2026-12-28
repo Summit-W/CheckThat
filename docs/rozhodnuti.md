@@ -52,6 +52,9 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Barva podkladového kalendáře může být i odvozená z tapety telefonu: server uloží skutečnou `color` (libovolné `#RRGGBB`) a k ní `palette` (místo 1–16). Bez `palette` platí dál jen osm pevných barev; samotná `color` z ní udělá zase pevnou. | Kalendář má všude stejnou barvu a widgety na počítači nic nepřepočítávají; starší aplikace fungují beze změny. |
+| 2026-12 | Pořadí podkladových kalendářů (`position`) drží server a mění se najednou (`PUT /api/v1/calendars/order`). Při stejném čase jsou první vlastní položky, pak kalendáře podle pořadí, pak název. | Uživatel si řekne, co je důležitější; dvě zařízení se nemůžou rozejít. |
+| 2026-12 | Obnova kopíruje jen sloupce, které záloha má; ostatní zůstanou výchozí a pořadí kalendářů se doplní podle stáří. | Záloha ze starší verze by jinak po každém novém sloupci nešla obnovit. |
 | 2026-11 | Podkladové kalendáře (.ics z adresy nebo souboru) ukládá server, jsou jen pro čtení, neodškrtávají se, nemají připomínky. Pevná sada 8 barev, modrá zůstává vlastním položkám. | Rozvrh, směny a svátky vedle vlastních položek. |
 | 2026-11 | Vlastní položky jsou vždy vidět, nikdy schované za podkladem. Podklad v agendě jen v denních oddílech (dnes + 7 dní), nikdy mezi Prošlými ani v Později, nepočítá se do čísel. | Rozvrh by agendu zaplavil. |
 | 2026-12 | Widget Agenda na Androidu má vedle viditelnosti úkolů vlastní viditelnost podkladů (skryté / dnes a zítra / dnes, zítra a 7 dní / vše); „vše“ řadí pozdější podklady po měsících jako úkoly. Rozsah úkolů podklady neovlivňuje. Aplikace a desktopy dál ukazují podklady na týden. | Při „Vše“ widget dřív podklady za týden potichu vynechal; uživatel si rozsah volí sám. |
