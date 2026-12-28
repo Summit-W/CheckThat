@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Agenda</string>
-    <string name="widget_agenda_description">Mitä on tulossa, valintaruuduin</string>
+    <string name="widget_agenda_description">Yleiskatsaus tuleviin kohteisiin ja mahdollisuus merkitä ne valmiiksi</string>
     <string name="widget_countdowns">Laskurit</string>
     <string name="widget_countdowns_description">Syntymäpäivät ja muut päivät jäljellä olevine päivineen</string>
     <string name="widget_week">Viikko</string>

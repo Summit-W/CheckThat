@@ -162,7 +162,7 @@ class BackgroundTest {
             calendarState(url.copy(lastFetchAt = "2026-11-30T06:00:00Z"), Instant.parse("2026-11-30T21:00:00Z"), zone))
         assertEquals("Nahraný soubor · 28. 11.", calendarState(url.copy(source = "file", lastFetchAt = "2026-11-28T10:00:00Z"), at, zone))
         val broken = url.copy(errorCode = "unreachable", hidden = true, eventCount = 40, lastFetchAt = "2026-11-26T10:00:00Z")
-        assertEquals("Adresa neodpovídá · zkusí se znovu za hodinu", calendarState(broken, at, zone))
+        assertEquals("Adresa neodpovídá · další pokus za hodinu", calendarState(broken, at, zone))
         assertEquals("skryto · 40 událostí z 26. 11.", calendarCount(broken, zone))
         assertEquals("124 událostí", calendarCount(url, zone))
         assertEquals(listOf("1 událost", "3 události", "5 událostí"), listOf(1, 3, 5).map { T.events(it) })

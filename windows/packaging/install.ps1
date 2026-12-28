@@ -44,7 +44,7 @@ if (-not [Environment]::Is64BitOperatingSystem) {
 
 # ── token ────────────────────────────────────────────────────
 if (-not $Token -and $saved -and $saved.token -and $saved.server -eq $Server) { $Token = $saved.token }
-if (-not $Token) { $Token = (Read-Host '  Device token').Trim() }
+if (-not $Token) { $Token = (Read-Host '  Access token').Trim() }
 if (-not $Token) { Fail "No token. Create one on the server: checkthat token create <device name>" }
 
 $code = 0
@@ -54,8 +54,8 @@ try {
 } catch {
     if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
 }
-if ($code -eq 401) { Fail 'The server did not accept the token. Create a new one on the server: checkthat token create <device name>' }
-if ($code -ne 200) { Fail "Cannot reach the server at $Server (HTTP $code)." }
+if ($code -eq 401) { Fail 'Invalid access token. Create a new one on the server: checkthat token create <device name>' }
+if ($code -ne 200) { Fail "Server unavailable: $Server (HTTP $code). Check the address and the network connection." }
 Say "+ server $Server answers, the token is valid"
 
 # ── the widget ───────────────────────────────────────────────

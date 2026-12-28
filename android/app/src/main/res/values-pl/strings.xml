@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Agenda</string>
-    <string name="widget_agenda_description">Co Cię czeka, z polami do odhaczania</string>
+    <string name="widget_agenda_description">Przegląd nadchodzących pozycji z możliwością ich ukończenia</string>
     <string name="widget_countdowns">Odliczania</string>
     <string name="widget_countdowns_description">Urodziny i inne daty z liczbą pozostałych dni</string>
     <string name="widget_week">Tydzień</string>

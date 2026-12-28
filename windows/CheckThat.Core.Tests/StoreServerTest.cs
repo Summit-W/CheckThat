@@ -245,7 +245,7 @@ public sealed class StoreServerTest : IDisposable
         var id = a.Add(R.BuildFields("Bez spojení", Today(), -1, "none"));
         await a.RefreshAsync();
         Assert.True(a.Offline);
-        Assert.Contains("čeká na odeslání: 1", a.StatusText);
+        Assert.Contains("Neodeslané změny: 1", a.StatusText);
         Assert.Contains(a.Rows, r => r.TaskId == id);
 
         // The copy and the outbox survive a restart of the widget
@@ -291,7 +291,7 @@ public sealed class StoreServerTest : IDisposable
         store.Configure(Url, "wrong", "en", true);
         await store.RefreshAsync();
         Assert.False(store.Offline);
-        Assert.StartsWith("The server answered with an error: 401", store.StatusText);
+        Assert.StartsWith("Server error: 401", store.StatusText);
     });
 
     [Fact]

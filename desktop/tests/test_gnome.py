@@ -186,7 +186,7 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         shown = self.run_store("offline")
         self.assertTrue(shown["offline"])
         self.assertEqual(shown["outbox"], 1)
-        self.assertEqual(shown["status"], "Bez spojení se serverem · čeká na odeslání: 1")
+        self.assertEqual(shown["status"], "Server není dostupný · Neodeslané změny: 1")
         self.assertIn("Bez spojení", [row["title"] for row in shown["rows"]])
         # Next start, with the server back: the waiting item goes up
         self.start_server()
@@ -199,7 +199,7 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         self.token = "wrong"
         shown = self.run_store("show")
         self.assertFalse(shown["offline"])
-        self.assertTrue(shown["error"].startswith("Server odpověděl chybou: 401"), shown["error"])
+        self.assertTrue(shown["error"].startswith("Chyba serveru: 401"), shown["error"])
 
 
 SHELL_READY = (shutil.which("gnome-shell") and shutil.which("dbus-run-session") and shutil.which("gnome-extensions")

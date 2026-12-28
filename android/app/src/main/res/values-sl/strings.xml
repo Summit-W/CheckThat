@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Dnevni red</string>
-    <string name="widget_agenda_description">Kaj te čaka, s potrditvenimi polji</string>
+    <string name="widget_agenda_description">Pregled prihajajočih elementov z možnostjo dokončanja</string>
     <string name="widget_countdowns">Odštevanja</string>
     <string name="widget_countdowns_description">Rojstni dnevi in drugi datumi s preostalimi dnevi</string>
     <string name="widget_week">Teden</string>

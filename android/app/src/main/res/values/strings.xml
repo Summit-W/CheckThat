@@ -4,11 +4,11 @@
 <resources>
     <string name="app_name" translatable="false">CheckThat</string>
     <string name="widget_agenda">Agenda</string>
-    <string name="widget_agenda_description">What\'s coming, with check boxes</string>
+    <string name="widget_agenda_description">Overview of upcoming items with the option to complete them</string>
     <string name="widget_countdowns">Countdowns</string>
-    <string name="widget_countdowns_description">Birthdays and other dates, with the days left</string>
+    <string name="widget_countdowns_description">Birthdays and other dates with the number of days remaining</string>
     <string name="widget_week">Week</string>
-    <string name="widget_week_description">Seven days side by side</string>
+    <string name="widget_week_description">Seven-day overview</string>
     <string name="preview_today">Today</string>
     <string name="preview_item1">☐  Meeting</string>
     <string name="preview_item2">☐  Shopping</string>

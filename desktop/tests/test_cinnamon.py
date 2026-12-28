@@ -109,7 +109,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["shortcutFocus"])
         self.assertTrue(seen["shortcutLowersAfterAdd"])
         self.assertTrue(seen["shortcutLowersOnEsc"])
-        self.assertEqual(seen["takenLabel"], "Alt+F4 už používá něco jiného, zvol jinou")
+        self.assertEqual(seen["takenLabel"], "Zkratka Alt+F4 je již obsazena. Zvolte jinou.")
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")
         self.assertTrue(seen["englishSettings"])

@@ -12,12 +12,12 @@
     "token": {
         "type": "entry",
         "default": "",
-        "description": "Device token",
-        "tooltip": "Create one on the server: checkthat token create <device name>"
+        "description": "Access token",
+        "tooltip": "Create the token on the server with the command: checkthat token create <device name>"
     },
     "head-look": {
         "type": "header",
-        "description": "Look"
+        "description": "Appearance"
     },
     "language": {
         "type": "combobox",
@@ -77,12 +77,12 @@
     },
     "head-keys": {
         "type": "header",
-        "description": "Keyboard shortcut to add"
+        "description": "Keyboard shortcut for adding"
     },
     "add-shortcut": {
         "type": "keybinding",
         "default": "<Super><Control>t",
-        "description": "Keyboard shortcut to add"
+        "description": "Keyboard shortcut for adding"
     },
     "shortcut-taken": {
         "type": "generic",
@@ -90,7 +90,7 @@
     },
     "shortcut-taken-label": {
         "type": "label",
-        "description": "The shortcut is already in use, choose another",
+        "description": "The shortcut is already in use. Choose another.",
         "dependency": "shortcut-taken"
     },
     "view": {

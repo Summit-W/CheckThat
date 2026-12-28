@@ -168,7 +168,7 @@ test("a server that went back is downloaded again, keeping what waits here", () 
 test("the tooltip summary", () => {
     const counts = (o) => ({ overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0, ...o });
     assert.equal(L.summary(counts({ overdue: 1, today: 2, later: 4 }), "cs"), "Prošlé 1 · Dnes 2");
-    assert.equal(L.summary(counts({ nodate: 4 }), "en"), "Nothing today or tomorrow");
+    assert.equal(L.summary(counts({ nodate: 4 }), "en"), "No tasks today or tomorrow");
     assert.equal(L.summary(counts({}), "cs"), "Žádné otevřené položky");
     assert.deepEqual(plain(L.commonTimes()), [480, 540, 600, 720, 840, 960, 1080, 1200]);
 });
@@ -254,11 +254,14 @@ test("countdowns are listed by the days left, with their labels", () => {
         ["Dnes", "24. 11.", 0, "dnes"],
         ["Zítra", "25. 11.", 1, "den"],
         ["Pátek", "27. 11.", 3, "dny"],
-        ["Anna", "28. 12. · bude 21", 34, "dní"],
+        ["Anna", "28. 12. · 21. narozeniny", 34, "dní"],
         ["New Year's Day", "1. 1. · každý rok", 38, "dní"],
         ["Nela", "6. 1.", 43, "dní"],
-        ["Ondra", "28. 2. · bude 22", 96, "dní"],
+        ["Ondra", "28. 2. · 22. narozeniny", 96, "dní"],
     ]);
+    // Other yearly dates: the anniversary when the year is known, but not in the year itself
+    assert.deepEqual(cdRows([cd("2021-12-01", { kind: "other" }), cd("2027-06-12", { kind: "other" })]).map((r) => r.sub),
+        ["1. 12. · 5. výročí", "12. 6. · každý rok"]);
     assert.equal(rows.find((r) => r.name === "New Year's Day").birthday, false);
     assert.deepEqual(cdRows([cd("2005-12-28")], "en").map((r) => [r.sub, r.word]), [["28 Dec · turns 21", "days"]]);
     assert.deepEqual(cdRows([cd("2000-11-24", { year_known: false })], "en").map((r) => r.word), ["today"]);
@@ -337,7 +340,7 @@ test("the task window shows an item and saves only what it changed", () => {
         created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", deleted_at: null, done_at: null, rev: 40 };
     const form = plain(L.itemForm(item, "cs"));
     assert.deepEqual(form, { title: "Zápočet - matematika", day: "2026-12-18", minutes: 540, reminder: "15",
-        notes: "Místnost B005\ndruhý řádek", repeat: "Každý 2. týden (jen zobrazené)" });
+        notes: "Místnost B005\ndruhý řádek", repeat: "Každý 2. týden (pouze zobrazeno)" });
     assert.equal(L.itemForm({ ...item, rrule: null }, "en").repeat, "Never (view only)");
     assert.equal(L.repeatLabel("RRULE:FREQ=WEEKLY", "cs"), "Týdně");
 
@@ -466,7 +469,7 @@ test("calendars come with the sync and an older copy downloads everything once",
 test("the read-only detail of an event", () => {
     const key = (cal, uid) => L.eventKey(cal, EVENTS[cal].events.find((e) => e.uid === uid));
     assert.deepEqual(plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Matematika"), "cs")), {
-        calendarId: "r", calendarName: "Rozvrh", color: TEAL, title: "Matematika", label: "Rozvrh · jen pro čtení",
+        calendarId: "r", calendarName: "Rozvrh", color: TEAL, title: "Matematika", label: "Rozvrh · pouze pro čtení",
         when: "úterý 24. listopadu · 14:30–16:00", location: "B005", repeat: "Týdně", notes: "Přednáška",
     });
     const en = plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Svátek"), "en"));
