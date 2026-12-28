@@ -39,7 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +57,9 @@ import java.time.LocalTime
 import cz.checkthat.repo
 import cz.checkthat.ui.CheckThatTheme
 import cz.checkthat.ui.CountdownIcon
+import cz.checkthat.ui.ROW_SHAPE
+import cz.checkthat.ui.SystemColors
+import cz.checkthat.ui.systemColors
 import kotlinx.coroutines.launch
 
 /** Opens when the widget is put on the home screen, and again from its settings. */
@@ -121,53 +125,57 @@ enum class WidgetKind {
 }
 
 @Composable
-fun WidgetSettings(kind: WidgetKind, look: WidgetLook, sample: List<Row>, onChange: (WidgetLook) -> Unit, onDone: () -> Unit) {
+fun WidgetSettings(
+    kind: WidgetKind, look: WidgetLook, sample: List<Row>, onChange: (WidgetLook) -> Unit, onDone: () -> Unit,
+    system: SystemColors = systemColors(LocalContext.current),
+) {
     val colors = MaterialTheme.colorScheme
+    val widget = look.colors(system)
     Column(Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding()) {
         Text(T.widgetTitle(kind.title), Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         // Preview on a wallpaper-like backdrop
         Box(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(236.dp)
-                .background(if (look.darkText) Color(0xFFDAD5CD) else Color(0xFF2B2730), RoundedCornerShape(24.dp))
+                .background(system(if (look.darkText) android.R.color.system_neutral1_200 else android.R.color.system_neutral1_800), RoundedCornerShape(24.dp))
                 .padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
-                Modifier.fillMaxWidth().background(look.background, RoundedCornerShape(22.dp))
+                Modifier.fillMaxWidth().background(widget.background, RoundedCornerShape(22.dp))
                     .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 12.dp)
             ) {
                 when (kind) {
                     WidgetKind.Agenda -> {
                         Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(T.agenda, Modifier.weight(1f), color = look.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 10.dp).size(22.dp), tint = look.text)
+                            Text(T.agenda, Modifier.weight(1f), color = widget.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 10.dp).size(22.dp), tint = widget.text)
                         }
-                        Text(T.today, color = look.muted, fontSize = 13.sp)
+                        Text(T.today, color = widget.muted, fontSize = 13.sp)
                         val rows = sample.ifEmpty { listOf(Row("1", T.sampleItems[0], "", T.clock(LocalTime.of(13, 30)), false, false), Row("2", T.sampleItems[1], "", T.clock(LocalTime.of(18, 0)), false, false)) }
                         rows.forEach { row ->
                             Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(16.dp).border(1.6.dp, look.text, RoundedCornerShape(5.dp)))
-                                Text(row.title, Modifier.weight(1f), color = look.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(row.time, Modifier.padding(end = 6.dp), color = look.muted, fontSize = 14.sp)
+                                Box(Modifier.size(16.dp).border(1.6.dp, widget.text, RoundedCornerShape(5.dp)))
+                                Text(row.title, Modifier.weight(1f), color = widget.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(row.time, Modifier.padding(end = 6.dp), color = widget.muted, fontSize = 14.sp)
                             }
                         }
                     }
                     WidgetKind.Countdowns -> T.sampleCountdowns.zip(listOf("34", "38", "43")).forEachIndexed { i, (name, days) ->
                         Row(Modifier.height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             CountdownIcon(i != 1, 34)
-                            Text(name, Modifier.weight(1f), color = look.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text(days, Modifier.padding(end = 6.dp), color = if (look.darkText) Color(0xFF3346B0) else Color(0xFF9AABFF),
+                            Text(name, Modifier.weight(1f), color = widget.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            Text(days, Modifier.padding(end = 6.dp), color = widget.accent,
                                 fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     WidgetKind.Week -> {
-                        Text(T.months[10], Modifier.fillMaxWidth().padding(vertical = 8.dp), color = look.text, fontSize = 18.sp,
+                        Text(T.months[10], Modifier.fillMaxWidth().padding(vertical = 8.dp), color = widget.text, fontSize = 18.sp,
                             fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Row(Modifier.fillMaxWidth()) {
                             T.weekdaysShort.zip((23..29).map(Int::toString)).forEachIndexed { i, (wd, n) ->
                                 Column(Modifier.weight(1f).height(110.dp).padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(wd, Modifier.fillMaxWidth(), color = look.muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                    Text(n, color = look.text, fontSize = 14.sp)
+                                    Text(wd, Modifier.fillMaxWidth(), color = widget.muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    Text(n, color = widget.text, fontSize = 14.sp)
                                     val chip = mapOf(1 to T.sampleItems[0], 2 to T.sampleItems[2], 4 to T.sampleItems[3])[i]
                                     if (chip != null) Text(chip, Modifier.fillMaxWidth().background(colors.primary, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
                                         color = colors.onPrimary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Clip)
@@ -188,7 +196,7 @@ fun WidgetSettings(kind: WidgetKind, look: WidgetLook, sample: List<Row>, onChan
                 valueRange = 0f..80f,
             )
             HorizontalDivider()
-            Row(Modifier.height(64.dp).fillMaxWidth().clickable { onChange(look.copy(darkText = !look.darkText)) },
+            Row(Modifier.height(64.dp).fillMaxWidth().clip(ROW_SHAPE).clickable { onChange(look.copy(darkText = !look.darkText)) },
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(T.darkText, fontSize = 16.sp)
@@ -217,7 +225,7 @@ fun WidgetSettings(kind: WidgetKind, look: WidgetLook, sample: List<Row>, onChan
 private fun RangeRow(label: String, value: WidgetRange?, choices: List<WidgetRange?>, onPick: (WidgetRange?) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        Column(Modifier.height(64.dp).fillMaxWidth().clickable { menu = true }, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.height(64.dp).fillMaxWidth().clip(ROW_SHAPE).clickable { menu = true }, verticalArrangement = Arrangement.Center) {
             Text(label, fontSize = 16.sp)
             Text(value?.label ?: T.rangeOff, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }

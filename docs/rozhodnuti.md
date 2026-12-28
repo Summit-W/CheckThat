@@ -65,6 +65,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Barvy aplikace se skládají z palet systému (`system_accent*`, `system_neutral*`), ne přes `dynamicDarkColorScheme()`. Pevné barvy mají jen podkladové kalendáře; stav synchronizace, ikony odpočtů, widgety i ikona aplikace jsou z palety. Vlastní položky mají v kalendáři aplikace `primary` jako ve widgetu Týden. | Od Androidu 14 čte Material 3 hotové role a ty Samsung nechává modré bez ohledu na tapetu; aplikace pak měla jinou barvu než widgety. |
 | 2026-12 | Připomínky zmeškané při vypnutém telefonu se po startu (jen `BOOT_COMPLETED`; po skoku hodin je AlarmManager doručí sám) ukážou, nejvýš 6 h zpátky: od posledního plánování (`planned_at`), které se posune s každou zazvoněnou připomínkou. | Připomínka nesmí potichu zmizet; starší by po probuzení jen obtěžovaly. |
 | 2026-12 | Sdílený text otevře předvyplněnou Novou položku, neukládá se sám. Předmět (e-mail) je název, jinak první řádek; název max. 100 znaků (zkrácený s „…“), celý řádek pak zůstane v poznámce. | Uživatel vidí, co vznikne, a může upravit datum; delší název by se v agendě a widgetech nevešel, nic se neztratí. |
 | 2026-12 | Gradle 9, AGP 9 (vestavěný Kotlin), `compileSdk` 37.2, targetSdk zůstává 35. R8 připnuté na 9.6.1 v `android/build.gradle.kts`. | Nové Compose chce API 37.1+, to umí až AGP 9. R8 9.5.29 z AGP 9.5.3 náhodně mění mapování (a tím otisk v `classes.dex`), build pak není reprodukovatelný. |

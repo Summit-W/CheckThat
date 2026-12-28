@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import java.time.LocalDateTime
 import cz.checkthat.repo
 import cz.checkthat.ui.MainActivity
+import cz.checkthat.ui.systemColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -95,7 +96,7 @@ internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
             val zone = ZoneId.systemDefault()
             // Only what is still to come: past events and ticked items are left out
             val days = daysWith(items, zone, week.first(), week.last(), notOver(background, LocalDateTime.now(), zone))
-            GlanceTheme { WeekContent(week, days, today, WidgetLook.from(prefs)) }
+            GlanceTheme { WeekContent(week, days, today, WidgetLook.from(prefs).colors(systemColors(context))) }
         }
 }
 
@@ -127,7 +128,7 @@ fun chipText(entry: DayEntry): String =
     if (entry.part == DayEntry.Part.Last && !entry.allDay) T.until(entry.time.removePrefix("→ ")) else entry.title
 
 @Composable
-private fun WeekContent(week: List<LocalDate>, days: Map<LocalDate, List<DayEntry>>, today: LocalDate, look: WidgetLook) {
+private fun WeekContent(week: List<LocalDate>, days: Map<LocalDate, List<DayEntry>>, today: LocalDate, look: WidgetColors) {
     val context = LocalContext.current
     val text = ColorProvider(look.text)
     val muted = ColorProvider(look.muted)
@@ -142,7 +143,7 @@ private fun WeekContent(week: List<LocalDate>, days: Map<LocalDate, List<DayEntr
         Row(GlanceModifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 // Back to this week (the days themselves open the app's calendar)
-                GlanceModifier.size(44.dp).clickable(actionRunCallback<ShiftWeek>(actionParametersOf(stepKey to 0))),
+                GlanceModifier.size(44.dp).cornerRadius(22.dp).clickable(actionRunCallback<ShiftWeek>(actionParametersOf(stepKey to 0))),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(ImageProvider(R.drawable.ic_calendar), contentDescription = T.thisWeek, GlanceModifier.size(24.dp),
@@ -152,17 +153,17 @@ private fun WeekContent(week: List<LocalDate>, days: Map<LocalDate, List<DayEntr
             }
             Spacer(GlanceModifier.defaultWeight())
             Arrow(R.drawable.ic_chevron_left, T.previousWeek, -1, muted)
-            Text(T.months[month - 1], GlanceModifier.clickable(actionRunCallback<ShiftWeek>(actionParametersOf(stepKey to 0))),
+            Text(T.months[month - 1], GlanceModifier.cornerRadius(12.dp).clickable(actionRunCallback<ShiftWeek>(actionParametersOf(stepKey to 0))),
                 style = TextStyle(color = text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
             Arrow(R.drawable.ic_chevron, T.nextWeek, 1, muted)
             Spacer(GlanceModifier.defaultWeight())
             Box(
-                GlanceModifier.size(44.dp).clickable(actionStartActivity(Widgets.openApp(context) { putExtra(MainActivity.EXTRA_NEW, true) })),
+                GlanceModifier.size(44.dp).cornerRadius(22.dp).clickable(actionStartActivity(Widgets.openApp(context) { putExtra(MainActivity.EXTRA_NEW, true) })),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(ImageProvider(R.drawable.ic_add), contentDescription = T.addItem, GlanceModifier.size(23.dp), colorFilter = ColorFilter.tint(text))
             }
-            Box(GlanceModifier.size(44.dp).clickable(actionRunCallback<SyncNow>()), contentAlignment = Alignment.Center) {
+            Box(GlanceModifier.size(44.dp).cornerRadius(22.dp).clickable(actionRunCallback<SyncNow>()), contentAlignment = Alignment.Center) {
                 Image(ImageProvider(R.drawable.ic_sync), contentDescription = T.sync, GlanceModifier.size(23.dp), colorFilter = ColorFilter.tint(text))
             }
         }
@@ -178,14 +179,14 @@ private fun WeekContent(week: List<LocalDate>, days: Map<LocalDate, List<DayEntr
 
 @Composable
 private fun Arrow(icon: Int, label: String, step: Int, color: ColorProvider) {
-    Box(GlanceModifier.width(40.dp).height(44.dp).clickable(actionRunCallback<ShiftWeek>(actionParametersOf(stepKey to step))),
+    Box(GlanceModifier.width(40.dp).height(44.dp).cornerRadius(20.dp).clickable(actionRunCallback<ShiftWeek>(actionParametersOf(stepKey to step))),
         contentAlignment = Alignment.Center) {
         Image(ImageProvider(icon), contentDescription = label, GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(color))
     }
 }
 
 @Composable
-private fun DayColumn(day: LocalDate, entries: List<DayEntry>, isToday: Boolean, weekLabel: String, chips: Int, look: WidgetLook, context: Context, modifier: GlanceModifier) {
+private fun DayColumn(day: LocalDate, entries: List<DayEntry>, isToday: Boolean, weekLabel: String, chips: Int, look: WidgetColors, context: Context, modifier: GlanceModifier) {
     val open = Widgets.openApp(context) {
         setData(android.net.Uri.parse("checkthat://calendar/$day"))
             .putExtra(MainActivity.EXTRA_TAB, "calendar").putExtra(MainActivity.EXTRA_DAY, day.toString())

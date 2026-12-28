@@ -61,6 +61,7 @@ import cz.checkthat.logic.agenda
 import cz.checkthat.repo
 import cz.checkthat.sync.SyncWorker
 import cz.checkthat.ui.MainActivity
+import cz.checkthat.ui.systemColors
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -88,7 +89,7 @@ internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
             val today = now.toLocalDate()
             val sections = agenda(shown, now, ZoneId.systemDefault(), look.range.lastDay(today),
                 if (look.backgroundRange == null) emptyList() else background, look.backgroundRange?.lastDay(today))
-            AgendaContent(sections, look, configured)
+            AgendaContent(sections, look.colors(systemColors(context)), configured)
         }
 }
 
@@ -140,7 +141,7 @@ private fun openItem(context: Context, id: String) =
     Widgets.openApp(context) { setData(android.net.Uri.parse("checkthat://open/i/$id")).putExtra(MainActivity.EXTRA_ITEM, id) }
 
 @Composable
-private fun AgendaContent(sections: List<Section>, look: WidgetLook, configured: Boolean) {
+private fun AgendaContent(sections: List<Section>, look: WidgetColors, configured: Boolean) {
     val context = androidx.glance.LocalContext.current
     val text = ColorProvider(look.text)
     val muted = ColorProvider(look.muted)
@@ -172,7 +173,7 @@ private fun AgendaContent(sections: List<Section>, look: WidgetLook, configured:
 
 @Composable
 private fun IconButton(icon: Int, color: ColorProvider, action: androidx.glance.action.Action) {
-    Box(GlanceModifier.size(44.dp).clickable(action), contentAlignment = Alignment.Center) {
+    Box(GlanceModifier.size(44.dp).cornerRadius(22.dp).clickable(action), contentAlignment = Alignment.Center) {
         Image(ImageProvider(icon), contentDescription = null, GlanceModifier.size(23.dp), colorFilter = ColorFilter.tint(color))
     }
 }
@@ -186,8 +187,8 @@ private fun Hint(text: String, color: ColorProvider) {
 
 /** A background event: a stripe in its calendar's colour in place of the box, a tap opens its detail. */
 @Composable
-private fun EventRow(row: AgendaRow, bg: BgEntry, look: WidgetLook, context: Context) {
-    Row(GlanceModifier.fillMaxWidth().height(44.dp).clickable(actionStartActivity(openEvent(context, bg))),
+private fun EventRow(row: AgendaRow, bg: BgEntry, look: WidgetColors, context: Context) {
+    Row(GlanceModifier.fillMaxWidth().height(44.dp).cornerRadius(12.dp).clickable(actionStartActivity(openEvent(context, bg))),
         verticalAlignment = Alignment.CenterVertically) {
         Box(GlanceModifier.width(40.dp).height(44.dp), contentAlignment = Alignment.Center) {
             Box(GlanceModifier.width(4.dp).height(20.dp).cornerRadius(2.dp).background(Color(bg.color))) {}
@@ -200,7 +201,7 @@ private fun EventRow(row: AgendaRow, bg: BgEntry, look: WidgetLook, context: Con
 }
 
 @Composable
-private fun ItemRow(row: AgendaRow, look: WidgetLook, context: Context) {
+private fun ItemRow(row: AgendaRow, look: WidgetColors, context: Context) {
     if (row.bg != null) return EventRow(row, row.bg, look, context)
     val color = ColorProvider(if (row.done) look.muted else look.text)
     val toggle = actionRunCallback<ToggleDone>(actionParametersOf(
@@ -208,12 +209,12 @@ private fun ItemRow(row: AgendaRow, look: WidgetLook, context: Context) {
     ))
     Row(GlanceModifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         // The tap area is centred on the box, so the box sits where a finger lands
-        Box(GlanceModifier.width(40.dp).height(44.dp).clickable(toggle), contentAlignment = Alignment.Center) {
+        Box(GlanceModifier.width(40.dp).height(44.dp).cornerRadius(20.dp).clickable(toggle), contentAlignment = Alignment.Center) {
             Image(ImageProvider(if (row.done) R.drawable.ic_box_checked else R.drawable.ic_box),
                 contentDescription = if (row.done) T.undo else T.markDone,
                 GlanceModifier.size(19.dp), colorFilter = ColorFilter.tint(color))
         }
-        Row(GlanceModifier.defaultWeight().height(44.dp).clickable(actionStartActivity(openItem(context, row.itemId))),
+        Row(GlanceModifier.defaultWeight().height(44.dp).cornerRadius(12.dp).clickable(actionStartActivity(openItem(context, row.itemId))),
             verticalAlignment = Alignment.CenterVertically) {
             Text(row.title, GlanceModifier.defaultWeight(), maxLines = 1,
                 style = TextStyle(color = color, fontSize = 17.sp,
