@@ -182,6 +182,17 @@ class RepoServerTest {
         assertEquals(listOf("Neodesláno"), other().pull(0).items.map { it.title })
     }
 
+    @Test fun aNewAddressWithTheTokenKeptHere() = runBlocking {
+        assertTrue(repo.connect(url, token).isSuccess)
+        assertTrue(repo.connect("http://localhost:$port", null).isSuccess)
+        assertEquals("http://localhost:$port", repo.serverUrl)
+        // A wrong token changes nothing
+        assertTrue(repo.connect(url, "wrong").isFailure)
+        assertEquals("http://localhost:$port", repo.serverUrl)
+        assertTrue(repo.health().getOrThrow().version.isNotEmpty())
+        assertTrue(repo.checkServer(url).isSuccess)
+    }
+
     @Test fun serverRestoredFromAnOlderCopy() = runBlocking {
         assertTrue(repo.connect(url, token).isSuccess)
         val now = Instant.now()

@@ -79,23 +79,10 @@ fun CountdownsScreen(
 ) {
     val version by repo.version.collectAsState()
     var loaded by remember { mutableStateOf<List<Countdown>?>(null) }
-    val countdowns = loaded.orEmpty()
-    val scope = rememberCoroutineScope()
     LaunchedEffect(version) { loaded = repo.countdowns() }
-    val missing = countdowns.count { it.reminders.isEmpty() }
     CountdownsContent(
         rows = loaded?.let { countdownRows(it, LocalDate.now()) },
-        missingReminders = missing,
         onOpen = onOpen,
-        onDefaults = {
-            scope.launch {
-                val now = Instant.now()
-                countdowns.filter { it.reminders.isEmpty() }.forEach {
-                    repo.saveCountdown(it.copy(reminders = DEFAULT_COUNTDOWN_REMINDERS, updatedAt = stampAfter(it.updatedAt, now)))
-                }
-                repo.sync()
-            }
-        },
         modifier = modifier,
         onSettings = onSettings,
         tappedAgain = tappedAgain,
@@ -106,32 +93,16 @@ fun CountdownsScreen(
 fun CountdownsContent(
     /** null until loaded */
     rows: List<CountdownRow>?,
-    missingReminders: Int,
     onOpen: (String) -> Unit,
-    onDefaults: () -> Unit,
     modifier: Modifier = Modifier,
     onSettings: () -> Unit = {},
     tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val colors = MaterialTheme.colorScheme
-    var askDefaults by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         // (the first one still ahead; today's is on top of the list)
         val next = rows?.firstOrNull { it.days > 0 }
         PageHeader(T.countdowns, { HeaderLine(next?.let { T.nextCountdown(it.name, it.days) }.orEmpty()) }) { SettingsTile(onSettings) }
-        Row(
-            Modifier.padding(top = 4.dp, bottom = 8.dp)
-                .tile(Modifier.clickable { askDefaults = true }, startGap = 1.75.dp, endGap = 6.dp, fill = colors.surfaceContainerHigh)
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_bell), null, Modifier.size(20.dp), tint = colors.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(T.defaultReminders, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(T.defaultRemindersLong, fontSize = 13.sp, color = colors.onSurfaceVariant)
-            }
-            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-        }
         val list = rememberLazyListState()
         OnTappedAgain(tappedAgain) { list.glideTo(0, 12) }
         ListOrEmpty(rows, T.noCountdowns) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
@@ -157,18 +128,6 @@ fun CountdownsContent(
             }
         } }
     }
-    if (askDefaults) AlertDialog(
-        onDismissRequest = { askDefaults = false },
-        title = { Text(T.defaultReminders) },
-        text = {
-            Text(T.defaultRemindersExplained(missingReminders))
-        },
-        confirmButton = {
-            if (missingReminders > 0) TextButton({ askDefaults = false; onDefaults() }) { Text(T.setUp) }
-            else TextButton({ askDefaults = false }) { Text(T.ok) }
-        },
-        dismissButton = { if (missingReminders > 0) TextButton({ askDefaults = false }) { Text(T.cancel) } },
-    )
 }
 
 /** The round icon of a countdown: a cake for birthdays, a burst for the rest. */

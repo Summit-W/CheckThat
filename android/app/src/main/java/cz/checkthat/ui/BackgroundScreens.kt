@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.ButtonColors
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -287,7 +286,7 @@ fun BackgroundCalendarsContent(
             }
             if (selected == null) {
                 item(key = "add") {
-                    AddCalendarButton(onAdd, row(), ButtonDefaults.filledTonalButtonColors(colors.surfaceContainerHigh, colors.onSurface))
+                    WideButton(T.addCalendar, row(), main = false, onClick = onAdd)
                 }
                 item(key = "hint") {
                     Text(T.backgroundHint, row().padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
@@ -304,24 +303,16 @@ fun BackgroundCalendarsContent(
 }
 
 @Composable
-private fun AddCalendarButton(onAdd: () -> Unit, modifier: Modifier = Modifier, colors: ButtonColors = ButtonDefaults.buttonColors()) =
-    Button(onAdd, modifier.fillMaxWidth().padding(horizontal = ROW_MARGIN).height(52.dp), shape = ROW_SHAPE, colors = colors) {
-        Text(T.addCalendar, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-    }
-
-@Composable
 private fun NoCalendars(onAdd: () -> Unit) = Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 88.dp, bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.size(88.dp).background(colors.surfaceContainerHigh, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_calendar_link), null, Modifier.size(44.dp), tint = colors.primary)
-    }
+    BigIcon(R.drawable.ic_calendar_link)
     Text(T.connectCalendar, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 20.dp, bottom = 8.dp),
         fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Text(T.backgroundIntro, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 28.dp),
         fontSize = 14.sp, lineHeight = 20.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-    AddCalendarButton(onAdd)
+    WideButton(T.addCalendar, onClick = onAdd)
 }
 
 /**

@@ -32,7 +32,9 @@ import cz.checkthat.data.Countdown
 import cz.checkthat.logic.countdownRows
 import java.time.YearMonth
 import cz.checkthat.widget.WidgetSettings
+import cz.checkthat.logic.StateLine
 import cz.checkthat.logic.Tx
+import cz.checkthat.reminder.ReminderAccess
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -270,7 +272,36 @@ class ScreenshotTest(private val lang: String) {
                 countdown(tr("Jana", "Jane"), "2000-01-06", false), countdown(tr("Marie", "Mary"), "2000-01-14", false),
                 countdown(tr("Pavel", "Paul"), "2006-02-28"), countdown(tr("Tereza", "Theresa"), "2007-03-23"),
             ), now.toLocalDate()),
-            missingReminders = 0, onOpen = {}, onDefaults = {},
+            onOpen = {},
         )
     }
+
+    // ── Settings and the first run ───────────────────────────
+
+    private val allowed = ReminderAccess(notifications = true, exactAlarms = true, background = true)
+    private fun settings(access: ReminderAccess, server: StateLine) = SettingsState("0.18.0", server, "0.18.0", true, access, T.languageSystem("English"))
+
+    @Test fun settings() = shot("nastaveni") {
+        SettingsContent(settings(allowed.copy(background = false), StateLine(T.connected, "${T.synced} · ${T.minutesAgo(2)}")), {}) {}
+    }
+
+    @Test fun settingsWithProblems() = shot("nastaveni-problemy") {
+        SettingsContent(settings(ReminderAccess(false, false, false), StateLine(T.offlineLong, "${T.serverHint} ${T.pending(2)}.", bad = true)), {}) {}
+    }
+
+    @Composable private fun Server(token: String?, copies: StateLine, error: String = "") =
+        ServerContent(ServerState("${T.connected} · 0.18.0", copies, false), "https://tasks.example.com", token, false, error, {}, {}, {}, {}, {})
+
+    @Test fun server() = shot("server") { Server(null, StateLine(T.copies, T.copiesOk(2))) }
+
+    @Test fun serverProblems() = shot("server-problemy") {
+        Server("", StateLine(T.copies, "${T.copiesFailed(1, 2)} ${T.lastCopy(T.hoursAgo(5))}", bad = true), T.notCheckThat)
+    }
+
+    @Test fun setupIntro() = shot("pruvodce-uvod") { SetupIntro({}, {}) }
+    @Test fun setupServer() = shot("pruvodce-server") { SetupServer("Europe/London", {}) {} }
+    @Test fun setupDocker() = shot("pruvodce-docker") { SetupServer("Europe/London", {}, startOpen = true) {} }
+    @Test fun setupAddress() = shot("pruvodce-adresa") { SetupAddress("http://192.168.1.5:16384", {}, true, {}, false, "", {}) {} }
+    @Test fun setupAccess() = shot("pruvodce-pristup") { SetupAccess("", {}, false, T.tokenRejected, {}) {} }
+    @Test fun setupDone() = shot("pruvodce-hotovo") { SetupDone(allowed.copy(background = false), true, {}, {}) }
 }

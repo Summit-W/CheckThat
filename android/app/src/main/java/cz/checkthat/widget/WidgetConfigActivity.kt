@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
@@ -110,8 +111,10 @@ class WidgetConfigActivity : ComponentActivity() {
 }
 
 /** The three widgets share one settings screen; only Agenda has the ranges. */
-enum class WidgetKind {
-    Agenda, Countdowns, Week;
+enum class WidgetKind(val receiver: Class<out GlanceAppWidgetReceiver>) {
+    Agenda(AgendaWidgetReceiver::class.java),
+    Countdowns(CountdownsWidgetReceiver::class.java),
+    Week(WeekWidgetReceiver::class.java);
 
     val title: String get() = when (this) {
         Agenda -> T.agenda
@@ -121,12 +124,7 @@ enum class WidgetKind {
 
     companion object {
         /** The widget of a receiver class name; null for an unknown one. */
-        fun find(receiver: String?) = when (receiver) {
-            AgendaWidgetReceiver::class.java.name -> Agenda
-            CountdownsWidgetReceiver::class.java.name -> Countdowns
-            WeekWidgetReceiver::class.java.name -> Week
-            else -> null
-        }
+        fun find(receiver: String?) = entries.firstOrNull { it.receiver.name == receiver }
     }
 }
 

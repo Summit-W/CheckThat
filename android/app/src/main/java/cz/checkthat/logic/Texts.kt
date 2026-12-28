@@ -158,19 +158,105 @@ interface Texts {
     /** What tapping the page that is already open does, for screen readers */
     val goToThisWeek: String
     val goToStart: String
-    val connectIntro: String
     val serverAddress: String
     val serverAddressHint: String
     val deviceToken: String
-    val deviceTokenHint: String
     val notAnAddress: String
-    val cannotReach: String
     val tokenRejected: String
     fun failed(message: String?): String
     fun serverAnswered(status: Int): String
     val connect: String
     val back: String
-    val batteryHint: String
+    /** Who answers for the connection's security (the same text as in the widgets) */
+    val securityTitle: String
+    val securityText: String
+    val server: String
+    val connected: String
+    val serverHint: String
+    val tokenRejectedHint: String
+    val homeWidgets: String
+    val addWidget: String
+    val backgroundRun: String
+    val unrestricted: String
+    val batteryLimited: String
+    val allow: String
+    val allowed: String
+    val notifications: String
+    val notificationsOff: String
+    val exactAlarms: String
+    val exactAlarmsOff: String
+    val countdownReminders: String
+    val sound: String
+    val soundHint: String
+    val about: String
+    val language: String
+    /** 'Podle systému ({language})' */
+    fun languageSystem(language: String): String
+    val version: String
+    /** 'Aplikace {version}' */
+    fun versionApp(version: String): String
+    /** 'server {version}' */
+    fun versionServer(version: String): String
+    val sourceCode: String
+    val tokenSaved: String
+    val change: String
+    val saveAndVerify: String
+    val data: String
+    val copies: String
+    /** 'Aktuální na {n} dalších umístěních' */
+    fun copiesOk(n: Int): String
+    val copiesNone: String
+    /** 'Kopii se nepodařilo uložit na {failed} z {n} umístění.' */
+    fun copiesFailed(failed: Int, n: Int): String
+    /** 'Poslední úspěšná: {time}' */
+    fun lastCopy(time: String): String
+    val copiesUnknown: String
+    val introSubtitle: String
+    val introText: String
+    val steps: String
+    val stepServer: String
+    val stepServerHint: String
+    val stepAddress: String
+    val stepAddressHint: String
+    val stepAccess: String
+    val stepAccessHint: String
+    val startSetup: String
+    val alreadyRunning: String
+    /** 'Krok {n} ze 3' */
+    fun stepOf(n: Int): String
+    val runText: String
+    val containerDetails: String
+    val containerImage: String
+    val port: String
+    val timeZone: String
+    val timeZoneHint: String
+    val storage: String
+    /** 'Umístění dat zvolte podle svého prostředí. Důrazně se doporučuje ukládat kopii také na jeden nebo více dalších disků. Možnosti popisuje soubor {file}.' */
+    fun storageHint(file: String): String
+    val copy: String
+    val dockerFirst: String
+    val dockerFirstHint: String
+    val dockerText: String
+    val serverCommands: String
+    val sendCommands: String
+    val sendCommandsHint: String
+    val guide: String
+    val guideHint: String
+    val serverRunning: String
+    val addressText: String
+    val localNetwork: String
+    val acknowledge: String
+    val verifyConnection: String
+    val notCheckThat: String
+    val tokenText: String
+    val tokenNote: String
+    val tokenPlaceholder: String
+    val phoneConnected: String
+    val phoneConnectedText: String
+    val recommended: String
+    val notificationsHint: String
+    val timelyReminders: String
+    val openAgenda: String
     val connectFirst: String
 
     // ── items ──
@@ -469,19 +555,96 @@ class TableTexts(override val code: String) : Texts {
     override val settings = s("settings")
     override val goToThisWeek = s("goToThisWeek")
     override val goToStart = s("goToStart")
-    override val connectIntro = s("connectIntro")
     override val serverAddress = s("serverAddress")
     override val serverAddressHint = s("serverAddressHint")
     override val deviceToken = s("deviceToken")
-    override val deviceTokenHint = s("deviceTokenHint")
     override val notAnAddress = s("notAnAddress")
-    override val cannotReach = s("cannotReach")
     override val tokenRejected = s("tokenRejected")
     override fun failed(message: String?) = f("failed", "message" to message)
     override fun serverAnswered(status: Int) = f("serverAnswered", "status" to status)
     override val connect = s("connect")
     override val back = s("back")
-    override val batteryHint = s("batteryHint")
+    override val securityTitle = s("securityTitle")
+    override val securityText = s("securityText")
+    override val server = s("server")
+    override val connected = s("connected")
+    override val serverHint = s("serverHint")
+    override val tokenRejectedHint = s("tokenRejectedHint")
+    override val homeWidgets = s("homeWidgets")
+    override val addWidget = s("addWidget")
+    override val backgroundRun = s("backgroundRun")
+    override val unrestricted = s("unrestricted")
+    override val batteryLimited = s("batteryLimited")
+    override val allow = s("allow")
+    override val allowed = s("allowed")
+    override val notifications = s("notifications")
+    override val notificationsOff = s("notificationsOff")
+    override val exactAlarms = s("exactAlarms")
+    override val exactAlarmsOff = s("exactAlarmsOff")
+    override val countdownReminders = s("countdownReminders")
+    override val sound = s("sound")
+    override val soundHint = s("soundHint")
+    override val about = s("about")
+    override val language = s("language")
+    override fun languageSystem(language: String) = f("languageSystem", "language" to language)
+    override val version = s("version")
+    override fun versionApp(version: String) = f("versionApp", "version" to version)
+    override fun versionServer(version: String) = f("versionServer", "version" to version)
+    override val sourceCode = s("sourceCode")
+    override val tokenSaved = s("tokenSaved")
+    override val change = s("change")
+    override val saveAndVerify = s("saveAndVerify")
+    override val data = s("data")
+    override val copies = s("copies")
+    override fun copiesOk(n: Int) = f("copiesOk", "n" to n)
+    override val copiesNone = s("copiesNone")
+    override fun copiesFailed(failed: Int, n: Int) = f("copiesFailed", "failed" to failed, "n" to n)
+    override fun lastCopy(time: String) = f("lastCopy", "time" to time)
+    override val copiesUnknown = s("copiesUnknown")
+    override val introSubtitle = s("introSubtitle")
+    override val introText = s("introText")
+    override val steps = s("steps")
+    override val stepServer = s("stepServer")
+    override val stepServerHint = s("stepServerHint")
+    override val stepAddress = s("stepAddress")
+    override val stepAddressHint = s("stepAddressHint")
+    override val stepAccess = s("stepAccess")
+    override val stepAccessHint = s("stepAccessHint")
+    override val startSetup = s("startSetup")
+    override val alreadyRunning = s("alreadyRunning")
+    override fun stepOf(n: Int) = f("stepOf", "n" to n)
+    override val runText = s("runText")
+    override val containerDetails = s("containerDetails")
+    override val containerImage = s("containerImage")
+    override val port = s("port")
+    override val timeZone = s("timeZone")
+    override val timeZoneHint = s("timeZoneHint")
+    override val storage = s("storage")
+    override fun storageHint(file: String) = f("storageHint", "file" to file)
+    override val copy = s("copy")
+    override val dockerFirst = s("dockerFirst")
+    override val dockerFirstHint = s("dockerFirstHint")
+    override val dockerText = s("dockerText")
+    override val serverCommands = s("serverCommands")
+    override val sendCommands = s("sendCommands")
+    override val sendCommandsHint = s("sendCommandsHint")
+    override val guide = s("guide")
+    override val guideHint = s("guideHint")
+    override val serverRunning = s("serverRunning")
+    override val addressText = s("addressText")
+    override val localNetwork = s("localNetwork")
+    override val acknowledge = s("acknowledge")
+    override val verifyConnection = s("verifyConnection")
+    override val notCheckThat = s("notCheckThat")
+    override val tokenText = s("tokenText")
+    override val tokenNote = s("tokenNote")
+    override val tokenPlaceholder = s("tokenPlaceholder")
+    override val phoneConnected = s("phoneConnected")
+    override val phoneConnectedText = s("phoneConnectedText")
+    override val recommended = s("recommended")
+    override val notificationsHint = s("notificationsHint")
+    override val timelyReminders = s("timelyReminders")
+    override val openAgenda = s("openAgenda")
     override val connectFirst = s("connectFirst")
 
     // ── items ──
