@@ -13,17 +13,20 @@ Agenda, calendar and countdowns on your phone, with three home-screen widgets an
 
 ## Connect to your server
 
-1. On the server, create a token for the phone:
+The first start guides you through the setup in three steps:
+
+1. **Starting the server** – the details of the container to copy, and the commands for a computer without Docker so far. Skip it with **The server is already running**.
+2. **Address and security** – how the phone reaches your server, e.g. `http://192.168.1.5:16384`, `http://my-server:16384` over a VPN, or `https://tasks.example.com` behind a [reverse proxy](../deploy/README.md#2-make-it-reachable). If you type just a name or an IP, `http://` and port 16384 are added.
+3. **Verifying access** – the token for the phone, created on the server:
    ```bash
    docker exec checkthat checkthat token create phone
    ```
-2. Open CheckThat and enter:
-   - **Server address** – how the phone reaches your server, e.g. `http://192.168.1.5:16384`, `http://my-server:16384` over a VPN, or `https://tasks.example.com` behind a reverse proxy. If you type just a name or an IP, `http://` and port 16384 are added.
-   - **Access token** – the one from step 1.
-3. Allow notifications, so reminders can ring.
-4. Some phones (Samsung One UI, Xiaomi and others) delay alarms of apps in the background. If reminders come late, go to **Settings → Apps → CheckThat → Battery** and choose **Unrestricted**.
 
-You can change the server later with the gear at the top of every page.
+At the end the app offers what reminders need: notifications and running in the background. Some phones (Samsung One UI, Xiaomi and others) delay reminders of apps whose background activity is limited.
+
+## Settings
+
+The gear at the top of every page opens them: the state of the server and of the copies of its data, adding a widget, permissions for reminders, default reminders of countdowns, language and version. The server's address and the token are changed there under **Server**.
 
 ## In the app
 

@@ -9,6 +9,10 @@
         "description": "Server address",
         "tooltip": "The CheckThat server, e.g. http://server:16384"
     },
+    "security-label": {
+        "type": "label",
+        "description": "The operator of the server is responsible for securing the connection. It is strongly recommended to use CheckThat only on a local network, through a secure tunnel (VPN) or over HTTPS."
+    },
     "token": {
         "type": "entry",
         "default": "",

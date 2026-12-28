@@ -2,6 +2,8 @@ package cz.checkthat.data
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.sun.net.httpserver.HttpsConfigurator
+import com.sun.net.httpserver.HttpsServer
 import cz.checkthat.logic.Draft
 import cz.checkthat.logic.colorAt
 import cz.checkthat.logic.stampAfter
@@ -22,12 +24,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URL
 import java.nio.file.Files
+import java.security.KeyStore
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 
 /**
  * The app's sync against the real server: CHECKTHAT_SERVER_BIN=<built server> ./gradlew testDebugUnitTest
@@ -180,6 +189,49 @@ class RepoServerTest {
         assertEquals("Neodesláno", repo.item(waiting.id)?.title)
         assertTrue(repo.sync())
         assertEquals(listOf("Neodesláno"), other().pull(0).items.map { it.title })
+    }
+
+    /** A reverse proxy with HTTPS in front of the server, under a path. */
+    @Test fun overHttps() = runBlocking {
+        val password = "changeit".toCharArray()
+        val file = File(dir, "proxy.p12")
+        val made = ProcessBuilder("${System.getProperty("java.home")}/bin/keytool", "-genkeypair", "-keyalg", "RSA", "-dname", "CN=localhost",
+            "-ext", "san=dns:localhost,ip:127.0.0.1", "-validity", "2", "-storetype", "PKCS12", "-keystore", file.path, "-storepass", String(password))
+            .redirectErrorStream(true).start()
+        assertEquals(made.inputStream.bufferedReader().readText(), 0, made.waitFor())
+        val store = KeyStore.getInstance("PKCS12").apply { file.inputStream().use { load(it, password) } }
+        val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(store, password) }
+        val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(store) }
+        val tls = SSLContext.getInstance("TLS").apply { init(keys.keyManagers, trust.trustManagers, null) }
+        val proxy = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        proxy.httpsConfigurator = HttpsConfigurator(tls)
+        proxy.createContext("/checkthat/") { call ->
+            val there = URL(url + call.requestURI.toString().removePrefix("/checkthat")).openConnection() as HttpURLConnection
+            there.requestMethod = call.requestMethod
+            for (name in listOf("Authorization", "Content-Type")) call.requestHeaders.getFirst(name)?.let { there.setRequestProperty(name, it) }
+            val body = call.requestBody.readBytes()
+            if (body.isNotEmpty()) { there.doOutput = true; there.outputStream.use { it.write(body) } }
+            val answer = (if (there.responseCode < 400) there.inputStream else there.errorStream)?.readBytes() ?: ByteArray(0)
+            call.sendResponseHeaders(there.responseCode, answer.size.toLong())
+            call.responseBody.use { it.write(answer) }
+        }
+        proxy.start()
+        val before = HttpsURLConnection.getDefaultSSLSocketFactory()
+        try {
+            val address = "https://localhost:${proxy.address.port}/checkthat"
+            // A certificate nobody vouches for
+            assertEquals(0, (repo.checkServer(address).exceptionOrNull() as ApiException).status)
+            HttpsURLConnection.setDefaultSSLSocketFactory(tls.socketFactory)
+            assertTrue(repo.checkServer(address).isSuccess)
+            assertEquals(401, (repo.connect(address, "wrong").exceptionOrNull() as ApiException).status)
+            repo.connect(address, token).getOrThrow()
+            repo.save(Item(id = "https", title = "Přes HTTPS", createdAt = Instant.now().toString(), updatedAt = Instant.now().toString()))
+            repo.sync()
+            assertEquals("Přes HTTPS", other().pull(0).items.single { it.id == "https" }.title)
+        } finally {
+            HttpsURLConnection.setDefaultSSLSocketFactory(before)
+            proxy.stop(0)
+        }
     }
 
     @Test fun aNewAddressWithTheTokenKeptHere() = runBlocking {

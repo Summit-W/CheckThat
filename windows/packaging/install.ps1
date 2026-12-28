@@ -42,6 +42,18 @@ if (-not [Environment]::Is64BitOperatingSystem) {
     Fail 'The widget needs 64-bit Windows.'
 }
 
+# ── who answers for the connection (only before the first install) ──
+if (-not (Test-Path $SettingsFile)) {
+    Say 'Connection security'
+    Say 'The operator of the server is responsible for securing the connection.'
+    Say 'It is strongly recommended to use CheckThat only on a local network, through a secure tunnel (VPN) or over HTTPS.'
+    Write-Host ''
+    # Without a person at the console (a script, CI) the notice is only printed
+    if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+        if ((Read-Host '  Acknowledge and continue? [y/N]').Trim() -notmatch '^(y|yes)$') { Fail 'Installation cancelled. Nothing was changed.' }
+    }
+}
+
 # ── token ────────────────────────────────────────────────────
 if (-not $Token -and $saved -and $saved.token -and $saved.server -eq $Server) { $Token = $saved.token }
 if (-not $Token) { $Token = (Read-Host '  Access token').Trim() }

@@ -42,6 +42,14 @@ KCM.SimpleKCM {
             placeholderText: "http://server:16384"
         }
 
+        // Who answers for the connection's security
+        QQC2.Label {
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 20
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: Logic.t(lang, "security_text")
+        }
+
         Kirigami.PasswordField {
             id: tokenField
             Kirigami.FormData.label: label("token")

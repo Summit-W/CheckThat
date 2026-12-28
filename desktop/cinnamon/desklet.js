@@ -205,6 +205,7 @@ class CheckThatDesklet extends Desklet.Desklet {
             const labels = {
                 'head-server': label(text('server')),
                 'server-url': label(text('server_url'), text('server_url_tooltip')),
+                'security-label': label(text('security_text')),
                 'token': label(text('token'), text('token_help')),
                 'head-look': label(text('look')),
                 'language': Object.assign(label(text('language')), {options}),

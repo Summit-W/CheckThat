@@ -4,8 +4,9 @@
 #  One small container that keeps all your tasks, countdowns and calendars.
 #  The phone and the desktop widgets connect to it and sync through it.
 #
-#  Before the first start, go through the four parts marked ①–④ below.
-#  Only the time zone ② has to be changed; the rest works as it is.
+#  The four parts marked ①–④ below say what can be set. Set your time zone ② in a file
+#  named .env next to this one; the rest works as it is, and copies on another disk ④
+#  are strongly recommended.
 #
 #  Start, or apply changes made here:   docker compose up -d
 #  Check that everything works:         docker exec checkthat checkthat status
@@ -37,10 +38,11 @@ services:
 
     environment:
       # ── ② Time zone: set your own ────────────────────────────
-      # E.g. Europe/Prague or America/New_York. Used for the daily history of copies, the names of
+      # Put the line TZ=Europe/Prague (your zone) into the file .env in this folder, or write the
+      # zone here instead of ${TZ:-UTC}. Used for the daily history of copies, the names of
       # backups, and items and calendar events that don't say their own zone. All names:
       # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
-      TZ: Europe/London
+      TZ: ${TZ:-UTC}
 
       # Who owns the files the server writes: the numbers of your user on this computer, shown by
       # the commands "id -u" (PUID) and "id -g" (PGID). On most systems the first user has 1000.
