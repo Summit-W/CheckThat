@@ -1,0 +1,5 @@
+• Settings: the server and the copies of its data, widgets, permissions for reminders, language and version in one place
+• A guided first run: starting the server, its address, access and permissions
+• One look for all widgets, or each on its own
+• The same header on Agenda, Calendar and Countdowns; tapping the open tab returns to today or to the top
+• Texts revised in all 34 languages
