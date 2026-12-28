@@ -1,0 +1,4 @@
+• Smooth transitions across the whole app: tabs, screens, the day panel, lists and forms
+• A round sync button in the agenda; its arrows turn while syncing and close around a tick
+• Sync problems are shown in words in place of the date
+• The same spacing and rounding for rows and tiles everywhere
