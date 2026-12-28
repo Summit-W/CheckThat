@@ -1,7 +1,5 @@
 package cz.checkthat.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -34,9 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,16 +74,15 @@ fun AgendaScreen(
 ) {
     val version by repo.version.collectAsState()
     val status by repo.status.collectAsState()
-    var items by remember { mutableStateOf(emptyList<Item>()) }
-    var background by remember { mutableStateOf(emptyList<BgEntry>()) }
+    // (null until loaded)
+    var data by remember { mutableStateOf<Pair<List<Item>, List<BgEntry>>?>(null) }
     val ticked = remember { mutableStateMapOf<String, Tick>() }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
 
     LaunchedEffect(version) {
-        items = repo.openItems()
-        background = repo.backgroundEntries()
+        data = repo.openItems() to repo.backgroundEntries()
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -98,7 +98,7 @@ fun AgendaScreen(
 
     AgendaContent(
         today = now.toLocalDate(),
-        sections = agenda(withTicks(items, ticked.values), now, zone, background = background),
+        sections = data?.let { (items, background) -> agenda(withTicks(items, ticked.values), now, zone, background = background) },
         status = status,
         onToggle = { row ->
             scope.launch {
@@ -133,7 +133,8 @@ fun AgendaScreen(
 @Composable
 fun AgendaContent(
     today: LocalDate,
-    sections: List<Section>,
+    /** null until loaded */
+    sections: List<Section>?,
     status: SyncStatus,
     onToggle: (AgendaRow) -> Unit,
     onOpen: (AgendaRow) -> Unit,
@@ -163,49 +164,43 @@ fun AgendaContent(
             }
         }
         DateOrProblem(tile, T.longDate(today), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 8.dp))
-        if (sections.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(T.nothingPlanned, color = colors.onSurfaceVariant, fontSize = 16.sp)
-            }
-            return@Column
-        }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-            sections.forEach { section ->
+        val list = rememberLazyListState()
+        ListOrEmpty(sections, T.nothingPlanned) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
+            filled.forEach { section ->
                 item(key = "section:${section.key}") {
-                    Text(section.label, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 14.dp, bottom = 2.dp),
+                    Text(section.label, row().padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 14.dp, bottom = 2.dp),
                         fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
                 }
-                items(section.rows, key = { it.id }) { row -> AgendaItem(row, onToggle, onOpen) }
+                items(section.rows, key = { it.id }) { row -> AgendaItem(row, onToggle, onOpen, row()) }
             }
-        }
+        } }
     }
 }
 
 @Composable
-private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit) {
+private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     // (the 20 dp box is in the middle of 44 dp for the finger; the stripe starts where the box does)
-    Row(Modifier.tile(Modifier.clickable { onOpen(row) }, startGap = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+    val done = tickProgress(row.done)
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Row(modifier.tile(Modifier.clickable { onOpen(row) }, startGap = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         // A background event: a stripe in its calendar's colour, nothing to tick
         if (row.bg != null) Box(Modifier.size(44.dp).padding(start = 12.dp), contentAlignment = Alignment.CenterStart) { BgStripe(row.bg.color) }
         else Box(Modifier.size(44.dp).clip(CircleShape).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
-            if (row.done) {
-                Box(Modifier.size(20.dp).background(colors.primary, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_check), T.done, Modifier.size(14.dp), tint = colors.onPrimary)
-                }
-            } else {
-                Box(Modifier.size(20.dp).border(1.8.dp, colors.outline, RoundedCornerShape(6.dp)))
-            }
+            TickBox(done, 20.dp, 1.8.dp, colors.outline, if (row.done) T.done else null)
         }
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
-                row.title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = when {
-                    row.done -> colors.outline
-                    row.bg != null -> colors.onSurface.copy(alpha = 0.82f)
-                    else -> colors.onSurface
-                },
-                textDecoration = if (row.done) TextDecoration.LineThrough else null,
+                row.title, Modifier.drawWithContent {
+                    drawContent()
+                    // Struck through as the tick is drawn
+                    val text = layout
+                    if (done > 0 && text != null) {
+                        val y = text.getLineBaseline(0) - 5.dp.toPx() * fontScale
+                        drawLine(colors.outline, Offset(0f, y), Offset(text.getLineRight(0) * done, y), 1.2.dp.toPx())
+                    }
+                }, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it },
+                color = if (row.bg != null) colors.onSurface.copy(alpha = 0.82f) else lerp(colors.onSurface, colors.outline, done),
             )
             if (row.note.isNotEmpty())
                 Text(row.note, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -1,5 +1,12 @@
 package cz.checkthat.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -145,8 +152,8 @@ fun NewItemContent(
             Text(if (draft.editing != null) T.editItem else T.newItem, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(onCancel) { Text(T.cancel, fontSize = 15.sp) }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (draft.editing != null) T.title else T.whatAndWhen, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, color = colors.onSurfaceVariant)
+        Column {
+            Text(if (draft.editing != null) T.title else T.whatAndWhen, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 6.dp), fontSize = 13.sp, color = colors.onSurfaceVariant)
             OutlinedTextField(
                 value = draft.text,
                 onValueChange = { onDraft(draft.withText(it, now())) },
@@ -158,8 +165,13 @@ fun NewItemContent(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = colors.surface, focusedContainerColor = colors.surface),
             )
-            draft.recognized?.takeIf { it.found }?.let { r ->
-                FlowRow(Modifier.padding(horizontal = TEXT_MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+            val found = draft.recognized?.takeIf { it.found }
+            // (what was there stays while it goes away)
+            var recognized by remember { mutableStateOf(found) }
+            if (found != null && recognized != found) recognized = found
+            AnimatedVisibility(found != null, enter = opening, exit = closing) {
+                val r = recognized ?: return@AnimatedVisibility
+                FlowRow(Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(T.recognized, fontSize = 13.sp, color = colors.onSurfaceVariant)
                     Chip(pointLabel(r.startDay!!, r.startTime))
@@ -178,14 +190,18 @@ fun NewItemContent(
             }
             FormRow(T.start, endGap = 0.dp, height = 60) {
                 Field(draft.day?.let(T::shortDate) ?: T.noDate) { picking = Pick.StartDay }
-                if (!draft.allDay && draft.day != null) Field(draft.time?.let(T::clock) ?: T.time) { picking = Pick.StartTime }
+                TimeField(!draft.allDay && draft.day != null, draft.time) { picking = Pick.StartTime }
             }
-            if (draft.day != null) {
-                if (draft.hasEnd) {
+            var dated by remember { mutableStateOf(draft) }
+            if (draft.day != null && dated != draft) dated = draft
+            AnimatedVisibility(draft.day != null, enter = opening, exit = closing) {
+                // (the row going away keeps the end it had)
+                AnimatedContent(dated, contentKey = { it.hasEnd }, label = "end", transitionSpec = { fadeThrough() }) { shown ->
+                if (shown.hasEnd) {
                     FormRow(T.end, endGap = 12.75.dp, height = 60) {
-                        Field(draft.endDay?.let(T::shortDate) ?: T.dateLabel) { picking = Pick.EndDay }
-                        if (!draft.allDay) Field(draft.endTime?.let(T::clock) ?: T.time) { picking = Pick.EndTime }
-                        IconButton(onClick = { onDraft(draft.withEnd(false)) }, Modifier.size(width = 36.dp, height = 44.dp)) {
+                        Field(shown.endDay?.let(T::shortDate) ?: T.dateLabel) { picking = Pick.EndDay }
+                        TimeField(!shown.allDay, shown.endTime) { picking = Pick.EndTime }
+                        IconButton(onClick = { onDraft(draft.withEnd(false)) }, Modifier.padding(start = 8.dp).size(width = 36.dp, height = 44.dp)) {
                             Icon(painterResource(R.drawable.ic_close), T.removeEnd, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                         }
                     }
@@ -193,6 +209,7 @@ fun NewItemContent(
                     FormRow(T.end, Modifier.clickable { onDraft(draft.withEnd(true)) }) {
                         Text(T.add, color = colors.primary, fontSize = 15.sp)
                     }
+                }
                 }
             }
             var repeatMenu by remember { mutableStateOf(false) }
@@ -234,9 +251,11 @@ fun NewItemContent(
         }
 
         val problem = draft.problem(zone)
-        if (problem != null && draft.text.isNotBlank()) Text(problem, Modifier.padding(horizontal = TEXT_MARGIN), color = colors.error, fontSize = 13.sp)
-        Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = problem == null, shape = RoundedCornerShape(16.dp)) {
-            Text(T.save, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Column {
+            Problem(problem?.takeIf { draft.text.isNotBlank() }.orEmpty(), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 14.dp))
+            Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = problem == null, shape = RoundedCornerShape(16.dp)) {
+                Text(T.save, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
         if (onDelete != null) {
             var confirm by remember { mutableStateOf(false) }
@@ -302,7 +321,7 @@ private fun RepeatDialog(initial: String?, startDay: LocalDate, onDismiss: () ->
         onDismissRequest = onDismiss,
         title = { Text(T.repeat) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(T.everyWord(n ?: 5, freq.ordinal), fontSize = 16.sp)
                     OutlinedTextField(
@@ -319,20 +338,21 @@ private fun RepeatDialog(initial: String?, startDay: LocalDate, onDismiss: () ->
                         }
                     }
                 }
-                if (freq == Rule.Freq.WEEKLY) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AnimatedVisibility(freq == Rule.Freq.WEEKLY, enter = opening, exit = closing) { FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     DayOfWeek.entries.forEach { day ->
                         val on = day in weekdays
+                        val fill by animateColorAsState(MaterialTheme.colorScheme.run { if (on) primary else surfaceContainerHighest }, small(), label = "day")
+                        val text by animateColorAsState(MaterialTheme.colorScheme.run { if (on) onPrimary else onSurface }, small(), label = "day text")
                         Box(
                             Modifier.size(38.dp).clip(RoundedCornerShape(19.dp))
-                                .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .background(fill)
                                 .clickable { weekdays = if (on) (weekdays - day).ifEmpty { weekdays } else weekdays + day },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(T.weekdaysShort[day.value - 1], fontSize = 14.sp,
-                                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                            Text(T.weekdaysShort[day.value - 1], fontSize = 14.sp, color = text)
                         }
                     }
-                }
+                } }
             }
         },
         confirmButton = { TextButton({ onPick(customRule(freq, n ?: 1, weekdays)) }, enabled = n != null) { Text(T.ok) } },
@@ -364,9 +384,19 @@ private fun FormRow(label: String, click: Modifier = Modifier, endGap: Dp = TEXT
     Column {
         Row(Modifier.tile(click, endGap = endGap).heightIn(min = height.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f).padding(end = 8.dp), fontSize = 16.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { content() }
+            Row(verticalAlignment = Alignment.CenterVertically) { content() }
         }
         RowLine()
+    }
+}
+
+/** The time beside the date; it comes and goes with 'all day'. */
+@Composable
+private fun TimeField(visible: Boolean, time: LocalTime?, onClick: () -> Unit) {
+    var shown by remember { mutableStateOf(time) }
+    if (visible && shown != time) shown = time
+    AnimatedVisibility(visible, enter = fadeIn(appearing()) + expandHorizontally(appearing()), exit = fadeOut(leaving()) + shrinkHorizontally(leaving())) {
+        Box(Modifier.padding(start = 8.dp)) { Field(shown?.let(T::clock) ?: T.time, onClick) }
     }
 }
 

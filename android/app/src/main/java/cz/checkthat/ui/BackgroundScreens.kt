@@ -5,6 +5,16 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -236,21 +246,23 @@ fun BackgroundCalendarsContent(
     val ids = calendars.map { it.id }
     val shown = drag.order?.let { order -> calendars.sortedBy { c -> order.indexOf(c.id).let { if (it < 0) order.size else it } } } ?: calendars
     Column(modifier.fillMaxSize().background(colors.surface).safeDrawingPadding()) {
-        // (the arrow and the box in line with the cards' content)
-        Row(Modifier.fillMaxWidth().padding(start = if (selected == null) 11.5.dp else 17.5.dp, end = FIELD_MARGIN, top = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selected == null) {
-                IconButton(onClick = onBack) {
-                    Icon(painterResource(R.drawable.ic_chevron_left), T.back, tint = colors.onSurface)
+        AnimatedContent(selected, contentKey = { it != null }, label = "header", transitionSpec = { crossfade() }) { picked ->
+            // (the arrow and the box in line with the cards' content)
+            Row(Modifier.fillMaxWidth().padding(start = if (picked == null) 11.5.dp else 17.5.dp, end = FIELD_MARGIN, top = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (picked == null) {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_chevron_left), T.back, tint = colors.onSurface)
+                    }
+                    Text(T.backgroundCalendars, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                } else {
+                    Checkbox(calendars.isNotEmpty() && picked.size == calendars.size, { onSelect(if (it) ids.toSet() else emptySet()) },
+                        Modifier.semantics { contentDescription = T.selectAll })
+                    Text(T.selectedCount(picked.size), Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    TextButton({ onSelect(null) }) { Text(T.cancel) }
                 }
-                Text(T.backgroundCalendars, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-            } else {
-                Checkbox(calendars.isNotEmpty() && selected.size == calendars.size, { onSelect(if (it) ids.toSet() else emptySet()) },
-                    Modifier.semantics { contentDescription = T.selectAll })
-                Text(T.selectedCount(selected.size), Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                TextButton({ onSelect(null) }) { Text(T.cancel) }
             }
         }
-        if (error.isNotEmpty()) Text(error, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 6.dp), fontSize = 13.sp, color = colors.error)
+        Problem(error, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 6.dp))
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = list,
             contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp),
@@ -265,81 +277,77 @@ fun BackgroundCalendarsContent(
             }
             items(shown, key = { it.id }) { calendar ->
                 val row = draggedRow(drag, calendar.id)
-                if (selected == null) CalendarCard(calendar, now, zone, onOpen, onShow, onHold = { onSelect(setOf(calendar.id)) }, row)
-                else {
-                    val at = ids.indexOf(calendar.id)
-                    SelectableCard(
-                        calendar, now, zone, calendar.id in selected,
-                        onSelect = { onSelect(if (it) selected + calendar.id else selected - calendar.id) },
-                        onUp = if (at > 0) ({ onOrder(ids.moved(at, at - 1)) }) else null,
-                        onDown = if (at < ids.lastIndex) ({ onOrder(ids.moved(at, at + 1)) }) else null,
-                        handle = Modifier.dragHandle(drag, calendar.id, ids, onOrder), row,
-                    )
-                }
+                val at = ids.indexOf(calendar.id)
+                CalendarCard(
+                    calendar, now, zone, picked = selected?.contains(calendar.id), onOpen, onShow,
+                    onHold = { onSelect(setOf(calendar.id)) },
+                    onSelect = { on -> selected?.let { onSelect(if (on) it + calendar.id else it - calendar.id) } },
+                    onUp = if (at > 0) ({ onOrder(ids.moved(at, at - 1)) }) else null,
+                    onDown = if (at < ids.lastIndex) ({ onOrder(ids.moved(at, at + 1)) }) else null,
+                    handle = Modifier.dragHandle(drag, calendar.id, ids, onOrder), row,
+                )
             }
             if (selected == null) {
-                item {
-                    FilledTonalButton(onAdd, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), shape = RoundedCornerShape(16.dp)) {
+                item(key = "add") {
+                    FilledTonalButton(onAdd, row().fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), shape = RoundedCornerShape(16.dp)) {
                         Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(T.addCalendar, fontSize = 15.sp)
                     }
                 }
-                item {
-                    Text(T.backgroundHint, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
+                item(key = "hint") {
+                    Text(T.backgroundHint, row().padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
                 }
             }
         }
-        if (selected != null) Box(Modifier.fillMaxWidth().background(colors.surfaceContainer).padding(horizontal = FIELD_MARGIN, vertical = 8.dp)) {
-            TextButton(onDelete, Modifier.fillMaxWidth().height(48.dp), enabled = selected.isNotEmpty() && !deleting,
+        AnimatedVisibility(selected != null, enter = opening, exit = closing) { Box(Modifier.fillMaxWidth().background(colors.surfaceContainer).padding(horizontal = FIELD_MARGIN, vertical = 8.dp)) {
+            TextButton(onDelete, Modifier.fillMaxWidth().height(48.dp), enabled = !selected.isNullOrEmpty() && !deleting,
                 colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
                 if (deleting) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(T.delete, fontSize = 16.sp)
             }
-        }
+        } }
     }
 }
 
+/**
+ * One calendar. In the selection ([picked] isn't null) it has a check box in front and a handle to drag in place of
+ * the switch; holding the card starts it.
+ */
 @Composable
 private fun CalendarCard(
-    calendar: BgCalendar, now: Instant, zone: ZoneId, onOpen: (BgCalendar) -> Unit, onShow: (BgCalendar, Boolean) -> Unit,
-    onHold: () -> Unit, modifier: Modifier,
-) {
-    // (holding vibrates by itself)
-    Row(
-        modifier.tile(Modifier.combinedClickable(onLongClick = onHold) { onOpen(calendar) }, startGap = 0.dp, endGap = 0.dp,
-            fill = MaterialTheme.colorScheme.surfaceContainer).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CalendarInfo(calendar, now, zone)
-        Switch(!calendar.hidden, { onShow(calendar, it) }, Modifier.semantics { contentDescription = T.showCalendar(calendar.name) })
-    }
-}
-
-/** The card in the selection: a check box in front and a handle to drag in place of the switch. */
-@Composable
-private fun SelectableCard(
-    calendar: BgCalendar, now: Instant, zone: ZoneId, on: Boolean, onSelect: (Boolean) -> Unit,
-    onUp: (() -> Unit)?, onDown: (() -> Unit)?, handle: Modifier, modifier: Modifier,
+    calendar: BgCalendar, now: Instant, zone: ZoneId, picked: Boolean?, onOpen: (BgCalendar) -> Unit, onShow: (BgCalendar, Boolean) -> Unit,
+    onHold: () -> Unit, onSelect: (Boolean) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, handle: Modifier, modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier.tile(
-            Modifier.toggleable(on, role = Role.Checkbox, onValueChange = onSelect)
-                // Dragging is out of reach for a screen reader
-                .semantics {
-                    customActions = listOfNotNull(
-                        onUp?.let { CustomAccessibilityAction(T.moveUp) { it(); true } },
-                        onDown?.let { CustomAccessibilityAction(T.moveDown) { it(); true } },
-                    )
-                },
-            startGap = 2.dp, endGap = 16.dp, fill = if (on) colors.surfaceContainerHighest else colors.surfaceContainer,
-        ).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(on, null, Modifier.padding(end = 14.dp))
+    val selecting = picked != null
+    // (as it was, while the box goes away)
+    var ticked by remember { mutableStateOf(picked == true) }
+    if (picked != null && ticked != picked) ticked = picked
+    val fill by animateColorAsState(if (picked == true) colors.surfaceContainerHighest else colors.surfaceContainer, small(), label = "card")
+    // The box and the handle have their own empty space around
+    val startGap by animateDpAsState(if (selecting) 2.dp else 0.dp, small(), label = "start")
+    val endGap by animateDpAsState(if (selecting) 16.dp else 0.dp, small(), label = "end")
+    val click =
+        // (holding vibrates by itself)
+        if (!selecting) Modifier.combinedClickable(onLongClick = onHold) { onOpen(calendar) }
+        else Modifier.toggleable(picked == true, role = Role.Checkbox, onValueChange = onSelect)
+            // Dragging is out of reach for a screen reader
+            .semantics {
+                customActions = listOfNotNull(
+                    onUp?.let { CustomAccessibilityAction(T.moveUp) { it(); true } },
+                    onDown?.let { CustomAccessibilityAction(T.moveDown) { it(); true } },
+                )
+            }
+    Row(modifier.tile(click, startGap, endGap, fill).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        AnimatedVisibility(selecting, enter = fadeIn(small()) + expandHorizontally(small()), exit = fadeOut(small()) + shrinkHorizontally(small())) {
+            Checkbox(ticked, null, Modifier.padding(end = 14.dp))
+        }
         CalendarInfo(calendar, now, zone)
-        Box(handle.size(48.dp).testTag("handle"), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_drag), null, tint = colors.onSurfaceVariant)
+        AnimatedContent(selecting, label = "control", transitionSpec = { crossfade() }, contentAlignment = Alignment.CenterEnd) {
+            if (it) Box(handle.size(48.dp).testTag("handle"), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_drag), null, tint = colors.onSurfaceVariant)
+            }
+            else Switch(!calendar.hidden, { show -> if (!selecting) onShow(calendar, show) }, Modifier.semantics { contentDescription = T.showCalendar(calendar.name) })
         }
     }
 }
@@ -505,9 +513,9 @@ fun CalendarFormContent(
                 }
             }
         }
-        if (!form.fromFile) {
+        AnimatedContent(form.fromFile, label = "source", transitionSpec = { fadeThrough() }) { fromFile -> if (!fromFile) {
             OutlinedTextField(
-                form.url, { onForm(form.copy(url = it, sourceError = "")) }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN),
+                form.url, { onForm(form.copy(url = it, sourceError = "")) }, Modifier.animateContentSize(appearing()).fillMaxWidth().padding(horizontal = FIELD_MARGIN),
                 label = { Text(T.calendarUrl) }, placeholder = { Text("https://…/calendar.ics") }, singleLine = true,
                 isError = form.sourceError.isNotEmpty(),
                 supportingText = { Text(form.sourceError.ifEmpty { T.calendarUrlHint }) },
@@ -523,9 +531,9 @@ fun CalendarFormContent(
                 Text(form.sourceError.ifEmpty { T.fileHint }, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 12.sp, lineHeight = 16.sp,
                     color = if (form.sourceError.isNotEmpty()) colors.error else colors.onSurfaceVariant)
             }
-        }
+        } }
         OutlinedTextField(
-            form.name, { onForm(form.copy(name = it, nameError = "")) }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN),
+            form.name, { onForm(form.copy(name = it, nameError = "")) }, Modifier.animateContentSize(appearing()).fillMaxWidth().padding(horizontal = FIELD_MARGIN),
             label = { Text(T.name) }, placeholder = { Text(T.nameFromCalendar) }, singleLine = true,
             isError = form.nameError.isNotEmpty(),
             supportingText = if (form.nameError.isNotEmpty()) ({ Text(form.nameError) }) else null,
@@ -556,7 +564,6 @@ fun CalendarFormContent(
             Text("${T.clock(java.time.LocalTime.of(9, 15))}–${T.clock(java.time.LocalTime.of(10, 45))}",
                 fontSize = 14.sp, color = colors.onSurfaceVariant)
         }
-        if (form.error.isNotEmpty()) Text(form.error, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, color = colors.error)
         if (editing != null) Row(Modifier.padding(horizontal = FIELD_MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (editing.isUrl && onRefresh != null) OutlinedButton(onRefresh, enabled = !form.busy) { Text(T.refreshNow, maxLines = 1) }
             if (!form.fromFile || editing.isUrl) OutlinedButton(onPickFile, enabled = !form.busy) {
@@ -564,9 +571,12 @@ fun CalendarFormContent(
             }
         }
         val ready = !form.busy && if (editing != null) true else if (form.fromFile) form.file != null else form.url.isNotBlank()
-        Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = ready, shape = RoundedCornerShape(16.dp)) {
-            if (form.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-            else Text(if (editing == null) T.add else T.save, fontSize = 16.sp)
+        Column {
+            Problem(form.error, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 12.dp))
+            Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = ready, shape = RoundedCornerShape(16.dp)) {
+                if (form.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                else Text(if (editing == null) T.add else T.save, fontSize = 16.sp)
+            }
         }
     }
 }
@@ -578,11 +588,12 @@ private fun ColorRow(choices: List<ColorChoice>) {
     // (the circles are 5 dp inside their selection ring)
     Row(Modifier.fillMaxWidth().padding(horizontal = ROW_MARGIN + ROW_PADDING - 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         choices.forEach { choice ->
+            val ring by animateFloatAsState(if (choice.on) 1f else 0f, small(), label = "ring")
             Box(
                 Modifier.size(40.dp).clip(CircleShape)
                     .selectable(choice.on, role = Role.RadioButton, onClick = choice.onPick)
                     .semantics { contentDescription = choice.label }
-                    .let { if (choice.on) it.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else it }
+                    .let { if (ring > 0) it.border(2.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = ring), CircleShape) else it }
                     .padding(5.dp).background(Color(bgArgb(choice.hex)), CircleShape)
             )
         }
