@@ -60,7 +60,7 @@ import cz.checkthat.logic.More
 import cz.checkthat.logic.fitWeek
 import cz.checkthat.logic.notOver
 import cz.checkthat.logic.weekBars
-import cz.checkthat.ui.OnBgColor
+import cz.checkthat.ui.textOn
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDateTime
 import cz.checkthat.repo
@@ -246,8 +246,9 @@ private fun BarRow(bars: List<Bar>, more: List<More>, cell: Dp, look: WidgetColo
 @Composable
 private fun BarChip(bar: Bar, cell: Dp, look: WidgetColors) {
     // Own items in the app's colour, events in their calendar's (darker against dark text)
-    val fill = if (bar.bg != null) ColorProvider(chipColor(bar.bg.color, look.darkText)) else GlanceTheme.colors.primary
-    val text = if (bar.bg != null) ColorProvider(OnBgColor) else GlanceTheme.colors.onPrimary
+    val event = bar.bg?.let { chipColor(it.color, look.darkText) }
+    val fill = event?.let { ColorProvider(it) } ?: GlanceTheme.colors.primary
+    val text = event?.let { ColorProvider(textOn(it)) } ?: GlanceTheme.colors.onPrimary
     // Straight to the edge where it goes on in the next week or came from the last one; cornerRadius rounds only all the corners
     val shape = when {
         bar.openLeft && bar.openRight -> GlanceModifier.background(fill)

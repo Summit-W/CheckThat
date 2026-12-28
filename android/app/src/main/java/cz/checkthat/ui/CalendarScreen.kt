@@ -294,7 +294,7 @@ private fun BarChip(bar: Bar, cell: Dp, top: Dp) {
         topStart = if (bar.openLeft) 0.dp else 4.dp, bottomStart = if (bar.openLeft) 0.dp else 4.dp,
         topEnd = if (bar.openRight) 0.dp else 4.dp, bottomEnd = if (bar.openRight) 0.dp else 4.dp,
     )
-    val (fill, text) = if (bar.bg != null) Color(bar.bg.color) to OnBgColor else colors.primary to colors.onPrimary
+    val (fill, text) = if (bar.bg != null) Color(bar.bg.color).let { it to textOn(it) } else colors.primary to colors.onPrimary
     Box(
         Modifier
             .offset(x = cell * bar.from + left, y = top + (CHIP_HEIGHT + CHIP_GAP) * bar.lane)

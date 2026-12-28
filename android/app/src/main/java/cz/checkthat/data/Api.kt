@@ -50,13 +50,14 @@ class Api(private val baseUrl: String, private val token: String) {
         CheckThatJson.decodeFromString(request("GET", "/api/v1/calendars/${enc(id)}/events", null))
 
     /** A subscription; the server downloads it at once and refuses a bad address (422 with a code). */
-    fun addCalendar(name: String?, color: String?, url: String): BgCalendar =
+    fun addCalendar(name: String?, color: ColorPick?, url: String): BgCalendar =
         CheckThatJson.decodeFromString(request("POST", "/api/v1/calendars",
-            CheckThatJson.encodeToString(CalendarFields(name, color, url = url))))
+            CheckThatJson.encodeToString(CalendarFields(name, color?.hex, color?.palette, url = url))))
 
     /** An uploaded .ics file. */
-    fun addCalendarFile(name: String?, color: String?, filename: String, ics: ByteArray): BgCalendar {
-        val query = listOfNotNull(name?.let { "name=${enc(it)}" }, color?.let { "color=${enc(it)}" }, "filename=${enc(filename)}")
+    fun addCalendarFile(name: String?, color: ColorPick?, filename: String, ics: ByteArray): BgCalendar {
+        val query = listOfNotNull(name?.let { "name=${enc(it)}" }, color?.let { "color=${enc(it.hex)}" },
+            color?.palette?.let { "palette=$it" }, "filename=${enc(filename)}")
         return CheckThatJson.decodeFromString(request("POST", "/api/v1/calendars?" + query.joinToString("&"), ics, "text/calendar"))
     }
 
@@ -123,11 +124,16 @@ class Api(private val baseUrl: String, private val token: String) {
     }
 }
 
+/** A calendar's colour as chosen: a fixed one, or one made from the wallpaper with its place in the [palette]. */
+data class ColorPick(val hex: String, val palette: Int? = null)
+
 /** What can change on a background calendar; null fields stay as they are. */
 @kotlinx.serialization.Serializable
 data class CalendarFields(
     val name: String? = null,
+    /** Alone a fixed colour; with [palette] one made from the wallpaper */
     val color: String? = null,
+    val palette: Int? = null,
     val hidden: Boolean? = null,
     val url: String? = null,
 )

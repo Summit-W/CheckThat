@@ -172,9 +172,6 @@ class BackgroundTest {
         val ics = "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Rozvrh\\, zima\r\n 2026\r\nEND:VCALENDAR\r\n"
         assertEquals("Rozvrh, zima2026", calendarNameOf(ics, "x.ics"))
         assertEquals("smeny", calendarNameOf("BEGIN:VCALENDAR\nEND:VCALENDAR", "smeny.ics"))
-        assertEquals("#2FA39A", firstFreeColor(emptyList()))
-        assertEquals("#E08A3C", firstFreeColor(listOf(timetable)))
-        assertEquals("#2FA39A", firstFreeColor(listOf(timetable.copy(deletedAt = "x"))))
     }
 
     @Test fun ownItemsAlwaysShow() {

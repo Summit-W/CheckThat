@@ -68,8 +68,12 @@ data class Countdown(
 data class BgCalendar(
     val id: String,
     val name: String,
-    /** '#2FA39A', one of [BG_COLORS] */
+    /** '#2FA39A': one of [BG_COLORS], or any when it comes from a wallpaper */
     val color: String,
+    /** The place (1–16) of a colour made from the wallpaper (logic/Palette.kt); null for a fixed one */
+    val palette: Int? = null,
+    /** The user's order, from 1; 0 from a server that has none */
+    val position: Int = 0,
     /** "url" or "file" */
     val source: String = "url",
     val url: String? = null,
@@ -92,7 +96,7 @@ data class BgCalendar(
     val argb: Long get() = bgArgb(color)
 }
 
-/** The colours a background calendar can have, in this order. Blue is left to the user's own items. */
+/** The fixed colours a background calendar can have, in this order. */
 val BG_COLORS = listOf("#2FA39A", "#E08A3C", "#C26ACF", "#5BB8E8", "#6DAE4F", "#D9605A", "#C9A43A", "#8F889B")
 
 fun bgArgb(hex: String): Long = 0xFF000000 or (hex.removePrefix("#").toLongOrNull(16) ?: 0x8F889B)

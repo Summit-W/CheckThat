@@ -74,12 +74,6 @@ fun eventWhen(m: Moments): String {
 fun draftForEvent(entry: BgEntry, zone: ZoneId): Draft =
     Draft.of(entry.asItem(), zone).copy(editing = null, notes = "", reminder = null, moreReminders = emptyList(), rrule = null)
 
-/** The colour after [BG_COLORS] already used: the first one not taken, or the first again. */
-fun firstFreeColor(calendars: List<BgCalendar>): String {
-    val used = calendars.filter { it.deletedAt == null }.map { it.color.uppercase() }.toSet()
-    return cz.checkthat.data.BG_COLORS.firstOrNull { it.uppercase() !in used } ?: cz.checkthat.data.BG_COLORS.first()
-}
-
 /** 'Odběr z adresy · aktualizováno před 2 h', 'Nahraný soubor · 28. 11.', 'Adresa neodpovídá · zkusí se znovu za hodinu' */
 fun calendarState(calendar: BgCalendar, now: Instant, zone: ZoneId): String {
     val code = calendar.errorCode
