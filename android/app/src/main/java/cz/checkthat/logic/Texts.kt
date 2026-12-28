@@ -297,8 +297,12 @@ interface Texts {
     val sampleEvent: String
     val uploadNewer: String
     val refreshNow: String
-    val deleteCalendar: String
-    val deleteCalendarHint: String
+    fun deleteCalendars(n: Int): String
+    val deleteCalendarsHint: String
+    fun selectedCount(n: Int): String
+    val selectAll: String
+    val moveUp: String
+    val moveDown: String
     fun showCalendar(name: String): String
     fun updated(ago: String): String
     val justNow: String
@@ -598,8 +602,12 @@ class TableTexts(override val code: String) : Texts {
     override val sampleEvent = s("sampleEvent")
     override val uploadNewer = s("uploadNewer")
     override val refreshNow = s("refreshNow")
-    override val deleteCalendar = s("deleteCalendar")
-    override val deleteCalendarHint = s("deleteCalendarHint")
+    override fun deleteCalendars(n: Int) = f("deleteCalendars", "n" to n)
+    override val deleteCalendarsHint = s("deleteCalendarsHint")
+    override fun selectedCount(n: Int) = f("selectedCount", "n" to n)
+    override val selectAll = s("selectAll")
+    override val moveUp = s("moveUp")
+    override val moveDown = s("moveDown")
     override fun showCalendar(name: String) = f("showCalendar", "name" to name)
     override fun updated(ago: String) = f("updated", "ago" to ago)
     override val justNow = s("justNow")

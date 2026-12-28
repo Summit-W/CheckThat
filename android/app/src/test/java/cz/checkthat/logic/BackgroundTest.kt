@@ -204,4 +204,33 @@ class BackgroundTest {
         // Only events hidden: nothing of the user's own is behind the '+N'
         assertEquals(More(2, false), fitWeek(listOf(bar(4, 4, 0), bar(4, 4, 1, own = false), bar(4, 4, 2, own = false)), 2).more[4])
     }
+
+    @Test fun higherCalendarGoesFirst() {
+        // At the same time; by the title alone it would be the other way round
+        val at = "2026-12-02T09:00:00+01:00"
+        fun entries(first: Int, second: Int) = bgEntries(
+            listOf(timetable.copy(id = "a", position = first), timetable.copy(id = "b", position = second)),
+            mapOf("a" to listOf(event("A", at)), "b" to listOf(event("B", at, "2026-12-03T10:00:00+01:00"))),
+        )
+        val own = listOf(item("Vlastní", at))
+        val monday = LocalDate.of(2026, 11, 30)
+        val day = LocalDate.of(2026, 12, 2)
+        for ((background, order) in listOf(entries(1, 2) to listOf("Vlastní", "A", "B"), entries(2, 1) to listOf("Vlastní", "B", "A"))) {
+            // Also before the longer one, so the lower calendar is the first to fall into '+N'
+            val bars = weekBars(own, zone, monday, background, now)
+            assertEquals(order, bars.sortedBy { it.lane }.map { it.title })
+            assertEquals(order.take(1), fitWeek(bars, 2).shown.map { it.title })
+            assertEquals(order, daysWith(own, zone, day, day, background, now)[day]!!.map { it.title })
+        }
+        fun agendaOf(background: List<BgEntry>) = agenda(own, now, zone, background = background).flatMap { it.rows }.map { it.title }
+        assertEquals(listOf("Vlastní", "A", "B"), agendaOf(entries(1, 2)))
+        assertEquals(listOf("Vlastní", "B", "A"), agendaOf(entries(2, 1)))
+    }
+
+    @Test fun movingInAList() {
+        val list = listOf("a", "b", "c", "d")
+        assertEquals(listOf("b", "c", "a", "d"), list.moved(0, 2))
+        assertEquals(listOf("d", "a", "b", "c"), list.moved(3, 0))
+        assertEquals(list, list.moved(1, 1))
+    }
 }

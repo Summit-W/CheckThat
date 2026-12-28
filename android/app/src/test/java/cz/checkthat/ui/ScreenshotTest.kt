@@ -213,6 +213,11 @@ class ScreenshotTest(private val lang: String) {
             onBack = {}, onOpen = {}, onAdd = {}, onShow = { _, _ -> })
     }
 
+    @Test fun selectingCalendars() = shot("vyber-podkladu") {
+        BackgroundCalendarsContent(listOf(timetable, shifts, holidays, sport), Instant.parse("2026-11-24T09:00:00Z"), "",
+            onBack = {}, onOpen = {}, onAdd = {}, onShow = { _, _ -> }, selected = setOf("s", "x"))
+    }
+
     @Test fun addCalendar() = shot("pridat-podklad") {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
             CalendarFormContent(CalendarForm(url = "https://example.com/rozvrh.ics", name = tr("Rozvrh", "Timetable"), color = wallpaperOf(BLUE).colorAt(3), palette = 3),
@@ -223,7 +228,7 @@ class ScreenshotTest(private val lang: String) {
     @Test fun editCalendar() = shot("upravit-podklad") {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
             CalendarFormContent(CalendarForm(url = sport.url!!, name = sport.name, color = sport.color, sourceError = T.calendarError("unreachable")),
-                sport, wallpaperOf(BLUE), onForm = {}, onPickFile = {}, onCancel = {}, onSave = {}, onRefresh = {}, onDelete = {})
+                sport, wallpaperOf(BLUE), onForm = {}, onPickFile = {}, onCancel = {}, onSave = {}, onRefresh = {})
         }
     }
 
