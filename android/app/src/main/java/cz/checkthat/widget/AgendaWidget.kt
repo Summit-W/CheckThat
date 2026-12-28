@@ -82,7 +82,7 @@ internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
                 items = repo.openItems()
                 background = repo.backgroundEntries()
             }
-            val look = WidgetLook.from(currentState())
+            val look = WidgetLook.from(currentState(), Widgets.sharedLook(context))
             val now = LocalDateTime.now()
             val shown = withTicks(items, WidgetTicks.current(context))
             // Past events are left out by agenda(); ticked items go once their tick can no longer be taken back

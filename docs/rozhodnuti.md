@@ -73,6 +73,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Widgety mají jednotný vzhled, dokud ho uživatel nevypne; po vypnutí si každý nechá, co měl, a mění se samostatně. Zapnutí přepíše vzhled všech tím, který je právě vidět. Rozsah Agendy do vzhledu nepatří; v Nastavení jde změnit, jen když je u všech Agend stejný. | Vzhled se řeší podle tapety, tedy pro všechny najednou; kdo má widgety různé, o své nastavení nepřijde. |
 | 2026-12 | Nastavení je samostatná stránka z ozubeného kola: server, widgety, připomínky, o aplikaci. Každý řádek má pod názvem skutečnou hodnotu; co systém nepovoluje, je červeně s tlačítkem Povolit. Selhávající kopie dat je vidět už na řádku Server; názvy složek se neukazují. | Připomínky ani kopie nesmí přestat fungovat mlčky; stav a jeho náprava jsou na jednom místě. |
 | 2026-12 | Uložený token se nikdy nezobrazuje, jen nahrazuje; ke změně adresy není potřeba nový. Adresa se nejdřív ověří bez tokenu přes `/api/v1/health` a token dostane jen server CheckThat. | Špatná adresa se pozná hned a token neodejde cizí službě. |
 | 2026-12 | První spuštění je průvodce třemi kroky. Říká, co spustit (obraz, port, pásmo, data), Docker Compose je jen jedna z možností. O oznámení a běh na pozadí žádá až nakonec, s vysvětlením a nepovinně. | Provede i toho, kdo server ještě nemá, a nikomu nevnucuje způsob provozu. |

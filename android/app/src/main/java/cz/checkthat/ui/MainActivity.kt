@@ -129,7 +129,7 @@ private enum class Tab(val icon: Int) {
 }
 
 /** The whole screens, in the order one opens from another. */
-private enum class Screen { Setup, Tabs, Calendars, Settings, Server }
+private enum class Screen { Setup, Tabs, Calendars, Settings, Server, WidgetLook, AgendaRange }
 
 @Composable
 internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
@@ -197,8 +197,11 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
         when (current) {
             Screen.Setup -> SetupScreen(repo, onDone = { screen = Screen.Tabs })
             Screen.Calendars -> BackgroundCalendarsScreen(repo, onBack = { screen = Screen.Tabs })
-            Screen.Settings -> SettingsScreen(repo, onBack = { screen = Screen.Tabs }, onServer = { screen = Screen.Server })
+            Screen.Settings -> SettingsScreen(repo, onBack = { screen = Screen.Tabs }, onServer = { screen = Screen.Server },
+                onLook = { screen = Screen.WidgetLook }, onAgendaRange = { screen = Screen.AgendaRange })
             Screen.Server -> ServerScreen(repo, onBack = { screen = Screen.Settings })
+            Screen.WidgetLook -> WidgetLookScreen(onBack = { screen = Screen.Settings })
+            Screen.AgendaRange -> AgendaRangeScreen(onBack = { screen = Screen.Settings })
             Screen.Tabs -> Scaffold(
                 containerColor = colors.surface,
                 bottomBar = {

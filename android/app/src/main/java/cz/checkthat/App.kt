@@ -14,7 +14,8 @@ import cz.checkthat.widget.Widgets
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
-class App : Application() {
+/** (open for the tests, which start WorkManager by hand) */
+open class App : Application() {
     lateinit var repo: Repo
         private set
 

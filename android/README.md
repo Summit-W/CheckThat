@@ -26,7 +26,7 @@ At the end the app offers what reminders need: notifications and running in the 
 
 ## Settings
 
-The gear at the top of every page opens them: the state of the server and of the copies of its data, adding a widget, permissions for reminders, default reminders of countdowns, language and version. The server's address and the token are changed there under **Server**.
+The gear at the top of every page opens them: the state of the server and of the copies of its data, the look of the widgets, adding one, permissions for reminders, default reminders of countdowns, language and version. The server's address and the token are changed there under **Server**.
 
 ## In the app
 
@@ -45,7 +45,7 @@ Long-press the home screen → **Widgets** → **CheckThat**:
 | **Countdowns** | birthdays and other dates, with the days left |
 | **Week** | seven days side by side; ‹ › move by a week, the calendar icon (or the month name) jumps back to this week, a day opens it in the calendar |
 
-All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and the range for Agenda).
+All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and the range for Agenda). All widgets share one look, also set in **Settings → Appearance**; turn off **Same appearance for all widgets** to set each on its own.
 
 ## Adding items
 

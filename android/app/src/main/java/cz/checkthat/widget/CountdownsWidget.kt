@@ -63,7 +63,7 @@ internal suspend fun GlanceAppWidget.provideCountdowns(context: Context) {
         val version by repo.version.collectAsState()
         var countdowns by remember { mutableStateOf(first) }
         LaunchedEffect(version) { countdowns = repo.countdowns() }
-        val look = WidgetLook.from(currentState()).colors(systemColors(context))
+        val look = WidgetLook.from(currentState(), Widgets.sharedLook(context)).colors(systemColors(context))
         GlanceTheme { CountdownsContent(countdownRows(countdowns, LocalDate.now()), look, repo.isConfigured) }
     }
 }
