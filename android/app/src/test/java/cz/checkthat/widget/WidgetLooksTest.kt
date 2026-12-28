@@ -86,6 +86,22 @@ class WidgetLooksTest {
         assertEquals(WidgetLook(), Widgets.look(context, 12))
     }
 
+    @Test fun olderWidgetWhoseSettingsOpenFirst() = runBlocking {
+        place(51, WidgetKind.Agenda)
+        place(52, WidgetKind.Week)
+        stored(51, dark)
+        stored(52, WidgetLook())
+        assertEquals(WidgetLooks(false, WidgetLook()), Widgets.looks(context, placing = 51))
+    }
+
+    @Test fun aWidgetRemovedMeanwhile() = runBlocking {
+        place(62, WidgetKind.Week)
+        Widgets.setLook(context, 61, dark)
+        assertEquals(WidgetLook(), Widgets.look(context, 61))
+        Widgets.setLooks(context, WidgetLooks(true, dark))
+        assertEquals(dark, Widgets.look(context, 62))
+    }
+
     @Test fun sharedAndThenEachItsOwn() = runBlocking {
         place(21, WidgetKind.Agenda)
         place(22, WidgetKind.Week)

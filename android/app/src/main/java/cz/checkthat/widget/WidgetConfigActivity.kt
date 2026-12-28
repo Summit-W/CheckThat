@@ -160,18 +160,14 @@ fun WidgetSettings(
     if (kind == WidgetKind.Agenda) RangeGroup(look, onRanges)
 }
 
-/** The shared look, opened from Settings. When every widget has its own, only the switch is there. */
+/** The shared look, opened from Settings. When every widget has its own, the preview shows what the switch would give them. */
 @Composable
 fun WidgetLookContent(
     looks: WidgetLooks, sample: List<Row>, onLook: (WidgetLook) -> Unit, onSaveLook: () -> Unit, onShared: (Boolean) -> Unit, onBack: () -> Unit,
     system: SystemColors = systemColors(LocalContext.current),
 ) = Subpage(T.widgetLook, if (looks.shared) T.widgetLookSubtitle else T.perWidget, onBack) {
-    AnimatedVisibility(looks.shared, enter = opening, exit = closing) {
-        Column {
-            WidgetPreview(WidgetKind.Agenda, looks.look, sample, system)
-            LookGroup(looks.look, onLook, onSaveLook)
-        }
-    }
+    WidgetPreview(WidgetKind.Agenda, looks.look, sample, system)
+    AnimatedVisibility(looks.shared, enter = opening, exit = closing) { LookGroup(looks.look, onLook, onSaveLook) }
     SharedLookGroup(looks.shared, onShared)
 }
 

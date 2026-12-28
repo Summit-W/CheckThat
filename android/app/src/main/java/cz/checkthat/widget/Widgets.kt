@@ -14,12 +14,14 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.state.getAppWidgetState
@@ -164,8 +166,16 @@ object Widgets {
     private fun ids(context: Context, kind: WidgetKind): List<Int> =
         AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, kind.receiver)).toList()
 
+    /** Null when the widget was removed from the home screen meanwhile */
+    private fun glanceId(context: Context, widgetId: Int): GlanceId? = try {
+        GlanceAppWidgetManager(context).getGlanceIdBy(widgetId)
+    } catch (e: IllegalArgumentException) {
+        Log.w("CheckThat", "widget $widgetId is gone", e)
+        null
+    }
+
     private suspend fun state(context: Context, widgetId: Int): Preferences =
-        getAppWidgetState(context, PreferencesGlanceStateDefinition, GlanceAppWidgetManager(context).getGlanceIdBy(widgetId))
+        glanceId(context, widgetId)?.let { getAppWidgetState(context, PreferencesGlanceStateDefinition, it) } ?: emptyPreferences()
 
     /** The look of one widget */
     suspend fun look(context: Context, widgetId: Int) = WidgetLook.from(state(context, widgetId), sharedLook(context))
@@ -173,12 +183,13 @@ object Widgets {
     /** The looks of all widgets of a kind */
     suspend fun looks(context: Context, kind: WidgetKind) = ids(context, kind).map { look(context, it) }
 
-    /** Whether the look is shared, and which. [placing] is a widget only being added, so it has no say in it yet. */
+    /** Whether the look is shared, and which. [placing] is a widget that may only be being added; without a look of its own it has no say in it. */
     suspend fun looks(context: Context, placing: Int? = null): WidgetLooks = changes.withLock {
         val prefs = prefs(context)
         if (prefs.contains(SHARED)) return@withLock WidgetLooks(prefs.getBoolean(SHARED, true), sharedLook(context))
         // From a version where every widget had only its own look
-        val widgets = WidgetKind.entries.flatMap { ids(context, it) }.filter { it != placing }.map { WidgetLook.from(state(context, it)) }
+        val widgets = WidgetKind.entries.flatMap { ids(context, it) }.map { it to state(context, it) }
+            .filter { (id, state) -> id != placing || WidgetLook.OPACITY in state }.map { (_, state) -> WidgetLook.from(state) }
         looksFrom(widgets).also { save(context, it) }
     }
 
@@ -198,8 +209,7 @@ object Widgets {
     }
 
     private suspend fun change(context: Context, widgetIds: List<Int>, set: MutablePreferences.() -> Unit) {
-        val manager = GlanceAppWidgetManager(context)
-        widgetIds.forEach { id -> updateAppWidgetState(context, manager.getGlanceIdBy(id)) { it.set() } }
+        widgetIds.mapNotNull { glanceId(context, it) }.forEach { id -> updateAppWidgetState(context, id) { it.set() } }
         // Each class redraws only its own widgets
         updateAll(context)
     }
@@ -213,6 +223,7 @@ object Widgets {
 
     /** Draws the widgets again when the wallpaper's palette is another than the last time (their text is in its colours). */
     suspend fun followPalette(context: Context) {
+        looks(context)  // (after an update: settles whether the look is shared before a widget is added)
         val prefs = prefs(context)
         val palette = listOf(android.R.color.system_accent1_200, android.R.color.system_neutral1_200).joinToString { context.getColor(it).toString(16) }
         if (prefs.getString("palette", null) == palette) return
