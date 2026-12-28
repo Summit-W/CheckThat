@@ -1,6 +1,13 @@
 package cz.checkthat.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,6 +88,7 @@ import cz.checkthat.logic.monthTitle
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.weekBars
 import cz.checkthat.logic.withTicks
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -120,8 +128,9 @@ fun CalendarScreen(
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
     LaunchedEffect(version) {
-        items = repo.openItems() + repo.doneItems()
+        val loaded = repo.openItems() + repo.doneItems()
         background = repo.backgroundEntries()
+        items = loaded
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -210,7 +219,9 @@ fun CalendarContent(
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = TEXT_MARGIN, end = FIELD_MARGIN, top = 28.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(monthTitle(month), Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                AnimatedContent(month, Modifier.weight(1f), label = "month", transitionSpec = { crossfade() }) {
+                    Text(monthTitle(it), Modifier.fillMaxWidth(), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
                 OutlinedButton(
                     onClick = { scope.launch { list.animateScrollToItem(indexOf(today)) } },
                     Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 16.dp),
@@ -221,17 +232,25 @@ fun CalendarContent(
                     Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 13.sp, color = colors.onSurfaceVariant)
                 }
             }
+            // (makes room together with the panel)
+            val room by animateDpAsState(if (selected != null) 360.dp else 0.dp, if (selected != null) appearing() else leaving(), label = "room")
             LazyColumn(
                 Modifier.fillMaxSize(), state = list,
                 flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
-                contentPadding = PaddingValues(bottom = if (selected != null) 360.dp else 0.dp),
+                contentPadding = PaddingValues(bottom = room),
             ) {
                 items(weeks, key = { it.toEpochDay() }) { monday ->
                     WeekRow(items, background, zone, now, monday, month, selected, onDay)
                 }
             }
         }
-        if (selected != null) DayPanel(items, background, zone, now, selected, onDay, onOpen, onToggle, Modifier.align(Alignment.BottomCenter))
+        // While it goes away, it shows the day it was opened with
+        var day by remember { mutableStateOf(selected ?: today) }
+        if (selected != null && day != selected) day = selected
+        AnimatedVisibility(selected != null, Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(appearing()) { it }, exit = slideOutVertically(leaving()) { it }) {
+            DayPanel(items, background, zone, now, day, open = selected != null, onDay, onOpen, onToggle)
+        }
     }
 }
 
@@ -256,6 +275,7 @@ private fun WeekRow(
                 val isToday = day == today
                 // The whole field takes the tap, the highlight stays clear of the week's lines and the days beside
                 val press = remember { MutableInteractionSource() }
+                val ring by animateFloatAsState(if (day == selected && !isToday) 1f else 0f, small(), label = "ring")
                 Column(
                     Modifier.weight(1f).fillMaxSize().clickable(press, indication = null) { onDay(if (day == selected) null else day) }
                         .padding(start = 2.dp, end = 2.dp, top = 3.dp, bottom = 2.dp).clip(ROW_SHAPE).indication(press, LocalIndication.current)
@@ -267,7 +287,7 @@ private fun WeekRow(
                     Box(
                         Modifier.size(30.dp)
                             .let { if (isToday) it.background(colors.primary, CircleShape) else it }
-                            .let { if (day == selected && !isToday) it.border(2.dp, colors.primary, CircleShape) else it },
+                            .let { if (ring > 0) it.border(2.dp, colors.primary.copy(alpha = ring), CircleShape) else it },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(day.dayOfMonth.toString(), fontSize = 17.sp, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
@@ -322,17 +342,24 @@ private fun BarChip(bar: Bar, cell: Dp, top: Dp) {
 /** The day's list, from below: time, check box or stripe, title and where it comes from. */
 @Composable
 private fun DayPanel(
-    items: List<Item>, background: List<BgEntry>, zone: ZoneId, now: LocalDateTime, day: LocalDate,
-    onDay: (LocalDate?) -> Unit, onOpen: (DayEntry) -> Unit, onToggle: (DayEntry) -> Unit, modifier: Modifier,
+    items: List<Item>, background: List<BgEntry>, zone: ZoneId, now: LocalDateTime, day: LocalDate, open: Boolean,
+    onDay: (LocalDate?) -> Unit, onOpen: (DayEntry) -> Unit, onToggle: (DayEntry) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val today = now.toLocalDate()
-    val entries = remember(items, background, day, now) { daysWith(items, zone, day, day, background, now)[day].orEmpty() }
     val timeWidth = timeWidth()
     var drag by remember { mutableFloatStateOf(0f) }
+    var settling by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    fun settle() {
+        settling?.cancel()
+        settling = scope.launch { animate(drag, 0f, animationSpec = small()) { value, _ -> drag = value } }
+    }
+    // Opened again on its way down: back from where it is
+    LaunchedEffect(open) { if (open && drag > 0) settle() }
     val closeAt = with(LocalDensity.current) { 96.dp.toPx() }
     Column(
-        modifier.fillMaxWidth().heightIn(max = 360.dp)
+        Modifier.fillMaxWidth().heightIn(max = 360.dp)
             .offset { IntOffset(0, drag.roundToInt()) }
             .background(colors.surfaceContainerHigh, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
     ) {
@@ -341,20 +368,32 @@ private fun DayPanel(
                 .draggable(
                     rememberDraggableState { delta -> drag = (drag + delta).coerceAtLeast(0f) },
                     Orientation.Vertical,
-                    onDragStopped = { if (drag > closeAt) onDay(null); drag = 0f },
+                    onDragStarted = { settling?.cancel() },
+                    // Let go far enough down, it goes on from there
+                    onDragStopped = { if (drag > closeAt) onDay(null) else settle() },
                 )
                 .padding(start = TEXT_MARGIN, end = 12.75.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(dayTitle(day, today), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            AnimatedContent(day, Modifier.weight(1f), label = "title", transitionSpec = { crossfade() }) {
+                Text(dayTitle(it, today), Modifier.fillMaxWidth(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
             IconButton(onClick = { onDay(null) }) {
                 Icon(painterResource(R.drawable.ic_close), T.close, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
             }
         }
-        if (entries.isEmpty()) Text(T.nothingPlanned, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 8.dp, bottom = 96.dp), fontSize = 15.sp,
-            color = colors.onSurfaceVariant)
-        else LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 88.dp)) {
-            items(entries, key = { "${it.itemId}/${it.occurrence}" }) { entry -> DayPanelRow(entry, timeWidth, day, today, onOpen, onToggle) }
+        fun entriesOf(day: LocalDate) = daysWith(items, zone, day, day, background, now)[day].orEmpty()
+        val empty = remember(items, background, day, now) { entriesOf(day).isEmpty() }
+        // Another day, or its last item gone: what is inside changes and the height follows
+        AnimatedContent(day to empty, label = "day", transitionSpec = { fadeThrough() }) { (shown, nothing) ->
+            if (nothing) Text(T.nothingPlanned, Modifier.fillMaxWidth().padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 8.dp, bottom = 96.dp),
+                fontSize = 15.sp, color = colors.onSurfaceVariant)
+            else {
+                val entries = remember(items, background, shown, now) { entriesOf(shown) }
+                LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 88.dp)) {
+                    items(entries, key = { "${it.itemId}/${it.occurrence}" }) { entry -> DayPanelRow(entry, timeWidth, shown, today, onOpen, onToggle, row()) }
+                }
+            }
         }
     }
 }
@@ -376,8 +415,9 @@ private fun timeWidth(): Dp {
 }
 
 @Composable
-private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: LocalDate, onOpen: (DayEntry) -> Unit, onToggle: (DayEntry) -> Unit) {
+private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: LocalDate, onOpen: (DayEntry) -> Unit, onToggle: (DayEntry) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val dim by animateFloatAsState(if (entry.dim) 0.45f else 1f, small(), label = "dim")
     val missed = entry.bg == null && !entry.done && day < today
     val source = when {
         entry.bg != null -> entry.bg.calendarName + if (entry.dim) " · ${T.over}" else ""
@@ -386,7 +426,7 @@ private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: L
         else -> ""
     }
     Row(
-        Modifier.tile(Modifier.clickable { onOpen(entry) }).heightIn(min = 50.dp).alpha(if (entry.dim) 0.45f else 1f),
+        modifier.tile(Modifier.clickable { onOpen(entry) }).heightIn(min = 50.dp).alpha(dim),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // From above on the left, to below on the right; a clock never breaks in the middle
@@ -399,19 +439,16 @@ private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: L
             Modifier.size(40.dp).let { if (entry.bg == null) it.clip(CircleShape).clickable { onToggle(entry) } else it },
             contentAlignment = Alignment.Center,
         ) {
-            when {
-                // (starts where the box does)
-                entry.bg != null -> BgStripe(entry.bg.color, height = 24.dp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 11.dp))
-                entry.done -> Box(Modifier.size(18.dp).background(colors.primary, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_check), T.undo, Modifier.size(12.dp), tint = colors.onPrimary)
-                }
-                else -> Box(Modifier.size(18.dp).border(2.dp, if (missed) colors.error else colors.outline, RoundedCornerShape(5.dp)))
-            }
+            // (starts where the box does)
+            if (entry.bg != null) BgStripe(entry.bg.color, height = 24.dp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 11.dp))
+            else TickBox(tickProgress(entry.done), 18.dp, 2.dp, if (missed) colors.error else colors.outline, if (entry.done) T.undo else null)
         }
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             Text(entry.title, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
-            if (source.isNotEmpty()) Text(source, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = if (missed) colors.error else colors.onSurfaceVariant)
+            AnimatedContent(source to missed, label = "source", transitionSpec = { crossfade() }) { (text, bad) ->
+                if (text.isNotEmpty()) Text(text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = if (bad) colors.error else colors.onSurfaceVariant)
+            }
         }
     }
 }

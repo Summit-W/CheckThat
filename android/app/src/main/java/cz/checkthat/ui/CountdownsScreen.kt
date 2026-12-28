@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,12 +76,13 @@ import java.time.ZoneOffset
 @Composable
 fun CountdownsScreen(repo: Repo, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val version by repo.version.collectAsState()
-    var countdowns by remember { mutableStateOf(emptyList<Countdown>()) }
+    var loaded by remember { mutableStateOf<List<Countdown>?>(null) }
+    val countdowns = loaded.orEmpty()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(version) { countdowns = repo.countdowns() }
+    LaunchedEffect(version) { loaded = repo.countdowns() }
     val missing = countdowns.count { it.reminders.isEmpty() }
     CountdownsContent(
-        rows = countdownRows(countdowns, LocalDate.now()),
+        rows = loaded?.let { countdownRows(it, LocalDate.now()) },
         missingReminders = missing,
         onOpen = onOpen,
         onDefaults = {
@@ -98,7 +100,8 @@ fun CountdownsScreen(repo: Repo, onOpen: (String) -> Unit, modifier: Modifier = 
 
 @Composable
 fun CountdownsContent(
-    rows: List<CountdownRow>,
+    /** null until loaded */
+    rows: List<CountdownRow>?,
     missingReminders: Int,
     onOpen: (String) -> Unit,
     onDefaults: () -> Unit,
@@ -121,13 +124,10 @@ fun CountdownsContent(
             }
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
         }
-        if (rows.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(T.noCountdowns, color = colors.onSurfaceVariant, fontSize = 16.sp)
-            }
-        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-            items(rows, key = { it.id }) { row ->
-                Column {
+        val list = rememberLazyListState()
+        ListOrEmpty(rows?.isEmpty(), T.noCountdowns) { LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
+            items(rows.orEmpty(), key = { it.id }) { row ->
+                Column(row()) {
                     // The icon and the days are both 44 dp, so 12 dp stay above and below
                     Row(
                         Modifier.tile(Modifier.clickable { onOpen(row.id) }, startGap = 0.dp).heightIn(min = 68.dp),
@@ -146,7 +146,7 @@ fun CountdownsContent(
                     RowLine()
                 }
             }
-        }
+        } }
     }
     if (askDefaults) AlertDialog(
         onDismissRequest = { askDefaults = false },

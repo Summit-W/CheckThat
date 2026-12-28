@@ -7,10 +7,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,9 +43,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -143,15 +147,16 @@ private enum class Tab(val icon: Int) {
     }
 }
 
+/** The whole screens, in the order one opens from another. */
+private enum class Screen { Tabs, Calendars, Server }
+
 @Composable
-private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
+internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     var configured by remember { mutableStateOf(repo.isConfigured) }
     var editingServer by remember { mutableStateOf(false) }
-    if (!configured || editingServer) {
-        SetupScreen(repo, canGoBack = configured, onDone = { configured = true; editingServer = false })
-        return
-    }
-    AskForNotifications()
+    var calendarsOpen by rememberSaveable { mutableStateOf(false) }
+    // Where the lists of the tabs are scrolled to
+    val tabs = rememberSaveableStateHolder()
     var tab by rememberSaveable { mutableStateOf(Tab.Agenda) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var addingDay by rememberSaveable { mutableStateOf<String?>(null) }
@@ -159,7 +164,6 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     var editing by remember { mutableStateOf<Item?>(null) }
     var countdownSheet by rememberSaveable { mutableStateOf<String?>(null) }
     var calendarDay by rememberSaveable { mutableStateOf<String?>(null) }
-    var calendarsOpen by rememberSaveable { mutableStateOf(false) }
     var event by remember { mutableStateOf<BgEntry?>(null) }
     var taskFrom by remember { mutableStateOf<Draft?>(null) }
     // The form for shared text reopens after the screen turns (with the shared text, not
@@ -167,7 +171,9 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     var sharedTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var sharedNotes by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
-    LaunchedEffect(Unit) {
+    val screen = if (!configured || editingServer) Screen.Server else if (calendarsOpen) Screen.Calendars else Screen.Tabs
+    if (screen != Screen.Server) AskForNotifications()
+    if (screen != Screen.Server) LaunchedEffect(Unit) {
         requests.collect { request ->
             when (request) {
                 is Request.OpenEvent -> event = repo.backgroundEntry(request.calendarId, request.uid, request.occurrence)
@@ -184,7 +190,7 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     }
     LaunchedEffect(editingId) { editing = editingId?.let { repo.item(it) }?.takeIf { it.deletedAt == null } }
     val showEvent: (BgEntry) -> Unit = { event = it }
-    event?.let { entry ->
+    if (screen != Screen.Server) event?.let { entry ->
         EventDetailSheet(
             entry, onClose = { event = null },
             onCreateTask = { taskFrom = draftForEvent(it, ZoneId.systemDefault()) },
@@ -198,53 +204,57 @@ private fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
             },
         )
     }
-    taskFrom?.let { draft -> NewItemSheet(repo, onClose = { taskFrom = null }, start = draft) }
-    sharedTitle?.let { title ->
+    if (screen != Screen.Server) taskFrom?.let { draft -> NewItemSheet(repo, onClose = { taskFrom = null }, start = draft) }
+    if (screen != Screen.Server) sharedTitle?.let { title ->
         val start = remember(title, sharedNotes) { draftForShared(Shared(title, sharedNotes), LocalDateTime.now()) }
         NewItemSheet(repo, onClose = { sharedTitle = null; sharedNotes = "" }, start = start)
     }
-    if (calendarsOpen) {
-        BackgroundCalendarsScreen(repo, onBack = { calendarsOpen = false })
-        return
-    }
     val colors = MaterialTheme.colorScheme
-    Scaffold(
-        containerColor = colors.surface,
-        bottomBar = {
-            NavigationBar(containerColor = colors.surfaceContainer) {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = tab == t, onClick = { tab = t },
-                        icon = { Icon(painterResource(t.icon), null, Modifier.size(22.dp)) },
-                        label = { Text(t.label, fontSize = 12.sp) },
-                        colors = NavigationBarItemDefaults.colors(indicatorColor = colors.secondaryContainer),
-                    )
-                }
-            }
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    when (tab) {
-                        Tab.Countdowns -> countdownSheet = ""
-                        Tab.Calendar -> { adding = true; addingDay = calendarDay }
-                        Tab.Agenda -> { adding = true; addingDay = null }
+    val shift = with(LocalDensity.current) { 12.dp.roundToPx() }
+    AnimatedContent(screen, Modifier.background(colors.surface), label = "screen", transitionSpec = { screenChange(targetState > initialState, shift) }) { current ->
+        when (current) {
+            Screen.Server -> SetupScreen(repo, canGoBack = configured, onDone = { configured = true; editingServer = false })
+            Screen.Calendars -> BackgroundCalendarsScreen(repo, onBack = { calendarsOpen = false })
+            Screen.Tabs -> Scaffold(
+                containerColor = colors.surface,
+                bottomBar = {
+                    NavigationBar(containerColor = colors.surfaceContainer) {
+                        Tab.entries.forEach { t ->
+                            NavigationBarItem(
+                                selected = tab == t, onClick = { tab = t },
+                                icon = { Icon(painterResource(t.icon), null, Modifier.size(22.dp)) },
+                                label = { Text(t.label, fontSize = 12.sp) },
+                                colors = NavigationBarItemDefaults.colors(indicatorColor = colors.secondaryContainer),
+                            )
+                        }
                     }
-                }, shape = RoundedCornerShape(18.dp),
-                containerColor = colors.primary, contentColor = colors.onPrimary,
-                modifier = Modifier.size(60.dp),
-            ) { Icon(painterResource(R.drawable.ic_add), if (tab == Tab.Countdowns) T.newCountdown else T.newItem, Modifier.size(26.dp)) }
-        },
-    ) { padding ->
-        val modifier = Modifier.padding(padding)
-        when (tab) {
-            Tab.Agenda -> AgendaScreen(repo, onServerSettings = { editingServer = true }, onCalendars = { calendarsOpen = true },
-                onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
-            Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
-                onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
-            Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, modifier = modifier)
+                },
+                floatingActionButton = {
+                    FloatingActionButton(
+                        onClick = {
+                            when (tab) {
+                                Tab.Countdowns -> countdownSheet = ""
+                                Tab.Calendar -> { adding = true; addingDay = calendarDay }
+                                Tab.Agenda -> { adding = true; addingDay = null }
+                            }
+                        }, shape = RoundedCornerShape(18.dp),
+                        containerColor = colors.primary, contentColor = colors.onPrimary,
+                        modifier = Modifier.size(60.dp),
+                    ) { Icon(painterResource(R.drawable.ic_add), if (tab == Tab.Countdowns) T.newCountdown else T.newItem, Modifier.size(26.dp)) }
+                },
+            ) { padding ->
+                val modifier = Modifier.padding(padding)
+                AnimatedContent(tab, label = "tab", transitionSpec = { fadeThrough() }) { shown -> tabs.SaveableStateProvider(shown) { when (shown) {
+                    Tab.Agenda -> AgendaScreen(repo, onServerSettings = { editingServer = true }, onCalendars = { calendarsOpen = true },
+                        onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
+                    Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
+                        onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
+                    Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, modifier = modifier)
+                } } }
+            }
         }
     }
+    if (screen != Screen.Tabs) return
     if (adding) NewItemSheet(repo, onClose = { adding = false; addingDay = null }, day = addingDay?.let(LocalDate::parse))
     editing?.let { item -> NewItemSheet(repo, onClose = { editingId = null; editing = null }, editing = item) }
     countdownSheet?.let { id -> CountdownSheet(repo, id.ifEmpty { null }, onClose = { countdownSheet = null }) }
@@ -269,6 +279,7 @@ fun SetupScreen(repo: Repo, canGoBack: Boolean, onDone: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
 
+    BackHandler(canGoBack) { onDone() }
     Column(
         Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding().padding(vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -284,7 +295,8 @@ fun SetupScreen(repo: Repo, canGoBack: Boolean, onDone: () -> Unit) {
             token, { token = it.trim() }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN), label = { Text(T.deviceToken) }, singleLine = true,
             supportingText = { Text(T.deviceTokenHint) },
         )
-        if (error.isNotEmpty()) Text(error, Modifier.padding(horizontal = TEXT_MARGIN), color = colors.error)
+        Column {
+        Problem(error, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 14.dp))
         Button(
             onClick = {
                 val server = normalizeServer(address)
@@ -316,6 +328,7 @@ fun SetupScreen(repo: Repo, canGoBack: Boolean, onDone: () -> Unit) {
             shape = RoundedCornerShape(16.dp),
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(T.connect, fontSize = 16.sp)
+        }
         }
         if (canGoBack) TextButton(onDone, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.back) }
         Text(
