@@ -119,7 +119,7 @@ class BackgroundTest {
                 "Odevzdat projekt 10:00 dim=true bg=false",
                 "Fyzika – cvičení 14:30–16:00 dim=false bg=true",
             ),
-            day.map { "${it.title} ${it.time} dim=${it.dim} bg=${it.bg != null}" },
+            day.map { "${it.title} ${it.time}${if (it.until.isEmpty()) "" else "–" + it.until} dim=${it.dim} bg=${it.bg != null}" },
         )
         val bars = weekBars(items, zone, LocalDate.of(2026, 11, 30), all, now)
         assertEquals(7, bars.size)

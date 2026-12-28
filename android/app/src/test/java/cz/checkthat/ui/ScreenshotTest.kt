@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.foundation.lazy.rememberLazyListState
 import cz.checkthat.data.BgCalendar
@@ -127,12 +130,24 @@ class ScreenshotTest(private val lang: String) {
         ),
     ))
 
-    private fun shot(name: String, colors: ColorScheme = SampleColors, content: @Composable () -> Unit) =
+    private fun shot(name: String, colors: ColorScheme = SampleColors, fontScale: Float = 1f, content: @Composable () -> Unit) =
         captureRoboImage("build/outputs/roborazzi/$name-$lang.png") {
             CheckThatTheme(colors) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { content() }
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { content() }
+                }
             }
         }
+
+    /** With the font of the system enlarged: the longest rows still have to fit. */
+    @Test fun largeFont() {
+        val item = item(tr("Víkendová akce", "Weekend trip"), "2026-11-28T08:00:00+01:00", "2026-11-29T16:00:00+01:00")
+            .copy(rrule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=SA", reminders = listOf(Reminder.before(15)))
+        shot("velke-pismo-polozka", fontScale = 1.3f) { NewItemContent(Draft.of(item, zone), onDraft = {}, onCancel = {}, onSave = {}, now = { now }) }
+        shot("velke-pismo-odpocet", fontScale = 1.3f) { CountdownForm(countdown(tr("Petr", "Peter"), "2005-12-28"), onSave = {}, onDelete = {}, onCancel = {}) }
+        shot("velke-pismo-odpocty", fontScale = 1.3f) { Countdowns() }
+        shot("velke-pismo-widget", fontScale = 1.3f) { WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), emptyList(), onChange = {}, onDone = {}) }
+    }
 
     @Test fun agenda() = shot("agenda") { Agenda() }
 

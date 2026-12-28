@@ -236,7 +236,8 @@ fun BackgroundCalendarsContent(
     val ids = calendars.map { it.id }
     val shown = drag.order?.let { order -> calendars.sortedBy { c -> order.indexOf(c.id).let { if (it < 0) order.size else it } } } ?: calendars
     Column(modifier.fillMaxSize().background(colors.surface).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        // (the arrow and the box in line with the cards' content)
+        Row(Modifier.fillMaxWidth().padding(start = if (selected == null) 11.5.dp else 17.5.dp, end = FIELD_MARGIN, top = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selected == null) {
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_chevron_left), T.back, tint = colors.onSurface)
@@ -249,18 +250,18 @@ fun BackgroundCalendarsContent(
                 TextButton({ onSelect(null) }) { Text(T.cancel) }
             }
         }
-        if (error.isNotEmpty()) Text(error, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), fontSize = 13.sp, color = colors.error)
+        if (error.isNotEmpty()) Text(error, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 6.dp), fontSize = 13.sp, color = colors.error)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Text(T.backgroundIntro, Modifier.padding(horizontal = 4.dp, vertical = 4.dp), fontSize = 14.sp,
+                Text(T.backgroundIntro, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 4.dp), fontSize = 14.sp,
                     lineHeight = 20.sp, color = colors.onSurfaceVariant)
             }
             if (calendars.isEmpty()) item {
-                Text(T.noCalendars, Modifier.fillMaxWidth().padding(vertical = 20.dp), fontSize = 15.sp, color = colors.onSurfaceVariant)
+                Text(T.noCalendars, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 20.dp), fontSize = 15.sp, color = colors.onSurfaceVariant)
             }
             items(shown, key = { it.id }) { calendar ->
                 val row = draggedRow(drag, calendar.id)
@@ -278,18 +279,18 @@ fun BackgroundCalendarsContent(
             }
             if (selected == null) {
                 item {
-                    FilledTonalButton(onAdd, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
+                    FilledTonalButton(onAdd, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), shape = RoundedCornerShape(16.dp)) {
                         Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(T.addCalendar, fontSize = 15.sp)
                     }
                 }
                 item {
-                    Text(T.backgroundHint, Modifier.padding(horizontal = 4.dp), fontSize = 13.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
+                    Text(T.backgroundHint, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
                 }
             }
         }
-        if (selected != null) Box(Modifier.fillMaxWidth().background(colors.surfaceContainer).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        if (selected != null) Box(Modifier.fillMaxWidth().background(colors.surfaceContainer).padding(horizontal = FIELD_MARGIN, vertical = 8.dp)) {
             TextButton(onDelete, Modifier.fillMaxWidth().height(48.dp), enabled = selected.isNotEmpty() && !deleting,
                 colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
                 if (deleting) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(T.delete, fontSize = 16.sp)
@@ -298,8 +299,6 @@ fun BackgroundCalendarsContent(
     }
 }
 
-private val CARD_SHAPE = RoundedCornerShape(20.dp)
-
 @Composable
 private fun CalendarCard(
     calendar: BgCalendar, now: Instant, zone: ZoneId, onOpen: (BgCalendar) -> Unit, onShow: (BgCalendar, Boolean) -> Unit,
@@ -307,9 +306,8 @@ private fun CalendarCard(
 ) {
     // (holding vibrates by itself)
     Row(
-        modifier.fillMaxWidth().clip(CARD_SHAPE).background(MaterialTheme.colorScheme.surfaceContainer)
-            .combinedClickable(onLongClick = onHold) { onOpen(calendar) }
-            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        modifier.tile(Modifier.combinedClickable(onLongClick = onHold) { onOpen(calendar) }, startGap = 0.dp, endGap = 0.dp,
+            fill = MaterialTheme.colorScheme.surfaceContainer).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CalendarInfo(calendar, now, zone)
@@ -325,16 +323,17 @@ private fun SelectableCard(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().clip(CARD_SHAPE).background(if (on) colors.surfaceContainerHighest else colors.surfaceContainer)
-            .toggleable(on, role = Role.Checkbox, onValueChange = onSelect)
-            // Dragging is out of reach for a screen reader
-            .semantics {
-                customActions = listOfNotNull(
-                    onUp?.let { CustomAccessibilityAction(T.moveUp) { it(); true } },
-                    onDown?.let { CustomAccessibilityAction(T.moveDown) { it(); true } },
-                )
-            }
-            .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        modifier.tile(
+            Modifier.toggleable(on, role = Role.Checkbox, onValueChange = onSelect)
+                // Dragging is out of reach for a screen reader
+                .semantics {
+                    customActions = listOfNotNull(
+                        onUp?.let { CustomAccessibilityAction(T.moveUp) { it(); true } },
+                        onDown?.let { CustomAccessibilityAction(T.moveDown) { it(); true } },
+                    )
+                },
+            startGap = 2.dp, endGap = 16.dp, fill = if (on) colors.surfaceContainerHighest else colors.surfaceContainer,
+        ).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(on, null, Modifier.padding(end = 14.dp))
@@ -352,7 +351,8 @@ private fun RowScope.CalendarInfo(calendar: BgCalendar, now: Instant, zone: Zone
     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
         Text(calendar.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = if (calendar.hidden) colors.onSurfaceVariant else colors.onSurface)
-        Text(calendarState(calendar, now, zone), fontSize = 13.sp, lineHeight = 17.sp,
+        // (a number stays with its unit)
+        Text(calendarState(calendar, now, zone).replace(Regex("(\\d) (?=\\p{L})"), "$1\u00A0"), fontSize = 13.sp, lineHeight = 17.sp,
             color = if (calendar.errorCode != null) colors.error else colors.onSurfaceVariant)
         Text(calendarCount(calendar, zone), fontSize = 13.sp, color = colors.onSurfaceVariant)
     }
@@ -487,15 +487,15 @@ fun CalendarFormContent(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding(),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = TEXT_MARGIN, end = FIELD_MARGIN), verticalAlignment = Alignment.CenterVertically) {
             Text(if (editing == null) T.addCalendar else T.editCalendar, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
             TextButton(onCancel) { Text(T.cancel) }
         }
         if (editing == null) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) {
                 listOf(false to T.subscription, true to T.uploadedFileChoice).forEachIndexed { i, (file, label) ->
                     SegmentedButton(
                         selected = form.fromFile == file,
@@ -507,7 +507,7 @@ fun CalendarFormContent(
         }
         if (!form.fromFile) {
             OutlinedTextField(
-                form.url, { onForm(form.copy(url = it, sourceError = "")) }, Modifier.fillMaxWidth(),
+                form.url, { onForm(form.copy(url = it, sourceError = "")) }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN),
                 label = { Text(T.calendarUrl) }, placeholder = { Text("https://…/calendar.ics") }, singleLine = true,
                 isError = form.sourceError.isNotEmpty(),
                 supportingText = { Text(form.sourceError.ifEmpty { T.calendarUrlHint }) },
@@ -515,30 +515,30 @@ fun CalendarFormContent(
             )
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(onPickFile, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp), enabled = !form.busy) {
+                OutlinedButton(onPickFile, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp), enabled = !form.busy) {
                     Icon(painterResource(R.drawable.ic_upload), null, Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(form.fileName ?: if (editing == null) T.pickFile else T.uploadNewer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(form.sourceError.ifEmpty { T.fileHint }, Modifier.padding(horizontal = 4.dp), fontSize = 12.sp, lineHeight = 16.sp,
+                Text(form.sourceError.ifEmpty { T.fileHint }, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 12.sp, lineHeight = 16.sp,
                     color = if (form.sourceError.isNotEmpty()) colors.error else colors.onSurfaceVariant)
             }
         }
         OutlinedTextField(
-            form.name, { onForm(form.copy(name = it, nameError = "")) }, Modifier.fillMaxWidth(),
+            form.name, { onForm(form.copy(name = it, nameError = "")) }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN),
             label = { Text(T.name) }, placeholder = { Text(T.nameFromCalendar) }, singleLine = true,
             isError = form.nameError.isNotEmpty(),
             supportingText = if (form.nameError.isNotEmpty()) ({ Text(form.nameError) }) else null,
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Material You", fontSize = 14.sp, color = colors.onSurfaceVariant)
+            Text("Material You", Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 14.sp, color = colors.onSurfaceVariant)
             for (row in (1..PALETTE_SIZE).chunked(PALETTE_SIZE / 2)) ColorRow(row.map { place ->
                 val hex = remember(wallpaper, place) { wallpaper.colorAt(place) }
                 ColorChoice(hex, T.wallpaperColor(place, PALETTE_SIZE), form.palette == place) { onForm(form.copy(color = hex, palette = place)) }
             })
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(T.fixedColors, fontSize = 14.sp, color = colors.onSurfaceVariant)
+            Text(T.fixedColors, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 14.sp, color = colors.onSurfaceVariant)
             ColorRow(BG_COLORS.mapIndexed { i, hex ->
                 ColorChoice(hex, T.colorNames[i], form.palette == null && hex.equals(form.color, ignoreCase = true)) {
                     onForm(form.copy(color = hex, palette = null))
@@ -547,24 +547,24 @@ fun CalendarFormContent(
         }
         // How its events will look
         Row(
-            Modifier.fillMaxWidth().background(colors.surfaceContainer, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.tile(startGap = 0.dp, fill = colors.surfaceContainer).padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) { BgStripe(bgArgb(form.color)) }
+            BgStripe(bgArgb(form.color))
             Text(T.sampleEvent, Modifier.weight(1f).padding(start = 12.dp), fontSize = 15.sp, color = colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${T.clock(java.time.LocalTime.of(9, 15))}–${T.clock(java.time.LocalTime.of(10, 45))}",
                 fontSize = 14.sp, color = colors.onSurfaceVariant)
         }
-        if (form.error.isNotEmpty()) Text(form.error, fontSize = 13.sp, color = colors.error)
-        if (editing != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (form.error.isNotEmpty()) Text(form.error, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, color = colors.error)
+        if (editing != null) Row(Modifier.padding(horizontal = FIELD_MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (editing.isUrl && onRefresh != null) OutlinedButton(onRefresh, enabled = !form.busy) { Text(T.refreshNow, maxLines = 1) }
             if (!form.fromFile || editing.isUrl) OutlinedButton(onPickFile, enabled = !form.busy) {
                 Text(T.uploadNewer, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         val ready = !form.busy && if (editing != null) true else if (form.fromFile) form.file != null else form.url.isNotBlank()
-        Button(onSave, Modifier.fillMaxWidth().height(52.dp), enabled = ready, shape = RoundedCornerShape(16.dp)) {
+        Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = ready, shape = RoundedCornerShape(16.dp)) {
             if (form.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
             else Text(if (editing == null) T.add else T.save, fontSize = 16.sp)
         }
@@ -575,7 +575,8 @@ private class ColorChoice(val hex: String, val label: String, val on: Boolean, v
 
 @Composable
 private fun ColorRow(choices: List<ColorChoice>) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    // (the circles are 5 dp inside their selection ring)
+    Row(Modifier.fillMaxWidth().padding(horizontal = ROW_MARGIN + ROW_PADDING - 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         choices.forEach { choice ->
             Box(
                 Modifier.size(40.dp).clip(CircleShape)
@@ -608,30 +609,31 @@ fun EventDetailContent(entry: BgEntry, now: LocalDateTime, zone: ZoneId, onCreat
     val m = moments(entry.asItem(), zone)
     val over = isOver(entry, now, zone)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding(),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
+        val edge = Modifier.padding(horizontal = ROW_MARGIN + ROW_PADDING)
+        Row(edge, verticalAlignment = Alignment.Top) {
             BgStripe(entry.color, width = 6.dp, height = 48.dp, modifier = Modifier.padding(top = 2.dp))
             Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(entry.title, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
                 Text(T.readOnly(entry.calendarName), fontSize = 13.sp, color = colors.onSurfaceVariant)
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(edge, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             m?.let { DetailLine(R.drawable.ic_clock, eventWhen(it) + if (over) " · ${T.over}" else "") }
             entry.event.location.trim().takeIf { it.isNotEmpty() }?.let { DetailLine(R.drawable.ic_place, it) }
             entry.event.rrule?.takeIf { it.isNotBlank() }?.let { DetailLine(R.drawable.ic_repeat, repeatLabel(it)) }
             entry.event.notes.trim().takeIf { it.isNotEmpty() }?.let { DetailLine(R.drawable.ic_notes, it) }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant))
-        FilledTonalButton(onCreateTask, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
+        RowLine()
+        FilledTonalButton(onCreateTask, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
             Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(T.createTask, fontSize = 15.sp)
         }
-        Text(T.createTaskHint, Modifier.padding(horizontal = 4.dp), fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant)
-        TextButton(onHide, Modifier.fillMaxWidth()) { Text(T.hideCalendar(entry.calendarName), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Text(T.createTaskHint, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant)
+        TextButton(onHide, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.hideCalendar(entry.calendarName), maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 

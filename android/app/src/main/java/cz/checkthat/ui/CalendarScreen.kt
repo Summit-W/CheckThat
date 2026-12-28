@@ -1,6 +1,7 @@
 package cz.checkthat.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +10,8 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -51,7 +55,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -81,6 +87,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -202,7 +209,7 @@ fun CalendarContent(
     }
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 28.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = TEXT_MARGIN, end = FIELD_MARGIN, top = 28.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(monthTitle(month), Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 OutlinedButton(
                     onClick = { scope.launch { list.animateScrollToItem(indexOf(today)) } },
@@ -247,8 +254,12 @@ private fun WeekRow(
             (0 until 7).forEach { i ->
                 val day = monday.plusDays(i.toLong())
                 val isToday = day == today
+                // The whole field takes the tap, the highlight stays clear of the week's lines and the days beside
+                val press = remember { MutableInteractionSource() }
                 Column(
-                    Modifier.weight(1f).fillMaxSize().clickable { onDay(if (day == selected) null else day) }.padding(top = 4.dp),
+                    Modifier.weight(1f).fillMaxSize().clickable(press, indication = null) { onDay(if (day == selected) null else day) }
+                        .padding(start = 2.dp, end = 2.dp, top = 3.dp, bottom = 2.dp).clip(ROW_SHAPE).indication(press, LocalIndication.current)
+                        .padding(top = 1.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(if (day.dayOfMonth == 1) T.monthsShort[day.monthValue - 1] else "", Modifier.height(12.dp),
@@ -317,6 +328,7 @@ private fun DayPanel(
     val colors = MaterialTheme.colorScheme
     val today = now.toLocalDate()
     val entries = remember(items, background, day, now) { daysWith(items, zone, day, day, background, now)[day].orEmpty() }
+    val timeWidth = timeWidth()
     var drag by remember { mutableFloatStateOf(0f) }
     val closeAt = with(LocalDensity.current) { 96.dp.toPx() }
     Column(
@@ -331,7 +343,7 @@ private fun DayPanel(
                     Orientation.Vertical,
                     onDragStopped = { if (drag > closeAt) onDay(null); drag = 0f },
                 )
-                .padding(start = 20.dp, end = 8.dp, top = 6.dp),
+                .padding(start = TEXT_MARGIN, end = 12.75.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(dayTitle(day, today), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -339,16 +351,32 @@ private fun DayPanel(
                 Icon(painterResource(R.drawable.ic_close), T.close, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
             }
         }
-        if (entries.isEmpty()) Text(T.nothingPlanned, Modifier.padding(start = 20.dp, top = 8.dp, bottom = 96.dp), fontSize = 15.sp,
+        if (entries.isEmpty()) Text(T.nothingPlanned, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 8.dp, bottom = 96.dp), fontSize = 15.sp,
             color = colors.onSurfaceVariant)
-        else LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 8.dp, end = 16.dp, bottom = 88.dp)) {
-            items(entries, key = { "${it.itemId}/${it.occurrence}" }) { entry -> DayPanelRow(entry, day, today, onOpen, onToggle) }
+        else LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 88.dp)) {
+            items(entries, key = { "${it.itemId}/${it.occurrence}" }) { entry -> DayPanelRow(entry, timeWidth, day, today, onOpen, onToggle) }
         }
     }
 }
 
+private val TIME_STYLE = TextStyle(fontSize = 13.sp, lineHeight = 17.sp)
+
+/** The width for the time, the same in all rows: two of the longest clocks shifted past each other, or the longest word of 'all day'. */
 @Composable
-private fun DayPanelRow(entry: DayEntry, day: LocalDate, today: LocalDate, onOpen: (DayEntry) -> Unit, onToggle: (DayEntry) -> Unit) {
+private fun timeWidth(): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = LocalTextStyle.current.merge(TIME_STYLE)
+    val clocks = listOf(LocalTime.of(0, 0), LocalTime.of(20, 0), LocalTime.of(22, 58)).map(T::clock)
+    val allDay = T.allDay
+    return remember(density, style, clocks, allDay) {
+        fun width(text: String) = with(density) { measurer.measure(text, style).size.width.toDp() }
+        maxOf(clocks.maxOf(::width) + 28.dp, allDay.split(' ').maxOf(::width) + 1.dp)
+    }
+}
+
+@Composable
+private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: LocalDate, onOpen: (DayEntry) -> Unit, onToggle: (DayEntry) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val missed = entry.bg == null && !entry.done && day < today
     val source = when {
@@ -358,24 +386,29 @@ private fun DayPanelRow(entry: DayEntry, day: LocalDate, today: LocalDate, onOpe
         else -> ""
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(ROW_SHAPE).clickable { onOpen(entry) }.alpha(if (entry.dim) 0.45f else 1f),
+        Modifier.tile(Modifier.clickable { onOpen(entry) }).heightIn(min = 50.dp).alpha(if (entry.dim) 0.45f else 1f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(entry.time, Modifier.width(92.dp).padding(start = 12.dp), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2,
-            color = colors.onSurfaceVariant)
+        // From above on the left, to below on the right; a clock never breaks in the middle
+        Column(Modifier.width(timeWidth)) {
+            Text(entry.time, style = TIME_STYLE, color = colors.onSurfaceVariant, softWrap = entry.allDay, maxLines = if (entry.allDay) 2 else 1)
+            if (entry.until.isNotEmpty()) Text(entry.until, Modifier.align(Alignment.End), style = TIME_STYLE,
+                color = colors.onSurfaceVariant, softWrap = false, maxLines = 1)
+        }
         Box(
             Modifier.size(40.dp).let { if (entry.bg == null) it.clip(CircleShape).clickable { onToggle(entry) } else it },
             contentAlignment = Alignment.Center,
         ) {
             when {
-                entry.bg != null -> BgStripe(entry.bg.color, height = 24.dp)
+                // (starts where the box does)
+                entry.bg != null -> BgStripe(entry.bg.color, height = 24.dp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 11.dp))
                 entry.done -> Box(Modifier.size(18.dp).background(colors.primary, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_check), T.undo, Modifier.size(12.dp), tint = colors.onPrimary)
                 }
                 else -> Box(Modifier.size(18.dp).border(2.dp, if (missed) colors.error else colors.outline, RoundedCornerShape(5.dp)))
             }
         }
-        Column(Modifier.weight(1f).padding(start = 4.dp, top = 4.dp, bottom = 4.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             Text(entry.title, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
             if (source.isNotEmpty()) Text(source, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (missed) colors.error else colors.onSurfaceVariant)

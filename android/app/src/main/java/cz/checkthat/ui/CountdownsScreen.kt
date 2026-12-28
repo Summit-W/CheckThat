@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,11 +107,11 @@ fun CountdownsContent(
     val colors = MaterialTheme.colorScheme
     var askDefaults by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
-        Text(T.countdowns, Modifier.padding(start = 20.dp, top = 28.dp, bottom = 8.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(T.countdowns, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 28.dp, bottom = 8.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Row(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp)).background(colors.surfaceContainerHigh)
-                .clickable { askDefaults = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.padding(top = 4.dp, bottom = 8.dp)
+                .tile(Modifier.clickable { askDefaults = true }, startGap = 1.75.dp, endGap = 6.dp, fill = colors.surfaceContainerHigh)
+                .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(painterResource(R.drawable.ic_bell), null, Modifier.size(20.dp), tint = colors.primary)
@@ -125,21 +125,25 @@ fun CountdownsContent(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(T.noCountdowns, color = colors.onSurfaceVariant, fontSize = 16.sp)
             }
-        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp)) {
+        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
             items(rows, key = { it.id }) { row ->
                 Column {
-                    Row(Modifier.fillMaxWidth().height(68.dp).clip(ROW_SHAPE).clickable { onOpen(row.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        CountdownIcon(row.birthday, 42)
+                    // The icon and the days are both 44 dp, so 12 dp stay above and below
+                    Row(
+                        Modifier.tile(Modifier.clickable { onOpen(row.id) }, startGap = 0.dp).heightIn(min = 68.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CountdownIcon(row.birthday, 44)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(row.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(row.sub, fontSize = 13.sp, color = colors.onSurfaceVariant)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(row.days.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = colors.primary, lineHeight = 28.sp)
-                            Text(daysWord(row.days), fontSize = 12.sp, color = colors.onSurfaceVariant)
+                            Text(daysWord(row.days), fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant)
                         }
                     }
-                    HorizontalDivider(color = colors.outlineVariant)
+                    RowLine()
                 }
             }
         }
@@ -211,28 +215,28 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
     var confirm by remember { mutableStateOf(false) }
 
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = TEXT_MARGIN, end = FIELD_MARGIN), verticalAlignment = Alignment.CenterVertically) {
             Text(if (editing != null) T.editCountdown else T.newCountdown, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(onCancel) { Text(T.cancel, fontSize = 15.sp) }
         }
         OutlinedTextField(
-            name, { name = it }, Modifier.fillMaxWidth(), label = { Text(T.name) }, singleLine = true,
+            name, { name = it }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN), label = { Text(T.name) }, singleLine = true,
             shape = RoundedCornerShape(14.dp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = colors.surface, focusedContainerColor = colors.surface),
         )
         Column {
-            HorizontalDivider(color = colors.outlineVariant)
+            RowLine()
             SwitchRow(T.birthday, birthday) { birthday = it }
-            Row(Modifier.fillMaxWidth().height(60.dp).clip(ROW_SHAPE).clickable { picking = true }, verticalAlignment = Alignment.CenterVertically) {
-                Text(T.dateLabel, Modifier.weight(1f), fontSize = 16.sp)
+            Row(Modifier.tile(Modifier.clickable { picking = true }).heightIn(min = 60.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(T.dateLabel, Modifier.weight(1f).padding(end = 8.dp), fontSize = 16.sp)
                 Text(date?.let { if (yearKnown) T.dateWithYear(it) else T.date(it) } ?: T.pick,
                     color = if (date == null) colors.primary else colors.onSurfaceVariant, fontSize = 15.sp)
             }
-            HorizontalDivider(color = colors.outlineVariant)
+            RowLine()
             SwitchRow(if (birthday) T.yearOfBirthKnown else T.withYear, yearKnown) { yearKnown = it }
             SwitchRow(T.reminders, reminders, T.defaultRemindersShort) { reminders = it }
         }
@@ -250,9 +254,9 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
                 ))
             },
             enabled = name.isNotBlank() && date != null,
-            modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), shape = RoundedCornerShape(16.dp),
         ) { Text(T.save, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
-        if (onDelete != null) TextButton({ confirm = true }, Modifier.fillMaxWidth()) { Text(T.delete, color = colors.error, fontSize = 15.sp) }
+        if (onDelete != null) TextButton({ confirm = true }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.delete, color = colors.error, fontSize = 15.sp) }
     }
     if (picking) {
         val initial = date ?: LocalDate.now()
@@ -281,13 +285,16 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
 private fun SwitchRow(label: String, value: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column {
-        Row(Modifier.fillMaxWidth().height(if (sub != null) 64.dp else 52.dp).clip(ROW_SHAPE).clickable { onChange(!value) }, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        Row(
+            Modifier.tile(Modifier.clickable { onChange(!value) }, endGap = 0.dp).heightIn(min = if (sub != null) 64.dp else 52.dp).padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(label, fontSize = 16.sp)
                 if (sub != null) Text(sub, fontSize = 13.sp, color = colors.onSurfaceVariant)
             }
             Switch(value, onCheckedChange = onChange)
         }
-        HorizontalDivider(color = colors.outlineVariant)
+        RowLine()
     }
 }

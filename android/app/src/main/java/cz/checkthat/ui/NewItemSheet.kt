@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,7 +24,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +53,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.checkthat.R
@@ -135,20 +138,19 @@ fun NewItemContent(
     if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
 
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
-            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = TEXT_MARGIN, end = FIELD_MARGIN), verticalAlignment = Alignment.CenterVertically) {
             Text(if (draft.editing != null) T.editItem else T.newItem, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(onCancel) { Text(T.cancel, fontSize = 15.sp) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (draft.editing != null) T.title else T.whatAndWhen, fontSize = 13.sp, color = colors.onSurfaceVariant)
+            Text(if (draft.editing != null) T.title else T.whatAndWhen, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, color = colors.onSurfaceVariant)
             OutlinedTextField(
                 value = draft.text,
                 onValueChange = { onDraft(draft.withText(it, now())) },
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).focusRequester(focus),
                 placeholder = { Text(T.whatAndWhenExample) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -157,7 +159,7 @@ fun NewItemContent(
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = colors.surface, focusedContainerColor = colors.surface),
             )
             draft.recognized?.takeIf { it.found }?.let { r ->
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                FlowRow(Modifier.padding(horizontal = TEXT_MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(T.recognized, fontSize = 13.sp, color = colors.onSurfaceVariant)
                     Chip(pointLabel(r.startDay!!, r.startTime))
@@ -170,17 +172,17 @@ fun NewItemContent(
         }
 
         Column {
-            HorizontalDivider(color = colors.outlineVariant)
-            FormRow(T.allDay.capitalized(), Modifier.clip(ROW_SHAPE).clickable { onDraft(draft.withAllDay(!draft.allDay, now())) }) {
+            RowLine()
+            FormRow(T.allDay.capitalized(), Modifier.clickable { onDraft(draft.withAllDay(!draft.allDay, now())) }, endGap = 0.dp) {
                 Switch(draft.allDay, onCheckedChange = { onDraft(draft.withAllDay(it, now())) })
             }
-            FormRow(T.start, height = 60) {
+            FormRow(T.start, endGap = 0.dp, height = 60) {
                 Field(draft.day?.let(T::shortDate) ?: T.noDate) { picking = Pick.StartDay }
                 if (!draft.allDay && draft.day != null) Field(draft.time?.let(T::clock) ?: T.time) { picking = Pick.StartTime }
             }
             if (draft.day != null) {
                 if (draft.hasEnd) {
-                    FormRow(T.end, height = 60) {
+                    FormRow(T.end, endGap = 12.75.dp, height = 60) {
                         Field(draft.endDay?.let(T::shortDate) ?: T.dateLabel) { picking = Pick.EndDay }
                         if (!draft.allDay) Field(draft.endTime?.let(T::clock) ?: T.time) { picking = Pick.EndTime }
                         IconButton(onClick = { onDraft(draft.withEnd(false)) }, Modifier.size(width = 36.dp, height = 44.dp)) {
@@ -188,17 +190,15 @@ fun NewItemContent(
                         }
                     }
                 } else {
-                    FormRow(T.end, Modifier.clip(ROW_SHAPE).clickable { onDraft(draft.withEnd(true)) }) {
+                    FormRow(T.end, Modifier.clickable { onDraft(draft.withEnd(true)) }) {
                         Text(T.add, color = colors.primary, fontSize = 15.sp)
                     }
                 }
             }
             var repeatMenu by remember { mutableStateOf(false) }
-            Box {
-                FormRow(T.repeat, Modifier.clip(ROW_SHAPE).clickable(enabled = draft.day != null) { repeatMenu = true }) {
-                    Text(if (draft.day == null) T.dateFirst else repeatLabel(draft.rrule), color = colors.onSurfaceVariant)
-                }
-                DropdownMenu(repeatMenu, onDismissRequest = { repeatMenu = false }) {
+            Column {
+                FormRow(T.repeat, Modifier.clickable(enabled = draft.day != null) { repeatMenu = true }, value = if (draft.day == null) T.dateFirst else repeatLabel(draft.rrule))
+                DropdownMenu(repeatMenu, onDismissRequest = { repeatMenu = false }, offset = DpOffset(FIELD_MARGIN, 0.dp)) {
                     RepeatChoice.entries.forEach { choice ->
                         DropdownMenuItem(text = { Text(choice.label) }, onClick = {
                             repeatMenu = false
@@ -209,11 +209,9 @@ fun NewItemContent(
                 }
             }
             var reminderMenu by remember { mutableStateOf(false) }
-            Box {
-                FormRow(T.reminder, Modifier.clip(ROW_SHAPE).clickable(enabled = draft.day != null) { reminderMenu = true }) {
-                    Text(if (draft.day == null) T.dateFirst else reminderLabel(draft.reminder), color = colors.onSurfaceVariant)
-                }
-                DropdownMenu(reminderMenu, onDismissRequest = { reminderMenu = false }) {
+            Column {
+                FormRow(T.reminder, Modifier.clickable(enabled = draft.day != null) { reminderMenu = true }, value = if (draft.day == null) T.dateFirst else reminderLabel(draft.reminder))
+                DropdownMenu(reminderMenu, onDismissRequest = { reminderMenu = false }, offset = DpOffset(FIELD_MARGIN, 0.dp)) {
                     (if (draft.allDay) DAY_REMINDERS else TIMED_REMINDERS).forEach { choice ->
                         DropdownMenuItem(text = { Text(choice.label) }, onClick = {
                             reminderMenu = false
@@ -225,10 +223,10 @@ fun NewItemContent(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(T.note, fontSize = 13.sp, color = colors.onSurfaceVariant)
+            Text(T.note, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, color = colors.onSurfaceVariant)
             OutlinedTextField(
                 value = draft.notes, onValueChange = { onDraft(draft.copy(notes = it)) },
-                modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text(T.noteHint) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN), minLines = 2, placeholder = { Text(T.noteHint) },
                 shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = colors.surface, focusedContainerColor = colors.surface),
@@ -236,13 +234,13 @@ fun NewItemContent(
         }
 
         val problem = draft.problem(zone)
-        if (problem != null && draft.text.isNotBlank()) Text(problem, color = colors.error, fontSize = 13.sp)
-        Button(onSave, Modifier.fillMaxWidth().height(52.dp), enabled = problem == null, shape = RoundedCornerShape(16.dp)) {
+        if (problem != null && draft.text.isNotBlank()) Text(problem, Modifier.padding(horizontal = TEXT_MARGIN), color = colors.error, fontSize = 13.sp)
+        Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = problem == null, shape = RoundedCornerShape(16.dp)) {
             Text(T.save, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
         if (onDelete != null) {
             var confirm by remember { mutableStateOf(false) }
-            TextButton({ confirm = true }, Modifier.fillMaxWidth()) {
+            TextButton({ confirm = true }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) {
                 Text(T.delete, color = colors.error, fontSize = 15.sp)
             }
             if (confirm) AlertDialog(
@@ -350,14 +348,25 @@ private fun Chip(text: String) {
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSecondaryContainer)
 }
 
+/** A row with its [value] as text: a long one wraps, the label stays whole. */
 @Composable
-private fun FormRow(label: String, modifier: Modifier = Modifier, height: Int = 52, content: @Composable () -> Unit) {
+private fun FormRow(label: String, click: Modifier, value: String) {
+    // (aligned to the end, a text keeps no gap after its last letter)
+    Row(Modifier.tile(click, endGap = 0.dp).heightIn(min = 52.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 16.sp)
+        Text(value, Modifier.weight(1f).padding(start = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+    }
+    RowLine()
+}
+
+@Composable
+private fun FormRow(label: String, click: Modifier = Modifier, endGap: Dp = TEXT_GAP, height: Int = 52, content: @Composable () -> Unit) {
     Column {
-        Row(modifier.fillMaxWidth().height(height.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), fontSize = 16.sp)
+        Row(Modifier.tile(click, endGap = endGap).heightIn(min = height.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f).padding(end = 8.dp), fontSize = 16.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { content() }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        RowLine()
     }
 }
 
