@@ -5,13 +5,17 @@ import android.util.Log
 import android.content.Context
 import androidx.room.withTransaction
 import cz.checkthat.logic.BgEntry
+import cz.checkthat.logic.PALETTE_SIZE
+import cz.checkthat.logic.Wallpaper
 import cz.checkthat.logic.addToOutbox
 import cz.checkthat.logic.bgEntries
 import cz.checkthat.logic.afterSent
+import cz.checkthat.logic.colorAt
 import cz.checkthat.logic.completedVersion
 import cz.checkthat.logic.doneVersion
 import cz.checkthat.logic.incoming
 import cz.checkthat.logic.mustRestart
+import cz.checkthat.logic.nearestFixed
 import cz.checkthat.logic.stampAfter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,9 +85,9 @@ class Repo(context: Context) {
         dao.closedJson().map { it.toItem() }.filter { it.deletedAt == null && it.doneAt != null }
     }
 
-    /** The background calendars, hidden ones too, in the order they were added. */
+    /** The background calendars, hidden ones too, in the user's order. */
     suspend fun calendars(): List<BgCalendar> = withContext(Dispatchers.IO) {
-        dao.calendarJson().map { it.toBgCalendar() }.filter { it.deletedAt == null }.sortedBy { it.createdAt }
+        dao.calendarJson().map { it.toBgCalendar() }.filter { it.deletedAt == null }.sortedWith(compareBy({ it.position }, { it.createdAt }))
     }
 
     /** The events of the background calendars that are shown. */
@@ -115,14 +119,24 @@ class Repo(context: Context) {
     // ── background calendars: changed on the server right away (it owns them) ──
 
     /** Adds a subscription. A failure carries the server's reason in [ApiException.code]. */
-    suspend fun addCalendar(name: String?, color: String?, url: String): Result<BgCalendar> =
-        calendarCall { it.addCalendar(name, color, url) }
+    suspend fun addCalendar(name: String?, color: ColorPick?, url: String): Result<BgCalendar> =
+        calendarCall { api -> withColor(color) { api.addCalendar(name, it, url) } }
 
-    suspend fun addCalendarFile(name: String?, color: String?, filename: String, ics: ByteArray): Result<BgCalendar> =
-        calendarCall { it.addCalendarFile(name, color, filename, ics) }
+    suspend fun addCalendarFile(name: String?, color: ColorPick?, filename: String, ics: ByteArray): Result<BgCalendar> =
+        calendarCall { api -> withColor(color) { api.addCalendarFile(name, it, filename, ics) } }
 
-    suspend fun updateCalendar(id: String, fields: CalendarFields): Result<BgCalendar> =
-        calendarCall { it.updateCalendar(id, fields) }
+    suspend fun updateCalendar(id: String, fields: CalendarFields): Result<BgCalendar> = calendarCall { api ->
+        withColor(fields.color?.let { ColorPick(it, fields.palette) }) { api.updateCalendar(id, fields.copy(color = it?.hex, palette = it?.palette)) }
+    }
+
+    /** A server older than colours from the wallpaper refuses them: it gets the nearest fixed one. */
+    private fun withColor(color: ColorPick?, call: (ColorPick?) -> BgCalendar): BgCalendar =
+        try {
+            call(color)
+        } catch (e: ApiException) {
+            if (color?.palette == null || e.code != "invalid_color") throw e
+            call(ColorPick(nearestFixed(color.hex)))
+        }
 
     suspend fun uploadCalendarFile(id: String, ics: ByteArray): Result<BgCalendar> =
         calendarCall { it.uploadCalendarFile(id, ics) }
@@ -161,6 +175,59 @@ class Repo(context: Context) {
             }
         }
     }
+
+    // ── the wallpaper's colours ─────────────────────────────────
+
+    /** The palettes the system has now. */
+    var wallpaper: () -> Wallpaper = {
+        Wallpaper(app.getColor(android.R.color.system_accent1_200), app.getColor(android.R.color.system_accent2_200),
+            app.getColor(android.R.color.system_accent3_200))
+    }
+
+    /**
+     * After a change of the wallpaper, counts the colours made from it again in the local copy; [sendColors] then
+     * sends them. Compared only with the palette this phone used last, never with the server's colours: two phones
+     * with different wallpapers would otherwise overwrite each other for ever. Returns whether a colour changed.
+     */
+    private suspend fun recolor(now: Wallpaper): Boolean {
+        val last = prefs.getString("palette", null)
+        if (last == now.toString()) return false
+        if (last == null) {
+            // The first time there is nothing to compare: the calendars may have their colours from another phone
+            prefs.edit().putString("palette", now.toString()).apply()
+            return false
+        }
+        prefs.edit().putString("palette", UNSENT).apply()
+        val changed = paletteCalendars().mapNotNull { c -> c.copy(color = now.colorAt(c.palette!!)).takeIf { it != c } }
+        dao.putCalendars(changed.map { it.toRow() })
+        return changed.isNotEmpty()
+    }
+
+    /** Sends the colours of a new wallpaper; a failure leaves them for the next sync. Returns whether any were sent. */
+    private suspend fun sendColors(api: Api, now: Wallpaper): Boolean {
+        if (prefs.getString("palette", null) != UNSENT) return false
+        val calendars = paletteCalendars()
+        for (id in calendars.map { it.id }) {
+            // Read again: its colour may have been picked by hand while the ones before were sent
+            val place = paletteCalendars().firstOrNull { it.id == id }?.palette ?: continue
+            try {
+                storeCalendars(api, listOf(withColor(ColorPick(now.colorAt(place), place)) {
+                    api.updateCalendar(id, CalendarFields(color = it?.hex, palette = it?.palette))
+                }))
+            } catch (e: ApiException) {
+                if (e.status != 404 && e.status != 422) throw e
+                // Deleted meanwhile, or refused for good: the others still go, and the next sync
+                // downloads everything, so this one shows what the server has
+                Log.w("CheckThat", "the colour of calendar $id was refused: ${e.code}")
+                dao.putMeta(MetaRow("data", ""))
+            }
+        }
+        prefs.edit().putString("palette", now.toString()).apply()
+        return calendars.isNotEmpty()
+    }
+
+    private suspend fun paletteCalendars() = dao.calendarJson().map { it.toBgCalendar() }
+        .filter { it.deletedAt == null && it.palette in 1..PALETTE_SIZE }
 
     // ── changes made here ───────────────────────────────────────
 
@@ -265,9 +332,12 @@ class Repo(context: Context) {
             // (most of them) leaves the alarms as they are and draws nothing again
             var dataChanged = false
             val ok = try {
+                val wallpaper = wallpaper()
+                dataChanged = recolor(wallpaper)
                 val refused = sendOutbox(api)
-                dataChanged = refused.isNotEmpty()
+                dataChanged = refused.isNotEmpty() || dataChanged
                 dataChanged = pull(api) || dataChanged
+                dataChanged = sendColors(api, wallpaper) || dataChanged
                 _status.update {
                     it.copy(state = SyncStatus.State.Ok, lastSync = Instant.now(),
                         message = refused.joinToString(", "))
@@ -411,8 +481,10 @@ class Repo(context: Context) {
     }
 
     private companion object {
-        /** Grows when the local copy must be fetched again in full (it lacked something): 3 = background calendars. */
-        const val DATA_VERSION = "3"
+        /** Grows when the local copy must be fetched again in full (it lacked something): 3 = background calendars, 4 = their palette and position. */
+        const val DATA_VERSION = "4"
+        /** In place of the last palette while its colours wait to be sent */
+        const val UNSENT = "unsent"
         /** Records of each kind the server takes in one POST. */
         const val MAX_BATCH = 1000
     }

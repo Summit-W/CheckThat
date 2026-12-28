@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -80,6 +81,7 @@ import cz.checkthat.data.ApiException
 import cz.checkthat.data.BG_COLORS
 import cz.checkthat.data.BgCalendar
 import cz.checkthat.data.CalendarFields
+import cz.checkthat.data.ColorPick
 import cz.checkthat.data.Repo
 import cz.checkthat.data.bgArgb
 import cz.checkthat.logic.BgEntry
@@ -88,7 +90,12 @@ import cz.checkthat.logic.calendarCount
 import cz.checkthat.logic.calendarNameOf
 import cz.checkthat.logic.calendarState
 import cz.checkthat.logic.eventWhen
-import cz.checkthat.logic.firstFreeColor
+import cz.checkthat.logic.DARK_TEXT
+import cz.checkthat.logic.PALETTE_SIZE
+import cz.checkthat.logic.Wallpaper
+import cz.checkthat.logic.colorAt
+import cz.checkthat.logic.darkTextOn
+import cz.checkthat.logic.freePlace
 import cz.checkthat.logic.isOver
 import cz.checkthat.logic.moments
 import cz.checkthat.logic.repeatLabel
@@ -100,8 +107,8 @@ import java.time.ZoneId
 // Background calendars (docs/design/podklady/): their list in the settings, adding and changing one,
 // and the read-only detail of an event.
 
-/** The text on a calendar's colour: always dark, the colours are light enough. */
-val OnBgColor = Color(0xFF101014)
+/** The text on a calendar's colour: dark or white, whichever reads better. */
+fun textOn(fill: Color): Color = if (darkTextOn(fill.toArgb())) Color(DARK_TEXT) else Color.White
 
 /** The stripe a background event has in place of the check box. */
 @Composable
@@ -215,6 +222,8 @@ data class CalendarForm(
     val url: String = "",
     val name: String = "",
     val color: String = BG_COLORS.first(),
+    /** The place of a colour from the wallpaper; null for a fixed one */
+    val palette: Int? = null,
     val fileName: String? = null,
     val file: ByteArray? = null,
     /** The problem with the address or the file, shown under it */
@@ -251,10 +260,12 @@ fun CalendarSheet(repo: Repo, editing: BgCalendar?, calendars: List<BgCalendar>,
     val context = LocalContext.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    val wallpaper = remember { repo.wallpaper() }
     var form by remember(editing) {
         mutableStateOf(
-            if (editing == null) CalendarForm(color = firstFreeColor(calendars))
-            else CalendarForm(fromFile = !editing.isUrl, url = editing.url.orEmpty(), name = editing.name, color = editing.color)
+            if (editing == null) wallpaper.freePlace(calendars).let { CalendarForm(color = wallpaper.colorAt(it), palette = it) }
+            else CalendarForm(fromFile = !editing.isUrl, url = editing.url.orEmpty(), name = editing.name,
+                color = editing.color, palette = editing.palette)
         )
     }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -292,19 +303,23 @@ fun CalendarSheet(repo: Repo, editing: BgCalendar?, calendars: List<BgCalendar>,
         CalendarFormContent(
             form = form,
             editing = editing,
+            wallpaper = wallpaper,
             onForm = { form = it },
             onPickFile = { picker.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain")) },
             onCancel = { close() },
             onSave = {
                 val name = form.name.trim().ifEmpty { null }
+                val color = ColorPick(form.color, form.palette)
                 if (editing == null) {
                     val file = form.file
-                    if (form.fromFile && file != null) run({ repo.addCalendarFile(name, form.color, form.fileName ?: "calendar.ics", file) })
-                    else run({ repo.addCalendar(name, form.color, form.url.trim()) })
+                    if (form.fromFile && file != null) run({ repo.addCalendarFile(name, color, form.fileName ?: "calendar.ics", file) })
+                    else run({ repo.addCalendar(name, color, form.url.trim()) })
                 } else {
+                    val recolored = form.palette != editing.palette || form.color != editing.color
                     val fields = CalendarFields(
                         name = name?.takeIf { it != editing.name },
-                        color = form.color.takeIf { it != editing.color },
+                        color = form.color.takeIf { recolored },
+                        palette = form.palette.takeIf { recolored },
                         url = form.url.trim().takeIf { editing.isUrl && it != editing.url.orEmpty() },
                     )
                     if (fields == CalendarFields()) close() else run({ repo.updateCalendar(editing.id, fields) })
@@ -332,6 +347,7 @@ fun CalendarSheet(repo: Repo, editing: BgCalendar?, calendars: List<BgCalendar>,
 fun CalendarFormContent(
     form: CalendarForm,
     editing: BgCalendar?,
+    wallpaper: Wallpaper,
     onForm: (CalendarForm) -> Unit,
     onPickFile: () -> Unit,
     onCancel: () -> Unit,
@@ -384,20 +400,21 @@ fun CalendarFormContent(
             isError = form.nameError.isNotEmpty(),
             supportingText = if (form.nameError.isNotEmpty()) ({ Text(form.nameError) }) else null,
         )
-        Text(T.color, fontSize = 14.sp, color = colors.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BG_COLORS.forEachIndexed { i, hex ->
-                val on = hex.equals(form.color, ignoreCase = true)
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape)
-                        .selectable(on, role = Role.RadioButton) { onForm(form.copy(color = hex)) }
-                        .semantics { contentDescription = T.colorNames[i] }
-                        .let { if (on) it.border(2.dp, colors.onSurface, CircleShape) else it }
-                        .padding(5.dp).background(Color(bgArgb(hex)), CircleShape)
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Material You", fontSize = 14.sp, color = colors.onSurfaceVariant)
+            for (row in (1..PALETTE_SIZE).chunked(PALETTE_SIZE / 2)) ColorRow(row.map { place ->
+                val hex = remember(wallpaper, place) { wallpaper.colorAt(place) }
+                ColorChoice(hex, T.wallpaperColor(place, PALETTE_SIZE), form.palette == place) { onForm(form.copy(color = hex, palette = place)) }
+            })
         }
-        Text(T.colorHint, fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(T.fixedColors, fontSize = 14.sp, color = colors.onSurfaceVariant)
+            ColorRow(BG_COLORS.mapIndexed { i, hex ->
+                ColorChoice(hex, T.colorNames[i], form.palette == null && hex.equals(form.color, ignoreCase = true)) {
+                    onForm(form.copy(color = hex, palette = null))
+                }
+            })
+        }
         // How its events will look
         Row(
             Modifier.fillMaxWidth().background(colors.surfaceContainer, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -423,6 +440,23 @@ fun CalendarFormContent(
         }
         if (onDelete != null) TextButton(onDelete, Modifier.fillMaxWidth(), enabled = !form.busy) {
             Text(T.delete, color = colors.error)
+        }
+    }
+}
+
+private class ColorChoice(val hex: String, val label: String, val on: Boolean, val onPick: () -> Unit)
+
+@Composable
+private fun ColorRow(choices: List<ColorChoice>) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        choices.forEach { choice ->
+            Box(
+                Modifier.size(40.dp).clip(CircleShape)
+                    .selectable(choice.on, role = Role.RadioButton, onClick = choice.onPick)
+                    .semantics { contentDescription = choice.label }
+                    .let { if (choice.on) it.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else it }
+                    .padding(5.dp).background(Color(bgArgb(choice.hex)), CircleShape)
+            )
         }
     }
 }

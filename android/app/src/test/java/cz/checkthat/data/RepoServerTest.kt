@@ -3,7 +3,11 @@ package cz.checkthat.data
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import cz.checkthat.logic.Draft
+import cz.checkthat.logic.colorAt
 import cz.checkthat.logic.stampAfter
+import cz.checkthat.ui.BLUE
+import cz.checkthat.ui.PINK
+import cz.checkthat.ui.wallpaperOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -315,5 +319,40 @@ class RepoServerTest {
         assertTrue(repo.backgroundEntries().isEmpty())
         repo.deleteCalendar(shifts.id).getOrThrow()
         assertTrue(repo.calendars().isEmpty())
+    }
+
+    @Test fun coloursFollowTheWallpaperOnce() = runBlocking {
+        var wallpaper = wallpaperOf(PINK)
+        repo.wallpaper = { wallpaper }
+        assertTrue(repo.connect(url, token).isSuccess)
+        assertTrue(repo.sync())
+        val day = java.time.LocalDate.now(ZoneId.of("Europe/Prague")).plusDays(1)
+        val file = ics("X", "X", day).toByteArray()
+        val auto = repo.addCalendarFile("Auto", ColorPick(wallpaper.colorAt(3), 3), "x.ics", file).getOrThrow()
+        val fixed = repo.addCalendarFile("Fixed", ColorPick("#2FA39A"), "y.ics", file).getOrThrow()
+        assertEquals(3 to null, auto.palette to fixed.palette)
+        fun onServer(id: String) = other().pull(0).calendars.single { it.id == id }
+
+        // Offline the new colour shows at once and waits; back online it goes up
+        wallpaper = wallpaperOf(BLUE)
+        stopServer()
+        assertFalse(repo.sync())
+        assertEquals(wallpaper.colorAt(3), repo.calendars().single { it.id == auto.id }.color)
+        startServer()
+        assertTrue(repo.sync())
+        assertEquals(wallpaper.colorAt(3) to 3, onServer(auto.id).let { it.color to it.palette })
+        assertEquals("#2FA39A", onServer(fixed.id).color)
+
+        // Another phone paints it by its own wallpaper: this one takes it over and doesn't send its own again
+        val theirs = wallpaperOf(120f).colorAt(3)
+        other().updateCalendar(auto.id, CalendarFields(color = theirs, palette = 3))
+        assertTrue(repo.sync())
+        assertTrue(repo.sync())
+        assertEquals(theirs, repo.calendars().single { it.id == auto.id }.color)
+        assertEquals(theirs, onServer(auto.id).color)
+        // Sent changes leave nothing to do for the next sync
+        val rev = other().pull(0).rev
+        repo.sync()
+        assertEquals(rev, other().pull(0).rev)
     }
 }

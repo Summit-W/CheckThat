@@ -16,6 +16,7 @@ import cz.checkthat.data.BgEvent
 import cz.checkthat.data.Item
 import cz.checkthat.logic.T
 import cz.checkthat.logic.bgEntries
+import cz.checkthat.logic.colorAt
 import cz.checkthat.data.Reminder
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.logic.Draft
@@ -214,15 +215,15 @@ class ScreenshotTest(private val lang: String) {
 
     @Test fun addCalendar() = shot("pridat-podklad") {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
-            CalendarFormContent(CalendarForm(url = "https://example.com/rozvrh.ics", name = tr("Rozvrh", "Timetable"), color = "#5BB8E8"),
-                null, onForm = {}, onPickFile = {}, onCancel = {}, onSave = {})
+            CalendarFormContent(CalendarForm(url = "https://example.com/rozvrh.ics", name = tr("Rozvrh", "Timetable"), color = wallpaperOf(BLUE).colorAt(3), palette = 3),
+                null, wallpaperOf(BLUE), onForm = {}, onPickFile = {}, onCancel = {}, onSave = {})
         }
     }
 
     @Test fun editCalendar() = shot("upravit-podklad") {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
             CalendarFormContent(CalendarForm(url = sport.url!!, name = sport.name, color = sport.color, sourceError = T.calendarError("unreachable")),
-                sport, onForm = {}, onPickFile = {}, onCancel = {}, onSave = {}, onRefresh = {}, onDelete = {})
+                sport, wallpaperOf(BLUE), onForm = {}, onPickFile = {}, onCancel = {}, onSave = {}, onRefresh = {}, onDelete = {})
         }
     }
 

@@ -69,7 +69,7 @@ batch's records one by one and drop the refused ones (a notice names them).
    deleted ones once they don't wait in the outbox (`mergeChanges`); one opened again elsewhere
    comes back with the sync. Android keeps ticked-off items for the history in its calendar and
    drops deleted ones. After a sync that brought nothing, clients don't redraw or replan anything.
-8. **Local format.** Each client keeps a `DATA_VERSION` with its copy (now 3). An update that
+8. **Local format.** Each client keeps a `DATA_VERSION` with its copy (3 on the desktops, 4 on Android). An update that
    needs more than the copy holds raises it, and the client downloads from 0 once.
 
 ## Changing the protocol

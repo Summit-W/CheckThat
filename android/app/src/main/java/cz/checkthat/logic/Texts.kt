@@ -291,9 +291,9 @@ interface Texts {
     val pickFile: String
     val fileHint: String
     val nameFromCalendar: String
-    val color: String
     val colorNames: List<String>
-    val colorHint: String
+    val fixedColors: String
+    fun wallpaperColor(place: Int, total: Int): String
     val sampleEvent: String
     val uploadNewer: String
     val refreshNow: String
@@ -592,9 +592,9 @@ class TableTexts(override val code: String) : Texts {
     override val pickFile = s("pickFile")
     override val fileHint = s("fileHint")
     override val nameFromCalendar = s("nameFromCalendar")
-    override val color = s("color")
     override val colorNames = list("colorNames")
-    override val colorHint = s("colorHint")
+    override val fixedColors = s("fixedColors")
+    override fun wallpaperColor(place: Int, total: Int) = f("wallpaperColor", "place" to place, "total" to total)
     override val sampleEvent = s("sampleEvent")
     override val uploadNewer = s("uploadNewer")
     override val refreshNow = s("refreshNow")

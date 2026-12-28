@@ -5,6 +5,7 @@ import android.content.res.Resources
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import cz.checkthat.logic.Wallpaper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,6 +30,12 @@ fun paletteOf(hue: Float): SystemColors = { id ->
         else -> 0f to 8f
     }
     Color(ColorUtils.M3HCTToColor((hue + shift) % 360, chroma, 100 - number.toInt() / 10f))
+}
+
+/** The accents of the same wallpaper, as the calendars' colours are made from them. */
+fun wallpaperOf(hue: Float): Wallpaper = paletteOf(hue).let { palette ->
+    Wallpaper(palette(android.R.color.system_accent1_200).toArgb(), palette(android.R.color.system_accent2_200).toArgb(),
+        palette(android.R.color.system_accent3_200).toArgb())
 }
 
 const val PINK = 25f
