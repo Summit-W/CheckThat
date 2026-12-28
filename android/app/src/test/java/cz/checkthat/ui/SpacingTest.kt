@@ -148,9 +148,8 @@ class SpacingTest {
     }
 
     @Test fun countdowns() {
-        show { CountdownsContent(listOf(CountdownRow(id = "p", name = "Pavel", sub = "28. 2.", widgetName = "Pavel", days = 62, birthday = true)), 0, onOpen = {}, onDefaults = {}) }
+        show { CountdownsContent(listOf(CountdownRow(id = "p", name = "Pavel", sub = "28. 2.", widgetName = "Pavel", days = 62, birthday = true)), onOpen = {}) }
         check("countdown", press("odpocty", row("Pavel")))
-        check("reminders", press("pripominky", row(T.defaultReminders)))
     }
 
     /** Title, line under it and the Settings tile stay where they are when the page changes. */
@@ -161,7 +160,7 @@ class SpacingTest {
         show { when (page) {
             0 -> AgendaContent(now.toLocalDate(), emptyList(), SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
             1 -> CalendarContent(items, background, zone, now, null, onDay = {}, onOpen = {}, onToggle = {})
-            else -> CountdownsContent(listOf(CountdownRow(id = "p", name = "Pavel", sub = "28. 2.", widgetName = "Pavel", days = 62, birthday = true)), 0, onOpen = {}, onDefaults = {})
+            else -> CountdownsContent(listOf(CountdownRow(id = "p", name = "Pavel", sub = "28. 2.", widgetName = "Pavel", days = 62, birthday = true)), onOpen = {})
         } }
         for (scale in listOf(1f, 1.3f)) {
             fontScale = scale

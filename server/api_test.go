@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -120,6 +122,58 @@ func TestHealthNeedsNoToken(t *testing.T) {
 	code, out := e.request("GET", "/api/v1/health", "", nil)
 	if code != 200 || out["status"] != "ok" {
 		t.Fatalf("%d %v", code, out)
+	}
+}
+
+// Devices reach the server over HTTPS through a reverse proxy, also under a path
+func TestBehindAnHTTPSProxy(t *testing.T) {
+	e := newTestEnv(t)
+	target, err := url.Parse(e.http.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, prefix := range []string{"", "/checkthat"} {
+		proxy := httptest.NewTLSServer(http.StripPrefix(prefix, &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(target)
+			r.SetXForwarded()
+			if prefix != "" {
+				r.Out.Header.Set("X-Forwarded-Prefix", prefix)
+			}
+		}}))
+		defer proxy.Close()
+		ask := func(method, path, token, body string) (int, string) {
+			t.Helper()
+			req, err := http.NewRequest(method, proxy.URL+prefix+path, strings.NewReader(body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if token != "" {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+			resp, err := proxy.Client().Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			answer, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return resp.StatusCode, string(answer)
+		}
+		if code, body := ask("GET", "/api/v1/health", "", ""); code != 200 || !strings.Contains(body, `"ok"`) {
+			t.Errorf("%q health: %d %s", prefix, code, body)
+		}
+		if code, _ := ask("GET", "/api/v1/sync", "wrong", ""); code != 401 {
+			t.Errorf("%q wrong token: %d", prefix, code)
+		}
+		if code, body := ask("GET", "/api/v1/sync", e.token, ""); code != 200 {
+			t.Errorf("%q sync: %d %s", prefix, code, body)
+		}
+		// The installer knows the address from outside
+		if code, body := ask("GET", "/desktop/install", "", ""); code != 200 || !strings.Contains(body, `SERVER="`+proxy.URL+prefix+`"`) {
+			t.Errorf("%q install: %d %s", prefix, code, body)
+		}
 	}
 }
 

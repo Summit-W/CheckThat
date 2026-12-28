@@ -292,6 +292,10 @@ function widgetTexts(lang) {
         const l = lang.locale;
         const entries = {
             ...lang.app,
+            // One text for the widgets and the app
+            server: lang.widget.server,
+            securityTitle: lang.widget.security_title,
+            securityText: lang.widget.security_text,
             "locale.plural": l.plural,
             "locale.ordinal": l.ordinal,
             "locale.ordinalForms": l.ordinalForms,

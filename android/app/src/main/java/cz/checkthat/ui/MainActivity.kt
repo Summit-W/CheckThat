@@ -1,47 +1,29 @@
 package cz.checkthat.ui
 
 import cz.checkthat.logic.T
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -51,12 +33,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.checkthat.R
-import cz.checkthat.data.ApiException
 import cz.checkthat.data.CalendarFields
 import cz.checkthat.data.Item
 import cz.checkthat.logic.BgEntry
@@ -72,7 +51,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import cz.checkthat.data.Repo
-import cz.checkthat.data.normalizeServer
 import cz.checkthat.repo
 import cz.checkthat.widget.Widgets
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -151,13 +129,12 @@ private enum class Tab(val icon: Int) {
 }
 
 /** The whole screens, in the order one opens from another. */
-private enum class Screen { Tabs, Calendars, Server }
+private enum class Screen { Setup, Tabs, Calendars, Settings, Server }
 
 @Composable
 internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
-    var configured by remember { mutableStateOf(repo.isConfigured) }
-    var editingServer by remember { mutableStateOf(false) }
-    var calendarsOpen by rememberSaveable { mutableStateOf(false) }
+    // (the first run goes on after connecting, with what the system has to allow)
+    var screen by rememberSaveable { mutableStateOf(if (repo.isConfigured) Screen.Tabs else Screen.Setup) }
     // Where the lists of the tabs are scrolled to
     val tabs = rememberSaveableStateHolder()
     var tab by rememberSaveable { mutableStateOf(Tab.Agenda) }
@@ -176,10 +153,9 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     var sharedTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var sharedNotes by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
-    val screen = if (!configured || editingServer) Screen.Server else if (calendarsOpen) Screen.Calendars else Screen.Tabs
-    if (screen != Screen.Server) AskForNotifications()
-    if (screen != Screen.Server) LaunchedEffect(Unit) {
+    if (screen != Screen.Setup) LaunchedEffect(Unit) {
         requests.collect { request ->
+            if (request != null) screen = Screen.Tabs
             when (request) {
                 is Request.OpenEvent -> event = repo.backgroundEntry(request.calendarId, request.uid, request.occurrence)
                 is Request.New -> { adding = true; addingDay = request.day?.toString() }
@@ -194,9 +170,9 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
         }
     }
     LaunchedEffect(editingId) { editing = editingId?.let { repo.item(it) }?.takeIf { it.deletedAt == null } }
-    val openSettings = { editingServer = true }
+    val openSettings = { screen = Screen.Settings }
     val showEvent: (BgEntry) -> Unit = { event = it }
-    if (screen != Screen.Server) event?.let { entry ->
+    if (screen != Screen.Setup) event?.let { entry ->
         EventDetailSheet(
             entry, onClose = { event = null },
             onCreateTask = { taskFrom = draftForEvent(it, ZoneId.systemDefault()) },
@@ -210,8 +186,8 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
             },
         )
     }
-    if (screen != Screen.Server) taskFrom?.let { draft -> NewItemSheet(repo, onClose = { taskFrom = null }, start = draft) }
-    if (screen != Screen.Server) sharedTitle?.let { title ->
+    if (screen != Screen.Setup) taskFrom?.let { draft -> NewItemSheet(repo, onClose = { taskFrom = null }, start = draft) }
+    if (screen != Screen.Setup) sharedTitle?.let { title ->
         val start = remember(title, sharedNotes) { draftForShared(Shared(title, sharedNotes), LocalDateTime.now()) }
         NewItemSheet(repo, onClose = { sharedTitle = null; sharedNotes = "" }, start = start)
     }
@@ -219,8 +195,10 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     val shift = with(LocalDensity.current) { 12.dp.roundToPx() }
     AnimatedContent(screen, Modifier.background(colors.surface), label = "screen", transitionSpec = { screenChange(targetState > initialState, shift) }) { current ->
         when (current) {
-            Screen.Server -> SetupScreen(repo, canGoBack = configured, onDone = { configured = true; editingServer = false })
-            Screen.Calendars -> BackgroundCalendarsScreen(repo, onBack = { calendarsOpen = false })
+            Screen.Setup -> SetupScreen(repo, onDone = { screen = Screen.Tabs })
+            Screen.Calendars -> BackgroundCalendarsScreen(repo, onBack = { screen = Screen.Tabs })
+            Screen.Settings -> SettingsScreen(repo, onBack = { screen = Screen.Tabs }, onServer = { screen = Screen.Server })
+            Screen.Server -> ServerScreen(repo, onBack = { screen = Screen.Settings })
             Screen.Tabs -> Scaffold(
                 containerColor = colors.surface,
                 bottomBar = {
@@ -255,7 +233,7 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
                     Tab.Agenda -> AgendaScreen(repo, onSettings = openSettings,
                         onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier, tappedAgain = again.getValue(shown))
                     Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
-                        onOpen = { editingId = it }, onEvent = showEvent, onCalendars = { calendarsOpen = true }, onSettings = openSettings,
+                        onOpen = { editingId = it }, onEvent = showEvent, onCalendars = { screen = Screen.Calendars }, onSettings = openSettings,
                         modifier = modifier, tappedAgain = again.getValue(shown))
                     Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, onSettings = openSettings,
                         modifier = modifier, tappedAgain = again.getValue(shown))
@@ -267,82 +245,4 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     if (adding) NewItemSheet(repo, onClose = { adding = false; addingDay = null }, day = addingDay?.let(LocalDate::parse))
     editing?.let { item -> NewItemSheet(repo, onClose = { editingId = null; editing = null }, editing = item) }
     countdownSheet?.let { id -> CountdownSheet(repo, id.ifEmpty { null }, onClose = { countdownSheet = null }) }
-}
-
-@Composable
-private fun AskForNotifications() {
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-}
-
-@Composable
-fun SetupScreen(repo: Repo, canGoBack: Boolean, onDone: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val scope = rememberCoroutineScope()
-    var address by rememberSaveable { mutableStateOf(repo.serverUrl) }
-    var token by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }
-
-    BackHandler(canGoBack) { onDone() }
-    Column(
-        Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding().padding(vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text("CheckThat", Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 24.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(T.connectIntro, Modifier.padding(horizontal = TEXT_MARGIN), color = colors.onSurfaceVariant)
-        OutlinedTextField(
-            address, { address = it }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN), label = { Text(T.serverAddress) },
-            placeholder = { Text("http://192.168.1.5:16384") }, supportingText = { Text(T.serverAddressHint) }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        )
-        OutlinedTextField(
-            token, { token = it.trim() }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN), label = { Text(T.deviceToken) }, singleLine = true,
-            supportingText = { Text(T.deviceTokenHint) },
-        )
-        Column {
-        Problem(error, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 14.dp))
-        Button(
-            onClick = {
-                val server = normalizeServer(address)
-                if (server == null) {
-                    error = T.notAnAddress
-                    return@Button
-                }
-                busy = true
-                error = ""
-                scope.launch {
-                    val result = repo.connect(server, token)
-                    val problem = result.exceptionOrNull()
-                    if (problem == null) {
-                        repo.sync()
-                        onDone()
-                    } else {
-                        busy = false
-                        error = when ((problem as? ApiException)?.status) {
-                            0 -> T.cannotReach
-                            401 -> T.tokenRejected
-                            null -> T.failed(problem.message)
-                            else -> T.serverAnswered(problem.status)
-                        }
-                    }
-                }
-            },
-            enabled = !busy && address.isNotBlank() && token.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp),
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(T.connect, fontSize = 16.sp)
-        }
-        }
-        if (canGoBack) TextButton(onDone, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.back) }
-        Text(
-            T.batteryHint, Modifier.padding(horizontal = TEXT_MARGIN),
-            fontSize = 13.sp, color = colors.onSurfaceVariant,
-        )
-    }
 }

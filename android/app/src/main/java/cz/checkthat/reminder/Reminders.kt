@@ -12,6 +12,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -280,4 +281,17 @@ class BootReceiver : BroadcastReceiver() {
         refreshOutside(app)
         SyncWorker.schedulePeriodic(app)
     }
+}
+
+/** What reminders need from the system; without it they come late or not at all. */
+data class ReminderAccess(val notifications: Boolean, val exactAlarms: Boolean, val background: Boolean)
+
+fun reminderAccess(context: Context): ReminderAccess {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    return ReminderAccess(
+        notifications = manager.areNotificationsEnabled() &&
+            manager.getNotificationChannel(Notifications.CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE,
+        exactAlarms = context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
+        background = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName),
+    )
 }

@@ -4,18 +4,28 @@ The whole server is one small container (a single binary, about 18 MB on disk an
 
 ## 1. Start the server
 
-Download the compose file into an empty folder and start it:
+The server is a container; start it in the way that suits your environment (Docker, Podman, the administration of a NAS). It needs:
+
+| | |
+|---|---|
+| Image | `ghcr.io/summit-w/checkthat-server` |
+| Port | `16384` |
+| Time zone | the variable `TZ`, e.g. `TZ=Europe/Prague` ([list of zones](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)); without it the server runs on UTC, which then applies to the daily history, the names of backups and items saved without a zone |
+| Data | a volume or a local folder mounted at `/data` |
+| Copies | **strongly recommended:** folders on one or more other disks mounted under `/mirrors/`, see [Live copies of the data](#live-copies-of-the-data) |
+
+### With Docker Compose
+
+One of the ways, for a computer with [Docker](https://docs.docker.com/engine/install/). Replace the time zone with your own:
 
 ```bash
 mkdir checkthat && cd checkthat
 curl -fsSLO https://raw.githubusercontent.com/Summit-W/CheckThat/main/deploy/docker-compose.yml
-# edit TZ (and the port, if you like) in docker-compose.yml
+echo "TZ=Europe/Prague" > .env
 docker compose up -d
 ```
 
-> **Set `TZ` to your time zone** (e.g. `TZ: Europe/Berlin`, see the [list of zones](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)). Without it the server runs on UTC: the daily history of live copies and backup names follow UTC days, and items saved without a zone get UTC. If you paste the service into your own compose file, don't leave `TZ` out.
-
-Or paste the `checkthat` service into a compose file you already have.
+The compose file describes the other settings, including where the data and its copies are stored. Or paste the `checkthat` service into a compose file you already have, with `TZ` set there.
 
 Check that it runs:
 
@@ -37,11 +47,11 @@ docker exec checkthat checkthat status
 
 ## 2. Make it reachable
 
-The server speaks plain HTTP. Every request needs a device token, but the traffic itself is not encrypted, so choose how your devices reach it:
+The operator of the server is responsible for securing the connection. It is strongly recommended to use CheckThat only on a local network, through a secure tunnel (VPN) or over HTTPS. The server itself speaks plain HTTP: every request except the health check needs a device token, but the traffic is not encrypted.
 
-- **Home network only.** Use `http://<server-ip>:16384`. Fine if your devices only sync at home – but then they sync only at home.
-- **VPN (recommended).** With [Tailscale](https://tailscale.com), WireGuard or similar, your devices reach the server from anywhere and the VPN encrypts everything. Use the server's VPN address or name, e.g. `http://my-server:16384`. To listen only on the VPN, put its address in front of the port in compose: `"100.101.102.103:16384:16384"`.
-- **Reverse proxy with HTTPS.** If the server is reachable from the internet, put it behind Caddy, Traefik, nginx or similar and use `https://tasks.example.com`. Never expose port 16384 to the internet without HTTPS. A minimal Caddyfile:
+- **Local network.** Use `http://<server-ip>:16384`. Fine if your devices only sync at home – but then they sync only at home.
+- **VPN.** With [Tailscale](https://tailscale.com), WireGuard or similar, your devices reach the server from anywhere and the VPN encrypts everything. Use the server's VPN address or name, e.g. `http://my-server:16384`. To listen only on the VPN, put its address in front of the port in compose: `"100.101.102.103:16384:16384"`.
+- **HTTPS through a reverse proxy.** If the server is reachable from the internet, put it behind Caddy, Traefik, nginx or similar and use `https://tasks.example.com`. Never expose port 16384 to the internet without HTTPS. A minimal Caddyfile:
 
   ```
   tasks.example.com {
@@ -50,6 +60,8 @@ The server speaks plain HTTP. Every request needs a device token, but the traffi
   ```
 
   The server understands `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-Prefix`, so the desktop installer also works behind a proxy and under a sub-path.
+
+  The certificate has to come from an authority the devices trust, such as Let's Encrypt; the apps don't accept a self-signed one.
 
 ## 3. Add devices
 

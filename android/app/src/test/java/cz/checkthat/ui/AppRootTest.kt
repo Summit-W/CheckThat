@@ -19,7 +19,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.test.core.app.ApplicationProvider
 import cz.checkthat.data.Item
@@ -151,12 +153,25 @@ class AppRootTest {
         compose.onNodeWithContentDescription(T.settings).assertIsDisplayed()
     }
 
-    @Test fun serverSettingsAndBack() {
+    @Test fun settingsServerAndBack() {
         compose.onNodeWithContentDescription(T.settings).performClick()
-        waitFor(T.connect)
+        waitFor(T.sourceCode)
         compose.onNodeWithText("Úkol 0").assertDoesNotExist()
+        // Nobody answers at the address
+        waitFor(T.offlineLong)
+        compose.onNodeWithText(T.offlineLong).performClick()
+        waitFor(T.saveAndVerify)
+        // The token isn't shown, only replaced
+        compose.onNodeWithText(T.tokenSaved).assertExists()
+        compose.onNodeWithText(T.saveAndVerify).performScrollTo().performClick()
+        waitFor("${T.offlineLong}. ${T.serverHint}")
+        compose.onNodeWithText(T.change).performScrollTo().performClick()
+        waitFor(T.tokenPlaceholder)
+        compose.onNodeWithText(T.saveAndVerify).assertIsNotEnabled()
+        compose.runOnUiThread { back.onBackPressed() }
+        waitFor(T.sourceCode)
         compose.runOnUiThread { back.onBackPressed() }
         waitFor("Úkol 0")
-        compose.onNodeWithText(T.connect).assertDoesNotExist()
+        compose.onNodeWithText(T.sourceCode).assertDoesNotExist()
     }
 }

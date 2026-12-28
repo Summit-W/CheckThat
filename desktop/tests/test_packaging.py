@@ -8,6 +8,7 @@ archives packed by packaging/pack.sh.
 import http.server
 import json
 import os
+import pty
 import shutil
 import socketserver
 import subprocess
@@ -140,7 +141,8 @@ class Packaging(unittest.TestCase):
         self.dist["version"] = version
 
     def sh(self, command):
-        return subprocess.run(["sh", "-c", command], env=self.env, capture_output=True, text=True, timeout=60)
+        return subprocess.run(["sh", "-c", command], env=self.env, capture_output=True, text=True, timeout=60,
+                              start_new_session=True)  # no terminal to ask on
 
     def installed_version(self):
         metadata = self.home / ".local/share/plasma/plasmoids" / PLUGIN / "metadata.json"
@@ -171,6 +173,24 @@ class Packaging(unittest.TestCase):
         path = Path(self.env["SCRIPTS"])
         return path.read_text().split("----\n")[:-1] if path.exists() else []
 
+    def answer(self, text, command):
+        """Runs the command on a terminal and types the text; returns what was printed and the exit code."""
+        pid, terminal = pty.fork()
+        if pid == 0:
+            os.execvpe("sh", ["sh", "-c", command], self.env)
+        os.write(terminal, text.encode())
+        printed = b""
+        while True:
+            try:
+                part = os.read(terminal, 4096)
+            except OSError:  # the program ended
+                break
+            if not part:
+                break
+            printed += part
+        os.close(terminal)
+        return printed.decode(), os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+
     def install(self, *args):
         result = self.sh(f"curl -fsSL {self.url}/desktop/install | sh -s {' '.join(args)}")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -190,6 +210,21 @@ class Packaging(unittest.TestCase):
         self.assertEqual(oct((self.home / ".config/checkthat/desktop.env").stat().st_mode & 0o777), "0o600")
         units = sorted(p.name for p in (self.home / ".config/systemd/user").iterdir())
         self.assertEqual(units, ["checkthat-update.service", "checkthat-update.timer"])
+
+    def test_the_first_install_waits_for_the_notice_about_security(self):
+        english = json.loads((DESKTOP.parent / "shared/i18n/en.json").read_text())["widget"]
+        windows = (DESKTOP.parent / "windows/packaging/install.ps1").read_text()
+        command = f"curl -fsSL {self.url}/desktop/install | sh -s secret-token"
+        printed, code = self.answer("n\n", command)
+        for sentence in english["security_text"].replace(". ", ".\n").split("\n"):
+            self.assertIn(sentence, printed)
+            self.assertIn(sentence, windows)
+        self.assertNotEqual(code, 0)
+        self.assertFalse((self.home / ".config/checkthat").exists())
+        self.assertFalse(self.app.exists())
+        # Once installed (here without a terminal: printed, not asked), it isn't shown again
+        self.assertIn(english["security_title"], self.install("secret-token").stdout)
+        self.assertNotIn(english["security_title"], self.install().stdout)
 
     def test_running_the_installer_again_keeps_the_token(self):
         self.install("secret-token")

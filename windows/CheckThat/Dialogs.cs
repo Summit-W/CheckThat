@@ -239,6 +239,9 @@ static class Dialogs
         dialog.PrimaryButtonText = Texts.T(lang, "save");
 
         var server = new TextBox { Header = Texts.T(lang, "server_url"), Text = form.Server, PlaceholderText = "http://server:16384" };
+        // Who answers for the connection's security
+        var security = Ui.Text(Texts.T(lang, "security_text"), 12, Ui.Tertiary);
+        security.TextWrapping = TextWrapping.Wrap;
         var token = new PasswordBox { Header = Texts.T(lang, "token"), Password = form.Token };
         // "" (the system's), then every language under its own name
         var languages = new[] { "" }.Concat(Texts.Languages.Select(l => l.Code)).ToArray();
@@ -273,6 +276,7 @@ static class Dialogs
 
         var panel = new StackPanel { Spacing = 12, MinWidth = 260 };
         panel.Children.Add(server);
+        panel.Children.Add(security);
         panel.Children.Add(token);
         panel.Children.Add(language);
         panel.Children.Add(background);

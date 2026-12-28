@@ -1,6 +1,8 @@
 package cz.checkthat.data
 
 import java.io.IOException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLPeerUnverifiedException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -32,8 +34,39 @@ fun normalizeServer(input: String): String? {
 /** A problem talking to the server. status 0 = no connection at all; [code] the server's reason, such as "not_ical". */
 class ApiException(val status: Int, message: String, val code: String? = null) : IOException(message)
 
+/** [ApiException.code] of an https address whose certificate the phone doesn't trust */
+const val NOT_TRUSTED = "certificate"
+
+class NotCheckThat : IOException("not a CheckThat server")
+
+/** The server's version and the live copies of its data (the paths stay on the server). */
+@kotlinx.serialization.Serializable
+data class Health(val status: String, val version: String, val mirrors: List<Mirror> = emptyList()) {
+    @kotlinx.serialization.Serializable
+    data class Mirror(val ok: Boolean, @kotlinx.serialization.SerialName("last_copy") val lastCopy: String? = null)
+}
+
 /** The sync API over plain HttpURLConnection, http or https. */
 class Api(private val baseUrl: String, private val token: String) {
+
+    /**
+     * What runs at the address, without a token. Anything but a CheckThat server (a router's page, another
+     * program) throws [NotCheckThat].
+     */
+    fun health(): Health {
+        val answer = try {
+            request("GET", "/api/v1/health", null)
+        } catch (e: ApiException) {
+            // No connection, a redirect, a proxy whose server is down: that says nothing about what runs there
+            if (e.status !in 400..499) throw e
+            throw NotCheckThat()
+        }
+        return try {
+            CheckThatJson.decodeFromString<Health>(answer)
+        } catch (_: IllegalArgumentException) {
+            throw NotCheckThat()
+        }
+    }
 
     fun pull(since: Long): SyncPull =
         CheckThatJson.decodeFromString(request("GET", "/api/v1/sync?since=$since", null))
@@ -98,7 +131,7 @@ class Api(private val baseUrl: String, private val token: String) {
                 requestMethod = method
                 connectTimeout = 10_000
                 readTimeout = 30_000
-                setRequestProperty("Authorization", "Bearer $token")
+                if (token.isNotEmpty()) setRequestProperty("Authorization", "Bearer $token")
                 setRequestProperty("Accept", "application/json")
             }
         } catch (e: Exception) {
@@ -121,7 +154,8 @@ class Api(private val baseUrl: String, private val token: String) {
         } catch (e: ApiException) {
             throw e
         } catch (e: IOException) {
-            throw ApiException(0, e.message ?: "no connection")
+            val certificate = generateSequence<Throwable>(e) { it.cause }.any { it is CertificateException || it is SSLPeerUnverifiedException }
+            throw ApiException(0, e.message ?: "no connection", if (certificate) NOT_TRUSTED else null)
         } finally {
             connection.disconnect()
         }

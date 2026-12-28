@@ -54,6 +54,21 @@ if [ -z "$DESKTOP" ]; then
     fi
 fi
 
+# ── who answers for the connection (only before the first install) ──
+if [ ! -f "$CONFIG/desktop.env" ]; then
+    printf '\n  %s\n\n' "Connection security"
+    say "The operator of the server is responsible for securing the connection."
+    say "It is strongly recommended to use CheckThat only on a local network, through a secure tunnel (VPN) or over HTTPS."
+    if has_tty; then
+        printf '\n  %s ' "Acknowledge and continue? [y/N]"
+        read -r answer < /dev/tty || answer=""
+        case "$answer" in
+            [yY]|[yY][eE][sS]) ;;
+            *) fail "Installation cancelled. Nothing was changed." ;;
+        esac
+    fi
+fi
+
 if [ "$DESKTOP" = gnome ]; then
     printf '\n  CheckThat · %s\n\n' "GNOME Shell extension"
     shell="$(gnome-shell --version 2>/dev/null | sed -n 's/^GNOME Shell \([0-9]*\).*/\1/p')"

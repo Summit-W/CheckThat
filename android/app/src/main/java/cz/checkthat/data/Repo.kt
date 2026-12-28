@@ -1,6 +1,5 @@
 package cz.checkthat.data
 
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import android.util.Log
 import android.content.Context
@@ -20,6 +19,8 @@ import cz.checkthat.logic.nearestFixed
 import cz.checkthat.logic.stampAfter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,8 @@ data class SyncStatus(
     val message: String = "",
     /** How many syncs have ended, so that a quick one is not missed */
     val finished: Int = 0,
+    /** The HTTP status behind [State.Error]; 0 when it wasn't an answer of the server */
+    val code: Int = 0,
 ) {
     enum class State { Idle, Syncing, Ok, Offline, Error }
 }
@@ -310,11 +313,23 @@ class Repo(context: Context) {
 
     // ── the server ──────────────────────────────────────────────
 
-    /** Checks the address and the token; on success keeps them and starts from an empty copy if the server is new. */
-    suspend fun connect(server: String, token: String): Result<Unit> = withContext(Dispatchers.IO) {
+    /** What runs at the address; no token goes there. */
+    suspend fun checkServer(server: String): Result<Health> = withContext(Dispatchers.IO) { runCatching { Api(server, "").health() } }
+
+    /** The version and the live copies of the connected server. */
+    suspend fun health(): Result<Health> = withContext(Dispatchers.IO) { runCatching { Api(serverUrl, token).health() } }
+
+    /**
+     * Checks the address and the token (null: the one kept here); on success keeps them and starts from an empty
+     * copy if the server is new. Nothing is kept until then.
+     */
+    suspend fun connect(server: String, newToken: String?): Result<Unit> = withContext(Dispatchers.IO) {
+        val token = newToken ?: token
         runCatching {
             Api(server, token).pull(Long.MAX_VALUE / 2)
-            val switched = syncLock.withLock {
+            // Left meanwhile: nothing changes. From here on it is done to the end.
+            ensureActive()
+            val switched = withContext(NonCancellable) { syncLock.withLock {
                 val switched = server != serverUrl
                 if (switched) {
                     // Another server: its data comes down from scratch, but changes not sent yet
@@ -332,8 +347,10 @@ class Repo(context: Context) {
                     }
                 }
                 prefs.edit().putString("server", server).putString("token", token).apply()
+                // What the last sync said was about the old address or token
+                _status.update { SyncStatus(pending = it.pending, lastSync = it.lastSync.takeIf { !switched }, finished = it.finished) }
                 switched
-            }
+            } }
             if (switched) changed()
         }
     }
@@ -355,14 +372,14 @@ class Repo(context: Context) {
                 dataChanged = pull(api) || dataChanged
                 dataChanged = sendColors(api, wallpaper) || dataChanged
                 _status.update {
-                    it.copy(state = SyncStatus.State.Ok, lastSync = Instant.now(),
+                    it.copy(state = SyncStatus.State.Ok, lastSync = Instant.now(), code = 0,
                         message = refused.joinToString(", "))
                 }
                 true
             } catch (e: ApiException) {
                 _status.update {
-                    if (e.status == 0) it.copy(state = SyncStatus.State.Offline, message = "")
-                    else it.copy(state = SyncStatus.State.Error,
+                    if (e.status == 0) it.copy(state = SyncStatus.State.Offline, message = "", code = 0)
+                    else it.copy(state = SyncStatus.State.Error, code = e.status,
                         message = "${e.status}${if (e.message.isNullOrEmpty()) "" else " " + e.message}")
                 }
                 dataChanged = true  // (a pull can stop after part of it is stored)
@@ -375,7 +392,7 @@ class Repo(context: Context) {
                 // An answer it can't read (a newer server, a proxy's page) or a database error:
                 // said in the status, instead of "syncing" for ever
                 Log.w("CheckThat", "sync failed", e)
-                _status.update { it.copy(state = SyncStatus.State.Error, message = e.message ?: e.javaClass.simpleName) }
+                _status.update { it.copy(state = SyncStatus.State.Error, message = e.message ?: e.javaClass.simpleName, code = 0) }
                 dataChanged = true
                 false
             }

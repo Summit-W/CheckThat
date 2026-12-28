@@ -44,7 +44,7 @@ CheckThat keeps tasks, events and birthday countdowns on a server you run yourse
                                           └── also serves the desktop widgets and their updates
 ```
 
-The server speaks plain HTTP on port 16384 by default. Reach it the way that suits you: on your home network, over a VPN such as Tailscale or WireGuard, or through a reverse proxy with HTTPS. Every device has its own token.
+The operator of the server is responsible for securing the connection. It is strongly recommended to use CheckThat only on a local network, through a secure tunnel (VPN) or over HTTPS; [`deploy/README.md`](deploy/README.md#2-make-it-reachable) describes all three. Every device has its own token.
 
 ## Getting started
 

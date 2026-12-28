@@ -54,6 +54,7 @@ export default class CheckThatPreferences extends ExtensionPreferences {
         url.text = settings.get_string('server-url');
         url.connect('changed', () => settings.set_string('server-url', url.text.trim()));
         server.add(url);
+        server.add(new Adw.ActionRow({title: text('security_title'), subtitle: text('security_text'), subtitle_lines: 0}));
         const token = new Adw.PasswordEntryRow({title: text('token')});
         token.text = settings.get_string('token');
         token.connect('changed', () => settings.set_string('token', token.text.trim()));
