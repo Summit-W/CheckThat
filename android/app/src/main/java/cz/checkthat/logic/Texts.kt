@@ -251,6 +251,7 @@ interface Texts {
     val deleteCountdown: String
     val everyYear: String
     fun turns(age: Int): String
+    fun anniversary(n: Int): String
     fun years(n: Int): String
     /** The word after the number of days: 'den', 'dny', 'dní' / 'day', 'days'; 'dnes' / 'today' for 0 */
     fun daysWord(n: Long): String
@@ -560,6 +561,7 @@ class TableTexts(override val code: String) : Texts {
     override val deleteCountdown = s("deleteCountdown")
     override val everyYear = s("everyYearLower")
     override fun turns(age: Int) = f("turns", "n" to age)
+    override fun anniversary(n: Int) = f("anniversary", "n" to n)
     override fun years(n: Int) = f("years", "n" to n)
     override fun daysWord(n: Long) = if (n == 0L) s("daysToday") else f("daysWord", count = n)
     override fun inDays(n: Long) = f("inDays", "n" to n)

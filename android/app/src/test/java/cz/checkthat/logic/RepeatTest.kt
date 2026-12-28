@@ -140,17 +140,25 @@ class CountdownTest {
         ), today)
         assertEquals(listOf("Dnes", "Petr", "Nový rok", "Jana", "Pavel"), rows.map { it.name })
         assertEquals(listOf(0L, 34L, 38L, 43L, 96L), rows.map { it.days })
-        assertEquals("28. 12. · bude 21", rows[1].sub)
+        assertEquals("28. 12. · 21. narozeniny", rows[1].sub)
         assertEquals("1. 1. · každý rok", rows[2].sub)
         assertEquals("6. 1.", rows[3].sub)
         assertEquals("Petr (21 let)", rows[1].widgetName)
+    }
+
+    @Test fun anniversaries() {
+        val wedding = cd("Svatba", "2021-12-01", kind = "other")
+        val rows = countdownRows(listOf(wedding, cd("Konference", "2027-06-12", kind = "other")), today)
+        assertEquals(listOf("1. 12. · 5. výročí", "12. 6. · každý rok"), rows.map { it.sub })
+        assertEquals("Svatba", rows[0].widgetName)
+        assertEquals("dnes · 5. výročí", countdownReminderText(wedding, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1)))
     }
 
     @Test fun alarms() {
         val alarms = countdownAlarms(listOf(cd("Petr", "2005-12-28")), ZoneId.of("Europe/Prague"), Instant.parse("2026-11-24T09:00:00Z"))
         assertEquals(listOf("2026-12-25T08:00:00Z", "2026-12-28T08:00:00Z", "2027-12-25T08:00:00Z", "2027-12-28T08:00:00Z"),
             alarms.map { it.at.toString() })
-        assertEquals("za 3 dny · po 28. 12. · bude 21", countdownReminderText(cd("Petr", "2005-12-28"), LocalDate.of(2026, 12, 28), LocalDate.of(2026, 12, 25)))
+        assertEquals("za 3 dny · po 28. 12. · 21. narozeniny", countdownReminderText(cd("Petr", "2005-12-28"), LocalDate.of(2026, 12, 28), LocalDate.of(2026, 12, 25)))
     }
 }
 

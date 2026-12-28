@@ -186,7 +186,7 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         shown = self.run_store("offline")
         self.assertTrue(shown["offline"])
         self.assertEqual(shown["outbox"], 1)
-        self.assertEqual(shown["status"], "Bez spojení se serverem · čeká na odeslání: 1")
+        self.assertEqual(shown["status"], "Server není dostupný · Neodeslané změny: 1")
         self.assertIn("Bez spojení", [row["title"] for row in shown["rows"]])
         # Next start, with the server back: the waiting item goes up
         self.start_server()

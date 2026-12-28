@@ -54,6 +54,8 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Odpočet, který není narozeninami, ukazuje se známým rokem „{n}. výročí“ místo „každý rok“ (v seznamu na všech platformách i v připomínce). V roce samotné události a bez roku zůstává „každý rok“; ve widgetu na telefonu je jen název. Jazyky bez jednoduché řadové číslovky mají počet let. | Uvedený rok se dřív u ostatních odpočtů nikde neukázal. |
+| 2026-12 | Formální oslovení mají jazyky, kde je v softwaru běžné (de, es, fr, sk, hu, …). Místní zvyk zůstává v severských jazycích, italštině, nizozemštině a galicijštině; texty tam ale nemluví o „tvém“ serveru. | Vykání by tam působilo cize. |
 | 2026-12 | Barva podkladového kalendáře může být i odvozená z tapety telefonu: server uloží skutečnou `color` (libovolné `#RRGGBB`) a k ní `palette` (místo 1–16). Bez `palette` platí dál jen osm pevných barev; samotná `color` z ní udělá zase pevnou. | Kalendář má všude stejnou barvu a widgety na počítači nic nepřepočítávají; starší aplikace fungují beze změny. |
 | 2026-12 | Pořadí podkladových kalendářů (`position`) drží server a mění se najednou (`PUT /api/v1/calendars/order`). Při stejném čase jsou první vlastní položky, pak kalendáře podle pořadí, pak název. | Uživatel si řekne, co je důležitější; dvě zařízení se nemůžou rozejít. |
 | 2026-12 | Obnova kopíruje jen sloupce, které záloha má; ostatní zůstanou výchozí a pořadí kalendářů se doplní podle stáří. | Záloha ze starší verze by jinak po každém novém sloupci nešla obnovit. |

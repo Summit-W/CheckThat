@@ -83,6 +83,7 @@ const COUNTDOWNS = {
     x4: { id: "x4", name: "Přestupný", date: "2004-02-29", year_known: true, kind: "birthday", reminders: [], deleted_at: null },
     x5: { id: "x5", name: "Smazaný", date: "2000-11-26", year_known: false, kind: "birthday", reminders: [], deleted_at: "2026-01-01T00:00:00Z" },
     x6: { id: "x6", name: "Svatba", date: "2027-06-12", year_known: true, kind: "other", reminders: [], deleted_at: null },
+    x8: { id: "x8", name: "Založení firmy", date: "2021-12-01", year_known: true, kind: "other", reminders: [], deleted_at: null },
     x7: { id: "x7", name: "Rozbitý", date: "", year_known: false, kind: "birthday", reminders: [], deleted_at: null }
 };
 

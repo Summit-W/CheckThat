@@ -19,7 +19,7 @@ Agenda, calendar and countdowns on your phone, with three home-screen widgets an
    ```
 2. Open CheckThat and enter:
    - **Server address** – how the phone reaches your server, e.g. `http://192.168.1.5:16384`, `http://my-server:16384` over a VPN, or `https://tasks.example.com` behind a reverse proxy. If you type just a name or an IP, `http://` and port 16384 are added.
-   - **Device token** – the one from step 1.
+   - **Access token** – the one from step 1.
 3. Allow notifications, so reminders can ring.
 4. Some phones (Samsung One UI, Xiaomi and others) delay alarms of apps in the background. If reminders come late, go to **Settings → Apps → CheckThat → Battery** and choose **Unrestricted**.
 

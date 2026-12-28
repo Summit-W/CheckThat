@@ -3,11 +3,11 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Agenda</string>
-    <string name="widget_agenda_description">Co tě čeká, s odškrtáváním</string>
+    <string name="widget_agenda_description">Přehled nadcházejících položek s možností dokončení</string>
     <string name="widget_countdowns">Odpočty</string>
-    <string name="widget_countdowns_description">Narozeniny a další data, počet dní do nich</string>
+    <string name="widget_countdowns_description">Narozeniny a další data s počtem zbývajících dní</string>
     <string name="widget_week">Týden</string>
-    <string name="widget_week_description">Sedm dní vedle sebe</string>
+    <string name="widget_week_description">Přehled sedmi dní</string>
     <string name="preview_today">Dnes</string>
     <string name="preview_item1">☐  Konzultace</string>
     <string name="preview_item2">☐  Nákup</string>

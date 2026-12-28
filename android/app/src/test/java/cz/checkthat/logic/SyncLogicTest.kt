@@ -149,7 +149,7 @@ class SyncLogicTest {
         val switched = draft.withAllDay(true, now)
         assertNull(switched.reminder)
         assertEquals("Konec je před začátkem", draft.edit { copy(endDay = day!!.minusDays(1)) }.problem(zone))
-        assertEquals("Napiš, co a kdy", Draft().problem(zone))
+        assertEquals("Zadejte název a termín", Draft().problem(zone))
         // Without a date
         val plain = Draft().withText("Nákup", now).toItem(zone, Instant.EPOCH, "id3")
         assertEquals(Triple(null, null, false), Triple(plain.start, plain.end, plain.allDay))

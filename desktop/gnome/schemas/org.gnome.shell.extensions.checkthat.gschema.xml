@@ -8,7 +8,7 @@
     </key>
     <key name="token" type="s">
       <default>''</default>
-      <summary>Device token</summary>
+      <summary>Access token</summary>
       <description>Created on the server: checkthat token create &lt;device&gt;</description>
     </key>
     <key name="language" type="s">
@@ -28,7 +28,7 @@
     </key>
     <key name="add-shortcut" type="as">
       <default>['&lt;Super&gt;&lt;Control&gt;t']</default>
-      <summary>Shortcut to add</summary>
+      <summary>Shortcut for adding</summary>
       <description>Opens the menu with the cursor in the add field</description>
     </key>
     <key name="view" type="s">

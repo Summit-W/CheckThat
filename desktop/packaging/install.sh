@@ -104,14 +104,14 @@ if [ -z "$TOKEN" ] && [ -f "$CONFIG/desktop.env" ]; then
 fi
 if [ -z "$TOKEN" ]; then
     has_tty || fail "No token. Run: curl -fsSL $SERVER/desktop/install | sh -s <token>"
-    printf '  %s: ' "Device token"
+    printf '  %s: ' "Access token"
     read -r TOKEN < /dev/tty
 fi
 code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$SERVER/api/v1/sync?since=999999999" || true)"
 case "$code" in
     200) say "✓ server $SERVER answers, the token is valid" ;;
-    401) fail "The server did not accept the token. Create a new one on the server: checkthat token create <device name>" ;;
-    *)   fail "Cannot reach the server at $SERVER (HTTP $code)." ;;
+    401) fail "Invalid access token. Create a new one on the server: checkthat token create <device name>" ;;
+    *)   fail "Server unavailable: $SERVER (HTTP $code). Check the address and the network connection." ;;
 esac
 
 # ── widget ───────────────────────────────────────────────────

@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Парадак дня</string>
-    <string name="widget_agenda_description">Што наперадзе, з адзнакамі</string>
+    <string name="widget_agenda_description">Агляд будучых запісаў з магчымасцю іх завяршэння</string>
     <string name="widget_countdowns">Адлікі</string>
     <string name="widget_countdowns_description">Дні нараджэння і іншыя даты з колькасцю дзён, што засталіся</string>
     <string name="widget_week">Тыдзень</string>

@@ -901,7 +901,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     // The age on that birthday, when the year is known
     static int? AgeAt(JsonObject cd, DateTime on)
     {
-        if (!J.Truthy(cd["year_known"]) || J.Str(cd["kind"]) == "other")
+        if (!J.Truthy(cd["year_known"]))
             return null;
         var date = CountdownDate(cd);
         if (date == null)
@@ -928,8 +928,8 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             var age = AgeAt(cd, next.Value);
             var parts = new List<string> { ShortDate(next.Value, lang) };
             if (age != null)
-                parts.Add(T(lang, "will_be", "n", age));
-            if (J.Str(cd["kind"]) == "other")
+                parts.Add(T(lang, J.Str(cd["kind"]) == "other" ? "anniversary" : "will_be", "n", age));
+            else if (J.Str(cd["kind"]) == "other")
                 parts.Add(T(lang, "every_year"));
             var days = DayDiff(next.Value, today);
             rows.Add(new CountdownRow(J.Text(cd["id"]), J.Text(cd["name"]), string.Join(" · ", parts), days,

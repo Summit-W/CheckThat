@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Clár</string>
-    <string name="widget_agenda_description">Cad atá le teacht, le ticbhoscaí</string>
+    <string name="widget_agenda_description">Forbhreathnú ar na míreanna atá le teacht, agus rogha iad a chríochnú</string>
     <string name="widget_countdowns">Comhairimh síos</string>
     <string name="widget_countdowns_description">Breithlaethanta agus dátaí eile, leis na laethanta atá fágtha</string>
     <string name="widget_week">Seachtain</string>

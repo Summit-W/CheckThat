@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Ajanda</string>
-    <string name="widget_agenda_description">Sırada ne var, onay kutularıyla</string>
+    <string name="widget_agenda_description">Yaklaşan öğelere genel bakış ve tamamlama seçeneği</string>
     <string name="widget_countdowns">Geri sayımlar</string>
     <string name="widget_countdowns_description">Doğum günleri ve diğer tarihler, kalan günlerle</string>
     <string name="widget_week">Hafta</string>

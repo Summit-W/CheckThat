@@ -20,7 +20,7 @@ class LanguagesTest {
         add(t.onTheDayAt9); add(t.dayBeforeAt9); add(t.twoDaysBeforeAt9); add(t.daysBeforeAt(3, "9:00"))
         add(t.defaultRemindersShort); add(t.defaultRemindersLong); add(t.defaultRemindersExplained(2))
         for (n in listOf(0, 1, 2, 3, 4, 5, 7, 11, 12, 14, 21, 22, 25, 101, 111)) {
-            add(t.minutesBefore(n)); add(t.timesMore(n)); add(t.turns(n)); add(t.years(n))
+            add(t.minutesBefore(n)); add(t.timesMore(n)); add(t.turns(n)); add(t.anniversary(n)); add(t.years(n))
             add(t.daysWord(n.toLong())); add(t.inDays(n.toLong())); add(t.events(n))
             add(t.minutesAgo(n)); add(t.hoursAgo(n)); add(t.monthDay(n))
             for (unit in 0..3) { add(t.every(n.coerceAtLeast(1), unit)); add(t.everyWord(n, unit)); add(t.unitWord(n, unit)) }

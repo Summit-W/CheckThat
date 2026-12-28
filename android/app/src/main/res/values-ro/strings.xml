@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Agendă</string>
-    <string name="widget_agenda_description">Ce urmează, cu căsuțe de bifat</string>
+    <string name="widget_agenda_description">Prezentare a elementelor următoare, cu posibilitatea de a le finaliza</string>
     <string name="widget_countdowns">Numărători</string>
     <string name="widget_countdowns_description">Zile de naștere și alte date, cu zilele rămase</string>
     <string name="widget_week">Săptămână</string>

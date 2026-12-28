@@ -31,12 +31,15 @@ fun nextOccurrence(cd: Countdown, today: LocalDate): LocalDate? {
     return if (thisYear >= today) thisYear else inYear(date, today.year + 1)
 }
 
-/** The age on the next birthday, when the year is known. */
+/** The age on the next birthday (or the years of another date), when the year is known. */
 fun ageAt(cd: Countdown, on: LocalDate): Int? {
-    if (!cd.yearKnown || !cd.isBirthday) return null
+    if (!cd.yearKnown) return null
     val date = countdownDate(cd) ?: return null
     return (on.year - date.year).takeIf { it > 0 }
 }
+
+/** '21. narozeniny' or, for other countdowns, '5. výročí' */
+private fun ageText(cd: Countdown, age: Int) = if (cd.isBirthday) T.turns(age) else T.anniversary(age)
 
 fun years(n: Int) = T.years(n)
 
@@ -45,7 +48,7 @@ fun daysWord(n: Long) = T.daysWord(n)
 data class CountdownRow(
     val id: String,
     val name: String,
-    /** '28. 12. · bude 21', '1. 1. · každý rok' */
+    /** '28. 12. · 21. narozeniny', '12. 6. · 5. výročí', '1. 1. · každý rok' */
     val sub: String,
     val days: Long,
     val birthday: Boolean,
@@ -59,8 +62,8 @@ fun countdownRows(countdowns: List<Countdown>, today: LocalDate): List<Countdown
         val age = ageAt(cd, next)
         val sub = listOfNotNull(
             T.date(next),
-            age?.let { T.turns(it) },
-            T.everyYear.takeIf { !cd.isBirthday },
+            age?.let { ageText(cd, it) },
+            T.everyYear.takeIf { !cd.isBirthday && age == null },
         ).joinToString(" · ")
         CountdownRow(
             id = cd.id,
@@ -68,7 +71,7 @@ fun countdownRows(countdowns: List<Countdown>, today: LocalDate): List<Countdown
             sub = sub,
             days = ChronoUnit.DAYS.between(today, next),
             birthday = cd.isBirthday,
-            widgetName = cd.name + (age?.let { " (${years(it)})" } ?: ""),
+            widgetName = cd.name + (age?.takeIf { cd.isBirthday }?.let { " (${years(it)})" } ?: ""),
         )
     }.sortedWith(compareBy({ it.days }, { it.name.lowercase() }))
 
@@ -94,7 +97,7 @@ fun countdownAlarms(countdowns: List<Countdown>, zone: ZoneId, now: Instant): Li
     }.sortedBy { it.at }
 }
 
-/** What a countdown's reminder says: 'za 3 dny · bude 21', 'dnes · bude 21'. */
+/** What a countdown's reminder says: 'za 3 dny · 21. narozeniny', 'dnes · 5. výročí'. */
 fun countdownReminderText(cd: Countdown, day: LocalDate, today: LocalDate): String {
     val left = ChronoUnit.DAYS.between(today, day)
     val whenText = when (left) {
@@ -102,6 +105,6 @@ fun countdownReminderText(cd: Countdown, day: LocalDate, today: LocalDate): Stri
         1L -> T.tomorrowLower
         else -> "${T.inDays(left)} · ${T.shortDate(day)}"
     }
-    return listOfNotNull(whenText, ageAt(cd, day)?.let { T.turns(it) }).joinToString(" · ")
+    return listOfNotNull(whenText, ageAt(cd, day)?.let { ageText(cd, it) }).joinToString(" · ")
 }
 

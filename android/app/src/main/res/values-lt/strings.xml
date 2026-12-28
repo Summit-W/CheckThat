@@ -3,7 +3,7 @@
      (launcher, widget picker); the app's own texts are in logic/TextTables.g.kt. -->
 <resources>
     <string name="widget_agenda">Darbotvarkė</string>
-    <string name="widget_agenda_description">Kas laukia, su žymimaisiais langeliais</string>
+    <string name="widget_agenda_description">Būsimų įrašų apžvalga su galimybe juos užbaigti</string>
     <string name="widget_countdowns">Atgalinės atskaitos</string>
     <string name="widget_countdowns_description">Gimtadieniai ir kitos datos su likusiomis dienomis</string>
     <string name="widget_week">Savaitė</string>
