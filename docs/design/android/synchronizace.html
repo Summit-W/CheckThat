@@ -6,7 +6,7 @@
 <h1>Animace synchronizace</h1><p>Klepni na dlaždici nebo štítek. Tlačítky změníš odpověď serveru nebo animaci zpomalíš.</p>
 <div class="o sy" style="padding:0;background:none;margin:0 10px 14px" role="group" aria-label="Odpověď serveru"><button data-s="ok" aria-pressed="true">Server hned</button><button data-s="slow" aria-pressed="false">Server za 3 s</button><button data-s="off" aria-pressed="false">Bez spojení</button><button data-slow aria-pressed="false">Zpomaleně</button></div>
 <h2>Kulatá dlaždice se šipkami</h2><style>
-.hd{background:#1C110F;border-radius:12px;padding:16px 4px 14px 20px;margin-bottom:10px}
+.hd{background:#1C110F;border-radius:12px;padding:16px 4px 14px 31.5px;margin-bottom:10px}
 .hd .q{font-size:13px;color:#D8C2BF;margin-bottom:10px}.hd .a{display:flex;align-items:center}
 .hd .a b{flex:1;font-size:30px;line-height:36px}.hd .e{all:unset;width:44px;height:44px;border-radius:50%;background:#352726;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hd .e:focus-visible{outline:2px solid #FEB3AE;outline-offset:2px}.hd .k{width:48px;text-align:center;font-size:22px;color:#D8C2BF}
@@ -168,8 +168,8 @@ const z=document.querySelector('.sy [data-slow]');z.addEventListener('click',()=
 <h2>Odsazení, označení a čas</h2><p>Světlejší plocha je označení při stisku. Jména jsou vymyšlená.</p><h2 class="sr-only">Ukázka nového odsazení: označený řádek odpočtu, agendy a den v kalendáři, a dvě varianty času</h2>
 <style>
 .ly{background:#1C110F;border-radius:12px;padding:12px 0;color:#F2DEDB;font-family:Roboto,var(--font-sans),sans-serif;line-height:1.3}
-.ly .h{font-size:13px;color:#D8C2BF;margin:14px 20px 6px}.ly .h:first-of-type{margin-top:2px}
-.ly .r{margin:0 8px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:12px}.ly .on{background:#322521}
+.ly .h{font-size:13px;color:#D8C2BF;margin:14px 30.7px 6px}.ly .h:first-of-type{margin-top:2px}
+.ly .r{margin:0 8px;padding:0 22.7px;border-radius:12px;display:flex;align-items:center;gap:12px}.ly .on{background:#322521}
 .ly .l{height:1px;background:#534341;margin:0 20px}
 .ly .c{width:44px;height:44px;border-radius:50%;background:#73332F;color:#FFDAD6;display:grid;place-items:center;flex:none;font-size:22px}
 .ly .m{flex:1;min-width:0}.ly .s{font-size:13px;color:#D8C2BF}.ly .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -181,12 +181,12 @@ const z=document.querySelector('.sy [data-slow]');z.addEventListener('click',()=
 </style>
 <div class="ly">
 <div class="h">Odpočty</div>
-<div class="r" style="height:68px"><div class="c"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M5 15c2.3 2 4.7 2 7 0s4.700-2 7 0M12 11V7M12 4v.01"/></svg></div><div class="m"><div style="font-size:17px;font-weight:500">Jana</div><div class="s">6. 1.</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500;color:#FEB3AE;line-height:28px">9</div><div class="s">dní</div></div></div>
+<div class="r" style="height:68px;padding:0 22.7px 0 23.5px"><div class="c"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M5 15c2.3 2 4.7 2 7 0s4.700-2 7 0M12 11V7M12 4v.01"/></svg></div><div class="m"><div style="font-size:17px;font-weight:500">Jana</div><div class="s">6. 1.</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500;color:#FEB3AE;line-height:28px">9</div><div class="s">dní</div></div></div>
 <div class="l"></div>
-<div class="r on" style="height:68px"><div class="c"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M5 15c2.3 2 4.7 2 7 0s4.700-2 7 0M12 11V7M12 4v.01"/></svg></div><div class="m"><div style="font-size:17px;font-weight:500">Pavel</div><div class="s">28. 2. · bude 21</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500;color:#FEB3AE;line-height:28px">62</div><div class="s">dní</div></div></div>
+<div class="r on" style="height:68px;padding:0 22.7px 0 23.5px"><div class="c"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M5 15c2.3 2 4.7 2 7 0s4.700-2 7 0M12 11V7M12 4v.01"/></svg></div><div class="m"><div style="font-size:17px;font-weight:500">Pavel</div><div class="s">28. 2. · bude 21</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500;color:#FEB3AE;line-height:28px">62</div><div class="s">dní</div></div></div>
 <div class="l"></div>
 <div class="h">Agenda</div>
-<div class="r on" style="height:52px"><div class="b"><i style="background:#5BB8E8"></i></div><div class="m t" style="font-size:16px">Švýcarsko – Česko</div><div class="s" style="font-size:14px">19:00–21:00</div></div>
+<div class="r on" style="height:52px;padding:0 22.7px 0 16px"><div class="b"><i style="background:#5BB8E8"></i></div><div class="m t" style="font-size:16px">Švýcarsko – Česko</div><div class="s" style="font-size:14px">19:00–21:00</div></div>
 <div class="h">Kalendář</div>
 <div class="g"><div>11</div><div>12</div><div>13</div><div class="on">14<span>Zkouška</span></div><div>15</div><div>16</div><div>17</div></div>
 <div class="h">Čas 1 · širší sloupec, jeden řádek</div>
