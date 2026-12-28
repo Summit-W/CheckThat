@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // How things move in the app, in one place: short, without bouncing, and never in the way of a tap. With
@@ -92,7 +91,15 @@ fun Problem(text: String, modifier: Modifier = Modifier) {
 
 /** A list, or words in the middle when there is nothing in it; [rows] are null until loaded, which isn't animated. */
 @Composable
-fun <T> ListOrEmpty(rows: List<T>?, text: String, list: @Composable (List<T>) -> Unit) {
+fun <T> ListOrEmpty(rows: List<T>?, text: String, list: @Composable (List<T>) -> Unit) = ListOrEmpty(rows, {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+    }
+}, list)
+
+/** The same with more than words in place of an empty list. */
+@Composable
+fun <T> ListOrEmpty(rows: List<T>?, empty: @Composable () -> Unit, list: @Composable (List<T>) -> Unit) {
     // The last rows stay while the list goes away
     var filled by remember { mutableStateOf(rows.orEmpty()) }
     if (!rows.isNullOrEmpty() && filled != rows) filled = rows
@@ -101,9 +108,7 @@ fun <T> ListOrEmpty(rows: List<T>?, text: String, list: @Composable (List<T>) ->
     }) { nothing ->
         when (nothing) {
             null -> Box(Modifier.fillMaxSize())
-            true -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
-            }
+            true -> empty()
             false -> list(filled)
         }
     }

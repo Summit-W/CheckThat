@@ -113,7 +113,6 @@ class EnglishTest {
     }
 
     @Test fun calendarTitles() {
-        assertEquals("November 2026", monthTitle(YearMonth.of(2026, 11)))
         assertEquals("Tuesday 24 November · today", dayTitle(day(11, 24), day(11, 24)))
     }
 }

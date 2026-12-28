@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -199,8 +198,7 @@ private val ARRIVE = CubicBezierEasing(.05f, .7f, .1f, 1f)
 
 /** The day's date, or what is wrong with the sync in its place. */
 @Composable
-fun DateOrProblem(state: SyncTileState, date: String, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
+fun DateOrProblem(state: SyncTileState, date: String) {
     val shown by remember { derivedStateOf { state.tile.shown } }
     val problem = when {
         shown.state == SyncStatus.State.Error -> T.serverError(shown.message)
@@ -210,7 +208,7 @@ fun DateOrProblem(state: SyncTileState, date: String, modifier: Modifier = Modif
     }
     val step = with(LocalDensity.current) { 6.dp.roundToPx() }
     AnimatedContent(
-        (problem ?: date) to (problem != null), modifier.fillMaxWidth(), label = "date or problem",
+        (problem ?: date) to (problem != null), Modifier.fillMaxWidth(), label = "date or problem",
         transitionSpec = {
             // The problem comes from below, the date from above
             val way = if (targetState.second) 1 else -1
@@ -219,5 +217,5 @@ fun DateOrProblem(state: SyncTileState, date: String, modifier: Modifier = Modif
                 (fadeOut(tween(220, easing = EaseIn)) + slideOutVertically(tween(220, easing = EaseIn)) { -shift }) using
                 SizeTransform(clip = false) { _, _ -> tween(340) }
         },
-    ) { (text, bad) -> Text(text, fontSize = 14.sp, color = if (bad) colors.error else colors.onSurfaceVariant) }
+    ) { (text, bad) -> HeaderLine(text, problem = bad) }
 }

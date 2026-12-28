@@ -6,7 +6,12 @@ import android.content.Context
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,6 +25,7 @@ import androidx.test.core.app.ApplicationProvider
 import cz.checkthat.data.Item
 import cz.checkthat.data.Repo
 import cz.checkthat.logic.T
+import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.Tx
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -31,7 +37,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Moving between the tabs and the whole screens of the app, without a server. */
 @RunWith(RobolectricTestRunner::class)
@@ -65,11 +73,9 @@ class AppRootTest {
     @After fun reset() { Tx.forced = null }
 
     private fun waitFor(text: String) = compose.waitUntil(5000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitForPage() = compose.waitUntil(5000) { compose.onAllNodesWithContentDescription(T.settings).fetchSemanticsNodes().isNotEmpty() }
     private fun tab(name: String) = compose.onNode(hasText(name).and(hasClickAction())).performClick()
-    private fun openCalendars() {
-        compose.onNodeWithContentDescription(T.moreOptions).performClick()
-        compose.onNodeWithText(T.backgroundCalendars).performClick()
-    }
+    private fun openCalendars() = compose.onNodeWithContentDescription(T.backgroundCalendars).performClick()
 
     @Test fun tabsKeepTheirPlace() {
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(35)
@@ -92,36 +98,61 @@ class AppRootTest {
         compose.onNodeWithText("Úkol", substring = true).assertDoesNotExist()
     }
 
+    @Test fun openTabGoesBackToTheStart() {
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(35)
+        compose.onNodeWithText("Úkol 0").assertDoesNotExist()
+        tab(T.agenda)
+        waitFor("Úkol 0")
+        compose.onNodeWithText("Úkol 0").assertIsDisplayed()
+        // The calendar: from far away back to this week, and the day's panel closes
+        val today = LocalDate.now()
+        val month = T.months[YearMonth.from(today.with(DayOfWeek.MONDAY).plusDays(3)).monthValue - 1].capitalized()
+        tab(T.calendar)
+        waitFor(month)
+        val days = compose.onNode(hasScrollToIndexAction())
+        days.performScrollToIndex(5)
+        compose.onAllNodesWithText("15").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(T.backgroundCalendars).assertDoesNotExist()
+        compose.onNodeWithContentDescription(T.close).assertExists()
+        tab(T.calendar)
+        waitFor(month)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(T.close).assertDoesNotExist()
+        compose.onNode(hasText(T.calendar).and(hasClickAction())).assert(SemanticsMatcher("says what the tap does") {
+            it.config[SemanticsActions.OnClick].label == T.goToThisWeek
+        })
+    }
+
     @Test fun backInTheMiddle() {
-        compose.onNodeWithContentDescription(T.moreOptions).performClick()
+        tab(T.calendar)
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText(T.backgroundCalendars).performClick()
+        openCalendars()
         Snapshot.sendApplyNotifications()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(100)
         // Both screens are there: the transition is on its way
         compose.onNodeWithText(T.addCalendar).assertExists()
-        compose.onNodeWithText("Úkol 0").assertExists()
+        compose.onNodeWithContentDescription(T.settings).assertExists()
         compose.runOnUiThread { back.onBackPressed() }
         Snapshot.sendApplyNotifications()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.mainClock.autoAdvance = true
-        waitFor("Úkol 0")
+        waitForPage()
         compose.onNodeWithText(T.addCalendar).assertDoesNotExist()
         // And once more all the way
         openCalendars()
         waitFor(T.addCalendar)
-        compose.onNodeWithText("Úkol 0").assertDoesNotExist()
+        compose.onNodeWithContentDescription(T.settings).assertDoesNotExist()
         compose.runOnUiThread { back.onBackPressed() }
-        waitFor("Úkol 0")
-        compose.onNodeWithText("Úkol 0").assertIsDisplayed()
+        waitForPage()
+        compose.onNodeWithContentDescription(T.settings).assertIsDisplayed()
     }
 
     @Test fun serverSettingsAndBack() {
-        compose.onNodeWithContentDescription(T.moreOptions).performClick()
-        compose.onNodeWithText(T.serverAndToken).performClick()
+        compose.onNodeWithContentDescription(T.settings).performClick()
         waitFor(T.connect)
         compose.onNodeWithText("Úkol 0").assertDoesNotExist()
         compose.runOnUiThread { back.onBackPressed() }

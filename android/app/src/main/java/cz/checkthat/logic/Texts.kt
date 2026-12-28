@@ -117,7 +117,6 @@ interface Texts {
     fun longDate(day: LocalDate): String
     /** '27.–31. 12.' / '27–31 Dec', both days in one month */
     fun dayRange(first: LocalDate, last: LocalDate): String
-    fun monthTitle(month: YearMonth) = "${months[month.monthValue - 1].capitalized()} ${month.year}"
     /** The calendar's week number label: 'T48' / 'W48' */
     fun weekNumber(n: Int): String
 
@@ -155,8 +154,10 @@ interface Texts {
     fun pending(n: Int): String
     fun serverError(message: String): String
     fun serverRejected(message: String): String
-    val moreOptions: String
-    val serverAndToken: String
+    val settings: String
+    /** What tapping the page that is already open does, for screen readers */
+    val goToThisWeek: String
+    val goToStart: String
     val connectIntro: String
     val serverAddress: String
     val serverAddressHint: String
@@ -257,6 +258,8 @@ interface Texts {
     fun daysWord(n: Long): String
     /** 'za 3 dny' / 'in 3 days' */
     fun inDays(n: Long): String
+    /** 'Další: Nový rok za 4 dny' */
+    fun nextCountdown(name: String, days: Long): String
 
     // ── widgets ──
     fun widgetTitle(kind: String): String
@@ -302,6 +305,9 @@ interface Texts {
     fun deleteCalendars(n: Int): String
     val deleteCalendarsHint: String
     fun selectedCount(n: Int): String
+    /** 'Zobrazeno 3 ze 4' */
+    fun calendarsShown(n: Int, total: Int): String
+    val connectCalendar: String
     val selectAll: String
     val moveUp: String
     val moveDown: String
@@ -424,7 +430,6 @@ class TableTexts(override val code: String) : Texts {
     }
     override fun longDate(day: LocalDate) = format(s("locale.longDate"), day)
     override fun dayRange(first: LocalDate, last: LocalDate) = format(s("locale.dayRange"), last, first)
-    override fun monthTitle(month: YearMonth) = format(s("locale.monthTitle"), month.atDay(1)).capitalized()
     override fun weekNumber(n: Int) = s("locale.weekNumber").replace("{n}", n.toString())
 
     // ── agenda, calendar ──
@@ -461,8 +466,9 @@ class TableTexts(override val code: String) : Texts {
     override fun pending(n: Int) = f("pending", "n" to n)
     override fun serverError(message: String) = f("serverError", "message" to message)
     override fun serverRejected(message: String) = f("serverRejected", "message" to message)
-    override val moreOptions = s("moreOptions")
-    override val serverAndToken = s("serverAndToken")
+    override val settings = s("settings")
+    override val goToThisWeek = s("goToThisWeek")
+    override val goToStart = s("goToStart")
     override val connectIntro = s("connectIntro")
     override val serverAddress = s("serverAddress")
     override val serverAddressHint = s("serverAddressHint")
@@ -565,6 +571,7 @@ class TableTexts(override val code: String) : Texts {
     override fun years(n: Int) = f("years", "n" to n)
     override fun daysWord(n: Long) = if (n == 0L) s("daysToday") else f("daysWord", count = n)
     override fun inDays(n: Long) = f("inDays", "n" to n)
+    override fun nextCountdown(name: String, days: Long) = f("nextCountdown", "when" to inDays(days), "name" to name)
 
     // ── widgets ──
     override fun widgetTitle(kind: String) = f("widgetTitle", "kind" to kind)
@@ -609,6 +616,8 @@ class TableTexts(override val code: String) : Texts {
     override fun deleteCalendars(n: Int) = f("deleteCalendars", "n" to n)
     override val deleteCalendarsHint = s("deleteCalendarsHint")
     override fun selectedCount(n: Int) = f("selectedCount", "n" to n)
+    override fun calendarsShown(n: Int, total: Int) = f("calendarsShown", "n" to n, "total" to total, count = total.toLong())
+    override val connectCalendar = s("connectCalendar")
     override val selectAll = s("selectAll")
     override val moveUp = s("moveUp")
     override val moveDown = s("moveDown")

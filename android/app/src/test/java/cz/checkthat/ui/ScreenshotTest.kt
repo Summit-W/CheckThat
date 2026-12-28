@@ -173,7 +173,7 @@ class ScreenshotTest(private val lang: String) {
             today = now.toLocalDate(),
             sections = agenda(items, now, zone, background = background),
             status = SyncStatus(SyncStatus.State.Ok, lastSync = Instant.EPOCH),
-            onToggle = {}, onOpen = {}, onSync = {}, onServerSettings = {},
+            onToggle = {}, onOpen = {}, onSync = {}, onSettings = {},
         )
     }
 
@@ -226,6 +226,10 @@ class ScreenshotTest(private val lang: String) {
     @Test fun backgroundCalendars() = shot("nastaveni-podkladu") {
         BackgroundCalendarsContent(listOf(timetable, shifts, holidays, sport), Instant.parse("2026-11-24T09:00:00Z"), "",
             onBack = {}, onOpen = {}, onAdd = {}, onShow = { _, _ -> })
+    }
+
+    @Test fun noBackgroundCalendars() = shot("podklady-prazdne") {
+        BackgroundCalendarsContent(emptyList(), Instant.parse("2026-11-24T09:00:00Z"), "", onBack = {}, onOpen = {}, onAdd = {}, onShow = { _, _ -> })
     }
 
     @Test fun selectingCalendars() = shot("vyber-podkladu") {

@@ -28,7 +28,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -48,7 +47,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -68,13 +66,17 @@ import cz.checkthat.logic.daysWord
 import cz.checkthat.logic.newId
 import cz.checkthat.logic.stamp
 import cz.checkthat.logic.stampAfter
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-fun CountdownsScreen(repo: Repo, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun CountdownsScreen(
+    repo: Repo, onOpen: (String) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier, tappedAgain: Flow<Unit> = emptyFlow(),
+) {
     val version by repo.version.collectAsState()
     var loaded by remember { mutableStateOf<List<Countdown>?>(null) }
     val countdowns = loaded.orEmpty()
@@ -95,6 +97,8 @@ fun CountdownsScreen(repo: Repo, onOpen: (String) -> Unit, modifier: Modifier = 
             }
         },
         modifier = modifier,
+        onSettings = onSettings,
+        tappedAgain = tappedAgain,
     )
 }
 
@@ -106,11 +110,15 @@ fun CountdownsContent(
     onOpen: (String) -> Unit,
     onDefaults: () -> Unit,
     modifier: Modifier = Modifier,
+    onSettings: () -> Unit = {},
+    tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val colors = MaterialTheme.colorScheme
     var askDefaults by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
-        Text(T.countdowns, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 28.dp, bottom = 8.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        // (the first one still ahead; today's is on top of the list)
+        val next = rows?.firstOrNull { it.days > 0 }
+        PageHeader(T.countdowns, { HeaderLine(next?.let { T.nextCountdown(it.name, it.days) }.orEmpty()) }) { SettingsTile(onSettings) }
         Row(
             Modifier.padding(top = 4.dp, bottom = 8.dp)
                 .tile(Modifier.clickable { askDefaults = true }, startGap = 1.75.dp, endGap = 6.dp, fill = colors.surfaceContainerHigh)
@@ -125,6 +133,7 @@ fun CountdownsContent(
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
         }
         val list = rememberLazyListState()
+        OnTappedAgain(tappedAgain) { list.glideTo(0, 12) }
         ListOrEmpty(rows, T.noCountdowns) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
             items(filled, key = { it.id }) { row ->
                 Column(row()) {

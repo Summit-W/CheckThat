@@ -49,6 +49,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -73,6 +75,7 @@ import cz.checkthat.data.Repo
 import cz.checkthat.data.normalizeServer
 import cz.checkthat.repo
 import cz.checkthat.widget.Widgets
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -158,6 +161,8 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     // Where the lists of the tabs are scrolled to
     val tabs = rememberSaveableStateHolder()
     var tab by rememberSaveable { mutableStateOf(Tab.Agenda) }
+    // Taps on the page that is already open
+    val again = remember { Tab.entries.associateWith { MutableSharedFlow<Unit>(extraBufferCapacity = 1) } }
     var adding by rememberSaveable { mutableStateOf(false) }
     var addingDay by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -189,6 +194,7 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
         }
     }
     LaunchedEffect(editingId) { editing = editingId?.let { repo.item(it) }?.takeIf { it.deletedAt == null } }
+    val openSettings = { editingServer = true }
     val showEvent: (BgEntry) -> Unit = { event = it }
     if (screen != Screen.Server) event?.let { entry ->
         EventDetailSheet(
@@ -221,7 +227,8 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
                     NavigationBar(containerColor = colors.surfaceContainer) {
                         Tab.entries.forEach { t ->
                             NavigationBarItem(
-                                selected = tab == t, onClick = { tab = t },
+                                selected = tab == t, onClick = { if (tab == t) again.getValue(t).tryEmit(Unit) else tab = t },
+                                modifier = if (tab == t) Modifier.semantics { onClick(if (t == Tab.Calendar) T.goToThisWeek else T.goToStart, null) } else Modifier,
                                 icon = { Icon(painterResource(t.icon), null, Modifier.size(22.dp)) },
                                 label = { Text(t.label, fontSize = 12.sp) },
                                 colors = NavigationBarItemDefaults.colors(indicatorColor = colors.secondaryContainer),
@@ -245,11 +252,13 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
             ) { padding ->
                 val modifier = Modifier.padding(padding)
                 AnimatedContent(tab, label = "tab", transitionSpec = { fadeThrough() }) { shown -> tabs.SaveableStateProvider(shown) { when (shown) {
-                    Tab.Agenda -> AgendaScreen(repo, onServerSettings = { editingServer = true }, onCalendars = { calendarsOpen = true },
-                        onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
+                    Tab.Agenda -> AgendaScreen(repo, onSettings = openSettings,
+                        onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier, tappedAgain = again.getValue(shown))
                     Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
-                        onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier)
-                    Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, modifier = modifier)
+                        onOpen = { editingId = it }, onEvent = showEvent, onCalendars = { calendarsOpen = true }, onSettings = openSettings,
+                        modifier = modifier, tappedAgain = again.getValue(shown))
+                    Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, onSettings = openSettings,
+                        modifier = modifier, tappedAgain = again.getValue(shown))
                 } } }
             }
         }

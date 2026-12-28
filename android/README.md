@@ -23,7 +23,7 @@ Agenda, calendar and countdowns on your phone, with three home-screen widgets an
 3. Allow notifications, so reminders can ring.
 4. Some phones (Samsung One UI, Xiaomi and others) delay alarms of apps in the background. If reminders come late, go to **Settings → Apps → CheckThat → Battery** and choose **Unrestricted**.
 
-You can change the server later in the app's menu.
+You can change the server later with the gear at the top of every page.
 
 ## In the app
 
@@ -64,7 +64,7 @@ Share text from any app (a message, a web page, an e-mail) and choose **CheckTha
 
 ## Background calendars
 
-Someone else's calendar – a timetable, shifts, holidays – can show beside your items, in its own colour and read-only: **Agenda → ⋯ → Background calendars → Add calendar**. Paste its `.ics` (or `webcal://`) address, which the server refreshes every hour, or upload an `.ics` file. The server keeps them, so every device sees the same ones.
+Someone else's calendar – a timetable, shifts, holidays – can show beside your items, in its own colour and read-only: **Calendar → Background calendars (the calendar with a link, at the top) → Add calendar**. Paste its `.ics` (or `webcal://`) address, which the server refreshes every hour, or upload an `.ics` file. The server keeps them, so every device sees the same ones.
 
 Tapping an event shows its details, with **Create a task for this event** to add an item at the same time. Past events stay faded in the calendar, and leave the Agenda and the widgets.
 

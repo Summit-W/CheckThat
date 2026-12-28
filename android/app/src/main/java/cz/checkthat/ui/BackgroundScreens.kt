@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.ButtonColors
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -52,7 +55,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -144,7 +146,9 @@ fun BgStripe(color: Long, width: Dp = 5.dp, height: Dp = 26.dp, modifier: Modifi
 @Composable
 fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
     val version by repo.version.collectAsState()
-    var calendars by remember { mutableStateOf(emptyList<BgCalendar>()) }
+    // (null until loaded)
+    var loaded by remember { mutableStateOf<List<BgCalendar>?>(null) }
+    val calendars = loaded.orEmpty()
     var sheet by remember { mutableStateOf<BgCalendar?>(null) }
     var adding by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -157,15 +161,16 @@ fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
     var newestOrder by remember { mutableStateOf(emptyList<String>()) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(version) {
-        calendars = repo.calendars()
+        val now = repo.calendars()
+        loaded = now
         // One deleted on another device can't stay selected
-        selected = selected?.filter { id -> calendars.any { it.id == id } }?.toSet()
+        selected = selected?.filter { id -> now.any { it.id == id } }?.toSet()
         if (selected.isNullOrEmpty()) confirmDelete = false
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { repo.sync() } }
     BackHandler { if (selected != null) selected = null else onBack() }
     BackgroundCalendarsContent(
-        calendars = calendars,
+        calendars = loaded,
         now = Instant.now(),
         error = error,
         onBack = onBack,
@@ -182,7 +187,7 @@ fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
         deleting = deleting,
         onOrder = { ids ->
             // Shown at once; back in the old order when the server doesn't take it
-            calendars = calendars.sortedBy { ids.indexOf(it.id) }
+            loaded = calendars.sortedBy { ids.indexOf(it.id) }
             newestOrder = ids
             scope.launch {
                 // Finished even when the screen is left
@@ -192,7 +197,7 @@ fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
                         val problem = repo.orderCalendars(ids).exceptionOrNull()
                         if (ids !== newestOrder) return@withLock
                         error = problem?.let(::problemText).orEmpty()
-                        if (problem != null) calendars = repo.calendars()
+                        if (problem != null) loaded = repo.calendars()
                     }
                 }
             }
@@ -224,7 +229,8 @@ fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
 
 @Composable
 fun BackgroundCalendarsContent(
-    calendars: List<BgCalendar>,
+    /** null until loaded */
+    calendars: List<BgCalendar>?,
     now: Instant,
     error: String,
     onBack: () -> Unit,
@@ -243,39 +249,31 @@ fun BackgroundCalendarsContent(
     val zone = ZoneId.systemDefault()
     val list = rememberLazyListState()
     val drag = rememberDragOrder(list)
-    val ids = calendars.map { it.id }
-    val shown = drag.order?.let { order -> calendars.sortedBy { c -> order.indexOf(c.id).let { if (it < 0) order.size else it } } } ?: calendars
+    val ids = calendars.orEmpty().map { it.id }
+    fun shown(calendars: List<BgCalendar>) = drag.order?.let { order -> calendars.sortedBy { c -> order.indexOf(c.id).let { if (it < 0) order.size else it } } } ?: calendars
     Column(modifier.fillMaxSize().background(colors.surface).safeDrawingPadding()) {
-        AnimatedContent(selected, contentKey = { it != null }, label = "header", transitionSpec = { crossfade() }) { picked ->
-            // (the arrow and the box in line with the cards' content)
-            Row(Modifier.fillMaxWidth().padding(start = if (picked == null) 11.5.dp else 17.5.dp, end = FIELD_MARGIN, top = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (picked == null) {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_chevron_left), T.back, tint = colors.onSurface)
-                    }
-                    Text(T.backgroundCalendars, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                } else {
-                    Checkbox(calendars.isNotEmpty() && picked.size == calendars.size, { onSelect(if (it) ids.toSet() else emptySet()) },
-                        Modifier.semantics { contentDescription = T.selectAll })
-                    Text(T.selectedCount(picked.size), Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    TextButton({ onSelect(null) }) { Text(T.cancel) }
-                }
-            }
-        }
+        SubpageHeader(
+            T.backgroundCalendars,
+            calendars?.let { if (it.isEmpty()) T.noCalendars else T.calendarsShown(it.count { c -> !c.hidden }, it.size) }.orEmpty(),
+            onBack, selection = selected?.let { picked -> {
+                // (the box in line with those of the cards, 44 dp wide as the back tile)
+                Checkbox(ids.isNotEmpty() && picked.size == ids.size, { onSelect(if (it) ids.toSet() else emptySet()) },
+                    Modifier.offset(x = (-12).dp).width(44.dp).semantics { contentDescription = T.selectAll })
+                SubpageTitle(T.selectedCount(picked.size))
+                TextButton({ onSelect(null) }, Modifier.offset(x = 12.dp)) { Text(T.cancel) }
+            } },
+        )
         Problem(error, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 6.dp))
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(), state = list,
-            contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Box(Modifier.weight(1f)) { ListOrEmpty(calendars, { NoCalendars(onAdd) }) { filled -> LazyColumn(
+            Modifier.fillMaxSize(), state = list,
+            contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 Text(T.backgroundIntro, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 4.dp), fontSize = 14.sp,
                     lineHeight = 20.sp, color = colors.onSurfaceVariant)
             }
-            if (calendars.isEmpty()) item {
-                Text(T.noCalendars, Modifier.padding(horizontal = TEXT_MARGIN, vertical = 20.dp), fontSize = 15.sp, color = colors.onSurfaceVariant)
-            }
-            items(shown, key = { it.id }) { calendar ->
+            items(shown(filled), key = { it.id }) { calendar ->
                 val row = draggedRow(drag, calendar.id)
                 val at = ids.indexOf(calendar.id)
                 CalendarCard(
@@ -289,17 +287,13 @@ fun BackgroundCalendarsContent(
             }
             if (selected == null) {
                 item(key = "add") {
-                    FilledTonalButton(onAdd, row().fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(T.addCalendar, fontSize = 15.sp)
-                    }
+                    AddCalendarButton(onAdd, row(), ButtonDefaults.filledTonalButtonColors(colors.surfaceContainerHigh, colors.onSurface))
                 }
                 item(key = "hint") {
                     Text(T.backgroundHint, row().padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
                 }
             }
-        }
+        } } }
         AnimatedVisibility(selected != null, enter = opening, exit = closing) { Box(Modifier.fillMaxWidth().background(colors.surfaceContainer).padding(horizontal = FIELD_MARGIN, vertical = 8.dp)) {
             TextButton(onDelete, Modifier.fillMaxWidth().height(48.dp), enabled = !selected.isNullOrEmpty() && !deleting,
                 colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
@@ -307,6 +301,27 @@ fun BackgroundCalendarsContent(
             }
         } }
     }
+}
+
+@Composable
+private fun AddCalendarButton(onAdd: () -> Unit, modifier: Modifier = Modifier, colors: ButtonColors = ButtonDefaults.buttonColors()) =
+    Button(onAdd, modifier.fillMaxWidth().padding(horizontal = ROW_MARGIN).height(52.dp), shape = ROW_SHAPE, colors = colors) {
+        Text(T.addCalendar, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+
+@Composable
+private fun NoCalendars(onAdd: () -> Unit) = Column(
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 88.dp, bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.size(88.dp).background(colors.surfaceContainerHigh, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(painterResource(R.drawable.ic_calendar_link), null, Modifier.size(44.dp), tint = colors.primary)
+    }
+    Text(T.connectCalendar, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 20.dp, bottom = 8.dp),
+        fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Text(T.backgroundIntro, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 28.dp),
+        fontSize = 14.sp, lineHeight = 20.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+    AddCalendarButton(onAdd)
 }
 
 /**

@@ -24,6 +24,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.data.SyncStatus.State
 import cz.checkthat.logic.T
+import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.Tx
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,7 +56,7 @@ class SyncButtonTest {
         compose.setContent {
             CheckThatTheme(SampleColors) {
                 Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                    AgendaContent(LocalDate.of(2026, 12, 28), emptyList(), status, {}, {}, onSync = { syncs++ }, onServerSettings = {})
+                    AgendaContent(LocalDate.of(2026, 12, 28), emptyList(), status, {}, {}, onSync = { syncs++ }, onSettings = {})
                 }
             }
         }
@@ -70,7 +71,7 @@ class SyncButtonTest {
 
     private fun go(ms: Long) = compose.mainClock.advanceTimeBy(ms)
     private fun shot(name: String) = compose.onRoot().captureRoboImage("build/outputs/roborazzi/sync-$name.png")
-    private fun tap() = compose.onNode(hasClickAction().and(androidx.compose.ui.test.hasContentDescription(T.moreOptions).not())).performClick()
+    private fun tap() = compose.onNode(hasClickAction().and(androidx.compose.ui.test.hasContentDescription(T.settings).not())).performClick()
 
     @Test fun tapWithAnswer() {
         showAgenda()
@@ -102,13 +103,13 @@ class SyncButtonTest {
         go(50)
         answer(SyncStatus(State.Offline, pending = 3, finished = 2))
         go(800)
-        compose.onNodeWithText(T.longDate(LocalDate.of(2026, 12, 28))).assertIsDisplayed()
+        compose.onNodeWithText(T.longDate(LocalDate.of(2026, 12, 28)).capitalized()).assertIsDisplayed()
         go(750)
         shot("6-preskrtnuti")
         go(1000)
         shot("7-bez-spojeni")
         compose.onNodeWithText(T.offlineLong).assertIsDisplayed()
-        compose.onNodeWithText(T.longDate(LocalDate.of(2026, 12, 28))).assertDoesNotExist()
+        compose.onNodeWithText(T.longDate(LocalDate.of(2026, 12, 28)).capitalized()).assertDoesNotExist()
         compose.onNodeWithContentDescription(T.offline, substring = true).assertExists()
         // Back by itself: the tile stays, only the line and the words go
         answer(ok.copy(finished = 3))
