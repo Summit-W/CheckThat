@@ -257,6 +257,16 @@ interface Texts {
     val notificationsHint: String
     val timelyReminders: String
     val openAgenda: String
+    val look: String
+    val widgetLook: String
+    val widgetLookSubtitle: String
+    val sharedLook: String
+    val sharedLookHint: String
+    val perWidget: String
+    /** 'Pozadí {n} %, světlý text' */
+    fun lookLight(n: Int): String
+    /** 'Pozadí {n} %, tmavý text' */
+    fun lookDark(n: Int): String
     val connectFirst: String
 
     // ── items ──
@@ -645,6 +655,14 @@ class TableTexts(override val code: String) : Texts {
     override val notificationsHint = s("notificationsHint")
     override val timelyReminders = s("timelyReminders")
     override val openAgenda = s("openAgenda")
+    override val look = s("look")
+    override val widgetLook = s("widgetLook")
+    override val widgetLookSubtitle = s("widgetLookSubtitle")
+    override val sharedLook = s("sharedLook")
+    override val sharedLookHint = s("sharedLookHint")
+    override val perWidget = s("perWidget")
+    override fun lookLight(n: Int) = f("lookLight", "n" to n)
+    override fun lookDark(n: Int) = f("lookDark", "n" to n)
     override val connectFirst = s("connectFirst")
 
     // ── items ──

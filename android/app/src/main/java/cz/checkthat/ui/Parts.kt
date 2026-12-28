@@ -92,10 +92,10 @@ fun GroupLine() = HorizontalDivider(Modifier.padding(horizontal = FIELD_MARGIN -
 
 /** A row of a [Group]: what it is about and below it how it is now. An arrow follows when it opens something. */
 @Composable
-fun SettingRow(icon: Int, title: String, detail: String, bad: Boolean = false, onClick: (() -> Unit)? = null, end: (@Composable () -> Unit)? = null) {
+fun SettingRow(icon: Int, title: String, detail: String, modifier: Modifier = Modifier, bad: Boolean = false, onClick: (() -> Unit)? = null, end: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = 64.dp).padding(start = ROW_PADDING, end = 16.dp, top = 9.dp, bottom = 9.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {

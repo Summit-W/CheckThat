@@ -11,15 +11,19 @@ import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -35,6 +39,8 @@ import cz.checkthat.logic.Tick
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.time.LocalDate
@@ -85,15 +91,44 @@ data class WidgetLook(
 
         fun rangeName(range: WidgetRange?) = range?.name ?: OFF
 
-        fun from(prefs: Preferences) = WidgetLook(
-            opacity = prefs[OPACITY] ?: 0,
-            darkText = prefs[DARK_TEXT] ?: false,
+        /** What a widget has set; its background and text come from the [shared] look until it has its own. */
+        fun from(prefs: Preferences, shared: WidgetLook = WidgetLook()) = WidgetLook(
+            opacity = prefs[OPACITY] ?: shared.opacity,
+            darkText = prefs[DARK_TEXT] ?: shared.darkText,
             range = prefs[RANGE]?.let(::rangeOf) ?: WidgetRange.Week,
             backgroundRange = prefs[BACKGROUND_RANGE].let { if (it == OFF) null else it?.let(::rangeOf) ?: WidgetRange.Week },
         )
 
         private fun rangeOf(name: String) = WidgetRange.entries.firstOrNull { it.name == name }
     }
+}
+
+/** Writes the background and the text. */
+private fun MutablePreferences.setLook(look: WidgetLook) {
+    this[WidgetLook.OPACITY] = look.opacity
+    this[WidgetLook.DARK_TEXT] = look.darkText
+}
+
+/** Writes how far ahead Agenda shows. */
+private fun MutablePreferences.setRanges(look: WidgetLook) {
+    this[WidgetLook.RANGE] = look.range.name
+    this[WidgetLook.BACKGROUND_RANGE] = WidgetLook.rangeName(look.backgroundRange)
+}
+
+/**
+ * The background and the text of the widgets, set in one place. Every widget keeps its own look in its state and is
+ * drawn from it; while the look is [shared], a change is written into all of them.
+ */
+data class WidgetLooks(
+    val shared: Boolean,
+    /** The shared look; also what a widget placed later starts with */
+    val look: WidgetLook,
+)
+
+/** What the looks of the widgets already on the home screen say about sharing: the same (or no widget) is shared. */
+fun looksFrom(widgets: List<WidgetLook>): WidgetLooks {
+    val looks = widgets.map { WidgetLook(it.opacity, it.darkText) }.distinct()
+    return if (looks.size > 1) WidgetLooks(false, WidgetLook()) else WidgetLooks(true, looks.firstOrNull() ?: WidgetLook())
 }
 
 /** What a widget is drawn with; the text is light or dark so that it reads on the wallpaper. */
@@ -110,6 +145,65 @@ data class WidgetColors(
 }
 
 object Widgets {
+    private const val PREFS = "widgets"
+    private const val SHARED = "shared_look"
+    /** One change after another, in the order they were made */
+    private val changes = Mutex()
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The shared look, for a widget that has none of its own yet */
+    fun sharedLook(context: Context) = prefs(context).let {
+        WidgetLook(it.getInt(WidgetLook.OPACITY.name, 0), it.getBoolean(WidgetLook.DARK_TEXT.name, false))
+    }
+
+    private fun save(context: Context, looks: WidgetLooks) = prefs(context).edit()
+        .putBoolean(SHARED, looks.shared).putInt(WidgetLook.OPACITY.name, looks.look.opacity)
+        .putBoolean(WidgetLook.DARK_TEXT.name, looks.look.darkText).apply()
+
+    private fun ids(context: Context, kind: WidgetKind): List<Int> =
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, kind.receiver)).toList()
+
+    private suspend fun state(context: Context, widgetId: Int): Preferences =
+        getAppWidgetState(context, PreferencesGlanceStateDefinition, GlanceAppWidgetManager(context).getGlanceIdBy(widgetId))
+
+    /** The look of one widget */
+    suspend fun look(context: Context, widgetId: Int) = WidgetLook.from(state(context, widgetId), sharedLook(context))
+
+    /** The looks of all widgets of a kind */
+    suspend fun looks(context: Context, kind: WidgetKind) = ids(context, kind).map { look(context, it) }
+
+    /** Whether the look is shared, and which. [placing] is a widget only being added, so it has no say in it yet. */
+    suspend fun looks(context: Context, placing: Int? = null): WidgetLooks = changes.withLock {
+        val prefs = prefs(context)
+        if (prefs.contains(SHARED)) return@withLock WidgetLooks(prefs.getBoolean(SHARED, true), sharedLook(context))
+        // From a version where every widget had only its own look
+        val widgets = WidgetKind.entries.flatMap { ids(context, it) }.filter { it != placing }.map { WidgetLook.from(state(context, it)) }
+        looksFrom(widgets).also { save(context, it) }
+    }
+
+    /** Shares [look] among all widgets, or stops sharing: they keep it and each one can be changed on its own. */
+    suspend fun setLooks(context: Context, looks: WidgetLooks) = changes.withLock {
+        save(context, looks)
+        // (when sharing ends, a widget without a look of its own gets the one it was drawn with)
+        change(context, WidgetKind.entries.flatMap { ids(context, it) }) { setLook(looks.look) }
+    }
+
+    /** The look of one widget, while they are not shared */
+    suspend fun setLook(context: Context, widgetId: Int, look: WidgetLook) = changes.withLock { change(context, listOf(widgetId)) { setLook(look) } }
+
+    /** How far ahead the given Agenda shows; without [widgetId] every Agenda */
+    suspend fun setRanges(context: Context, look: WidgetLook, widgetId: Int? = null) = changes.withLock {
+        change(context, widgetId?.let(::listOf) ?: ids(context, WidgetKind.Agenda)) { setRanges(look) }
+    }
+
+    private suspend fun change(context: Context, widgetIds: List<Int>, set: MutablePreferences.() -> Unit) {
+        val manager = GlanceAppWidgetManager(context)
+        widgetIds.forEach { id -> updateAppWidgetState(context, manager.getGlanceIdBy(id)) { it.set() } }
+        // Each class redraws only its own widgets
+        updateAll(context)
+    }
+
     suspend fun updateAll(context: Context) {
         AgendaWidget().updateAll(context)
         CountdownsWidget().updateAll(context)
@@ -119,7 +213,7 @@ object Widgets {
 
     /** Draws the widgets again when the wallpaper's palette is another than the last time (their text is in its colours). */
     suspend fun followPalette(context: Context) {
-        val prefs = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         val palette = listOf(android.R.color.system_accent1_200, android.R.color.system_neutral1_200).joinToString { context.getColor(it).toString(16) }
         if (prefs.getString("palette", null) == palette) return
         updateAll(context)

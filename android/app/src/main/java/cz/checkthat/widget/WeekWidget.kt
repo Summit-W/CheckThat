@@ -98,7 +98,7 @@ internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
             val zone = ZoneId.systemDefault()
             // Only what is still to come: past events and ticked items are left out
             val bars = weekBars(items, zone, monday, notOver(background, LocalDateTime.now(), zone))
-            GlanceTheme { WeekContent(week, bars, today, WidgetLook.from(prefs).colors(systemColors(context))) }
+            GlanceTheme { WeekContent(week, bars, today, WidgetLook.from(prefs, Widgets.sharedLook(context)).colors(systemColors(context))) }
         }
 }
 
