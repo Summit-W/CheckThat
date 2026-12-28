@@ -1,0 +1,4 @@
+• Colours from your wallpaper throughout the app, the widgets and the icon
+• Week widget: an item over several days is one bar
+• Background calendars in colours made from the wallpaper
+• Touch and hold a background calendar to select, delete or reorder
