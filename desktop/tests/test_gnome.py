@@ -199,7 +199,7 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         self.token = "wrong"
         shown = self.run_store("show")
         self.assertFalse(shown["offline"])
-        self.assertTrue(shown["error"].startswith("Server odpověděl chybou: 401"), shown["error"])
+        self.assertTrue(shown["error"].startswith("Chyba serveru: 401"), shown["error"])
 
 
 SHELL_READY = (shutil.which("gnome-shell") and shutil.which("dbus-run-session") and shutil.which("gnome-extensions")
