@@ -145,7 +145,7 @@ fun AgendaContent(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = TEXT_MARGIN, end = 9.dp, top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(T.agenda, Modifier.weight(1f), fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             StatusPill(status, onSync)
             var menu by remember { mutableStateOf(false) }
@@ -161,9 +161,9 @@ fun AgendaContent(
             }
         }
         // On a line of its own, so the date never wraps beside the sync state
-        Text(T.longDate(today), Modifier.padding(start = 20.dp, bottom = 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant)
+        Text(T.longDate(today), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant)
         statusMessage(status)?.let {
-            Text(it, Modifier.padding(horizontal = 20.dp), fontSize = 13.sp, color = colors.error)
+            Text(it, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, color = colors.error)
         }
         if (sections.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -171,10 +171,10 @@ fun AgendaContent(
             }
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 8.dp, end = 16.dp, bottom = 96.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
             sections.forEach { section ->
                 item(key = "section:${section.key}") {
-                    Text(section.label, Modifier.padding(start = 12.dp, top = 14.dp, bottom = 2.dp),
+                    Text(section.label, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 14.dp, bottom = 2.dp),
                         fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
                 }
                 items(section.rows, key = { it.id }) { row -> AgendaItem(row, onToggle, onOpen) }
@@ -216,9 +216,10 @@ private fun StatusPill(status: SyncStatus, onClick: () -> Unit) {
 @Composable
 private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(ROW_SHAPE).clickable { onOpen(row) }, verticalAlignment = Alignment.CenterVertically) {
+    // (the 20 dp box is in the middle of 44 dp for the finger; the stripe starts where the box does)
+    Row(Modifier.tile(Modifier.clickable { onOpen(row) }, startGap = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         // A background event: a stripe in its calendar's colour, nothing to tick
-        if (row.bg != null) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { BgStripe(row.bg.color) }
+        if (row.bg != null) Box(Modifier.size(44.dp).padding(start = 12.dp), contentAlignment = Alignment.CenterStart) { BgStripe(row.bg.color) }
         else Box(Modifier.size(44.dp).clip(CircleShape).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
             if (row.done) {
                 Box(Modifier.size(20.dp).background(colors.primary, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
@@ -241,7 +242,7 @@ private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (A
             if (row.note.isNotEmpty())
                 Text(row.note, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(row.time, Modifier.padding(start = 12.dp), fontSize = 14.sp, maxLines = 1,
+        if (row.time.isNotEmpty()) Text(row.time, Modifier.padding(start = 12.dp), fontSize = 14.sp, maxLines = 1,
             color = if (row.overdue && !row.done) colors.error else colors.onSurfaceVariant)
     }
 }

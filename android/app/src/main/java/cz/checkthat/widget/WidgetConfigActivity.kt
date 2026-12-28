@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -57,10 +58,15 @@ import java.time.LocalTime
 import cz.checkthat.repo
 import cz.checkthat.ui.CheckThatTheme
 import cz.checkthat.ui.CountdownIcon
-import cz.checkthat.ui.ROW_SHAPE
+import cz.checkthat.ui.FIELD_MARGIN
+import cz.checkthat.ui.ROW_MARGIN
+import cz.checkthat.ui.ROW_PADDING
+import cz.checkthat.ui.RowLine
 import cz.checkthat.ui.SystemColors
+import cz.checkthat.ui.TEXT_MARGIN
 import cz.checkthat.ui.systemColors
 import kotlinx.coroutines.launch
+import cz.checkthat.ui.tile
 
 /** Opens when the widget is put on the home screen, and again from its settings. */
 class WidgetConfigActivity : ComponentActivity() {
@@ -132,7 +138,7 @@ fun WidgetSettings(
     val colors = MaterialTheme.colorScheme
     val widget = look.colors(system)
     Column(Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding()) {
-        Text(T.widgetTitle(kind.title), Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(T.widgetTitle(kind.title), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 24.dp, bottom = 8.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         // Preview on a wallpaper-like backdrop
         Box(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(236.dp)
@@ -192,34 +198,34 @@ fun WidgetSettings(
                 }
             }
         }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(vertical = 12.dp)) {
+            Row(Modifier.padding(horizontal = TEXT_MARGIN), verticalAlignment = Alignment.CenterVertically) {
                 Text(T.widgetBackground, Modifier.weight(1f), fontSize = 16.sp)
                 Text(if (look.opacity == 0) T.transparent else "${look.opacity} %", color = colors.onSurfaceVariant, fontSize = 15.sp)
             }
             Slider(
                 value = look.opacity.toFloat(), onValueChange = { onChange(look.copy(opacity = (it / 5).toInt() * 5)) },
-                valueRange = 0f..80f,
+                valueRange = 0f..80f, modifier = Modifier.padding(horizontal = ROW_MARGIN + ROW_PADDING),
             )
-            HorizontalDivider()
-            Row(Modifier.height(64.dp).fillMaxWidth().clip(ROW_SHAPE).clickable { onChange(look.copy(darkText = !look.darkText)) },
+            RowLine()
+            Row(Modifier.tile(Modifier.clickable { onChange(look.copy(darkText = !look.darkText)) }, endGap = 0.dp).heightIn(min = 64.dp).padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(T.darkText, fontSize = 16.sp)
                     Text(T.darkTextHint, color = colors.onSurfaceVariant, fontSize = 13.sp)
                 }
                 Switch(look.darkText, onCheckedChange = { onChange(look.copy(darkText = it)) })
             }
-            HorizontalDivider()
+            RowLine()
             if (kind == WidgetKind.Agenda) {
                 RangeRow(T.showTasks, look.range, WidgetRange.entries) { onChange(look.copy(range = it!!)) }
-                HorizontalDivider()
+                RowLine()
                 RangeRow(T.showBackground, look.backgroundRange, listOf(null) + WidgetRange.entries) { onChange(look.copy(backgroundRange = it)) }
-                HorizontalDivider()
+                RowLine()
             }
         }
         Spacer(Modifier.weight(1f))
-        Button(onDone, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp).fillMaxWidth().height(52.dp),
+        Button(onDone, Modifier.padding(start = FIELD_MARGIN, end = FIELD_MARGIN, bottom = 28.dp).fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp)) {
             Text(T.done, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -231,11 +237,11 @@ fun WidgetSettings(
 private fun RangeRow(label: String, value: WidgetRange?, choices: List<WidgetRange?>, onPick: (WidgetRange?) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        Column(Modifier.height(64.dp).fillMaxWidth().clip(ROW_SHAPE).clickable { menu = true }, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.tile(Modifier.clickable { menu = true }).heightIn(min = 64.dp).padding(vertical = 6.dp), verticalArrangement = Arrangement.Center) {
             Text(label, fontSize = 16.sp)
             Text(value?.label ?: T.rangeOff, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
-        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+        DropdownMenu(menu, onDismissRequest = { menu = false }, offset = DpOffset(FIELD_MARGIN, 0.dp)) {
             choices.forEach { choice ->
                 DropdownMenuItem(text = { Text(choice?.label ?: T.rangeOff) }, onClick = { menu = false; onPick(choice) })
             }

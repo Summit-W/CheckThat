@@ -13,6 +13,8 @@ data class DayEntry(
     val title: String,
     /** '13:30', 'celý den', '8:00 →' on the first day of a longer one, '→ 16:00' on its last, '→' in between */
     val time: String,
+    /** When one with a time ends, within the same day; empty otherwise */
+    val until: String,
     val allDay: Boolean,
     /** The first day of an item over more days, a day in its middle, its last day. */
     val part: Part,
@@ -53,16 +55,15 @@ fun daysWith(
             }
             val time = when {
                 m.allDay -> T.allDay
-                part == DayEntry.Part.Whole && m.end != null && m.end > m.start ->
-                    T.clock(m.start.toLocalTime()) + "–" + T.clock(m.end.toLocalTime())
                 part == DayEntry.Part.Whole -> T.clock(m.start.toLocalTime())
                 part == DayEntry.Part.First -> T.clock(m.start.toLocalTime()) + " →"
                 part == DayEntry.Part.Last -> "→ " + T.clock(m.end!!.toLocalTime())
                 else -> "→"
             }
+            val until = if (!m.allDay && part == DayEntry.Part.Whole && m.end != null && m.end > m.start) T.clock(m.end.toLocalTime()) else ""
             val bg = events[occ.id]
             val dim = if (bg != null) now != null && endsAt(m) <= now else occ.doneAt != null
-            out.getOrPut(day) { mutableListOf() } += DayEntry(occ.id, occ.title, time, m.allDay, part, occurrence, occ.doneAt != null, bg, dim) to m.start
+            out.getOrPut(day) { mutableListOf() } += DayEntry(occ.id, occ.title, time, until, m.allDay, part, occurrence, occ.doneAt != null, bg, dim) to m.start
             day = day.plusDays(1)
         }
     }

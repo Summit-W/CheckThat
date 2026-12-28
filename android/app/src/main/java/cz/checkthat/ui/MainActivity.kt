@@ -270,21 +270,21 @@ fun SetupScreen(repo: Repo, canGoBack: Boolean, onDone: () -> Unit) {
     var error by remember { mutableStateOf("") }
 
     Column(
-        Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding().padding(20.dp),
+        Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding().padding(vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("CheckThat", Modifier.padding(top = 24.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(T.connectIntro, color = colors.onSurfaceVariant)
+        Text("CheckThat", Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 24.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(T.connectIntro, Modifier.padding(horizontal = TEXT_MARGIN), color = colors.onSurfaceVariant)
         OutlinedTextField(
-            address, { address = it }, Modifier.fillMaxWidth(), label = { Text(T.serverAddress) },
+            address, { address = it }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN), label = { Text(T.serverAddress) },
             placeholder = { Text("http://192.168.1.5:16384") }, supportingText = { Text(T.serverAddressHint) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
         OutlinedTextField(
-            token, { token = it.trim() }, Modifier.fillMaxWidth(), label = { Text(T.deviceToken) }, singleLine = true,
+            token, { token = it.trim() }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN), label = { Text(T.deviceToken) }, singleLine = true,
             supportingText = { Text(T.deviceTokenHint) },
         )
-        if (error.isNotEmpty()) Text(error, color = colors.error)
+        if (error.isNotEmpty()) Text(error, Modifier.padding(horizontal = TEXT_MARGIN), color = colors.error)
         Button(
             onClick = {
                 val server = normalizeServer(address)
@@ -312,14 +312,14 @@ fun SetupScreen(repo: Repo, canGoBack: Boolean, onDone: () -> Unit) {
                 }
             },
             enabled = !busy && address.isNotBlank() && token.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(T.connect, fontSize = 16.sp)
         }
-        if (canGoBack) TextButton(onDone, Modifier.fillMaxWidth()) { Text(T.back) }
+        if (canGoBack) TextButton(onDone, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.back) }
         Text(
-            T.batteryHint,
+            T.batteryHint, Modifier.padding(horizontal = TEXT_MARGIN),
             fontSize = 13.sp, color = colors.onSurfaceVariant,
         )
     }
