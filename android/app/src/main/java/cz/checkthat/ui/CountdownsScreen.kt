@@ -125,8 +125,8 @@ fun CountdownsContent(
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
         }
         val list = rememberLazyListState()
-        ListOrEmpty(rows?.isEmpty(), T.noCountdowns) { LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
-            items(rows.orEmpty(), key = { it.id }) { row ->
+        ListOrEmpty(rows, T.noCountdowns) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
+            items(filled, key = { it.id }) { row ->
                 Column(row()) {
                     // The icon and the days are both 44 dp, so 12 dp stay above and below
                     Row(

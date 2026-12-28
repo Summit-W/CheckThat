@@ -90,10 +90,13 @@ fun Problem(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** A list, or words in the middle when there is nothing in it; [empty] is null until it is loaded, which isn't animated. */
+/** A list, or words in the middle when there is nothing in it; [rows] are null until loaded, which isn't animated. */
 @Composable
-fun ListOrEmpty(empty: Boolean?, text: String, list: @Composable () -> Unit) {
-    AnimatedContent(empty, Modifier.fillMaxSize(), label = "list", transitionSpec = {
+fun <T> ListOrEmpty(rows: List<T>?, text: String, list: @Composable (List<T>) -> Unit) {
+    // The last rows stay while the list goes away
+    var filled by remember { mutableStateOf(rows.orEmpty()) }
+    if (!rows.isNullOrEmpty() && filled != rows) filled = rows
+    AnimatedContent(rows?.isEmpty(), Modifier.fillMaxSize(), label = "list", transitionSpec = {
         if (initialState == null) EnterTransition.None togetherWith ExitTransition.None else fadeThrough()
     }) { nothing ->
         when (nothing) {
@@ -101,7 +104,7 @@ fun ListOrEmpty(empty: Boolean?, text: String, list: @Composable () -> Unit) {
             true -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
             }
-            false -> list()
+            false -> list(filled)
         }
     }
 }

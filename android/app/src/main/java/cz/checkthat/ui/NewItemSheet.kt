@@ -192,9 +192,11 @@ fun NewItemContent(
                 Field(draft.day?.let(T::shortDate) ?: T.noDate) { picking = Pick.StartDay }
                 TimeField(!draft.allDay && draft.day != null, draft.time) { picking = Pick.StartTime }
             }
+            var dated by remember { mutableStateOf(draft) }
+            if (draft.day != null && dated != draft) dated = draft
             AnimatedVisibility(draft.day != null, enter = opening, exit = closing) {
                 // (the row going away keeps the end it had)
-                AnimatedContent(draft, contentKey = { it.hasEnd }, label = "end", transitionSpec = { fadeThrough() }) { shown ->
+                AnimatedContent(dated, contentKey = { it.hasEnd }, label = "end", transitionSpec = { fadeThrough() }) { shown ->
                 if (shown.hasEnd) {
                     FormRow(T.end, endGap = 12.75.dp, height = 60) {
                         Field(shown.endDay?.let(T::shortDate) ?: T.dateLabel) { picking = Pick.EndDay }

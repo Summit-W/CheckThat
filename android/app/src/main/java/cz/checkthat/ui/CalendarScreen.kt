@@ -49,6 +49,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -233,11 +235,11 @@ fun CalendarContent(
                 }
             }
             // (makes room together with the panel)
-            val room by animateDpAsState(if (selected != null) 360.dp else 0.dp, if (selected != null) appearing() else leaving(), label = "room")
+            val room = animateDpAsState(if (selected != null) 360.dp else 0.dp, if (selected != null) appearing() else leaving(), label = "room")
             LazyColumn(
                 Modifier.fillMaxSize(), state = list,
                 flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
-                contentPadding = PaddingValues(bottom = room),
+                contentPadding = remember(room) { BottomRoom(room) },
             ) {
                 items(weeks, key = { it.toEpochDay() }) { monday ->
                     WeekRow(items, background, zone, now, monday, month, selected, onDay)
@@ -451,4 +453,12 @@ private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: L
             }
         }
     }
+}
+
+/** Space under the list, read only while it is laid out, so its changes don't recompose the calendar. */
+private class BottomRoom(private val room: State<Dp>) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
+    override fun calculateTopPadding() = 0.dp
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
+    override fun calculateBottomPadding() = room.value
 }

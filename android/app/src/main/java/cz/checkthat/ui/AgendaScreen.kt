@@ -165,8 +165,8 @@ fun AgendaContent(
         }
         DateOrProblem(tile, T.longDate(today), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 8.dp))
         val list = rememberLazyListState()
-        ListOrEmpty(sections?.isEmpty(), T.nothingPlanned) { LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
-            sections.orEmpty().forEach { section ->
+        ListOrEmpty(sections, T.nothingPlanned) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
+            filled.forEach { section ->
                 item(key = "section:${section.key}") {
                     Text(section.label, row().padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 14.dp, bottom = 2.dp),
                         fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)

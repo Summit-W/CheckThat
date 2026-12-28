@@ -320,6 +320,9 @@ private fun CalendarCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val selecting = picked != null
+    // (as it was, while the box goes away)
+    var ticked by remember { mutableStateOf(picked == true) }
+    if (picked != null && ticked != picked) ticked = picked
     val fill by animateColorAsState(if (picked == true) colors.surfaceContainerHighest else colors.surfaceContainer, small(), label = "card")
     // The box and the handle have their own empty space around
     val startGap by animateDpAsState(if (selecting) 2.dp else 0.dp, small(), label = "start")
@@ -337,14 +340,14 @@ private fun CalendarCard(
             }
     Row(modifier.tile(click, startGap, endGap, fill).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         AnimatedVisibility(selecting, enter = fadeIn(small()) + expandHorizontally(small()), exit = fadeOut(small()) + shrinkHorizontally(small())) {
-            Checkbox(picked == true, null, Modifier.padding(end = 14.dp))
+            Checkbox(ticked, null, Modifier.padding(end = 14.dp))
         }
         CalendarInfo(calendar, now, zone)
         AnimatedContent(selecting, label = "control", transitionSpec = { crossfade() }, contentAlignment = Alignment.CenterEnd) {
             if (it) Box(handle.size(48.dp).testTag("handle"), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_drag), null, tint = colors.onSurfaceVariant)
             }
-            else Switch(!calendar.hidden, { show -> onShow(calendar, show) }, Modifier.semantics { contentDescription = T.showCalendar(calendar.name) })
+            else Switch(!calendar.hidden, { show -> if (!selecting) onShow(calendar, show) }, Modifier.semantics { contentDescription = T.showCalendar(calendar.name) })
         }
     }
 }
