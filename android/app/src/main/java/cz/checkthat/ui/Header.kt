@@ -120,6 +120,8 @@ fun OnTappedAgain(taps: Flow<Unit>, action: suspend () -> Unit) {
 
 /** Scrolls smoothly to a row; from further than [near] rows it first jumps that close. */
 suspend fun LazyListState.glideTo(index: Int, near: Int) {
+    // (nothing on the screen to scroll: words stand in place of an empty list)
+    if (layoutInfo.totalItemsCount == 0) return
     if (firstVisibleItemIndex > index + near) scrollToItem(index + near)
     else if (firstVisibleItemIndex < index - near) scrollToItem(index - near)
     animateScrollToItem(index)
