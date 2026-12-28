@@ -253,6 +253,7 @@
     "acknowledge": "Bilgi edindim",
     "verifyConnection": "Bağlantıyı doğrula",
     "notCheckThat": "Bu adreste CheckThat sunucusu yok.",
+    "notTrusted": "Sunucu sertifikası güvenilir değil. Tanınmış bir sertifika yetkilisinden alınan bir sertifika kullanın.",
     "tokenText": "Her cihazın kendi erişim belirteci vardır. Sunucuda şu komutla oluşturun:",
     "tokenNote": "Komut, Docker ve varsayılan konteyner adı için geçerlidir; aksi durumda uyarlayın. Belirteç yalnızca bir kez gösterilir.",
     "tokenPlaceholder": "Belirteci yapıştırın",

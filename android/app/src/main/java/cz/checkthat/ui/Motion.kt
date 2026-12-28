@@ -32,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -85,7 +87,8 @@ fun Problem(text: String, modifier: Modifier = Modifier) {
     var said by remember { mutableStateOf(text) }
     if (text.isNotEmpty() && said != text) said = text
     AnimatedVisibility(text.isNotEmpty(), enter = opening, exit = closing) {
-        Text(said, modifier, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+        // (read out by TalkBack when it appears)
+        Text(said, modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
     }
 }
 

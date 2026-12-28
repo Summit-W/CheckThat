@@ -253,6 +253,7 @@
     "acknowledge": "Esmu iepazinies ar informāciju",
     "verifyConnection": "Pārbaudīt savienojumu",
     "notCheckThat": "Šajā adresē nav CheckThat servera.",
+    "notTrusted": "Servera sertifikāts nav uzticams. Izmantojiet atzītas sertificēšanas iestādes sertifikātu.",
     "tokenText": "Katrai ierīcei ir savs piekļuves marķieris. Izveidojiet to serverī ar šo komandu:",
     "tokenNote": "Komanda attiecas uz Docker un konteinera noklusējuma nosaukumu; citādi pielāgojiet to. Marķieris tiek parādīts tikai vienu reizi.",
     "tokenPlaceholder": "Ielīmējiet marķieri",

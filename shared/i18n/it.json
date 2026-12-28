@@ -254,6 +254,7 @@
     "acknowledge": "Presa visione",
     "verifyConnection": "Verifica la connessione",
     "notCheckThat": "A questo indirizzo non è presente alcun server CheckThat.",
+    "notTrusted": "Il certificato del server non è attendibile. Utilizzare un certificato di un’autorità di certificazione riconosciuta.",
     "tokenText": "Ogni dispositivo ha un proprio token di accesso. Crearlo sul server con questo comando:",
     "tokenNote": "Il comando vale per Docker e per il nome predefinito del container; negli altri casi va adattato. Il token viene mostrato una sola volta.",
     "tokenPlaceholder": "Incollare il token",

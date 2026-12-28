@@ -253,6 +253,7 @@
     "acknowledge": "Taget til efterretning",
     "verifyConnection": "Bekræft forbindelsen",
     "notCheckThat": "Der er ingen CheckThat-server på denne adresse.",
+    "notTrusted": "Servercertifikatet er ikke pålideligt. Brug et certifikat fra en anerkendt certificeringsmyndighed.",
     "tokenText": "Hver enhed har sit eget adgangstoken. Opret det på serveren med denne kommando:",
     "tokenNote": "Kommandoen gælder for Docker og containerens standardnavn; tilpas den ellers. Tokenet vises kun én gang.",
     "tokenPlaceholder": "Indsæt token",

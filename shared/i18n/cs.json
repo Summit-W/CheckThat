@@ -253,6 +253,7 @@
     "acknowledge": "Beru na vědomí",
     "verifyConnection": "Ověřit spojení",
     "notCheckThat": "Na této adrese není server CheckThat.",
+    "notTrusted": "Certifikát serveru není důvěryhodný. Použijte certifikát od uznávané certifikační autority.",
     "tokenText": "Každé zařízení má vlastní přístupový token. Vytvořte jej na serveru tímto příkazem:",
     "tokenNote": "Příkaz platí pro Docker a výchozí název kontejneru, jinak jej upravte. Token se zobrazí pouze jednou.",
     "tokenPlaceholder": "Vložte token",

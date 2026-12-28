@@ -253,6 +253,7 @@
     "acknowledge": "Beriem na vedomie",
     "verifyConnection": "Overiť spojenie",
     "notCheckThat": "Na tejto adrese nie je server CheckThat.",
+    "notTrusted": "Certifikát servera nie je dôveryhodný. Použite certifikát od uznávanej certifikačnej autority.",
     "tokenText": "Každé zariadenie má vlastný prístupový token. Vytvorte ho na serveri týmto príkazom:",
     "tokenNote": "Príkaz platí pre Docker a predvolený názov kontajnera, inak ho upravte. Token sa zobrazí iba raz.",
     "tokenPlaceholder": "Vložte token",

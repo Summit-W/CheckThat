@@ -254,6 +254,7 @@
     "acknowledge": "Tomei conhecimento",
     "verifyConnection": "Verificar a ligação",
     "notCheckThat": "Neste endereço não existe um servidor CheckThat.",
+    "notTrusted": "O certificado do servidor não é fidedigno. Utilize um certificado de uma autoridade de certificação reconhecida.",
     "tokenText": "Cada dispositivo tem o seu próprio token de acesso. Crie-o no servidor com este comando:",
     "tokenNote": "O comando aplica-se ao Docker e ao nome predefinido do contentor; caso contrário, adapte-o. O token é apresentado apenas uma vez.",
     "tokenPlaceholder": "Cole o token",

@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -306,7 +307,7 @@ fun AddWidgetDialog(onClose: () -> Unit) {
         text = {
             Column {
                 WidgetKind.entries.forEach { kind ->
-                    Text(kind.title, Modifier.fillMaxWidth().clickable {
+                    Text(kind.title, Modifier.fillMaxWidth().clickable(role = Role.Button) {
                         AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, kind.receiver), null, null)
                         onClose()
                     }.heightIn(min = 48.dp).wrapContentHeight(), fontSize = 16.sp)

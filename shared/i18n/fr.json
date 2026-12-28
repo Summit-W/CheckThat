@@ -254,6 +254,7 @@
     "acknowledge": "J’en prends acte",
     "verifyConnection": "Vérifier la connexion",
     "notCheckThat": "Aucun serveur CheckThat ne se trouve à cette adresse.",
+    "notTrusted": "Le certificat du serveur n’est pas approuvé. Utilisez un certificat émis par une autorité de certification reconnue.",
     "tokenText": "Chaque appareil possède son propre jeton d’accès. Créez-le sur le serveur avec cette commande :",
     "tokenNote": "La commande s’applique à Docker et au nom de conteneur par défaut ; adaptez-la dans les autres cas. Le jeton n’est affiché qu’une seule fois.",
     "tokenPlaceholder": "Collez le jeton",

@@ -248,6 +248,7 @@ interface Texts {
     val acknowledge: String
     val verifyConnection: String
     val notCheckThat: String
+    val notTrusted: String
     val tokenText: String
     val tokenNote: String
     val tokenPlaceholder: String
@@ -636,6 +637,7 @@ class TableTexts(override val code: String) : Texts {
     override val acknowledge = s("acknowledge")
     override val verifyConnection = s("verifyConnection")
     override val notCheckThat = s("notCheckThat")
+    override val notTrusted = s("notTrusted")
     override val tokenText = s("tokenText")
     override val tokenNote = s("tokenNote")
     override val tokenPlaceholder = s("tokenPlaceholder")

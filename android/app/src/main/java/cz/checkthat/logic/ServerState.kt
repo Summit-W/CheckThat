@@ -1,6 +1,8 @@
 package cz.checkthat.logic
 
+import cz.checkthat.data.ApiException
 import cz.checkthat.data.Health
+import cz.checkthat.data.NOT_TRUSTED
 import cz.checkthat.data.SyncStatus
 import java.time.Instant
 import java.time.ZoneId
@@ -36,8 +38,8 @@ fun copiesLine(health: Health, now: Instant, zone: ZoneId): StateLine {
 }
 
 /** Why connecting failed and what to check. */
-fun connectProblem(problem: Throwable): String = when (val status = (problem as? cz.checkthat.data.ApiException)?.status) {
-    0 -> "${T.offlineLong}. ${T.serverHint}"
+fun connectProblem(problem: Throwable): String = when (val status = (problem as? ApiException)?.status) {
+    0 -> if (problem.code == NOT_TRUSTED) T.notTrusted else "${T.offlineLong}. ${T.serverHint}"
     401 -> T.tokenRejected
     null -> T.failed(problem.message)
     else -> T.serverAnswered(status)

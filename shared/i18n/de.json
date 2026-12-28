@@ -253,6 +253,7 @@
     "acknowledge": "Zur Kenntnis genommen",
     "verifyConnection": "Verbindung prüfen",
     "notCheckThat": "Unter dieser Adresse befindet sich kein CheckThat-Server.",
+    "notTrusted": "Das Serverzertifikat ist nicht vertrauenswürdig. Verwenden Sie ein Zertifikat einer anerkannten Zertifizierungsstelle.",
     "tokenText": "Jedes Gerät hat ein eigenes Zugriffstoken. Erstellen Sie es auf dem Server mit diesem Befehl:",
     "tokenNote": "Der Befehl gilt für Docker und den Standardnamen des Containers, andernfalls passen Sie ihn an. Das Token wird nur einmal angezeigt.",
     "tokenPlaceholder": "Token einfügen",

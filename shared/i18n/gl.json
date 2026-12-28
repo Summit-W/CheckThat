@@ -253,6 +253,7 @@
     "acknowledge": "Quedo informado",
     "verifyConnection": "Verificar a conexión",
     "notCheckThat": "Neste enderezo non hai ningún servidor CheckThat.",
+    "notTrusted": "O certificado do servidor non é de confianza. Use un certificado dunha autoridade de certificación recoñecida.",
     "tokenText": "Cada dispositivo ten o seu propio token de acceso. Créeo no servidor con esta orde:",
     "tokenNote": "A orde é válida para Docker e o nome de contedor predeterminado; noutro caso, adáptea. O token móstrase unha soa vez.",
     "tokenPlaceholder": "Pegue o token",
