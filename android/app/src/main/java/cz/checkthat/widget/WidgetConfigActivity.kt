@@ -95,7 +95,10 @@ class WidgetConfigActivity : ComponentActivity() {
                     WidgetSettings(
                         kind, current, shared, sample, onLook = { look = it },
                         onSaveLook = {
-                            changeWidgets { if (shared) Widgets.setLooks(it, WidgetLooks(true, current)) else Widgets.setLook(it, widgetId, current) }
+                            // (the state, not `current`: this comes right after the change, before it is drawn)
+                            val new = look ?: current
+                            val all = shared
+                            changeWidgets { if (all) Widgets.setLooks(it, WidgetLooks(true, new)) else Widgets.setLook(it, widgetId, new) }
                         },
                         onShared = { on ->
                             shared = on
@@ -189,7 +192,7 @@ private fun LookGroup(look: WidgetLook, onLook: (WidgetLook) -> Unit, onSave: ()
         )
     }
     GroupLine()
-    SwitchSetting(R.drawable.ic_look, T.darkText, T.darkTextHint, look.darkText) {
+    SwitchSetting(R.drawable.ic_text, T.darkText, T.darkTextHint, look.darkText) {
         onLook(look.copy(darkText = it))
         onSave()
     }
@@ -233,62 +236,62 @@ private fun RangeRow(icon: Int, label: String, value: WidgetRange?, choices: Lis
 private fun WidgetPreview(kind: WidgetKind, look: WidgetLook, sample: List<Row>, system: SystemColors) {
     val colors = MaterialTheme.colorScheme
     val widget = look.colors(system)
-        Box(
-            Modifier.padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 16.dp).fillMaxWidth().height(236.dp)
-                .background(system(if (look.darkText) android.R.color.system_neutral1_200 else android.R.color.system_neutral1_800), ROW_SHAPE)
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center,
+    Box(
+        Modifier.padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 16.dp).fillMaxWidth().height(236.dp)
+            .background(system(if (look.darkText) android.R.color.system_neutral1_200 else android.R.color.system_neutral1_800), ROW_SHAPE)
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().background(widget.background, RoundedCornerShape(22.dp))
+                .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 12.dp)
         ) {
-            Column(
-                Modifier.fillMaxWidth().background(widget.background, RoundedCornerShape(22.dp))
-                    .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 12.dp)
-            ) {
-                when (kind) {
-                    WidgetKind.Agenda -> {
-                        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(T.agenda, Modifier.weight(1f), color = widget.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 10.dp).size(22.dp), tint = widget.text)
+            when (kind) {
+                WidgetKind.Agenda -> {
+                    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(T.agenda, Modifier.weight(1f), color = widget.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 10.dp).size(22.dp), tint = widget.text)
+                    }
+                    Text(T.today, color = widget.muted, fontSize = 13.sp)
+                    val rows = sample.ifEmpty { listOf(Row("1", T.sampleItems[0], "", T.clock(LocalTime.of(13, 30)), false, false), Row("2", T.sampleItems[1], "", T.clock(LocalTime.of(18, 0)), false, false)) }
+                    rows.forEach { row ->
+                        Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(16.dp).border(1.6.dp, widget.text, RoundedCornerShape(5.dp)))
+                            Text(row.title, Modifier.weight(1f), color = widget.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(row.time, Modifier.padding(end = 6.dp), color = widget.muted, fontSize = 14.sp)
                         }
-                        Text(T.today, color = widget.muted, fontSize = 13.sp)
-                        val rows = sample.ifEmpty { listOf(Row("1", T.sampleItems[0], "", T.clock(LocalTime.of(13, 30)), false, false), Row("2", T.sampleItems[1], "", T.clock(LocalTime.of(18, 0)), false, false)) }
-                        rows.forEach { row ->
-                            Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(16.dp).border(1.6.dp, widget.text, RoundedCornerShape(5.dp)))
-                                Text(row.title, Modifier.weight(1f), color = widget.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(row.time, Modifier.padding(end = 6.dp), color = widget.muted, fontSize = 14.sp)
+                    }
+                }
+                WidgetKind.Countdowns -> T.sampleCountdowns.zip(listOf("34", "38", "43")).forEachIndexed { i, (name, days) ->
+                    Row(Modifier.height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CountdownIcon(i != 1, 34)
+                        Text(name, Modifier.weight(1f), color = widget.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(days, Modifier.padding(end = 6.dp), color = widget.accent,
+                            fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                WidgetKind.Week -> {
+                    Text(T.months[10], Modifier.fillMaxWidth().padding(vertical = 8.dp), color = widget.text, fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Row(Modifier.fillMaxWidth()) {
+                        T.weekdaysShort.zip((23..29).map(Int::toString)).forEach { (wd, n) ->
+                            Column(Modifier.weight(1f).padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(wd, Modifier.fillMaxWidth(), color = widget.muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Text(n, color = widget.text, fontSize = 14.sp)
                             }
                         }
                     }
-                    WidgetKind.Countdowns -> T.sampleCountdowns.zip(listOf("34", "38", "43")).forEachIndexed { i, (name, days) ->
-                        Row(Modifier.height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            CountdownIcon(i != 1, 34)
-                            Text(name, Modifier.weight(1f), color = widget.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text(days, Modifier.padding(end = 6.dp), color = widget.accent,
-                                fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    // One item in a day, one across three days
+                    Row(Modifier.fillMaxWidth().height(62.dp).padding(top = 4.dp)) {
+                        Spacer(Modifier.weight(1f))
+                        listOf(T.sampleItems[0] to 1f, T.sampleItems[2] to 3f, T.sampleItems[3] to 1f).forEach { (title, days) ->
+                            Text(title, Modifier.weight(days).padding(horizontal = 2.dp).background(colors.primary, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
+                                color = colors.onPrimary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Clip)
                         }
-                    }
-                    WidgetKind.Week -> {
-                        Text(T.months[10], Modifier.fillMaxWidth().padding(vertical = 8.dp), color = widget.text, fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Row(Modifier.fillMaxWidth()) {
-                            T.weekdaysShort.zip((23..29).map(Int::toString)).forEach { (wd, n) ->
-                                Column(Modifier.weight(1f).padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(wd, Modifier.fillMaxWidth(), color = widget.muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                    Text(n, color = widget.text, fontSize = 14.sp)
-                                }
-                            }
-                        }
-                        // One item in a day, one across three days
-                        Row(Modifier.fillMaxWidth().height(62.dp).padding(top = 4.dp)) {
-                            Spacer(Modifier.weight(1f))
-                            listOf(T.sampleItems[0] to 1f, T.sampleItems[2] to 3f, T.sampleItems[3] to 1f).forEach { (title, days) ->
-                                Text(title, Modifier.weight(days).padding(horizontal = 2.dp).background(colors.primary, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
-                                    color = colors.onPrimary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Clip)
-                            }
-                            Spacer(Modifier.weight(1f))
-                        }
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }
         }
+    }
 }

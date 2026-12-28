@@ -31,6 +31,9 @@ import cz.checkthat.widget.WidgetKind
 import cz.checkthat.data.Countdown
 import cz.checkthat.logic.countdownRows
 import java.time.YearMonth
+import cz.checkthat.widget.WidgetLookContent
+import cz.checkthat.widget.WidgetLooks
+import cz.checkthat.widget.WidgetRange
 import cz.checkthat.widget.WidgetSettings
 import cz.checkthat.logic.StateLine
 import cz.checkthat.logic.Tx
@@ -148,7 +151,7 @@ class ScreenshotTest(private val lang: String) {
         shot("velke-pismo-polozka", fontScale = 1.3f) { NewItemContent(Draft.of(item, zone), onDraft = {}, onCancel = {}, onSave = {}, now = { now }) }
         shot("velke-pismo-odpocet", fontScale = 1.3f) { CountdownForm(countdown(tr("Petr", "Peter"), "2005-12-28"), onSave = {}, onDelete = {}, onCancel = {}) }
         shot("velke-pismo-odpocty", fontScale = 1.3f) { Countdowns() }
-        shot("velke-pismo-widget", fontScale = 1.3f) { WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), emptyList(), onChange = {}, onDone = {}) }
+        shot("velke-pismo-widget", fontScale = 1.3f) { WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {}) }
     }
 
     @Test fun agenda() = shot("agenda") { Agenda() }
@@ -162,10 +165,10 @@ class ScreenshotTest(private val lang: String) {
             shot("paleta-$name-kalendar", scheme) { Calendar() }
             shot("paleta-$name-odpocty", scheme) { Countdowns() }
             shot("paleta-$name-widget", scheme) {
-                WidgetSettings(WidgetKind.Countdowns, WidgetLook(opacity = 40), emptyList(), onChange = {}, onDone = {}, system = palette)
+                WidgetSettings(WidgetKind.Countdowns, WidgetLook(opacity = 40), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {}, system = palette)
             }
             shot("paleta-$name-widget-tydne", scheme) {
-                WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), emptyList(), onChange = {}, onDone = {}, system = palette)
+                WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {}, system = palette)
             }
         }
     }
@@ -195,8 +198,15 @@ class ScreenshotTest(private val lang: String) {
     }
 
     @Test fun widgetSettings() = shot("nastaveni-widgetu") {
-        WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), emptyList(), onChange = {}, onDone = {})
+        WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {})
     }
+
+    @Test fun widgetSettingsOfItsOwn() = shot("nastaveni-widgetu-vlastni") {
+        WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), false, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {})
+    }
+
+    @Test fun widgetLook() = shot("vzhled-widgetu") { WidgetLookContent(WidgetLooks(true, WidgetLook(opacity = 20)), emptyList(), {}, {}, {}, {}) }
+    @Test fun widgetLookPerWidget() = shot("vzhled-widgetu-podle-widgetu") { WidgetLookContent(WidgetLooks(false, WidgetLook()), emptyList(), {}, {}, {}, {}) }
 
     @Test fun editItem() = shot("upravit-polozku") {
         val item = item(tr("Konzultace – projekt", "Consultation – project"), "2026-11-24T13:30:00+01:00", notes = tr("Místnost B005", "Room B005"))
@@ -279,14 +289,16 @@ class ScreenshotTest(private val lang: String) {
     // ── Settings and the first run ───────────────────────────
 
     private val allowed = ReminderAccess(notifications = true, exactAlarms = true, background = true)
-    private fun settings(access: ReminderAccess, server: StateLine) = SettingsState("0.18.0", server, "0.18.0", true, access, T.languageSystem("English"))
+    private fun settings(access: ReminderAccess, server: StateLine, looks: WidgetLooks = WidgetLooks(true, WidgetLook(opacity = 20)), agendas: List<WidgetLook> = listOf(WidgetLook())) =
+        SettingsState("0.18.0", server, "0.18.0", looks, agendas, true, access, T.languageSystem("English"))
 
     @Test fun settings() = shot("nastaveni") {
         SettingsContent(settings(allowed.copy(background = false), StateLine(T.connected, "${T.synced} · ${T.minutesAgo(2)}")), {}) {}
     }
 
     @Test fun settingsWithProblems() = shot("nastaveni-problemy") {
-        SettingsContent(settings(ReminderAccess(false, false, false), StateLine(T.offlineLong, "${T.serverHint} ${T.pending(2)}.", bad = true)), {}) {}
+        SettingsContent(settings(ReminderAccess(false, false, false), StateLine(T.offlineLong, "${T.serverHint} ${T.pending(2)}.", bad = true),
+            WidgetLooks(false, WidgetLook()), listOf(WidgetLook(), WidgetLook(range = WidgetRange.All))), {}) {}
     }
 
     @Composable private fun Server(token: String?, copies: StateLine, error: String = "") =
