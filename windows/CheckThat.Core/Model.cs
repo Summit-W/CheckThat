@@ -15,6 +15,7 @@ public sealed record Row
     public string Note { get; init; } = "";
     public string Group { get; init; } = "";     // overdue, today, tomorrow, week, later, nodate
     public double Order { get; init; } = double.PositiveInfinity;
+    public long Place { get; init; }             // the calendar's position in the user's order, 0 for own items
     public string Stripe { get; init; } = "";    // a background event's colour
     public bool Placeholder { get; init; }       // the stand-in row of a folded group
 }

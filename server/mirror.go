@@ -361,7 +361,7 @@ func exportJSON(db *sql.DB) ([]byte, error) {
 	if data.Countdowns, err = queryCountdowns(tx, "ORDER BY substr(date, 6), name"); err != nil {
 		return nil, err
 	}
-	if data.Calendars, err = queryCalendars(tx, "ORDER BY created_at, id"); err != nil {
+	if data.Calendars, err = queryCalendars(tx, calendarOrder); err != nil {
 		return nil, err
 	}
 	var buf bytes.Buffer

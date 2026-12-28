@@ -244,6 +244,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     static List<Row> SortRows(List<Row> rows) =>
         rows.OrderBy(r => Array.IndexOf(Groups, r.Group))
             .ThenBy(r => r.Order)
+            .ThenBy(r => r.Place)
             .ThenBy(r => r.Title, StringComparer.InvariantCulture)
             .ToList();
 
@@ -1074,7 +1075,8 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
                 rows.Add(new Row
                 {
                     TaskId = J.Text(item["id"]), Title = J.Text(item["title"]), Date = label.Text, Tone = label.Tone, Note = "",
-                    Group = group, Order = Time(WhenOf(item, now)!.Value), Stripe = color != "" ? color : DefaultStripe
+                    Group = group, Order = Time(WhenOf(item, now)!.Value),
+                    Place = J.Long(calendar["position"]), Stripe = color != "" ? color : DefaultStripe
                 });
             }
         }

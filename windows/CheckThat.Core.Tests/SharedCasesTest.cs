@@ -78,7 +78,7 @@ public class SharedCasesTest
     static JsonNode ListRow(Row r) => new JsonObject
     {
         ["taskId"] = r.TaskId, ["title"] = r.Title, ["date"] = r.Date, ["tone"] = r.Tone, ["note"] = r.Note, ["group"] = r.Group,
-        ["order"] = double.IsFinite(r.Order) ? r.Order : null, ["stripe"] = r.Stripe
+        ["order"] = double.IsFinite(r.Order) ? r.Order : null, ["place"] = r.Place, ["stripe"] = r.Stripe
     };
 
     static JsonNode VisibleRow(Row r) => new JsonObject

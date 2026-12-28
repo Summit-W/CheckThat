@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
@@ -9,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -461,4 +463,154 @@ func TestCalendarsAreInCopiesAndComeBackWithARestore(t *testing.T) {
 	}
 	_, events := e.events(cal["id"].(string))
 	eq(t, len(list(events["events"])), 4)
+}
+
+func calendarNames(v any) string {
+	var names []string
+	for _, c := range list(v) {
+		names = append(names, obj(c)["name"].(string))
+	}
+	return strings.Join(names, " ")
+}
+
+func TestColoursFromAWallpaper(t *testing.T) {
+	prague(t)
+	e := newTestEnv(t)
+	f := newFeed(t, timetable("x"))
+	cal := e.addURL(f.srv.URL, map[string]any{"name": "A", "color": "#fedcba", "palette": 3})
+	eq(t, cal["color"], "#FEDCBA")
+	eq(t, cal["palette"], 3.0)
+	// Files carry it in the address
+	code, file := e.send("POST", "/api/v1/calendars?name=B&color=%23123456&palette=16", "text/calendar", timetable("y"))
+	eq(t, code, 201)
+	eq(t, file["palette"], 16.0)
+
+	id := cal["id"].(string)
+	patch := func(body map[string]any) (int, map[string]any) {
+		return e.request("PATCH", "/api/v1/calendars/"+id, e.token, body)
+	}
+	// Another change leaves the colour be; a new wallpaper sends both
+	_, out := patch(map[string]any{"hidden": true})
+	eq(t, out["palette"], 3.0)
+	_, out = patch(map[string]any{"color": "#ABCDEF", "palette": 3})
+	eq(t, out["color"], "#ABCDEF")
+	// The same again brings no new rev
+	rev := out["rev"]
+	_, out = patch(map[string]any{"color": "#ABCDEF", "palette": 3})
+	eq(t, out["rev"], rev)
+
+	for _, bad := range []map[string]any{
+		{"palette": 3}, {"color": "#ABCDEF"}, {"color": "#ABCDE", "palette": 3}, {"color": "teal", "palette": 3},
+		{"color": "#ABCDEF", "palette": 0}, {"color": "#ABCDEF", "palette": 17},
+	} {
+		code, answer := patch(bad)
+		if code != 422 || answer["code"] != "invalid_color" {
+			t.Errorf("%v: %d %v", bad, code, answer)
+		}
+	}
+	// A colour alone (an older app) is a fixed one again, even when it looks the same
+	patch(map[string]any{"color": "#2FA39A", "palette": 1})
+	_, out = patch(map[string]any{"color": "#2FA39A"})
+	if out["palette"] != nil || out["color"] != "#2FA39A" {
+		t.Fatalf("want a fixed colour: %v", out)
+	}
+	var stdout, stderr bytes.Buffer
+	run([]string{"calendar", "list"}, &stdout, &stderr)
+	if text := stdout.String(); !strings.Contains(text, "auto") || !strings.Contains(text, "teal") {
+		t.Fatalf("list:\n%s", text)
+	}
+}
+
+func TestOrderOfCalendars(t *testing.T) {
+	prague(t)
+	e := newTestEnv(t)
+	ids := map[string]string{}
+	for _, name := range []string{"A", "B", "C", "D"} {
+		_, cal := e.send("POST", "/api/v1/calendars?name="+name, "text/calendar", timetable("x"))
+		ids[name] = cal["id"].(string)
+	}
+	order := func(body any) (int, map[string]any) {
+		return e.request("PUT", "/api/v1/calendars/order", e.token, body)
+	}
+	before := int(e.pull(0)["rev"].(float64))
+	// Unknown ids are skipped, those not named stay behind in their order
+	code, out := order(map[string]any{"ids": []string{ids["C"], "nope", ids["B"], ids["C"]}})
+	eq(t, code, 200)
+	eq(t, calendarNames(out["calendars"]), "C B A D")
+	// Only the moved ones come with the next sync, without their events
+	changed := list(e.pull(before)["calendars"])
+	eq(t, len(changed), 2) // B and D keep their places
+	for _, c := range changed {
+		if obj(c)["events_rev"].(float64) > float64(before) {
+			t.Error("the events did not change")
+		}
+	}
+	// The same order again is no change
+	rev := e.pull(0)["rev"]
+	order(map[string]any{"ids": []string{ids["C"], ids["B"], ids["A"], ids["D"]}})
+	eq(t, e.pull(0)["rev"], rev)
+	_, listed := e.request("GET", "/api/v1/calendars", e.token, nil)
+	eq(t, calendarNames(listed["calendars"]), "C B A D")
+	// A new one goes last, also after one was deleted
+	e.request("DELETE", "/api/v1/calendars/"+ids["B"], e.token, nil)
+	e.send("POST", "/api/v1/calendars?name=E", "text/calendar", timetable("x"))
+	_, listed = e.request("GET", "/api/v1/calendars", e.token, nil)
+	eq(t, calendarNames(listed["calendars"]), "C A D E")
+	if code, _ := order(map[string]any{}); code != 422 {
+		t.Errorf("without ids: %d", code)
+	}
+}
+
+// oldDatabase is one from before migration 4 (0.15.3), with two calendars and a deleted one.
+func oldDatabase(t *testing.T, path string) {
+	t.Helper()
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, m := range append(slices.Clone(migrations[:3]), `PRAGMA user_version = 3;
+		INSERT INTO calendars (id, name, color, source, created_at, updated_at, deleted_at, rev, events_rev) VALUES
+			('b', 'Later', '#E08A3C', 'file', '2026-11-02T00:00:00Z', '2026-11-02T00:00:00Z', NULL, 4, 4),
+			('a', 'First', '#2FA39A', 'file', '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z', NULL, 5, 5),
+			('c', 'Gone', '#2FA39A', 'file', '2026-10-01T00:00:00Z', '2026-10-01T00:00:00Z', '2026-10-02T00:00:00Z', 3, 3);
+		INSERT INTO calendar_events (calendar_id, uid, occurrence, title, start, tz) VALUES ('a', 'u', 'o', 'Event', '2026-11-20', '');
+		UPDATE sync_state SET rev = 5, data_id = 'old'`) {
+		if _, err := db.Exec(m); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestOlderDatabaseGetsPositions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.db")
+	oldDatabase(t, path)
+	db, err := openDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	list, err := queryCalendars(db, "WHERE rev > 5"+calendarOrder)
+	if err != nil || len(list) != 2 {
+		t.Fatalf("want both calendars with a new rev: %v %v", list, err)
+	}
+	if a, b := list[0], list[1]; a.ID != "a" || a.Position != 1 || b.Position != 2 || a.Palette != nil || a.EventsRev != 5 {
+		t.Fatalf("%+v", list)
+	}
+}
+
+func TestRestoreOfABackupWithoutPositions(t *testing.T) {
+	e := newTestEnv(t)
+	e.send("POST", "/api/v1/calendars?name=Now&color=%23123456&palette=2", "text/calendar", timetable("x"))
+	backup := filepath.Join(t.TempDir(), "old.db")
+	oldDatabase(t, backup)
+	if err := restoreFrom(e.db, backup); err != nil {
+		t.Fatal(err)
+	}
+	_, listed := e.request("GET", "/api/v1/calendars", e.token, nil)
+	eq(t, calendarNames(listed["calendars"]), "First Later")
+	first := obj(list(listed["calendars"])[0])
+	eq(t, first["position"], 1.0)
+	_, events := e.events("a")
+	eq(t, len(list(events["events"])), 1)
 }
