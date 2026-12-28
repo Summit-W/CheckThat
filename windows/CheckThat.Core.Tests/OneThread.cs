@@ -8,7 +8,7 @@ namespace CheckThat.Core.Tests;
 /// </summary>
 sealed class OneThread : SynchronizationContext
 {
-    readonly BlockingCollection<(SendOrPostCallback, object?)> queue = new();
+    readonly BlockingCollection<(SendOrPostCallback? Callback, object? State)> queue = new();
 
     public override void Post(SendOrPostCallback d, object? state) => queue.Add((d, state));
 
@@ -20,8 +20,9 @@ sealed class OneThread : SynchronizationContext
         try
         {
             var task = body();
-            task.ContinueWith(_ => context.queue.CompleteAdding(), TaskScheduler.Default);
-            foreach (var (callback, state) in context.queue.GetConsumingEnumerable())
+            // The end is an empty item. The queue stays open: what comes later is left in it and never runs
+            task.ContinueWith(_ => context.queue.Add((null, null)), TaskScheduler.Default);
+            while (context.queue.Take() is { Callback: { } callback, State: var state })
                 callback(state);
             task.GetAwaiter().GetResult();
         }
