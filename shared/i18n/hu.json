@@ -164,6 +164,7 @@
     "syncing": "Szinkronizálás…",
     "synced": "Szinkronizálva",
     "offline": "Offline",
+    "offlineLong": "A szerver nem érhető el",
     "error": "Hiba",
     "pending": "Várakozik: {n}",
     "serverError": "A szerver hibával válaszolt: {message}",

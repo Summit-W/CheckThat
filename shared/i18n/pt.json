@@ -165,6 +165,7 @@
     "syncing": "A sincronizar…",
     "synced": "Sincronizado",
     "offline": "Sem ligação",
+    "offlineLong": "Não é possível contactar o servidor",
     "error": "Erro",
     "pending": "Por enviar: {n}",
     "serverError": "O servidor respondeu com um erro: {message}",

@@ -165,6 +165,7 @@
     "syncing": "Sincronizzazione…",
     "synced": "Sincronizzato",
     "offline": "Offline",
+    "offlineLong": "Server non raggiungibile",
     "error": "Errore",
     "pending": "In attesa: {n}",
     "serverError": "Il server ha risposto con un errore: {message}",

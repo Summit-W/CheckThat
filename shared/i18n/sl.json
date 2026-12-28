@@ -164,6 +164,7 @@
     "syncing": "Sinhroniziram…",
     "synced": "Sinhronizirano",
     "offline": "Brez povezave",
+    "offlineLong": "Strežnik ni dosegljiv",
     "error": "Napaka",
     "pending": "Čaka: {n}",
     "serverError": "Strežnik je odgovoril z napako: {message}",

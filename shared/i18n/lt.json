@@ -164,6 +164,7 @@
     "syncing": "Sinchronizuojama…",
     "synced": "Sinchronizuota",
     "offline": "Neprisijungta",
+    "offlineLong": "Nepavyksta pasiekti serverio",
     "error": "Klaida",
     "pending": "Laukia: {n}",
     "serverError": "Serveris atsakė klaida: {message}",

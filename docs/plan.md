@@ -4,26 +4,11 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Pořadí: U → V, obě jen Android a jdou vydat samostatně. Každá etapa = jedna větev a jeden PR. Podklad: snímky a video uživatele z 28. 12. 2026 (verze 0.16.0). Návrh: [synchronizace.html](design/android/synchronizace.html) (živý, otevřít v prohlížeči).
-
-### Etapa U – Android: kulatá dlaždice synchronizace
-
-Uživatel vybral **variantu E** (`synchronizace.html`): místo štítku s textem kulatá dlaždice 44 dp se dvěma šipkami.
-
-**Teď:** štítek se kreslí přímo ze stavu, který se během pár setin vteřiny změní tam a zpět: text blikne, tečka poskočí a štítek se zúží ze 152 na 137 dp.
-
-1. **Průběh po klepnutí** (dlaždice i ⋯ → Synchronizovat): šipky se plynule roztočí, točí se **alespoň 1 s** a dokud server neodpoví, pak navážou na okamžitou rychlost, zastaví se v základní poloze a uzavřou v kruh, uvnitř se nakreslí fajfka, chvíli zůstane a kruh se zase rozpojí na šipky. Tvary, křivky a časy převzít z návrhu (v dp): zavření 560 ms, fajfka 560 ms, návrat 520 ms.
-2. **Stavy:** v pořádku = šipky (primary); čekající změny = číslo v rohu (tertiary); bez spojení = šedé přeškrtnuté šipky; chyba = vykřičník v rohu (error). Číslo a vykřičník se objeví a zmizí zvětšením s prolnutím.
-3. **Slova na řádku s datem:** bez spojení a chyba nahradí datum prolnutím s posunem o 6 dp (staré zmizí nahoru za 220 ms, nové přijde zdola za 340 ms se zpožděním 160 ms), zároveň s přeškrtnutím šipek, i zpátky. Dnešní zvláštní řádek `statusMessage` tím zmizí a seznam pod ním neposkočí; delší chyba od serveru se smí zalomit, výška se pak mění plynule.
-4. **Když to nevyjde:** fajfka se nikdy neukáže bez úspěšné synchronizace, šipky dojedou do základní polohy a přeškrtnou se.
-5. **Tichá synchronizace** (otevření aplikace, odškrtnutí): dlaždice se nehne, pokud je hotová do 1 s; trvá-li déle, spustí se stejné točení. Bez spojení a chyba se ukážou vždy, stejným přechodem.
-6. Další klepnutí během animace nic nespustí. Průběh oddělit od kreslení: čistý stavový automat v `logic/` (vstup: klepnutí, stav synchronizace, čas), kreslení v jednom `Canvas`, který v klidu nic nepřekresluje. TalkBack hlásí stav slovy (dnešní texty zůstávají).
-
-**Testy:** automat (odpověď za 20 ms, za 3 s, chyba, ztráta spojení, dvojí klepnutí, odchod z obrazovky); snímky klíčových okamžiků s ručně posouvanými hodinami a všech čtyř stavů. **Na telefonu:** plynulost při 120 Hz.
+Jen Android. Každá etapa = jedna větev a jeden PR. Podklad: snímky a video uživatele z 28. 12. 2026 (verze 0.16.0).
 
 ### Etapa V – Android: plynulé přechody v celé aplikaci
 

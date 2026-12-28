@@ -164,6 +164,7 @@
     "syncing": "Eşitleniyor…",
     "synced": "Eşitlendi",
     "offline": "Çevrim dışı",
+    "offlineLong": "Sunucuya ulaşılamıyor",
     "error": "Hata",
     "pending": "Bekleyen: {n}",
     "serverError": "Sunucu bir hatayla yanıt verdi: {message}",

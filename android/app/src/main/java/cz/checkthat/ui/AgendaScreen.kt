@@ -3,7 +3,6 @@ package cz.checkthat.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -94,7 +92,7 @@ fun AgendaScreen(
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         now = LocalDateTime.now()
-        scope.launch { repo.sync() }
+        repo.scope.launch { repo.sync() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ticked.clear() }
 
@@ -124,7 +122,8 @@ fun AgendaScreen(
                 else -> ticked[row.id]?.let { onOpen(it.previous.id) } ?: onOpen(row.itemId)
             }
         },
-        onSync = { scope.launch { repo.sync() } },
+        // (finished even when the screen is left)
+        onSync = { repo.scope.launch { repo.sync() } },
         onServerSettings = onServerSettings,
         onCalendars = onCalendars,
         modifier = modifier,
@@ -144,27 +143,26 @@ fun AgendaContent(
     onCalendars: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    val tile = rememberSyncTile(status)
+    val scope = rememberCoroutineScope()
+    val sync: () -> Unit = { scope.launch { tile.tap(onSync) } }
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = TEXT_MARGIN, end = 9.dp, top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(T.agenda, Modifier.weight(1f), fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            StatusPill(status, onSync)
+            SyncButton(tile, status, sync)
             var menu by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { menu = true }) {
                     Icon(painterResource(R.drawable.ic_more), T.moreOptions, tint = colors.onSurfaceVariant)
                 }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(T.sync) }, onClick = { menu = false; onSync() })
+                    DropdownMenuItem(text = { Text(T.sync) }, onClick = { menu = false; sync() })
                     DropdownMenuItem(text = { Text(T.backgroundCalendars) }, onClick = { menu = false; onCalendars() })
                     DropdownMenuItem(text = { Text(T.serverAndToken) }, onClick = { menu = false; onServerSettings() })
                 }
             }
         }
-        // On a line of its own, so the date never wraps beside the sync state
-        Text(T.longDate(today), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 8.dp), fontSize = 14.sp, color = colors.onSurfaceVariant)
-        statusMessage(status)?.let {
-            Text(it, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 13.sp, color = colors.error)
-        }
+        DateOrProblem(tile, T.longDate(today), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 8.dp))
         if (sections.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(T.nothingPlanned, color = colors.onSurfaceVariant, fontSize = 16.sp)
@@ -180,36 +178,6 @@ fun AgendaContent(
                 items(section.rows, key = { it.id }) { row -> AgendaItem(row, onToggle, onOpen) }
             }
         }
-    }
-}
-
-private fun statusMessage(status: SyncStatus): String? = when {
-    status.state == SyncStatus.State.Error -> T.serverError(status.message)
-    status.message.isNotEmpty() -> T.serverRejected(status.message)
-    else -> null
-}
-
-@Composable
-private fun StatusPill(status: SyncStatus, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val (dot, text) = when (status.state) {
-        SyncStatus.State.Syncing -> colors.tertiary to T.syncing
-        SyncStatus.State.Offline -> colors.outline to T.offline
-        SyncStatus.State.Error -> colors.error to T.error
-        SyncStatus.State.Ok, SyncStatus.State.Idle ->
-            if (status.pending > 0) colors.tertiary to T.pending(status.pending)
-            else if (status.state == SyncStatus.State.Ok) colors.primary to T.synced
-            else colors.outline to T.sync
-    }
-    val label = if (status.state == SyncStatus.State.Offline && status.pending > 0) "$text · ${status.pending}" else text
-    Row(
-        Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(colors.surfaceContainerHigh)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.size(8.dp).background(dot, CircleShape))
-        Text(label, fontSize = 13.sp, color = colors.onSurfaceVariant)
     }
 }
 

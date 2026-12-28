@@ -164,6 +164,7 @@
     "syncing": "S’està sincronitzant…",
     "synced": "Sincronitzat",
     "offline": "Sense connexió",
+    "offlineLong": "No es pot contactar amb el servidor",
     "error": "Error",
     "pending": "Pendents: {n}",
     "serverError": "El servidor ha respost amb un error: {message}",

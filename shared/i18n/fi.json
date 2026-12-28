@@ -164,6 +164,7 @@
     "syncing": "Synkronoidaan…",
     "synced": "Synkronoitu",
     "offline": "Ei yhteyttä",
+    "offlineLong": "Palvelimeen ei saada yhteyttä",
     "error": "Virhe",
     "pending": "Odottaa: {n}",
     "serverError": "Palvelin vastasi virheellä: {message}",

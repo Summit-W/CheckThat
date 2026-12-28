@@ -164,6 +164,7 @@
     "syncing": "Synkroniserer…",
     "synced": "Synkroniseret",
     "offline": "Offline",
+    "offlineLong": "Serveren kan ikke nås",
     "error": "Fejl",
     "pending": "Venter: {n}",
     "serverError": "Serveren svarede med en fejl: {message}",

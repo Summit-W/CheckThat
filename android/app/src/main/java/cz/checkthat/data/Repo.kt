@@ -1,5 +1,6 @@
 package cz.checkthat.data
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import android.util.Log
 import android.content.Context
@@ -37,6 +38,8 @@ data class SyncStatus(
     val lastSync: Instant? = null,
     /** The server's complaint, or the titles of items it refused. */
     val message: String = "",
+    /** How many syncs have ended, so that a quick one is not missed */
+    val finished: Int = 0,
 ) {
     enum class State { Idle, Syncing, Ok, Offline, Error }
 }
@@ -365,6 +368,8 @@ class Repo(context: Context) {
                 dataChanged = true  // (a pull can stop after part of it is stored)
                 false
             } catch (e: CancellationException) {
+                // (the screen that asked was left) not "syncing" for ever
+                _status.update { it.copy(state = SyncStatus.State.Idle, message = "", finished = it.finished + 1) }
                 throw e
             } catch (e: Exception) {
                 // An answer it can't read (a newer server, a proxy's page) or a database error:
@@ -374,7 +379,14 @@ class Repo(context: Context) {
                 dataChanged = true
                 false
             }
-            _status.update { it.copy(pending = pendingCount()) }
+            // Always gets to the end: the tile waits for it
+            val pending = try {
+                withContext(NonCancellable) { pendingCount() }
+            } catch (e: Exception) {
+                Log.w("CheckThat", "counting the waiting changes failed", e)
+                _status.value.pending
+            }
+            _status.update { it.copy(pending = pending, finished = it.finished + 1) }
             ok to dataChanged
         }.let { (ok, dataChanged) ->
             if (dataChanged) changed()
