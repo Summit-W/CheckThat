@@ -88,11 +88,25 @@ Testy: `SpacingTest` porovná polohu nadpisu, podtitulku a dlaždice Nastavení 
    - Stavy se po návratu ze systémového nastavení obnoví (`ON_RESUME`).
 5. **O aplikaci**: Jazyk (systémové nastavení jazyka aplikace, od Androidu 13; na starším řádek skrýt), Verze (aplikace z balíčku, server z `/api/v1/health`; nedostupný server neukazovat jako chybu), Zdrojový kód a licence.
 6. **Podstránka Server**: adresa, přístupový token „Uložen v tomto zařízení“ s tlačítkem Změnit, „Uložit a ověřit“. Změna adresy nesmí vyžadovat nový token; nic se neuloží, dokud ověření neprojde. Token se nikdy nezobrazuje.
-7. **První spuštění** na stejných prvcích: krok 1 adresa, krok 2 token s příkazem `docker exec checkthat checkthat token create telefon` a tlačítkem Zkopírovat. Při chybě zůstane vše vyplněné.
+7. **První spuštění jako průvodce**, který provede celým zprovozněním. Stejné záhlaví podstránky, ukazatel kroku a hlavní tlačítko vždy dole na stejném místě; mezi kroky plynulý přechod, Zpět nic nesmaže, rozepsané hodnoty přežijí otočení i odchod z aplikace (token se do stavu neukládá).
+   - **Úvod**: aplikace potřebuje spuštěný server; přehled tří kroků. „Server je již spuštěn“ přeskočí na krok 2.
+   - **Krok 1, spuštění serveru**: počítač s Dockerem a příkazy ke zkopírování. Odeslat příkazy do počítače (systémové sdílení textu, spolu s odkazem na návod) a Podrobný návod (`deploy/README.md`). Časové pásmo doplní aplikace podle telefonu:
+
+     ```bash
+     mkdir checkthat && cd checkthat
+     curl -fsSLO https://raw.githubusercontent.com/Summit-W/CheckThat/main/deploy/docker-compose.yml
+     echo "TZ=Europe/Prague" > .env
+     docker compose up -d
+     ```
+
+     Kvůli tomu v `deploy/docker-compose.yml` nahradit pevné pásmo za `TZ: ${TZ:-UTC}` a stejný postup dát do `deploy/README.md`; úprava souboru přestane být nutná. Ověřit příkazy na čistém stroji.
+   - **Krok 2, adresa a zabezpečení**: „Ověřit spojení“ zavolá `/api/v1/health` bez tokenu, takže špatná adresa se pozná hned a ne až s tokenem. Chyba řekne, co zkontrolovat (běh serveru, stejná síť nebo VPN, port).
+   - **Krok 3, ověření přístupu**: příkaz `docker exec checkthat checkthat token create phone` a pole pro token.
+   - **Dokončení**: oznámení, běh na pozadí a přidání widgetu; nic z toho není povinné. Dotaz na oznámení se přesune sem z prvního otevření agendy (`AskForNotifications`), ať přijde s vysvětlením.
 8. **Zabezpečení spojení**: pod adresou serveru, v prvním spuštění i na podstránce Server, karta se štítem a trvalým textem „Za zabezpečení spojení odpovídá provozovatel serveru. Důrazně se doporučuje používat CheckThat pouze v místní síti, prostřednictvím zabezpečeného tunelu (VPN) nebo přes HTTPS.“ (jeden klíč v `shared/i18n`).
-   - První spuštění: v kartě zaškrtávací pole „Beru na vědomí“, bez něj je Připojit neaktivní. Potvrzuje se jednou na zařízení; kdo aplikaci už má připojenou, potvrzení neuvidí.
+   - První spuštění (krok 2): v kartě zaškrtávací pole „Beru na vědomí“, bez něj je Ověřit spojení neaktivní. Potvrzuje se jednou na zařízení; kdo aplikaci už má připojenou, potvrzení neuvidí.
    - Widgety (Plasma, GNOME, Cinnamon, Windows): stejný text u adresy v nastavení. Při první instalaci ho anglicky ukážou `install.sh` a `install.ps1` a počkají na potvrzení. Přeinstalace a automatické aktualizace se neptají; bez terminálu (skript, CI) se text jen vypíše a instalace pokračuje.
-   - README: tři doporučené cesty (místní síť, VPN, HTTPS proxy), u HTTPS krátký příklad s Caddy (certifikát získá sám) a upozornění, že certifikát podepsaný sám sebou aplikace nepřijmou.
+   - README: tři doporučené cesty (místní síť, VPN, HTTPS proxy) stejnými slovy jako aplikace. Příklad s Caddy už je v `deploy/README.md`, jen na něj odkázat; doplnit tam, že certifikát podepsaný sám sebou aplikace nepřijmou.
    - HTTPS proxy už funguje (ověřeno v prosinci 2026: synchronizace, token a kalendáře přes TLS proxy). Přidat test serveru přes `httptest.NewTLSServer` s `httputil.ReverseProxy`, včetně adresy s cestou (`https://example.com/checkthat`), a v sadě pro Android připojení na `https://`.
 9. Přechody mezi stránkami plynulé jako ostatní (`screenChange`), systémové Zpět vrací o jednu úroveň.
 
