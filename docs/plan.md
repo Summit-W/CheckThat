@@ -52,6 +52,58 @@ Směr pro češtinu (stejné texty sjednotit mezi aplikací a widgety):
 
 `app.turns` a `widget.will_be` se dnes používají i pro ostatní odpočty s rokem (`kind` „other“). Ty dostanou vlastní text „{n}. výročí“; změnit společně v `Countdowns.kt`, `logic.js` a `Rules.cs` včetně `shared/logic-cases.json`.
 
+### X · Stejné záhlaví hlavních stránek a dlaždice podkladových kalendářů
+
+Návrh všech obrazovek X–Z: [`design/android/nastaveni.html`](design/android/nastaveni.html). Pořadí W → X → Y → Z; vydat až po Y, do té doby otevírá ozubené kolo dnešní „Server a token“. Nové texty podle [pravidel](../CONTRIBUTING.md#writing-texts), ve všech 34 jazycích.
+
+1. **Jedna komponenta záhlaví** (`ui/Header.kt`) pro Agendu, Kalendář i Odpočty, žádné kopie rozměrů. Vzorem je Agenda: nadpis 30 sp/700 na 31,5 dp od kraje, řádek vysoký 50 dp, pod ním podtitulek 15 sp, dlaždice 44 dp s mezerou 8 dp, poslední končí 31,5 dp od pravého kraje. Dnes je nadpis v Kalendáři 28 sp a v Kalendáři a Odpočtech asi o 6 dp výš než v Agendě. Při přepnutí stránky se nesmí pohnout nadpis, podtitulek ani dlaždice Nastavení.
+2. **Obsah záhlaví**
+
+   | Stránka | Nadpis | Podtitulek | Dlaždice |
+   | --- | --- | --- | --- |
+   | Agenda | Agenda | Pondělí 28. prosince (nebo stav připojení jako dnes) | synchronizace, Nastavení |
+   | Kalendář | měsíc | rok | podkladové kalendáře, Nastavení |
+   | Odpočty | Odpočty | nejbližší odpočet; prázdný řádek téže výšky, když žádný není | Nastavení |
+
+   Měsíc i rok se mění prolnutím jako dnes. Vedle dlaždic se musí vejít i dlouhé názvy měsíců (`el`, `fi`, `uk`): podle potřeby zmenšit písmo, neořezávat.
+3. **Zrušit nabídku ⋮** v Agendě včetně položky Synchronizovat; odstranit `ic_more`, `app.moreOptions` a další texty, které tím osiří.
+4. **Ikona podkladových kalendářů** `ic_calendar_link` (kalendář s řetízkem, varianta A), tah 1,8 jako ostatní:
+   `M19,11V7.5A2.5,2.5 0,0 0,16.5 5H6a2.5,2.5 0,0 0,-2.5 2.5V17A2.5,2.5 0,0 0,6 19.5h2.8M3.5,9.5H19M8,2.8v4M14.5,2.8v4` a `M14.9,19.6h-1a2.6,2.6 0,0 1,0 -5.2h1M18.1,14.4h1a2.6,2.6 0,0 1,0 5.2h-1M15,17h3`.
+   Jen pro podkladové kalendáře; `ic_calendar` zůstává stránce Kalendář a widgetu Týden.
+5. **Tlačítko Dnes zrušit** bez náhrady na obrazovce. Klepnutí na už otevřenou stránku ve spodní liště plynule vrátí: Kalendář na dnešní týden a zavře panel dne, Agendu a Odpočty na začátek seznamu. Z velké dálky nejdřív skočit poblíž a dojet posledních pár týdnů, ať posun netrvá dlouho. Akci pojmenovat pro čtečku obrazovky.
+6. **Obrazovka Podkladové kalendáře**: záhlaví podstránky (dlaždice Zpět 44 dp, nadpis 22 sp, podtitulek „Zobrazeno 3 ze 4“), karty na 8 dp od kraje se zakulacením 12 dp, tlačítko přidání stejně široké jako karty. Bez kalendářů velká ikona, vysvětlení a tlačítko. Popisek pod seznamem uvádí, že pořadí určuje prioritu zobrazení v kalendáři i ve widgetech. Výběr, mazání a řazení fungují jako dnes, záhlaví výběru drží stejnou výšku.
+
+Testy: `SpacingTest` porovná polohu nadpisu, podtitulku a dlaždice Nastavení na všech třech stránkách; `AppRootTest` klepnutí na otevřenou stránku a cestu k podkladovým kalendářům; snímky česky a v `de,fi,el`.
+
+### Y · Nastavení místo „Server a token“
+
+1. **Stránka Nastavení** z ozubeného kola na všech hlavních stránkách. Záhlaví podstránky z etapy X, pod ním skupiny v kartách (8 dp od kraje, zakulacení 12 dp, dělicí čáry uvnitř). Řádek má ikonu, název a pod ním skutečnou hodnotu; klepnutí a zvýraznění podle `tile()`.
+2. **Server**: Připojeno a čas poslední synchronizace, nebo „Server není dostupný“ s postupem a počtem neodeslaných změn, nebo odmítnutý token. Stav bere ze stejného `SyncStatus` jako dlaždice v Agendě, ať si neodporují.
+3. **Widgety na ploše**: zatím jen „Přidat widget na plochu“ (`requestPinAppWidget`, výběr ze tří widgetů; skrýt, když to launcher neumí). Zbytek doplní etapa Z.
+4. **Připomínky**
+   - Běh na pozadí: `isIgnoringBatteryOptimizations`; při omezení vysvětlení a tlačítko Povolit. Nahrazuje `app.batteryHint`.
+   - Vypnutá oznámení nebo chybějící povolení přesných budíků ukázat stejně, jinak by připomínky mlčky nechodily.
+   - Výchozí připomínky odpočtů: sem se přesune karta z Odpočtů i s dialogem, který je doplní odpočtům bez připomínek.
+   - Zvuk a vibrace: systémové nastavení kanálu oznámení.
+   - Stavy se po návratu ze systémového nastavení obnoví (`ON_RESUME`).
+5. **O aplikaci**: Jazyk (systémové nastavení jazyka aplikace, od Androidu 13; na starším řádek skrýt), Verze (aplikace z balíčku, server z `/api/v1/health`; nedostupný server neukazovat jako chybu), Zdrojový kód a licence.
+6. **Podstránka Server**: adresa, přístupový token „Uložen v tomto zařízení“ s tlačítkem Změnit, „Uložit a ověřit“. Změna adresy nesmí vyžadovat nový token; nic se neuloží, dokud ověření neprojde. Token se nikdy nezobrazuje.
+7. **První spuštění** na stejných prvcích: krok 1 adresa, krok 2 token s příkazem `docker exec checkthat checkthat token create telefon` a tlačítkem Zkopírovat. Při chybě zůstane vše vyplněné.
+8. Přechody mezi stránkami plynulé jako ostatní (`screenChange`), systémové Zpět vrací o jednu úroveň.
+
+Testy: všechny stavy řádků (připojeno, nedostupný server, omezený běh, vypnutá oznámení), změna adresy s ponechaným tokenem proti skutečnému serveru, snímky česky a v `de,fi,el`.
+
+### Z · Vzhled widgetů na jednom místě
+
+1. **Nastavení → Widgety na ploše → Vzhled**: náhled, průhlednost pozadí, tmavý text a přepínač **Jednotný vzhled widgetů**. Pod názvem v Nastavení je skutečná hodnota („Pozadí 20 %, světlý text“).
+2. Společný vzhled se uloží jednou v aplikaci. Zapnutý přepínač = všechny widgety berou společný vzhled; vypnutý = každý svůj, nastavený podržením na ploše jako dnes. Vypnutí nechá widgetům společný vzhled jako výchozí stav.
+3. **Přechod starších instalací**: když mají všechny widgety stejný vzhled (nebo žádný není), přepínač je zapnutý s tímto vzhledem; když se liší, je vypnutý a nic se nezmění. Pokud vznikne převodní kód, zapsat ho do Mostů ke smazání.
+4. **Agenda**: rozsah úkolů a podkladových kalendářů. Platí pro widget Agenda; při více widgetech Agenda s různým rozsahem zůstává nastavení u widgetu a řádek uvede „Podle widgetu“.
+5. **`WidgetConfigActivity`** používá stejné prvky a záhlaví jako Nastavení. Při jednotném vzhledu ukáže, že vzhled je společný, a změna platí pro všechny.
+6. Widgety se překreslí hned po změně, posuvník je překresluje až po puštění.
+
+Testy: `WidgetLookTest` pro společný a vlastní vzhled a pro přechod starších instalací; snímky.
+
 ## Menší věci
 
 - [ ] F-Droid: po přijetí receptu (`docs/fdroid/cz.checkthat.yml`) do fdroiddata doplnit odkaz na F-Droid do README a `android/README.md` vedle Obtainia; v receptu případně `commit:` na celý hash.
