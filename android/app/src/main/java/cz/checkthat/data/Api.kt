@@ -71,6 +71,10 @@ class Api(private val baseUrl: String, private val token: String) {
     fun refreshCalendar(id: String): BgCalendar =
         CheckThatJson.decodeFromString(request("POST", "/api/v1/calendars/${enc(id)}/refresh", null))
 
+    /** Puts the calendars in this order; returns all of them. */
+    fun orderCalendars(ids: List<String>): List<BgCalendar> =
+        CheckThatJson.decodeFromString<CalendarList>(request("PUT", "/api/v1/calendars/order", CheckThatJson.encodeToString(CalendarOrder(ids)))).calendars
+
     fun deleteCalendar(id: String): BgCalendar =
         CheckThatJson.decodeFromString(request("DELETE", "/api/v1/calendars/${enc(id)}", null))
 
@@ -123,6 +127,12 @@ class Api(private val baseUrl: String, private val token: String) {
         }
     }
 }
+
+@kotlinx.serialization.Serializable
+private data class CalendarOrder(val ids: List<String>)
+
+@kotlinx.serialization.Serializable
+private data class CalendarList(val calendars: List<BgCalendar>)
 
 /** A calendar's colour as chosen: a fixed one, or one made from the wallpaper with its place in the [palette]. */
 data class ColorPick(val hex: String, val palette: Int? = null)

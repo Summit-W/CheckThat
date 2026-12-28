@@ -99,7 +99,7 @@ class Repo(context: Context) {
     suspend fun backgroundEntry(calendarId: String, uid: String, occurrence: String): BgEntry? = withContext(Dispatchers.IO) {
         val calendar = calendars().firstOrNull { it.id == calendarId } ?: return@withContext null
         loadEvents()[calendarId]?.firstOrNull { it.uid == uid && it.occurrence == occurrence }
-            ?.let { BgEntry(calendar.id, calendar.name, calendar.argb, it) }
+            ?.let { BgEntry(calendar.id, calendar.name, calendar.argb, it, calendar.position) }
     }
 
     /** The events as parsed last time, kept while their rows are the same. */
@@ -143,15 +143,28 @@ class Repo(context: Context) {
 
     suspend fun refreshCalendar(id: String): Result<BgCalendar> = calendarCall { it.refreshCalendar(id) }
 
-    suspend fun deleteCalendar(id: String): Result<BgCalendar> = calendarCall { it.deleteCalendar(id) }
+    /** Deletes the calendars one by one. Returns those that stayed, with the reason. */
+    suspend fun deleteCalendars(ids: Collection<String>): Map<String, Throwable> {
+        val problems = ids.mapNotNull { id -> calendarCall { it.deleteCalendar(id) }.exceptionOrNull()?.let { id to it } }.toMap()
+        // Deleted on another device already: that is what was asked for, a sync takes it away here too
+        val failed = problems.filterValues { (it as? ApiException)?.code != "not_found" }
+        if (failed.size < problems.size) sync()
+        return failed
+    }
 
-    /** Runs a change on the server, keeps the calendar it returns and fetches its events if they changed. */
-    private suspend fun calendarCall(call: (Api) -> BgCalendar): Result<BgCalendar> = withContext(Dispatchers.IO) {
+    /** Puts the calendars in the order of [ids]. */
+    suspend fun orderCalendars(ids: List<String>): Result<List<BgCalendar>> = calendarsCall { it.orderCalendars(ids) }
+
+    private suspend fun calendarCall(call: (Api) -> BgCalendar): Result<BgCalendar> =
+        calendarsCall { listOf(call(it)) }.map { it.single() }
+
+    /** Runs a change on the server, keeps the calendars it returns and fetches their events if they changed. */
+    private suspend fun calendarsCall(call: (Api) -> List<BgCalendar>): Result<List<BgCalendar>> = withContext(Dispatchers.IO) {
         val result = runCatching {
             val api = Api(serverUrl, token)
-            val calendar = call(api)
-            syncLock.withLock { storeCalendars(api, listOf(calendar)) }
-            calendar
+            val calendars = call(api)
+            syncLock.withLock { storeCalendars(api, calendars) }
+            calendars
         }
         if (result.isSuccess) changed()
         result

@@ -317,7 +317,7 @@ class RepoServerTest {
         assertTrue(repo.sync())
         assertEquals(listOf("Směny"), repo.calendars().map { it.name })
         assertTrue(repo.backgroundEntries().isEmpty())
-        repo.deleteCalendar(shifts.id).getOrThrow()
+        assertTrue(repo.deleteCalendars(listOf(shifts.id)).isEmpty())
         assertTrue(repo.calendars().isEmpty())
     }
 
@@ -354,5 +354,28 @@ class RepoServerTest {
         val rev = other().pull(0).rev
         repo.sync()
         assertEquals(rev, other().pull(0).rev)
+    }
+
+    @Test fun orderAndDeletingOfCalendars() = runBlocking {
+        assertTrue(repo.connect(url, token).isSuccess)
+        assertTrue(repo.sync())
+        val file = ics("X", "X", java.time.LocalDate.now(ZoneId.of("Europe/Prague")).plusDays(1)).toByteArray()
+        val (a, b, c) = listOf("A", "B", "C").map { repo.addCalendarFile(it, null, "x.ics", file).getOrThrow().id }
+        suspend fun names() = repo.calendars().joinToString("") { it.name }
+        assertEquals("ABC", names())
+        repo.orderCalendars(listOf(c, a, b)).getOrThrow()
+        assertEquals("CAB", names())
+        assertEquals(listOf(1, 2, 3), other().pull(0).calendars.associate { it.name to it.position }.let { m -> listOf("C", "A", "B").map(m::get) })
+        assertEquals(1, repo.backgroundEntries().first { it.calendarId == c }.position)
+
+        // One is gone on the server already: not a failure
+        other().deleteCalendar(a)
+        assertEquals(emptyMap<String, Throwable>(), repo.deleteCalendars(listOf(a, b)))
+        assertEquals("C", names())
+        // Without the server they stay, each with its reason
+        stopServer()
+        assertEquals(setOf(c), repo.deleteCalendars(listOf(c)).keys)
+        assertTrue(repo.orderCalendars(listOf(c)).isFailure)
+        assertEquals("C", names())
     }
 }

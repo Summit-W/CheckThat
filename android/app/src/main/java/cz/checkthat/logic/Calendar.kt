@@ -67,7 +67,7 @@ fun daysWith(
         }
     }
     return out.mapValues { (_, list) ->
-        list.sortedWith(compareBy({ if (it.first.allDay || it.first.part == DayEntry.Part.Middle) 0 else 1 }, { it.second }, { it.first.title.lowercase() }))
+        list.sortedWith(compareBy({ if (it.first.allDay || it.first.part == DayEntry.Part.Middle) 0 else 1 }, { it.second }, { it.first.bg?.position ?: 0 }, { it.first.title.lowercase() }))
             .map { it.first }
     }
 }
@@ -93,7 +93,7 @@ data class Bar(
 
 /**
  * The bars of the week from [monday], each in the lowest free row: the user's own items first (so background
- * events never push them out of sight), then longer ones before shorter.
+ * events never push them out of sight), then the calendars in the user's order, then longer ones before shorter.
  */
 fun weekBars(
     items: List<Item>, zone: ZoneId, monday: LocalDate,
@@ -113,7 +113,7 @@ fun weekBars(
         if (last < monday || first > sunday) return@mapNotNull null
         Span(occ, java.time.temporal.ChronoUnit.DAYS.between(monday, maxOf(first, monday)).toInt(),
             java.time.temporal.ChronoUnit.DAYS.between(monday, minOf(last, sunday)).toInt(), (first < monday), (last > sunday), m)
-    }.sortedWith(compareBy<Span>({ if (events.containsKey(it.item.id)) 1 else 0 }, { -(it.to - it.from) }, { it.from }, { if (it.m.allDay) 0 else 1 }, { it.m.start }, { it.item.title.lowercase() }))
+    }.sortedWith(compareBy<Span>({ if (events.containsKey(it.item.id)) 1 else 0 }, { events[it.item.id]?.position ?: 0 }, { -(it.to - it.from) }, { it.from }, { if (it.m.allDay) 0 else 1 }, { it.m.start }, { it.item.title.lowercase() }))
     val taken = mutableListOf<BooleanArray>()
     return spans.map { span ->
         var lane = taken.indexOfFirst { row -> (span.from..span.to).none { row[it] } }

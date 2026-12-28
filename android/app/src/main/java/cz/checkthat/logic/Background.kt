@@ -19,6 +19,8 @@ data class BgEntry(
     /** The calendar's colour as ARGB */
     val color: Long,
     val event: BgEvent,
+    /** The calendar's place in the user's order: a higher one (lower number) goes first and stays in sight longer */
+    val position: Int = 0,
 ) {
     /** Unique among the items and the other events (never sent anywhere) */
     val id: String get() = "bg\u0000$calendarId\u0000${event.uid}\u0000${event.occurrence}"
@@ -35,7 +37,7 @@ data class BgEntry(
 /** The events of the calendars that are shown (not hidden, not deleted). */
 fun bgEntries(calendars: List<BgCalendar>, events: Map<String, List<BgEvent>>): List<BgEntry> =
     calendars.filter { it.deletedAt == null && !it.hidden }
-        .flatMap { c -> events[c.id].orEmpty().map { BgEntry(c.id, c.name, c.argb, it) } }
+        .flatMap { c -> events[c.id].orEmpty().map { BgEntry(c.id, c.name, c.argb, it, c.position) } }
 
 /** When something is over: its end; the end of its last day when all-day; its start when it has no end. */
 fun endsAt(m: Moments): LocalDateTime =
@@ -73,6 +75,9 @@ fun eventWhen(m: Moments): String {
 /** The new item form filled in from an event: the same title and time, nothing else. */
 fun draftForEvent(entry: BgEntry, zone: ZoneId): Draft =
     Draft.of(entry.asItem(), zone).copy(editing = null, notes = "", reminder = null, moreReminders = emptyList(), rrule = null)
+
+/** The list with the item at [from] moved to [to]. */
+fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }
 
 /** 'Odběr z adresy · aktualizováno před 2 h', 'Nahraný soubor · 28. 11.', 'Adresa neodpovídá · zkusí se znovu za hodinu' */
 fun calendarState(calendar: BgCalendar, now: Instant, zone: ZoneId): String {

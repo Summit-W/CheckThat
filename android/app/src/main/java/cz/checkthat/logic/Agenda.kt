@@ -217,6 +217,8 @@ fun agenda(
                     { if (key == SectionKey.Overdue) it.m?.let { m -> filingDay(m, now) } else null },
                     { if (it.m?.allDay == true && key !is SectionKey.Month) 0 else 1 },
                     { it.m?.start },
+                    // At the same time own items, then the calendars in the user's order
+                    { it.bg?.position ?: 0 },
                     { it.item.title.lowercase() },
                 )
             ).map { e ->
