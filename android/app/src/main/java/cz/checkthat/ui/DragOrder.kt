@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -114,13 +115,18 @@ fun LazyItemScope.draggedRow(drag: DragOrder, id: String): Modifier =
 fun Modifier.dragHandle(drag: DragOrder, id: String, ids: List<String>, onOrder: (List<String>) -> Unit): Modifier {
     val now by rememberUpdatedState(ids)
     val done by rememberUpdatedState(onOrder)
-    fun drop(before: List<String>) { drag.end()?.let { if (it != before) done(it) } }
+    fun drop() {
+        // A sync may have brought or taken a calendar meanwhile
+        val order = drag.end()?.let { it.filter(now::contains) + (now - it.toSet()) }
+        if (order != null && order != now) done(order)
+    }
+    // The row can go away under the finger (the selection ended, deleted elsewhere)
+    DisposableEffect(drag, id) { onDispose { if (drag.dragged == id) drag.end() } }
     return pointerInput(drag, id) {
-        var before = emptyList<String>()
         detectDragGestures(
-            onDragStart = { before = now; drag.start(id, now) },
-            onDragEnd = { drop(before) },
-            onDragCancel = { drop(before) },
+            onDragStart = { drag.start(id, now) },
+            onDragEnd = { drop() },
+            onDragCancel = { drag.end() },
         ) { change, amount ->
             change.consume()
             drag.drag(amount.y)

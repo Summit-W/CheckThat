@@ -144,11 +144,13 @@ class Repo(context: Context) {
     suspend fun refreshCalendar(id: String): Result<BgCalendar> = calendarCall { it.refreshCalendar(id) }
 
     /** Deletes the calendars one by one. Returns those that stayed, with the reason. */
-    suspend fun deleteCalendars(ids: Collection<String>): Map<String, Throwable> = ids.mapNotNull { id ->
-        val problem = calendarCall { it.deleteCalendar(id) }.exceptionOrNull() ?: return@mapNotNull null
-        // Deleted on another device already: that is what was asked for, the next sync takes it away here too
-        if ((problem as? ApiException)?.code == "not_found") null else id to problem
-    }.toMap()
+    suspend fun deleteCalendars(ids: Collection<String>): Map<String, Throwable> {
+        val problems = ids.mapNotNull { id -> calendarCall { it.deleteCalendar(id) }.exceptionOrNull()?.let { id to it } }.toMap()
+        // Deleted on another device already: that is what was asked for, a sync takes it away here too
+        val failed = problems.filterValues { (it as? ApiException)?.code != "not_found" }
+        if (failed.size < problems.size) sync()
+        return failed
+    }
 
     /** Puts the calendars in the order of [ids]. */
     suspend fun orderCalendars(ids: List<String>): Result<List<BgCalendar>> = calendarsCall { it.orderCalendars(ids) }

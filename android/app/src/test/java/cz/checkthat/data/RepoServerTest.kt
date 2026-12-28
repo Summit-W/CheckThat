@@ -371,7 +371,6 @@ class RepoServerTest {
         // One is gone on the server already: not a failure
         other().deleteCalendar(a)
         assertEquals(emptyMap<String, Throwable>(), repo.deleteCalendars(listOf(a, b)))
-        repo.sync()
         assertEquals("C", names())
         // Without the server they stay, each with its reason
         stopServer()

@@ -108,7 +108,11 @@ import cz.checkthat.logic.isOver
 import cz.checkthat.logic.moments
 import cz.checkthat.logic.moved
 import cz.checkthat.logic.repeatLabel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -138,11 +142,15 @@ fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
     var selected by remember { mutableStateOf<Set<String>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    // Orders go to the server one after another, only the newest of those waiting
+    val ordering = remember { Mutex() }
+    var newestOrder by remember { mutableStateOf(emptyList<String>()) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(version) {
         calendars = repo.calendars()
         // One deleted on another device can't stay selected
         selected = selected?.filter { id -> calendars.any { it.id == id } }?.toSet()
+        if (selected.isNullOrEmpty()) confirmDelete = false
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { repo.sync() } }
     BackHandler { if (selected != null) selected = null else onBack() }
@@ -165,10 +173,18 @@ fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
         onOrder = { ids ->
             // Shown at once; back in the old order when the server doesn't take it
             calendars = calendars.sortedBy { ids.indexOf(it.id) }
+            newestOrder = ids
             scope.launch {
-                val problem = repo.orderCalendars(ids).exceptionOrNull()
-                error = problem?.let(::problemText).orEmpty()
-                if (problem != null) calendars = repo.calendars()
+                // Finished even when the screen is left
+                withContext(NonCancellable) {
+                    ordering.withLock {
+                        if (ids !== newestOrder) return@withLock
+                        val problem = repo.orderCalendars(ids).exceptionOrNull()
+                        if (ids !== newestOrder) return@withLock
+                        error = problem?.let(::problemText).orEmpty()
+                        if (problem != null) calendars = repo.calendars()
+                    }
+                }
             }
         },
     )
@@ -184,9 +200,9 @@ fun BackgroundCalendarsScreen(repo: Repo, onBack: () -> Unit) {
                 confirmDelete = false
                 deleting = true
                 scope.launch {
-                    val failed = repo.deleteCalendars(picked)
-                    // What the server didn't delete stays selected, with the reason above
-                    selected = failed.keys.takeIf { it.isNotEmpty() }
+                    val failed = withContext(NonCancellable) { repo.deleteCalendars(picked) }
+                    // What the server didn't delete stays selected, with the reason above (unless the selection was left)
+                    selected = selected?.let { it - picked + failed.keys }?.ifEmpty { null }
                     error = failed.values.firstOrNull()?.let(::problemText).orEmpty()
                     deleting = false
                 }
@@ -218,7 +234,7 @@ fun BackgroundCalendarsContent(
     val list = rememberLazyListState()
     val drag = rememberDragOrder(list)
     val ids = calendars.map { it.id }
-    val shown = drag.order?.let { order -> calendars.sortedBy { order.indexOf(it.id) } } ?: calendars
+    val shown = drag.order?.let { order -> calendars.sortedBy { c -> order.indexOf(c.id).let { if (it < 0) order.size else it } } } ?: calendars
     Column(modifier.fillMaxSize().background(colors.surface).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selected == null) {

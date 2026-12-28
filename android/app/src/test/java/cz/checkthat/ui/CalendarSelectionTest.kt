@@ -100,6 +100,38 @@ class CalendarSelectionTest {
         assertEquals(emptySet<String>(), selected)
     }
 
+    @Test fun listChangesUnderTheFinger() {
+        selected = emptySet()
+        compose.waitForIdle()
+        val by = rowHeight() * 1.2f
+        fun handle() = compose.onAllNodesWithTag("handle", useUnmergedTree = true)[0]
+        // (while a row is held, the edge scrolling asks for frames for ever, so the clock is moved by hand)
+        fun frames() = compose.mainClock.advanceTimeBy(500)
+        fun dragFirst() {
+            compose.mainClock.autoAdvance = false
+            handle().performTouchInput { down(center); repeat(20) { moveBy(Offset(0f, by / 20)) } }
+            frames()
+        }
+        // One was added on another device: it goes last
+        dragFirst()
+        calendars = calendars + BgCalendar(id = "E", name = "Calendar E", color = "#2FA39A")
+        frames()
+        compose.onAllNodesWithTag("handle", useUnmergedTree = true)[1].performTouchInput { up() }
+        frames()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(listOf("BACDE"), orders)
+        // The selection ended: the dragging too, and nothing is sent
+        dragFirst()
+        selected = null
+        frames()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        fun top(name: String) = compose.onNodeWithText("Calendar $name").fetchSemanticsNode().boundsInRoot.top
+        assertEquals(listOf("B", "A", "C", "D", "E"), listOf("A", "B", "C", "D", "E").sortedBy(::top))
+        assertEquals(1, orders.size)
+    }
+
     @Test fun screenReaderMovesToo() {
         selected = emptySet()
         val actions = compose.onNode(SemanticsMatcher("B") { node ->
