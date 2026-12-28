@@ -155,7 +155,7 @@ class MotionTest {
         var rows by mutableStateOf(items)
         show {
             AgendaContent(now.toLocalDate(), agenda(rows.map { if (it.id == "Zubař" && done) it.copy(doneAt = "2026-11-24T09:00:00Z") else it }, now, zone),
-                SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onServerSettings = {})
+                SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
         }
         done = true
         go(90)
@@ -180,7 +180,7 @@ class MotionTest {
         var rows by mutableStateOf<List<Item>?>(null)
         show {
             AgendaContent(now.toLocalDate(), rows?.let { agenda(it, now, zone) }, SyncStatus(SyncStatus.State.Ok),
-                onToggle = {}, onOpen = {}, onSync = {}, onServerSettings = {})
+                onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
         }
         compose.onAllNodesWithText(T.nothingPlanned).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
         rows = items

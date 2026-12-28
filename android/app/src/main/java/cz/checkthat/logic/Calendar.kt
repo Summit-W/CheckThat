@@ -130,9 +130,6 @@ fun weekBars(
 fun dayTitle(day: LocalDate, today: LocalDate): String =
     T.longDate(day).capitalized() + if (day == today) " · ${T.todayLower}" else ""
 
-/** 'Listopad 2026' */
-fun monthTitle(month: YearMonth): String = T.monthTitle(month)
-
 /** What doesn't fit in a day: how many bars, and whether some of them are the user's [own]. */
 data class More(val count: Int, val own: Boolean)
 

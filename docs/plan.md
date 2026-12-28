@@ -4,35 +4,12 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích. Podrobnosti etap v [archiv/](archiv/).
-
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek. Podrobnosti etap v [archiv/](archiv/).
 ## Další etapy
 
 Každá etapa = jedna větev a jeden PR.
 
-### X · Stejné záhlaví hlavních stránek a dlaždice podkladových kalendářů
-
-Návrh všech obrazovek X–Z: [`design/android/nastaveni.html`](design/android/nastaveni.html). Pořadí X → Y → Z; vydat až po Y, do té doby otevírá ozubené kolo dnešní „Server a token“. Nové texty podle [pravidel](../CONTRIBUTING.md#writing-texts), ve všech 34 jazycích.
-
-1. **Jedna komponenta záhlaví** (`ui/Header.kt`) pro Agendu, Kalendář i Odpočty, žádné kopie rozměrů. Vzorem je Agenda: nadpis 30 sp/700 na 31,5 dp od kraje, řádek vysoký 50 dp, pod ním podtitulek 15 sp, dlaždice 44 dp s mezerou 8 dp, poslední končí 31,5 dp od pravého kraje. Dnes je nadpis v Kalendáři 28 sp a v Kalendáři a Odpočtech asi o 6 dp výš než v Agendě. Při přepnutí stránky se nesmí pohnout nadpis, podtitulek ani dlaždice Nastavení.
-2. **Obsah záhlaví**
-
-   | Stránka | Nadpis | Podtitulek | Dlaždice |
-   | --- | --- | --- | --- |
-   | Agenda | Agenda | Pondělí 28. prosince (nebo stav připojení jako dnes) | synchronizace, Nastavení |
-   | Kalendář | měsíc | rok | podkladové kalendáře, Nastavení |
-   | Odpočty | Odpočty | nejbližší odpočet; prázdný řádek téže výšky, když žádný není | Nastavení |
-
-   Měsíc i rok se mění prolnutím jako dnes. Vedle dlaždic se musí vejít i dlouhé názvy měsíců (`el`, `fi`, `uk`): podle potřeby zmenšit písmo, neořezávat.
-3. **Zrušit nabídku ⋮** v Agendě včetně položky Synchronizovat; odstranit `ic_more`, `app.moreOptions` a další texty, které tím osiří.
-4. **Ikona podkladových kalendářů** `ic_calendar_link` (kalendář s řetízkem, varianta A), tah 1,8 jako ostatní:
-   `M19,11V7.5A2.5,2.5 0,0 0,16.5 5H6a2.5,2.5 0,0 0,-2.5 2.5V17A2.5,2.5 0,0 0,6 19.5h2.8M3.5,9.5H19M8,2.8v4M14.5,2.8v4` a `M14.9,19.6h-1a2.6,2.6 0,0 1,0 -5.2h1M18.1,14.4h1a2.6,2.6 0,0 1,0 5.2h-1M15,17h3`.
-   Jen pro podkladové kalendáře; `ic_calendar` zůstává stránce Kalendář a widgetu Týden.
-5. **Tlačítko Dnes zrušit** bez náhrady na obrazovce. Klepnutí na už otevřenou stránku ve spodní liště plynule vrátí: Kalendář na dnešní týden a zavře panel dne, Agendu a Odpočty na začátek seznamu. Z velké dálky nejdřív skočit poblíž a dojet posledních pár týdnů, ať posun netrvá dlouho. Akci pojmenovat pro čtečku obrazovky.
-6. **Obrazovka Podkladové kalendáře**: záhlaví podstránky (dlaždice Zpět 44 dp, nadpis 22 sp, podtitulek „Zobrazeno 3 ze 4“), karty na 8 dp od kraje se zakulacením 12 dp, tlačítko přidání stejně široké jako karty. Bez kalendářů velká ikona, vysvětlení a tlačítko. Popisek pod seznamem uvádí, že pořadí určuje prioritu zobrazení v kalendáři i ve widgetech. Výběr, mazání a řazení fungují jako dnes, záhlaví výběru drží stejnou výšku.
-7. **Návody**: `deploy/README.md` a `android/README.md` popisují cestu Agenda → ⋯ → Background calendars; nahradit cestou přes dlaždici v Kalendáři. Projít i snímky obrazovek v README.
-
-Testy: `SpacingTest` porovná polohu nadpisu, podtitulku a dlaždice Nastavení na všech třech stránkách; `AppRootTest` klepnutí na otevřenou stránku a cestu k podkladovým kalendářům; snímky česky a v `de,fi,el`.
+Návrh všech obrazovek Y–Z: [`design/android/nastaveni.html`](design/android/nastaveni.html). Pořadí Y → Z; vydat až po Y, do té doby otevírá ozubené kolo dnešní „Server a token“. Nové texty podle [pravidel](../CONTRIBUTING.md#writing-texts), ve všech 34 jazycích.
 
 ### Y · Nastavení místo „Server a token“
 

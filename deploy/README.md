@@ -95,7 +95,7 @@ CheckThat 0.7.0
 
 ## Background calendars
 
-Other people's calendars in iCalendar format (.ics) – a timetable, shifts, public holidays – appear beside your own items in their own colour, read-only. Add them in the Android app (Agenda → ⋯ → Background calendars) or on the server:
+Other people's calendars in iCalendar format (.ics) – a timetable, shifts, public holidays – appear beside your own items in their own colour, read-only. Add them in the Android app (Calendar → Background calendars, the calendar with a link at the top) or on the server:
 
 ```bash
 docker exec checkthat checkthat calendar add Timetable https://example.com/timetable.ics --color teal

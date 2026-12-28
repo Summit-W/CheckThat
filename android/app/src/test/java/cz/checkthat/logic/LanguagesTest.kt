@@ -15,7 +15,7 @@ class LanguagesTest {
 
     private fun everyText(t: Texts): List<String> = buildList {
         add(t.date(day)); add(t.dateWithYear(day)); add(t.longDate(day)); add(t.shortDate(day))
-        add(t.dayRange(day, day.plusDays(4))); add(t.monthTitle(YearMonth.of(2026, 11))); add(t.weekNumber(48))
+        add(t.dayRange(day, day.plusDays(4))); add(t.calendarsShown(3, 4)); add(t.nextCountdown("A", 4)); add(t.weekNumber(48))
         add(t.clock(LocalTime.of(13, 30))); add(t.until("x")); add(t.pending(3))
         add(t.onTheDayAt9); add(t.dayBeforeAt9); add(t.twoDaysBeforeAt9); add(t.daysBeforeAt(3, "9:00"))
         add(t.defaultRemindersShort); add(t.defaultRemindersLong); add(t.defaultRemindersExplained(2))

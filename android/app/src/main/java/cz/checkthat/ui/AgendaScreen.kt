@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,10 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,20 +37,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import cz.checkthat.R
 import cz.checkthat.data.Item
 import cz.checkthat.data.Repo
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.T
+import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.Row as AgendaRow
 import cz.checkthat.logic.Section
 import cz.checkthat.logic.agenda
-import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.Tick
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.withTicks
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -66,11 +61,11 @@ import java.time.ZoneId
 @Composable
 fun AgendaScreen(
     repo: Repo,
-    onServerSettings: () -> Unit,
-    onCalendars: () -> Unit,
+    onSettings: () -> Unit,
     onOpen: (String) -> Unit,
     onEvent: (BgEntry) -> Unit,
     modifier: Modifier = Modifier,
+    tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val version by repo.version.collectAsState()
     val status by repo.status.collectAsState()
@@ -124,8 +119,8 @@ fun AgendaScreen(
         },
         // (finished even when the screen is left)
         onSync = { repo.scope.launch { repo.sync() } },
-        onServerSettings = onServerSettings,
-        onCalendars = onCalendars,
+        onSettings = onSettings,
+        tappedAgain = tappedAgain,
         modifier = modifier,
     )
 }
@@ -139,32 +134,20 @@ fun AgendaContent(
     onToggle: (AgendaRow) -> Unit,
     onOpen: (AgendaRow) -> Unit,
     onSync: () -> Unit,
-    onServerSettings: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    onCalendars: () -> Unit = {},
+    tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val colors = MaterialTheme.colorScheme
     val tile = rememberSyncTile(status)
     val scope = rememberCoroutineScope()
-    val sync: () -> Unit = { scope.launch { tile.tap(onSync) } }
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = TEXT_MARGIN, end = 9.dp, top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(T.agenda, Modifier.weight(1f), fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            SyncButton(tile, status, sync)
-            var menu by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(painterResource(R.drawable.ic_more), T.moreOptions, tint = colors.onSurfaceVariant)
-                }
-                DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(T.sync) }, onClick = { menu = false; sync() })
-                    DropdownMenuItem(text = { Text(T.backgroundCalendars) }, onClick = { menu = false; onCalendars() })
-                    DropdownMenuItem(text = { Text(T.serverAndToken) }, onClick = { menu = false; onServerSettings() })
-                }
-            }
+        PageHeader(T.agenda, { DateOrProblem(tile, T.longDate(today).capitalized()) }) {
+            SyncButton(tile, status) { scope.launch { tile.tap(onSync) } }
+            SettingsTile(onSettings)
         }
-        DateOrProblem(tile, T.longDate(today), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 8.dp))
         val list = rememberLazyListState()
+        OnTappedAgain(tappedAgain) { list.glideTo(0, 12) }
         ListOrEmpty(sections, T.nothingPlanned) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
             filled.forEach { section ->
                 item(key = "section:${section.key}") {

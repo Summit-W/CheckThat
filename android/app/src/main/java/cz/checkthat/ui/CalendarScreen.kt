@@ -42,7 +42,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,16 +81,18 @@ import cz.checkthat.logic.Bar
 import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.DayEntry
 import cz.checkthat.logic.T
+import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.Tick
 import cz.checkthat.logic.dayTitle
 import cz.checkthat.logic.daysWith
 import cz.checkthat.logic.fitWeek
-import cz.checkthat.logic.monthTitle
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.weekBars
 import cz.checkthat.logic.withTicks
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
@@ -120,7 +121,10 @@ fun CalendarScreen(
     onDay: (LocalDate?) -> Unit,
     onOpen: (String) -> Unit,
     onEvent: (BgEntry) -> Unit,
+    onCalendars: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val version by repo.version.collectAsState()
     var items by remember { mutableStateOf(emptyList<Item>()) }
@@ -169,6 +173,9 @@ fun CalendarScreen(
             }
         },
         modifier = modifier,
+        onCalendars = onCalendars,
+        onSettings = onSettings,
+        tappedAgain = tappedAgain,
     )
 }
 
@@ -194,6 +201,9 @@ fun CalendarContent(
     onToggle: (DayEntry) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyListState? = null,
+    onCalendars: () -> Unit = {},
+    onSettings: () -> Unit = {},
+    tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val colors = MaterialTheme.colorScheme
     val today = now.toLocalDate()
@@ -218,16 +228,17 @@ fun CalendarContent(
         val index = indexOf(selected)
         if (index !in list.firstVisibleItemIndex..list.firstVisibleItemIndex + 2) list.animateScrollToItem(index)
     }
+    OnTappedAgain(tappedAgain) {
+        onDay(null)
+        list.glideTo(indexOf(today), 4)
+    }
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = TEXT_MARGIN, end = FIELD_MARGIN, top = 28.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedContent(month, Modifier.weight(1f), label = "month", transitionSpec = { crossfade() }) {
-                    Text(monthTitle(it), Modifier.fillMaxWidth(), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-                OutlinedButton(
-                    onClick = { scope.launch { list.animateScrollToItem(indexOf(today)) } },
-                    Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 16.dp),
-                ) { Text(T.today, fontSize = 14.sp, color = colors.onSurface) }
+            PageHeader(T.months[month.monthValue - 1].capitalized(), {
+                AnimatedContent(month.year, label = "year", transitionSpec = { crossfade() }) { HeaderLine(it.toString(), Modifier.fillMaxWidth()) }
+            }) {
+                HeaderTile(R.drawable.ic_calendar_link, T.backgroundCalendars, onCalendars)
+                SettingsTile(onSettings)
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                 T.weekdaysShort.forEach {

@@ -32,6 +32,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
@@ -46,6 +49,7 @@ import cz.checkthat.logic.Draft
 import cz.checkthat.logic.T
 import cz.checkthat.logic.Tx
 import cz.checkthat.logic.agenda
+import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.bgEntries
 import kotlinx.coroutines.launch
 import org.junit.After
@@ -137,7 +141,7 @@ class SpacingTest {
     @Test fun agendaRows() {
         show {
             AgendaContent(now.toLocalDate(), agenda(items, now, zone, background = background),
-                SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onServerSettings = {})
+                SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
         }
         check("task", press("agenda", row("Zubař")))
         check("event", press("agenda-podklad", row("Matematika")))
@@ -147,6 +151,32 @@ class SpacingTest {
         show { CountdownsContent(listOf(CountdownRow(id = "p", name = "Pavel", sub = "28. 2.", widgetName = "Pavel", days = 62, birthday = true)), 0, onOpen = {}, onDefaults = {}) }
         check("countdown", press("odpocty", row("Pavel")))
         check("reminders", press("pripominky", row(T.defaultReminders)))
+    }
+
+    /** Title, line under it and the Settings tile stay where they are when the page changes. */
+    @Test fun headersOfThePages() {
+        var page by mutableStateOf(0)
+        val names = listOf(T.agenda, "Listopad", T.countdowns)
+        val lines = listOf(T.longDate(now.toLocalDate()).capitalized(), "2026", T.nextCountdown("Pavel", 62))
+        show { when (page) {
+            0 -> AgendaContent(now.toLocalDate(), emptyList(), SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
+            1 -> CalendarContent(items, background, zone, now, null, onDay = {}, onOpen = {}, onToggle = {})
+            else -> CountdownsContent(listOf(CountdownRow(id = "p", name = "Pavel", sub = "28. 2.", widgetName = "Pavel", days = 62, birthday = true)), 0, onOpen = {}, onDefaults = {})
+        } }
+        for (scale in listOf(1f, 1.3f)) {
+            fontScale = scale
+            val places = names.indices.map { i ->
+                page = i
+                compose.waitForIdle()
+                val title = compose.onAllNodesWithText(names[i], useUnmergedTree = true).onFirst().getUnclippedBoundsInRoot()
+                val line = compose.onNodeWithText(lines[i], useUnmergedTree = true).getUnclippedBoundsInRoot()
+                val tile = compose.onNodeWithContentDescription(T.settings).getUnclippedBoundsInRoot()
+                assertEquals(31.5f, 412 - tile.right.value, 0.5f)
+                listOf(title.left, title.top, title.bottom, line.left, line.top, line.bottom, tile.left, tile.top, tile.bottom).map { it.value }
+            }
+            assertEquals(places[0], places[1])
+            assertEquals(places[0], places[2])
+        }
     }
 
     private fun showDay() = show {
