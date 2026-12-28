@@ -165,6 +165,7 @@
     "syncing": "Po sinkronizohet…",
     "synced": "Sinkronizuar",
     "offline": "Jashtë linje",
+    "offlineLong": "Serveri nuk arrihet",
     "error": "Gabim",
     "pending": "Në pritje: {n}",
     "serverError": "Serveri u përgjigj me gabim: {message}",

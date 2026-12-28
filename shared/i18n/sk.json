@@ -164,6 +164,7 @@
     "syncing": "Synchronizujem…",
     "synced": "Synchronizované",
     "offline": "Bez spojenia",
+    "offlineLong": "Bez spojenia so serverom",
     "error": "Chyba",
     "pending": "Čaká: {n}",
     "serverError": "Server odpovedal chybou: {message}",

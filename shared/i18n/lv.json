@@ -164,6 +164,7 @@
     "syncing": "Sinhronizē…",
     "synced": "Sinhronizēts",
     "offline": "Bezsaistē",
+    "offlineLong": "Nevar sazināties ar serveri",
     "error": "Kļūda",
     "pending": "Gaida: {n}",
     "serverError": "Serveris atbildēja ar kļūdu: {message}",

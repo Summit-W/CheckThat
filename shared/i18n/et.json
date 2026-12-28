@@ -164,6 +164,7 @@
     "syncing": "Sünkroonin…",
     "synced": "Sünkroonitud",
     "offline": "Võrguühenduseta",
+    "offlineLong": "Serveriga ei saa ühendust",
     "error": "Viga",
     "pending": "Ootel: {n}",
     "serverError": "Server vastas veaga: {message}",

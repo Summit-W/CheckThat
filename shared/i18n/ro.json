@@ -165,6 +165,7 @@
     "syncing": "Se sincronizează…",
     "synced": "Sincronizat",
     "offline": "Offline",
+    "offlineLong": "Serverul nu poate fi contactat",
     "error": "Eroare",
     "pending": "În așteptare: {n}",
     "serverError": "Serverul a răspuns cu o eroare: {message}",

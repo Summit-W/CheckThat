@@ -164,6 +164,7 @@
     "syncing": "Á shioncronú…",
     "synced": "Sioncronaithe",
     "offline": "As líne",
+    "offlineLong": "Ní féidir teacht ar an bhfreastalaí",
     "error": "Earráid",
     "pending": "Ag fanacht: {n}",
     "serverError": "D’fhreagair an freastalaí le hearráid: {message}",

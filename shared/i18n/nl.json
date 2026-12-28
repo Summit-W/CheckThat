@@ -164,6 +164,7 @@
     "syncing": "Synchroniseren…",
     "synced": "Gesynchroniseerd",
     "offline": "Offline",
+    "offlineLong": "Server niet bereikbaar",
     "error": "Fout",
     "pending": "Wachtend: {n}",
     "serverError": "De server antwoordde met een fout: {message}",

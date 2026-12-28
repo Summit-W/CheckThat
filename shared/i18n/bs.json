@@ -164,6 +164,7 @@
     "syncing": "Sinhronizacija…",
     "synced": "Sinhronizovano",
     "offline": "Van mreže",
+    "offlineLong": "Server nije dostupan",
     "error": "Greška",
     "pending": "Na čekanju: {n}",
     "serverError": "Server je odgovorio greškom: {message}",

@@ -150,6 +150,7 @@ interface Texts {
     val syncing: String
     val synced: String
     val offline: String
+    val offlineLong: String
     val error: String
     fun pending(n: Int): String
     fun serverError(message: String): String
@@ -454,6 +455,7 @@ class TableTexts(override val code: String) : Texts {
     override val syncing = s("syncing")
     override val synced = s("synced")
     override val offline = s("offline")
+    override val offlineLong = s("offlineLong")
     override val error = s("error")
     override fun pending(n: Int) = f("pending", "n" to n)
     override fun serverError(message: String) = f("serverError", "message" to message)
