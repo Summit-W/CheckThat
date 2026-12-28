@@ -21,7 +21,7 @@ Pořadí: T → U → V, všechny jen Android a jdou vydat samostatně. Každá 
 3. **Den v kalendáři** (`WeekRow`): označení se zakulacením 12 dp, 2 dp od čar týdne a od sousedních dnů. Klikací zůstává celé pole dne bez mezer (společný `interactionSource`, `indication` jen na zmenšeném tvaru). Štítky zůstávají nad označením.
 4. **Dlaždice a formuláře:** výchozí připomínky v Odpočtech, karty podkladových kalendářů (i při výběru), řádky v `NewItemSheet`, `CountdownForm`, `WidgetConfigActivity` podle stejného pravidla. Obsah se nesmí posunout, rozšíří se jen označení.
 5. **Výjimky, které zůstávají:** kolečka (políčka, výběr barvy, dny v týdnu), štítek synchronizace, tlačítka a horní rohy vysouvacích listů.
-6. **Čas v panelu dne** (varianta 2 v návrhu; doporučená, uživatel ji zatím nepotvrdil): začátek vlevo nahoře, konec vpravo dole, úzký sloupec stejný pro všechny řádky; jediný čas je svisle uprostřed. Čas se nikdy nezalomí uprostřed. `DayEntry` k tomu potřebuje začátek a konec zvlášť, ne jeden hotový text. Šířku ověřit i pro 12hodinový čas („11:30 am“).
+6. **Čas v panelu dne** (uživatel vybral variantu 2 v návrhu): začátek vlevo nahoře, konec vpravo dole, úzký sloupec stejný pro všechny řádky; jediný čas je svisle uprostřed. Čas se nikdy nezalomí uprostřed. `DayEntry` k tomu potřebuje začátek a konec zvlášť, ne jeden hotový text. Šířku ověřit i pro 12hodinový čas („11:30 am“).
 
 **Testy:** v Roborazzi snímky stisknutého řádku Agendy, Odpočtů, panelu dne a dne v kalendáři; test, že vzdálenost obsahu od levé a pravé hrany označení je stejná (`getUnclippedBoundsInRoot`); čas `16:45–18:15` a `11:30 am–1:00 pm` i s větším písmem (`fontScale` 1,3).
 
