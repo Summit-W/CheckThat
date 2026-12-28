@@ -10,12 +10,12 @@
 .hd .q{font-size:13px;color:#D8C2BF;margin-bottom:10px}.hd .a{display:flex;align-items:center}
 .hd .a b{flex:1;font-size:30px;line-height:36px}.hd .e{all:unset;width:44px;height:44px;border-radius:50%;background:#352726;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hd .e:focus-visible{outline:2px solid #FEB3AE;outline-offset:2px}.hd .k{width:48px;text-align:center;font-size:22px;color:#D8C2BF}
-.hd .u{font-size:14px;color:#D8C2BF;transition:color .3s}
+.hd .u{font-size:14px;color:#D8C2BF;display:grid}.hd .u span{grid-area:1/1;transition:opacity .22s ease-in,transform .22s ease-in}.hd .u .on{opacity:1;transition:opacity .34s .16s cubic-bezier(.05,.7,.1,1),transform .34s .16s cubic-bezier(.05,.7,.1,1)}.hd .u .up{opacity:0;transform:translateY(-6px)}.hd .u .dn{opacity:0;transform:translateY(6px)}.hd .u .er{color:#FFB4AB}
 .stv{background:#1C110F;border-radius:12px;padding:16px 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;font-size:13px;color:#D8C2BF;margin-bottom:10px;line-height:1.3}
 .stv span{display:block;width:44px;height:44px;border-radius:50%;background:#352726;margin:0 auto 8px}
 </style>
-<div class="hd"><div class="q">E · Šipky se uzavřou v kruh s fajfkou</div><div class="a"><b>Agenda</b><button class="e" data-e="E" aria-label="Spustit návrh E"></button><div class="k" aria-hidden="true">⋮</div></div><div class="u" aria-live="polite">pondělí 28. prosince</div></div>
-<div class="hd"><div class="q">F · Šipky se samy složí do fajfky</div><div class="a"><b>Agenda</b><button class="e" data-e="F" aria-label="Spustit návrh F"></button><div class="k" aria-hidden="true">⋮</div></div><div class="u" aria-live="polite">pondělí 28. prosince</div></div>
+<div class="hd"><div class="q">E · Šipky se uzavřou v kruh s fajfkou</div><div class="a"><b>Agenda</b><button class="e" data-e="E" aria-label="Spustit návrh E"></button><div class="k" aria-hidden="true">⋮</div></div><div class="u"><span class="on">pondělí 28. prosince</span><span class="er dn" aria-hidden="true">Bez spojení se serverem</span></div></div>
+<div class="hd"><div class="q">F · Šipky se samy složí do fajfky</div><div class="a"><b>Agenda</b><button class="e" data-e="F" aria-label="Spustit návrh F"></button><div class="k" aria-hidden="true">⋮</div></div><div class="u"><span class="on">pondělí 28. prosince</span><span class="er dn" aria-hidden="true">Bez spojení se serverem</span></div></div>
 <div class="stv"><div><span data-i="ok"></span>v pořádku</div><div><span data-i="wait"></span>3 změny čekají</div><div><span data-i="off"></span>bez spojení</div><div><span data-i="err"></span>chyba</div></div>
 <script>
 (function(){
@@ -35,26 +35,26 @@ function icon(host){
  slash(u){[S0,S].forEach(q=>q.setAttribute('d',u>0?d([[-9.5,-9.5],[L(-9.5,9.500,u),L(-9.5,9.500,u)]]):''))},
  col(c){g.setAttribute('stroke',c)}}
 }
-const SP=125;
+const SP=125,mix=t=>'#'+[1,3,5].map(q=>Math.round(L(parseInt(P.substr(q,2),16),parseInt(G.substr(q,2),16),t)).toString(16).padStart(2,'0')).join('');
 document.querySelectorAll('.stv [data-i]').forEach(h=>{const k=h.dataset.i,i=icon(h);i.arcs(0,SP,1);i.col(k==='off'?G:P);if(k==='off')i.slash(1);
  if(k==='wait'||k==='err'){el('circle',{cx:36,cy:9,r:8.5,fill:k==='wait'?'#E2C28C':'#FFB4AB',stroke:'#1C110F','stroke-width':2},i.s);const t=el('text',{x:36,y:13,'text-anchor':'middle','font-size':11,'font-weight':500,fill:k==='wait'?'#3F2D04':'#690005','font-family':'Roboto,sans-serif'},i.s);t.textContent=k==='wait'?'3':'!'}});
 document.querySelectorAll('.e').forEach(b=>{
- const k=b.dataset.e,i=icon(b),u=b.closest('.hd').querySelector('.u');let st='rest',t0=0,mode='ok',was=0,sl=0,r0=0,r1=0;
+ const k=b.dataset.e,i=icon(b),say=bad=>{const[x,y]=u.children;x.className=bad?'up':'on';y.className='er '+(bad?'on':'dn');x.ariaHidden=bad;y.ariaHidden=!bad},u=b.closest('.hd').querySelector('.u');let st='rest',t0=0,mode='ok',was=0,sl=0,r0=0,r1=0;
  const rest=()=>{i.arcs(0,SP,1);i.check(0,1);i.slash(sl);i.col(sl?G:P)};rest();
  const frame=now=>{
   const sp=document.querySelector('[data-slow]').getAttribute('aria-pressed')==='true'?4:1,e=(now-t0)/sp,ok=mode!=='off';
-  if(st==='load'){const r=W*(e-160*(1-Math.exp(-e/160)));if(sl){sl=Math.max(0,1-e/200);i.slash(sl)}i.col(P);i.arcs(r,SP,1);
+  if(st==='load'){const r=W*(e-160*(1-Math.exp(-e/160)));if(sl){sl=Math.max(0,1-e/260);i.slash(sl)}i.col(mix(sl));i.arcs(r,SP,1);
    if(e>=1000&&e>=(mode==='slow'?3000:0)){r0=r;r1=Math.ceil((r+110)/180)*180;st='done';t0=now}}
   else{const p=cl(e/DUR[st]);
    if(st==='done'){const m=W*DUR.done,r=(2*p**3-3*p*p+1)*r0+(p**3-2*p*p+p)*m+(-2*p**3+3*p*p)*r1;
-    if(!ok){i.arcs(r,SP,1);sl=io(sg(p,.5,1));i.slash(sl);i.col(sl>.5?G:P)}
+    if(!ok){i.arcs(r,SP,1);sl=io(sg(p,.5,1));i.slash(sl);i.col(mix(sl));if(p>.5)say(true)}
     else if(k==='E'){i.arcs(r,L(SP,180,io(sg(p,.05,.6))),1-io(sg(p,0,.45)));i.check(ou(sg(p,.5,1)),.62)}
     else{const h=1-io(sg(p,0,.3));i.fold(r,SP,h,io(sg(p,.28,1)))}}
    if(st==='hold'&&ok){k==='E'?(i.arcs(0,180,0),i.check(1,.62)):i.fold(0,SP,0,1)}
    if(st==='out'&&ok){const r=180*io(p);if(k==='E'){i.arcs(r,L(180,SP,io(sg(p,.35,.9))),io(sg(p,.5,1)));i.check(1-io(sg(p,0,.45)),.62)}else{i.fold(r,SP,io(sg(p,.7,1)),1-io(sg(p,0,.7)))}}
-   if(e>=DUR[st]){if(st==='done'&&!ok){u.textContent='Bez spojení se serverem';u.style.color='#FFB4AB'}st={done:'hold',hold:'out',out:'rest'}[st];t0=now;if(st==='rest'){rest();return}}}
+   if(e>=DUR[st]){st={done:'hold',hold:'out',out:'rest'}[st];t0=now;if(st==='rest'){rest();return}}}
   requestAnimationFrame(frame)};
- b.addEventListener('click',()=>{if(st!=='rest')return;mode=document.querySelector('.sy [data-s][aria-pressed=true]').dataset.s;u.textContent='pondělí 28. prosince';u.style.color='';st='load';t0=performance.now();requestAnimationFrame(frame)});
+ b.addEventListener('click',()=>{if(st!=='rest')return;mode=document.querySelector('.sy [data-s][aria-pressed=true]').dataset.s;say(false);st='load';t0=performance.now();requestAnimationFrame(frame)});
 });
 })();
 </script>

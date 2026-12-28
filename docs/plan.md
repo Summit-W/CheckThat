@@ -8,7 +8,7 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 ## Další etapy
 
-Pořadí: T → U, obě jen Android a jdou vydat samostatně. Každá etapa = jedna větev a jeden PR. Podklad: snímky a video uživatele z 28. 12. 2026 (verze 0.16.0). Návrhy: [odsazeni.html](design/android/odsazeni.html), [synchronizace.html](design/android/synchronizace.html) (živé, otevřít v prohlížeči).
+Pořadí: T → U → V, všechny jen Android a jdou vydat samostatně. Každá etapa = jedna větev a jeden PR. Podklad: snímky a video uživatele z 28. 12. 2026 (verze 0.16.0). Návrhy: [odsazeni.html](design/android/odsazeni.html), [synchronizace.html](design/android/synchronizace.html) (živé, otevřít v prohlížeči).
 
 ### Etapa T – Android: jedno odsazení a jedno zakulacení
 
@@ -21,27 +21,42 @@ Pořadí: T → U, obě jen Android a jdou vydat samostatně. Každá etapa = je
 3. **Den v kalendáři** (`WeekRow`): označení se zakulacením 12 dp, 2 dp od čar týdne a od sousedních dnů. Klikací zůstává celé pole dne bez mezer (společný `interactionSource`, `indication` jen na zmenšeném tvaru). Štítky zůstávají nad označením.
 4. **Dlaždice a formuláře:** výchozí připomínky v Odpočtech, karty podkladových kalendářů (i při výběru), řádky v `NewItemSheet`, `CountdownForm`, `WidgetConfigActivity` podle stejného pravidla. Obsah se nesmí posunout, rozšíří se jen označení.
 5. **Výjimky, které zůstávají:** kolečka (políčka, výběr barvy, dny v týdnu), štítek synchronizace, tlačítka a horní rohy vysouvacích listů.
-6. **Čas v panelu dne** – *čeká na výběr uživatele*:
-   - **1:** širší sloupec (podle nejdelšího času dne při nastavené velikosti písma), vždy jeden řádek;
-   - **2:** začátek vlevo nahoře, konec vpravo dole, úzký sloupec; jediný čas je svisle uprostřed.
-
-   V obou případech nesmí být čas zalomený uprostřed. `DayEntry` k tomu potřebuje začátek a konec zvlášť, ne jeden hotový text. Pozor na 12hodinový čas („11:30 am–1:00 pm“), ten se do jednoho řádku nevejde: u varianty 1 tam použít zápis varianty 2.
+6. **Čas v panelu dne** (varianta 2 v návrhu; doporučená, uživatel ji zatím nepotvrdil): začátek vlevo nahoře, konec vpravo dole, úzký sloupec stejný pro všechny řádky; jediný čas je svisle uprostřed. Čas se nikdy nezalomí uprostřed. `DayEntry` k tomu potřebuje začátek a konec zvlášť, ne jeden hotový text. Šířku ověřit i pro 12hodinový čas („11:30 am“).
 
 **Testy:** v Roborazzi snímky stisknutého řádku Agendy, Odpočtů, panelu dne a dne v kalendáři; test, že vzdálenost obsahu od levé a pravé hrany označení je stejná (`getUnclippedBoundsInRoot`); čas `16:45–18:15` a `11:30 am–1:00 pm` i s větším písmem (`fontScale` 1,3).
 
-### Etapa U – Android: animace synchronizace
+### Etapa U – Android: kulatá dlaždice synchronizace
 
-**Teď:** štítek se kreslí přímo ze stavu, který se během pár setin vteřiny změní tam a zpět: text blikne, tečka změní barvu a poskočí a štítek se zúží ze 152 na 137 dp.
+Uživatel vybral **variantu E** (`synchronizace.html`): místo štítku s textem kulatá dlaždice 44 dp se dvěma šipkami.
 
-1. **Stálá velikost:** šířka podle nejširšího textu, který štítek v daném jazyce ukazuje běžně (`Synchronizováno`, `Synchronizovat`, `Bez spojení`, `Chyba`, `Čeká: 99`), změřená jednou přes `TextMeasurer`. Nic uvnitř ji nezmění.
-2. **Průběh po klepnutí** (štítek i ⋯ → Synchronizovat): text plynule zmizí → načítání **alespoň 1 s** → teprve když server odpověděl, přechod do fajfky → fajfka chvíli zůstane → tečka a text se vrátí. Časy z návrhu: 460 ms, ≥ 1000 ms, 520 ms, 560 ms, 560 ms. Přechod do fajfky navazuje na okamžitou polohu animace, nikde žádný skok.
-3. **Varianta** – *čeká na výběr uživatele*. Štítek s textem: A prstenec, B tři tečky, C vlnka, D obrys. Nebo místo štítku **kulatá dlaždice 44 dp se dvěma šipkami**: E (šipky se uzavřou v kruh s fajfkou), F (šipky se složí do fajfky). Tvary, křivky a časy převzít ze `synchronizace.html`, kde jsou v dp.
-   U dlaždice (E, F) nahradí text ikona: v pořádku = šipky, čekající změny = číslo v rohu, bez spojení = šedé přeškrtnuté šipky, chyba = vykřičník v rohu. Bez spojení a chyba jsou navíc slovy na řádku s datem. Bod 1 odpadá, načítání se točí hned od klepnutí a zastaví se plynule v základní poloze.
-4. **Když to nevyjde:** místo fajfky se tvar vrátí v tečku v barvě stavu a text je „Bez spojení“ nebo „Chyba“. Fajfka se nikdy neukáže bez úspěšné synchronizace. Změna, která mezitím čeká, se ukáže až po doběhnutí.
-5. **Tichá synchronizace** (otevření aplikace, odškrtnutí): štítek se nehne, pokud je hotová do 1 s; trvá-li déle, spustí se stejné načítání. Chyba nebo ztráta spojení se ukáže vždy, přechodem textu.
-6. Další klepnutí během animace nic nespustí. Průběh oddělit od kreslení: čistý stavový automat v `logic/` (vstup: klepnutí, stav synchronizace, čas), kreslení v jednom `Canvas`, který v klidu nic nepřekresluje. S vypnutými animacemi v systému jen prolnutí textu; TalkBack hlásí stav slovy.
+**Teď:** štítek se kreslí přímo ze stavu, který se během pár setin vteřiny změní tam a zpět: text blikne, tečka poskočí a štítek se zúží ze 152 na 137 dp.
 
-**Testy:** automat (odpověď za 20 ms, za 3 s, chyba, ztráta spojení, dvojí klepnutí, odchod z obrazovky), stejná šířka štítku ve všech stavech a 34 jazycích, snímky klíčových okamžiků s ručně posouvanými hodinami. **Na telefonu:** plynulost při 120 Hz.
+1. **Průběh po klepnutí** (dlaždice i ⋯ → Synchronizovat): šipky se plynule roztočí, točí se **alespoň 1 s** a dokud server neodpoví, pak navážou na okamžitou rychlost, zastaví se v základní poloze a uzavřou v kruh, uvnitř se nakreslí fajfka, chvíli zůstane a kruh se zase rozpojí na šipky. Tvary, křivky a časy převzít z návrhu (v dp): zavření 560 ms, fajfka 560 ms, návrat 520 ms.
+2. **Stavy:** v pořádku = šipky (primary); čekající změny = číslo v rohu (tertiary); bez spojení = šedé přeškrtnuté šipky; chyba = vykřičník v rohu (error). Číslo a vykřičník se objeví a zmizí zvětšením s prolnutím.
+3. **Slova na řádku s datem:** bez spojení a chyba nahradí datum prolnutím s posunem o 6 dp (staré zmizí nahoru za 220 ms, nové přijde zdola za 340 ms se zpožděním 160 ms), zároveň s přeškrtnutím šipek, i zpátky. Dnešní zvláštní řádek `statusMessage` tím zmizí a seznam pod ním neposkočí; delší chyba od serveru se smí zalomit, výška se pak mění plynule.
+4. **Když to nevyjde:** fajfka se nikdy neukáže bez úspěšné synchronizace, šipky dojedou do základní polohy a přeškrtnou se.
+5. **Tichá synchronizace** (otevření aplikace, odškrtnutí): dlaždice se nehne, pokud je hotová do 1 s; trvá-li déle, spustí se stejné točení. Bez spojení a chyba se ukážou vždy, stejným přechodem.
+6. Další klepnutí během animace nic nespustí. Průběh oddělit od kreslení: čistý stavový automat v `logic/` (vstup: klepnutí, stav synchronizace, čas), kreslení v jednom `Canvas`, který v klidu nic nepřekresluje. TalkBack hlásí stav slovy (dnešní texty zůstávají).
+
+**Testy:** automat (odpověď za 20 ms, za 3 s, chyba, ztráta spojení, dvojí klepnutí, odchod z obrazovky); snímky klíčových okamžiků s ručně posouvanými hodinami a všech čtyř stavů. **Na telefonu:** plynulost při 120 Hz.
+
+### Etapa V – Android: plynulé přechody v celé aplikaci
+
+**Teď:** aplikace má animaci jen u řazení podkladových kalendářů a posunu kalendáře na týden. Všechno ostatní se objeví a zmizí ze snímku na snímek. Cíl: nic neskočí, ale nic ani nezdržuje.
+
+**Pravidla** (jedno místo, `ui/Motion.kt`): malá změna (barva, políčko, text) 150–200 ms, objevení 250–300 ms, zmizení o něco rychlejší. Posun nejvýš 6–12 dp, žádné odskakování. Animace nikdy nebrání klepnutí a další vstup ji hned přesměruje. Žádná nová knihovna. S vypnutými animacemi v systému se vše přepne hned.
+
+1. **Záložky** Agenda / Kalendář / Odpočty: krátké prolnutí (fade through). Zachovat pozici posunu, u + jen prolnout.
+2. **Celé obrazovky** (Podkladové kalendáře, Server a token): příjezd zprava s prolnutím a zpět, i gestem Zpět. Dnes se vrací přes `return`, takže přepsat na jeden `AnimatedContent`.
+3. **Panel dne v kalendáři:** vyjede zdola a zajede zpět; při zavření tažením dojede z místa, kde ho prst pustil. Při přepnutí na jiný den se prolne jen obsah a výška se změní plynule. Spodní odsazení kalendáře se mění spolu s panelem. Kroužek vybraného dne se prolne.
+4. **Seznamy** (Agenda, Odpočty, panel dne): `animateItem()` – nová položka se prolne, smazaná zmizí a ostatní plynule dojedou. První načtení po otevření aplikace se neanimuje.
+5. **Odškrtnutí:** fajfka se nakreslí, čtvereček se vyplní, text ztlumí. Stejně zpátky.
+6. **Texty a hlášky:** chyby ve formulářích a prázdný stav („Nic naplánovaného“) se prolnou a místo pro ně se otevře plynule (`AnimatedVisibility`, `animateContentSize`). Název měsíce v kalendáři se prolne.
+7. **Formuláře:** přepnutí Celý den, přidání konce, dny v týdnu u opakování a přepnutí adresa / soubor mění výšku plynule. Výběr barvy: kroužek se prolne.
+8. **Výběr podkladových kalendářů:** přechod do výběru a zpět (zaškrtávátka, úchyty, spodní lišta) plynule.
+9. **Widgety na ploše** plynulé přechody neumí (kreslí je launcher), zůstávají beze změny.
+
+**Testy:** stávající testy obrazovek projdou s ručně posouvanými hodinami; Zpět uprostřed přechodu, rychlé střídání dnů a záložek, zavření panelu tažením, odškrtnutí a hned vrácení. **Na telefonu:** projít vše při 120 Hz a s vypnutými animacemi.
 
 ## Menší věci
 
