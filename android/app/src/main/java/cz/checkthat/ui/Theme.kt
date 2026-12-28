@@ -1,15 +1,25 @@
 package cz.checkthat.ui
 
+import android.content.Context
+import androidx.annotation.ColorRes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
+
+/** The highlight of a pressed row that is set in from the edges */
+val ROW_SHAPE = RoundedCornerShape(12.dp)
 
 /** Close to the canvas design, for tests and previews; on the phone the colours come from the wallpaper. */
 val SampleColors: ColorScheme = darkColorScheme(
@@ -21,10 +31,58 @@ val SampleColors: ColorScheme = darkColorScheme(
     background = Color(0xFF17151B), error = Color(0xFFFFB4AB),
 )
 
+/** The colours of the system's palettes (android.R.color.system_accent1_200, …) as the wallpaper sets them. */
+typealias SystemColors = (Int) -> Color
+
+fun systemColors(context: Context): SystemColors = { id: Int -> Color(context.getColor(id)) }
+
+/** A colour of the same palette in another [tone] (0 black – 100 white), for the ones the system doesn't have. */
+fun Color.withTone(tone: Float): Color {
+    val hct = FloatArray(3)
+    ColorUtils.colorToM3HCT(toArgb(), hct)
+    return Color(ColorUtils.M3HCTToColor(hct[0], hct[1], tone))
+}
+
+/**
+ * The dark scheme made from the wallpaper's palettes, as Material 3 does on Android 12 (dynamicDarkColorScheme31).
+ * Not dynamicDarkColorScheme(): from Android 14 it reads the ready-made roles (system_primary_dark, …), which
+ * Samsung leaves in the default blue whatever the wallpaper. A palette's number is 1000 - 10 × its tone.
+ */
+fun wallpaperScheme(system: SystemColors): ColorScheme {
+    fun at(@ColorRes id: Int) = system(id)
+    val neutral = at(android.R.color.system_neutral2_500)
+    val primary = at(android.R.color.system_accent1_200)
+    val surface = neutral.withTone(6f)
+    val onSurface = at(android.R.color.system_neutral2_100)
+    return darkColorScheme(
+        primary = primary, onPrimary = at(android.R.color.system_accent1_800),
+        primaryContainer = at(android.R.color.system_accent1_700), onPrimaryContainer = at(android.R.color.system_accent1_100),
+        inversePrimary = at(android.R.color.system_accent1_600),
+        secondary = at(android.R.color.system_accent2_200), onSecondary = at(android.R.color.system_accent2_800),
+        secondaryContainer = at(android.R.color.system_accent2_700), onSecondaryContainer = at(android.R.color.system_accent2_100),
+        tertiary = at(android.R.color.system_accent3_200), onTertiary = at(android.R.color.system_accent3_800),
+        tertiaryContainer = at(android.R.color.system_accent3_700), onTertiaryContainer = at(android.R.color.system_accent3_100),
+        background = surface, onBackground = onSurface, surface = surface, onSurface = onSurface,
+        surfaceVariant = at(android.R.color.system_neutral2_700), onSurfaceVariant = at(android.R.color.system_neutral2_200),
+        surfaceTint = primary, inverseSurface = onSurface, inverseOnSurface = at(android.R.color.system_neutral2_800),
+        outline = at(android.R.color.system_neutral2_400), outlineVariant = at(android.R.color.system_neutral2_700),
+        surfaceDim = surface, surfaceBright = neutral.withTone(24f), surfaceContainerLowest = neutral.withTone(4f),
+        surfaceContainerLow = at(android.R.color.system_neutral2_900), surfaceContainer = neutral.withTone(12f),
+        surfaceContainerHigh = neutral.withTone(17f), surfaceContainerHighest = neutral.withTone(22f),
+    )
+}
+
+/** Made again only when the palette changes (the activity is recreated then anyway). */
+@Composable
+private fun wallpaperColors(): ColorScheme {
+    val context = LocalContext.current
+    return remember(context, LocalConfiguration.current) { wallpaperScheme(systemColors(context)) }
+}
+
 /** Always dark, colours from the wallpaper (Material You). */
 @Composable
 fun CheckThatTheme(colors: ColorScheme? = null, content: @Composable () -> Unit) {
-    val scheme = colors ?: if (LocalInspectionMode.current) SampleColors else dynamicDarkColorScheme(LocalContext.current)
+    val scheme = colors ?: if (LocalInspectionMode.current) SampleColors else wallpaperColors()
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
     }

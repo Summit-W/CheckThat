@@ -47,7 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -71,10 +71,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-
-/** The round icon of a countdown: a cake for birthdays, a burst for the rest. */
-val BirthdayColor = Color(0xFF2E8C86)
-val OtherColor = Color(0xFFB8466F)
 
 @Composable
 fun CountdownsScreen(repo: Repo, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -114,7 +110,7 @@ fun CountdownsContent(
         Text(T.countdowns, Modifier.padding(start = 20.dp, top = 28.dp, bottom = 8.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Row(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth()
-                .background(colors.surfaceContainerHigh, RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(14.dp)).background(colors.surfaceContainerHigh)
                 .clickable { askDefaults = true }.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -131,8 +127,8 @@ fun CountdownsContent(
             }
         } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp)) {
             items(rows, key = { it.id }) { row ->
-                Column(Modifier.clickable { onOpen(row.id) }) {
-                    Row(Modifier.fillMaxWidth().height(68.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column {
+                    Row(Modifier.fillMaxWidth().height(68.dp).clip(ROW_SHAPE).clickable { onOpen(row.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         CountdownIcon(row.birthday, 42)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(row.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -162,11 +158,13 @@ fun CountdownsContent(
     )
 }
 
+/** The round icon of a countdown: a cake for birthdays, a burst for the rest. */
 @Composable
 fun CountdownIcon(birthday: Boolean, size: Int) {
-    Box(Modifier.size(size.dp).background(if (birthday) BirthdayColor else OtherColor, CircleShape), contentAlignment = Alignment.Center) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.size(size.dp).background(if (birthday) colors.primaryContainer else colors.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(if (birthday) R.drawable.ic_countdown else R.drawable.ic_party), null,
-            Modifier.size((size * 0.52f).dp), tint = Color.White)
+            Modifier.size((size * 0.52f).dp), tint = if (birthday) colors.onPrimaryContainer else colors.onTertiaryContainer)
     }
 }
 
@@ -229,7 +227,7 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
         Column {
             HorizontalDivider(color = colors.outlineVariant)
             SwitchRow(T.birthday, birthday) { birthday = it }
-            Row(Modifier.fillMaxWidth().height(60.dp).clickable { picking = true }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(60.dp).clip(ROW_SHAPE).clickable { picking = true }, verticalAlignment = Alignment.CenterVertically) {
                 Text(T.dateLabel, Modifier.weight(1f), fontSize = 16.sp)
                 Text(date?.let { if (yearKnown) T.dateWithYear(it) else T.date(it) } ?: T.pick,
                     color = if (date == null) colors.primary else colors.onSurfaceVariant, fontSize = 15.sp)
@@ -283,7 +281,7 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
 private fun SwitchRow(label: String, value: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column {
-        Row(Modifier.fillMaxWidth().height(if (sub != null) 64.dp else 52.dp).clickable { onChange(!value) }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(if (sub != null) 64.dp else 52.dp).clip(ROW_SHAPE).clickable { onChange(!value) }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, fontSize = 16.sp)
                 if (sub != null) Text(sub, fontSize = 13.sp, color = colors.onSurfaceVariant)

@@ -35,7 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -191,34 +191,35 @@ private fun statusMessage(status: SyncStatus): String? = when {
 
 @Composable
 private fun StatusPill(status: SyncStatus, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val (dot, text) = when (status.state) {
-        SyncStatus.State.Syncing -> Color(0xFFE0B341) to T.syncing
-        SyncStatus.State.Offline -> Color(0xFF8F889B) to T.offline
-        SyncStatus.State.Error -> Color(0xFFE5484D) to T.error
+        SyncStatus.State.Syncing -> colors.tertiary to T.syncing
+        SyncStatus.State.Offline -> colors.outline to T.offline
+        SyncStatus.State.Error -> colors.error to T.error
         SyncStatus.State.Ok, SyncStatus.State.Idle ->
-            if (status.pending > 0) Color(0xFFE0B341) to T.pending(status.pending)
-            else if (status.state == SyncStatus.State.Ok) Color(0xFF3FB68B) to T.synced
-            else Color(0xFF8F889B) to T.sync
+            if (status.pending > 0) colors.tertiary to T.pending(status.pending)
+            else if (status.state == SyncStatus.State.Ok) colors.primary to T.synced
+            else colors.outline to T.sync
     }
     val label = if (status.state == SyncStatus.State.Offline && status.pending > 0) "$text · ${status.pending}" else text
     Row(
-        Modifier.height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
+        Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(colors.surfaceContainerHigh)
             .clickable(onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(8.dp).background(dot, CircleShape))
-        Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 13.sp, color = colors.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onOpen(row) }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(ROW_SHAPE).clickable { onOpen(row) }, verticalAlignment = Alignment.CenterVertically) {
         // A background event: a stripe in its calendar's colour, nothing to tick
         if (row.bg != null) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { BgStripe(row.bg.color) }
-        else Box(Modifier.size(44.dp).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
+        else Box(Modifier.size(44.dp).clip(CircleShape).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
             if (row.done) {
                 Box(Modifier.size(20.dp).background(colors.primary, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_check), T.done, Modifier.size(14.dp), tint = colors.onPrimary)

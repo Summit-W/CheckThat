@@ -4,36 +4,13 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Pořadí: O → P → Q → R → S. Každá etapa = jedna větev a jeden PR. O a P jsou jen Android a jdou vydat samostatně; R a S potřebují server z etapy Q (vydat Q–S společně, nebo Q dřív).
+Pořadí: P → Q → R → S. Každá etapa = jedna větev a jeden PR. P je jen Android a jde vydat samostatně; R a S potřebují server z etapy Q (vydat Q–S společně, nebo Q dřív).
 
 Podklad: snímky a zadání uživatele z 28. 12. 2026 (Galaxy S25, One UI, růžová paleta z tapety).
-
-### Etapa O – Android: Material You všude
-
-**Příčina modré:** `dynamicDarkColorScheme()` čte od Androidu 14 hotové role (`system_primary_dark`…). Samsung je nechává ve výchozí modré a podle tapety plní jen palety (`system_accent1/2/3_*`, `system_neutral1/2_*`). Glance čte palety, proto jsou widgety správně (`#FEB3AE`) a aplikace ne (`#93B8FF`). Stejná chyba jinde: material-components-android #3924.
-
-1. **Schéma z palet** (`ui/Theme.kt`): sestavit `darkColorScheme` vždy z `android.R.color.system_*`, nikdy z rolí. Mapování převzít z `dynamicDarkColorScheme31` v material3 (je `internal`): primary = accent1_200, onPrimary = accent1_800, primaryContainer = accent1_700, onPrimaryContainer = accent1_100, stejně secondary (accent2) a tertiary (accent3), plochy z neutral2. Tóny, které paleta nemá (4, 6, 12, 17, 22, 24), dopočítat přes `ColorUtils.colorToM3HCT` / `M3HCTToColor` z `androidx.core` (už v projektu, žádná nová závislost). `error` zůstává z Material 3. Aplikace je dál vždy tmavá.
-2. **Pevné barvy pryč**, všechno z palety:
-   - `AgendaScreen.StatusPill`: synchronizováno = primary, synchronizuji / čeká = tertiary, offline = outline, chyba = error.
-   - `CountdownsScreen` (`BirthdayColor`, `OtherColor`): primaryContainer a tertiaryContainer s jejich `on…` barvou, i ve widgetu Odpočty.
-   - `CountdownsWidget`, `WidgetConfigActivity`: počet dní místo modré `#9AABFF` / `#3346B0` = accent1_200, s tmavým textem accent1_600.
-   - `WidgetLook`: pozadí, text a čáry z neutral1 (světlý / tmavý text zůstává volbou kvůli čitelnosti na tapetě); náhled v nastavení widgetu stejně.
-   - `res/layout/widget_preview_*.xml`, `widget_preview_bg.xml`: `@android:color/system_*`.
-3. **Vlastní položky v kalendáři aplikace** mají `primary` / `onPrimary` jako ve widgetu Týden (dnes `primaryContainer`), i zvýrazněné „+N“.
-4. **Ikona aplikace** vždy podle tapety: pozadí `@android:color/system_accent1_600`, symbol `system_accent1_50`; `monochrome` zůstává pro tematické ikony. Launcher si ikonu pamatuje, takže se po změně tapety může překreslit až po jeho restartu – ověřit na telefonu a napsat to uživateli. Ikona pro F-Droid (PNG) se nemění.
-5. **Zvýraznění při stisku podle tvaru dlaždice.** Pozadí se zakulacuje, ale `clickable` ne, proto se při podržení vybarví obdélník. Všude `clip(tvar)` před `background` a `clickable`:
-   - dlaždice: `CalendarCard`, `StatusPill`, karta výchozích připomínek v Odpočtech, `Field` a kolečka dnů v `NewItemSheet`;
-   - kolečka: oblast zaškrtnutí v Agendě a v panelu dne, výběr barvy kalendáře;
-   - řádky odsazené od okrajů (Agenda, panel dne, Odpočty, `FormRow`, `SwitchRow`, nastavení widgetu): zakulacení 12 dp;
-   - widgety: `cornerRadius` na tlačítkách 44 dp a řádcích.
-   Plasma, GNOME a Cinnamon mají zvýraznění zakulacené už teď.
-6. **Nalezeno na stejných snímcích:** číslo týdne v kalendáři aplikace („T53“) je dole uříznuté (`WeekRow`, výška 8 dp) – dát mu místo i při větším písmu; `BackgroundCalendarsContent` nemá odsazení od stavového řádku a navigační lišty (nadpis je hned pod hodinami).
-
-**Testy:** schéma ze zadaných palet na JVM (primary = accent1_200 i když jsou role modré – přesně případ Samsungu); snímky obrazovek s růžovou i modrou paletou. `grep` na `Color(0x` v `android/app/src/main` smí najít jen ukázkové schéma pro testy a barvy podkladů. **Na telefonu:** aplikace a widgety mají stejný odstín, změna palety se projeví po otevření aplikace.
 
 ### Etapa P – widget Týden: vícedenní položka jako jeden pruh
 

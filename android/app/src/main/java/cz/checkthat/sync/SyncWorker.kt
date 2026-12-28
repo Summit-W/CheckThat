@@ -11,6 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import cz.checkthat.repo
+import cz.checkthat.widget.Widgets
 import java.util.concurrent.TimeUnit
 
 /**
@@ -21,6 +22,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         // Ends in refreshOutside(), which also moves the widgets on to the next day
         applicationContext.repo.sync()
+        Widgets.followPalette(applicationContext)
         return Result.success()
     }
 

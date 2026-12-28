@@ -13,6 +13,8 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -28,6 +30,7 @@ import cz.checkthat.data.CheckThatJson
 import cz.checkthat.data.Item
 import cz.checkthat.repo
 import cz.checkthat.ui.MainActivity
+import cz.checkthat.ui.SystemColors
 import cz.checkthat.logic.Tick
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,11 +66,15 @@ data class WidgetLook(
     /** How far ahead background calendars show in Agenda; null hides them. */
     val backgroundRange: WidgetRange? = WidgetRange.Week,
 ) {
-    val background: Color get() = (if (darkText) Color.White else Color(0xFF121016)).copy(alpha = opacity / 100f)
-    val text: Color get() = if (darkText) Color(0xFF1C1A20) else Color(0xFFF4F2F7)
-    val muted: Color get() = if (darkText) Color(0xFF4F4A57) else Color(0xFFB9B4C2)
-    val overdue: Color get() = if (darkText) Color(0xFFB3261E) else Color(0xFFFFB4AB)
-    val lines: Color get() = if (darkText) Color(0x1F000000) else Color(0x1FFFFFFF)
+    /** The colours of this look in the wallpaper's palettes. */
+    fun colors(system: SystemColors) = WidgetColors(
+        darkText = darkText,
+        background = system(if (darkText) android.R.color.system_neutral1_10 else android.R.color.system_neutral1_900).copy(alpha = opacity / 100f),
+        text = system(if (darkText) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_50),
+        muted = system(if (darkText) android.R.color.system_neutral1_700 else android.R.color.system_neutral1_200),
+        accent = system(if (darkText) android.R.color.system_accent1_600 else android.R.color.system_accent1_200),
+        overdue = (if (darkText) lightColorScheme() else darkColorScheme()).error,
+    )
 
     companion object {
         val OPACITY = intPreferencesKey("opacity")
@@ -89,12 +96,34 @@ data class WidgetLook(
     }
 }
 
+/** What a widget is drawn with; the text is light or dark so that it reads on the wallpaper. */
+data class WidgetColors(
+    val darkText: Boolean,
+    val background: Color,
+    val text: Color,
+    val muted: Color,
+    /** The days left in Countdowns */
+    val accent: Color,
+    val overdue: Color,
+) {
+    val lines: Color get() = text.copy(alpha = 0.12f)
+}
+
 object Widgets {
     suspend fun updateAll(context: Context) {
         AgendaWidget().updateAll(context)
         CountdownsWidget().updateAll(context)
         WeekWidget().updateAll(context)
         scheduleMidnight(context)
+    }
+
+    /** Draws the widgets again when the wallpaper's palette is another than the last time (their text is in its colours). */
+    suspend fun followPalette(context: Context) {
+        val prefs = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+        val palette = listOf(android.R.color.system_accent1_200, android.R.color.system_neutral1_200).joinToString { context.getColor(it).toString(16) }
+        if (prefs.getString("palette", null) == palette) return
+        updateAll(context)
+        prefs.edit().putString("palette", palette).apply()
     }
 
     /**

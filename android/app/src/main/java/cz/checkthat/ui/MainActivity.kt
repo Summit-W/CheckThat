@@ -68,6 +68,7 @@ import java.time.LocalDate
 import cz.checkthat.data.Repo
 import cz.checkthat.data.normalizeServer
 import cz.checkthat.repo
+import cz.checkthat.widget.Widgets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) requests.value = request(intent)
+        repo.scope.launch { Widgets.followPalette(applicationContext) }
         setContent { CheckThatTheme { AppRoot(repo, requests) } }
     }
 

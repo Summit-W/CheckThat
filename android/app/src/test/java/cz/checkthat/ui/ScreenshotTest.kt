@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -125,14 +126,33 @@ class ScreenshotTest(private val lang: String) {
         ),
     ))
 
-    private fun shot(name: String, content: @Composable () -> Unit) =
+    private fun shot(name: String, colors: ColorScheme = SampleColors, content: @Composable () -> Unit) =
         captureRoboImage("build/outputs/roborazzi/$name-$lang.png") {
-            CheckThatTheme(SampleColors) {
+            CheckThatTheme(colors) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { content() }
             }
         }
 
-    @Test fun agenda() = shot("agenda") {
+    @Test fun agenda() = shot("agenda") { Agenda() }
+
+    /** The colours of two wallpapers */
+    @Test fun wallpapers() {
+        for ((name, hue) in listOf("ruzova" to PINK, "modra" to BLUE)) {
+            val palette = paletteOf(hue)
+            val scheme = wallpaperScheme(palette)
+            shot("paleta-$name-agenda", scheme) { Agenda() }
+            shot("paleta-$name-kalendar", scheme) { Calendar() }
+            shot("paleta-$name-odpocty", scheme) { Countdowns() }
+            shot("paleta-$name-widget", scheme) {
+                WidgetSettings(WidgetKind.Countdowns, WidgetLook(opacity = 40), emptyList(), onChange = {}, onDone = {}, system = palette)
+            }
+            shot("paleta-$name-widget-tydne", scheme) {
+                WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), emptyList(), onChange = {}, onDone = {}, system = palette)
+            }
+        }
+    }
+
+    @Composable private fun Agenda() {
         AgendaContent(
             today = now.toLocalDate(),
             sections = agenda(items, now, zone, background = background),
@@ -175,7 +195,9 @@ class ScreenshotTest(private val lang: String) {
         item(tr("Napsat Petrovi", "Write to Peter"), "2026-11-25T12:00:00+01:00"), item(tr("Zubař", "Dentist"), "2026-11-20T08:00:00+01:00"),
     )
 
-    @Test fun calendar() = shot("kalendar") {
+    @Test fun calendar() = shot("kalendar") { Calendar() }
+
+    @Composable private fun Calendar() {
         CalendarContent(month, background, zone, now, null, onDay = {}, onOpen = {}, onToggle = {},
             state = rememberLazyListState(53 - 3))
     }
@@ -214,7 +236,9 @@ class ScreenshotTest(private val lang: String) {
         Countdown(id = name, name = name, date = date, yearKnown = yearKnown, kind = kind,
             createdAt = "2026-01-01T00:00:00Z", updatedAt = "2026-01-01T00:00:00Z")
 
-    @Test fun countdowns() = shot("odpocty") {
+    @Test fun countdowns() = shot("odpocty") { Countdowns() }
+
+    @Composable private fun Countdowns() {
         CountdownsContent(
             countdownRows(listOf(
                 countdown(tr("Petr", "Peter"), "2005-12-28"), countdown(tr("Nový rok", "New Year"), "2000-01-01", false, "other"),

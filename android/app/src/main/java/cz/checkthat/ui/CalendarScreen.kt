@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -152,8 +153,10 @@ fun CalendarScreen(
     )
 }
 
-private val WEEK_HEIGHT = 124.dp
-private val CHIPS_TOP = 57.dp
+/** Under the month and the day's circle comes the week's number, as tall as the font size set in the system makes it. */
+private val weekNumberHeight: Dp @Composable get() = with(LocalDensity.current) { 12.sp.toDp() }
+private val chipsTop: Dp @Composable get() = 49.dp + weekNumberHeight
+private val weekHeight: Dp @Composable get() = chipsTop + 67.dp
 private val CHIP_HEIGHT = 18.dp
 private val CHIP_GAP = 3.dp
 private const val LANES = 3
@@ -182,9 +185,10 @@ fun CalendarContent(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     // The month of the week at the top (its Thursday), once it is more than half in view
-    val topWeek by remember(weeks) {
+    val height = weekHeight
+    val topWeek by remember(weeks, height) {
         derivedStateOf {
-            val half = with(density) { WEEK_HEIGHT.toPx() } / 2
+            val half = with(density) { height.toPx() } / 2
             weeks[(list.firstVisibleItemIndex + if (list.firstVisibleItemScrollOffset > half) 1 else 0).coerceAtMost(weeks.lastIndex)]
         }
     }
@@ -234,8 +238,9 @@ private fun WeekRow(
         weekBars(items, zone, monday, background, now)
     }
     val startsMonth = (0L..6L).any { monday.plusDays(it).dayOfMonth == 1 }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(WEEK_HEIGHT)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(weekHeight)) {
         val cell: Dp = maxWidth / 7
+        val top = chipsTop
         // Days with more than fits: the last row shows '+N' there instead of a bar
         val more = IntArray(7) { day ->
             val covering = bars.filter { day in it.from..it.to }
@@ -265,28 +270,28 @@ private fun WeekRow(
                                 else -> colors.onSurface
                             })
                     }
-                    if (i == 0) Text(T.weekNumber(day.get(WeekFields.ISO.weekOfWeekBasedYear())), Modifier.height(8.dp),
-                        fontSize = 10.sp, lineHeight = 8.sp, color = colors.onSurfaceVariant)
+                    if (i == 0) Text(T.weekNumber(day.get(WeekFields.ISO.weekOfWeekBasedYear())), Modifier.height(weekNumberHeight),
+                        fontSize = 10.sp, lineHeight = 12.sp, color = colors.onSurfaceVariant)
                 }
             }
         }
         bars.filter { bar -> bar.lane < LANES - 1 || (bar.lane == LANES - 1 && (bar.from..bar.to).none { more[it] > 0 }) }
-            .forEach { bar -> BarChip(bar, cell) }
+            .forEach { bar -> BarChip(bar, cell, top) }
         more.forEachIndexed { i, count ->
             // Something of the user's own among the hidden ones: the '+N' stands out in their colour
             val ownHidden = count > 0 && bars.any { it.bg == null && it.lane >= LANES - 1 && i in it.from..it.to }
             if (count > 0) Text("+$count",
-                Modifier.offset(x = cell * i, y = CHIPS_TOP + (CHIP_HEIGHT + CHIP_GAP) * (LANES - 1)).width(cell).height(CHIP_HEIGHT)
-                    .let { if (ownHidden) it.padding(horizontal = 2.dp).background(colors.primaryContainer, RoundedCornerShape(4.dp)) else it },
+                Modifier.offset(x = cell * i, y = top + (CHIP_HEIGHT + CHIP_GAP) * (LANES - 1)).width(cell).height(CHIP_HEIGHT)
+                    .let { if (ownHidden) it.padding(horizontal = 2.dp).background(colors.primary, RoundedCornerShape(4.dp)) else it },
                 textAlign = TextAlign.Center, fontSize = 11.sp, lineHeight = 18.sp,
                 fontWeight = if (ownHidden) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (ownHidden) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                color = if (ownHidden) colors.onPrimary else colors.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun BarChip(bar: Bar, cell: Dp) {
+private fun BarChip(bar: Bar, cell: Dp, top: Dp) {
     val colors = MaterialTheme.colorScheme
     val left = if (bar.openLeft) 0.dp else 2.dp
     val right = if (bar.openRight) 0.dp else 2.dp
@@ -294,10 +299,10 @@ private fun BarChip(bar: Bar, cell: Dp) {
         topStart = if (bar.openLeft) 0.dp else 4.dp, bottomStart = if (bar.openLeft) 0.dp else 4.dp,
         topEnd = if (bar.openRight) 0.dp else 4.dp, bottomEnd = if (bar.openRight) 0.dp else 4.dp,
     )
-    val (fill, text) = if (bar.bg != null) Color(bar.bg.color) to OnBgColor else colors.primaryContainer to colors.onPrimaryContainer
+    val (fill, text) = if (bar.bg != null) Color(bar.bg.color) to OnBgColor else colors.primary to colors.onPrimary
     Box(
         Modifier
-            .offset(x = cell * bar.from + left, y = CHIPS_TOP + (CHIP_HEIGHT + CHIP_GAP) * bar.lane)
+            .offset(x = cell * bar.from + left, y = top + (CHIP_HEIGHT + CHIP_GAP) * bar.lane)
             .width(cell * (bar.to - bar.from + 1) - left - right).height(CHIP_HEIGHT)
             .alpha(if (bar.dim) 0.4f else 1f)
             .background(fill, shape)
@@ -358,13 +363,13 @@ private fun DayPanelRow(entry: DayEntry, day: LocalDate, today: LocalDate, onOpe
         else -> ""
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onOpen(entry) }.alpha(if (entry.dim) 0.45f else 1f),
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(ROW_SHAPE).clickable { onOpen(entry) }.alpha(if (entry.dim) 0.45f else 1f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(entry.time, Modifier.width(92.dp).padding(start = 12.dp), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2,
             color = colors.onSurfaceVariant)
         Box(
-            Modifier.size(40.dp).let { if (entry.bg == null) it.clickable { onToggle(entry) } else it },
+            Modifier.size(40.dp).let { if (entry.bg == null) it.clip(CircleShape).clickable { onToggle(entry) } else it },
             contentAlignment = Alignment.Center,
         ) {
             when {

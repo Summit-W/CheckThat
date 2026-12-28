@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
@@ -170,7 +171,7 @@ fun NewItemContent(
 
         Column {
             HorizontalDivider(color = colors.outlineVariant)
-            FormRow(T.allDay.capitalized(), Modifier.clickable { onDraft(draft.withAllDay(!draft.allDay, now())) }) {
+            FormRow(T.allDay.capitalized(), Modifier.clip(ROW_SHAPE).clickable { onDraft(draft.withAllDay(!draft.allDay, now())) }) {
                 Switch(draft.allDay, onCheckedChange = { onDraft(draft.withAllDay(it, now())) })
             }
             FormRow(T.start, height = 60) {
@@ -187,14 +188,14 @@ fun NewItemContent(
                         }
                     }
                 } else {
-                    FormRow(T.end, Modifier.clickable { onDraft(draft.withEnd(true)) }) {
+                    FormRow(T.end, Modifier.clip(ROW_SHAPE).clickable { onDraft(draft.withEnd(true)) }) {
                         Text(T.add, color = colors.primary, fontSize = 15.sp)
                     }
                 }
             }
             var repeatMenu by remember { mutableStateOf(false) }
             Box {
-                FormRow(T.repeat, Modifier.clickable(enabled = draft.day != null) { repeatMenu = true }) {
+                FormRow(T.repeat, Modifier.clip(ROW_SHAPE).clickable(enabled = draft.day != null) { repeatMenu = true }) {
                     Text(if (draft.day == null) T.dateFirst else repeatLabel(draft.rrule), color = colors.onSurfaceVariant)
                 }
                 DropdownMenu(repeatMenu, onDismissRequest = { repeatMenu = false }) {
@@ -209,7 +210,7 @@ fun NewItemContent(
             }
             var reminderMenu by remember { mutableStateOf(false) }
             Box {
-                FormRow(T.reminder, Modifier.clickable(enabled = draft.day != null) { reminderMenu = true }) {
+                FormRow(T.reminder, Modifier.clip(ROW_SHAPE).clickable(enabled = draft.day != null) { reminderMenu = true }) {
                     Text(if (draft.day == null) T.dateFirst else reminderLabel(draft.reminder), color = colors.onSurfaceVariant)
                 }
                 DropdownMenu(reminderMenu, onDismissRequest = { reminderMenu = false }) {
@@ -324,7 +325,8 @@ private fun RepeatDialog(initial: String?, startDay: LocalDate, onDismiss: () ->
                     DayOfWeek.entries.forEach { day ->
                         val on = day in weekdays
                         Box(
-                            Modifier.size(38.dp).background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(19.dp))
+                            Modifier.size(38.dp).clip(RoundedCornerShape(19.dp))
+                                .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
                                 .clickable { weekdays = if (on) (weekdays - day).ifEmpty { weekdays } else weekdays + day },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -362,7 +364,7 @@ private fun FormRow(label: String, modifier: Modifier = Modifier, height: Int = 
 @Composable
 private fun Field(text: String, onClick: () -> Unit) {
     Box(
-        Modifier.height(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
+        Modifier.height(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, fontSize = 15.sp) }

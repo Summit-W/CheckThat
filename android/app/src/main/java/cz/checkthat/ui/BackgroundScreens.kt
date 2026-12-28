@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -151,7 +153,7 @@ fun BackgroundCalendarsContent(
     val colors = MaterialTheme.colorScheme
     val zone = ZoneId.systemDefault()
     LazyColumn(
-        modifier.fillMaxSize().background(colors.surface),
+        modifier.fillMaxSize().background(colors.surface).safeDrawingPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -189,7 +191,7 @@ fun BackgroundCalendarsContent(
 private fun CalendarCard(calendar: BgCalendar, now: Instant, zone: ZoneId, onOpen: (BgCalendar) -> Unit, onShow: (BgCalendar, Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().background(colors.surfaceContainer, RoundedCornerShape(20.dp)).clickable { onOpen(calendar) }
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainer).clickable { onOpen(calendar) }
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -387,7 +389,7 @@ fun CalendarFormContent(
             BG_COLORS.forEachIndexed { i, hex ->
                 val on = hex.equals(form.color, ignoreCase = true)
                 Box(
-                    Modifier.size(40.dp)
+                    Modifier.size(40.dp).clip(CircleShape)
                         .selectable(on, role = Role.RadioButton) { onForm(form.copy(color = hex)) }
                         .semantics { contentDescription = T.colorNames[i] }
                         .let { if (on) it.border(2.dp, colors.onSurface, CircleShape) else it }
