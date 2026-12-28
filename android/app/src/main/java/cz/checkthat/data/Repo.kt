@@ -207,14 +207,19 @@ class Repo(context: Context) {
     private suspend fun sendColors(api: Api, now: Wallpaper): Boolean {
         if (prefs.getString("palette", null) != UNSENT) return false
         val calendars = paletteCalendars()
-        for (calendar in calendars) {
+        for (id in calendars.map { it.id }) {
+            // Read again: its colour may have been picked by hand while the ones before were sent
+            val place = paletteCalendars().firstOrNull { it.id == id }?.palette ?: continue
             try {
-                val place = calendar.palette!!
-                storeCalendars(api, listOf(api.updateCalendar(calendar.id, CalendarFields(color = now.colorAt(place), palette = place))))
+                storeCalendars(api, listOf(withColor(ColorPick(now.colorAt(place), place)) {
+                    api.updateCalendar(id, CalendarFields(color = it?.hex, palette = it?.palette))
+                }))
             } catch (e: ApiException) {
-                // Deleted meanwhile, or refused for good: the others still go
                 if (e.status != 404 && e.status != 422) throw e
-                Log.w("CheckThat", "the colour of calendar ${calendar.id} was refused: ${e.code}")
+                // Deleted meanwhile, or refused for good: the others still go, and the next sync
+                // downloads everything, so this one shows what the server has
+                Log.w("CheckThat", "the colour of calendar $id was refused: ${e.code}")
+                dao.putMeta(MetaRow("data", ""))
             }
         }
         prefs.edit().putString("palette", now.toString()).apply()
