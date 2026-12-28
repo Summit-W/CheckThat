@@ -4,25 +4,13 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Pořadí: P → Q → R → S. Každá etapa = jedna větev a jeden PR. P je jen Android a jde vydat samostatně; R a S potřebují server z etapy Q (vydat Q–S společně, nebo Q dřív).
+Pořadí: Q → R → S. Každá etapa = jedna větev a jeden PR. R a S potřebují server z etapy Q (vydat Q–S společně, nebo Q dřív).
 
 Podklad: snímky a zadání uživatele z 28. 12. 2026 (Galaxy S25, One UI, růžová paleta z tapety).
-
-### Etapa P – widget Týden: vícedenní položka jako jeden pruh
-
-**Teď:** `WeekWidget` kreslí každý den zvlášť (`daysWith`), takže položka přes tři dny jsou tři štítky. Kalendář aplikace už má pruhy z `weekBars`.
-
-1. Data brát z `weekBars` (stejné řádky i pořadí jako v aplikaci), jen bez proběhlých a odškrtnutých. `fitDay` pak smazat, pokud ho nic jiného nepoužívá.
-2. Rozvržení: `Box` se dvěma vrstvami. Dole sedm sloupců dnů s čárami, čísly a klepnutím (otevře den jako dosud), nad nimi řádky pruhů. Glance neumí různé váhy, proto šířka pruhu = počet dní × šířka sloupce z `LocalSize`. Řádek má nejvýš 7 dílů a počet řádků zůstává do 7 (limit Glance je 10 potomků).
-3. Pruh, který pokračuje do vedlejšího týdne, má na té straně rovný okraj až ke kraji (jako v aplikaci): tvary z drawable obarvené paletou, protože `cornerRadius` umí jen všechny rohy stejně. Název je jednou, na začátku pruhu.
-4. Den, kam se všechno nevejde, má v posledním řádku „+N“ podle stejných pravidel jako kalendář aplikace: pravidlo vytáhnout do `logic/Calendar.kt` a použít na obou místech. Vlastní položky se nikdy neschovají za podklad.
-5. Pruhy samy nejsou klikací, klepnutí propadne na den pod nimi. Stejně upravit náhled v nastavení widgetu a `widget_preview_week.xml`.
-
-**Testy:** pravidlo pro „+N“ (přesah přes konec i začátek týdne, víc pruhů než řádků, vlastní + podklad); snímek widgetu, pokud jde Glance v Roborazzi vykreslit. **Na telefonu:** položka so–st přes hranici týdne, velikosti 4×2 a 4×4, klepnutí na pruh i vedle něj.
 
 ### Etapa Q – server a desktopy: barva z palety a pořadí kalendářů
 

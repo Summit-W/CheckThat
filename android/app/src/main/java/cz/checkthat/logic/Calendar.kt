@@ -132,15 +132,22 @@ fun dayTitle(day: LocalDate, today: LocalDate): String =
 /** 'Listopad 2026' */
 fun monthTitle(month: YearMonth): String = T.monthTitle(month)
 
+/** What doesn't fit in a day: how many bars, and whether some of them are the user's [own]. */
+data class More(val count: Int, val own: Boolean)
+
+/** The [shown] bars of a week, and for each of its days what is hidden (a '+N' in the last row). */
+data class WeekFit(val shown: List<Bar>, val more: List<More>)
+
 /**
- * What fits in a day with room for [room] chips: all when they fit, else [room] - 1 of them and a '+N' (the count
- * returned). The user's own items get the room first, so a background calendar never hides them; the order stays.
+ * What of [bars] fits in [rows] rows. A day with more than that has '+N' in the last row, so a bar there which touches
+ * such a day is hidden on all its days and counted on each of them. The user's own items have the first rows
+ * ([weekBars]), so background events are the first to go.
  */
-fun fitDay(entries: List<DayEntry>, room: Int): Pair<List<DayEntry>, Int> {
-    if (entries.size <= room) return entries to 0
-    val keep = (room - 1).coerceAtLeast(0)
-    val own = entries.filter { it.bg == null }.take(keep).toSet()
-    val events = entries.filter { it.bg != null }.take(keep - own.size).toSet()
-    val shown = entries.filter { it in own || it in events }
-    return shown to entries.size - shown.size
+fun fitWeek(bars: List<Bar>, rows: Int): WeekFit {
+    val over = BooleanArray(7) { day -> bars.any { it.lane >= rows && day in it.from..it.to } }
+    val (hidden, shown) = bars.partition { it.lane >= rows || (it.lane == rows - 1 && (it.from..it.to).any { day -> over[day] }) }
+    return WeekFit(shown, List(7) { day ->
+        val here = hidden.filter { day in it.from..it.to }
+        More(here.size, here.any { it.bg == null })
+    })
 }

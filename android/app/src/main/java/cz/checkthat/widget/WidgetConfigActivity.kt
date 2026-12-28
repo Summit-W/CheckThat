@@ -172,15 +172,21 @@ fun WidgetSettings(
                         Text(T.months[10], Modifier.fillMaxWidth().padding(vertical = 8.dp), color = widget.text, fontSize = 18.sp,
                             fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Row(Modifier.fillMaxWidth()) {
-                            T.weekdaysShort.zip((23..29).map(Int::toString)).forEachIndexed { i, (wd, n) ->
-                                Column(Modifier.weight(1f).height(110.dp).padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            T.weekdaysShort.zip((23..29).map(Int::toString)).forEach { (wd, n) ->
+                                Column(Modifier.weight(1f).padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(wd, Modifier.fillMaxWidth(), color = widget.muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                                     Text(n, color = widget.text, fontSize = 14.sp)
-                                    val chip = mapOf(1 to T.sampleItems[0], 2 to T.sampleItems[2], 4 to T.sampleItems[3])[i]
-                                    if (chip != null) Text(chip, Modifier.fillMaxWidth().background(colors.primary, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
-                                        color = colors.onPrimary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Clip)
                                 }
                             }
+                        }
+                        // One item in a day, one across three days
+                        Row(Modifier.fillMaxWidth().height(62.dp).padding(top = 4.dp)) {
+                            Spacer(Modifier.weight(1f))
+                            listOf(T.sampleItems[0] to 1f, T.sampleItems[2] to 3f, T.sampleItems[3] to 1f).forEach { (title, days) ->
+                                Text(title, Modifier.weight(days).padding(horizontal = 2.dp).background(colors.primary, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
+                                    color = colors.onPrimary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Clip)
+                            }
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }

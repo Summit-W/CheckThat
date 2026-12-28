@@ -70,6 +70,7 @@ import cz.checkthat.logic.T
 import cz.checkthat.logic.Tick
 import cz.checkthat.logic.dayTitle
 import cz.checkthat.logic.daysWith
+import cz.checkthat.logic.fitWeek
 import cz.checkthat.logic.monthTitle
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.weekBars
@@ -241,11 +242,6 @@ private fun WeekRow(
     BoxWithConstraints(Modifier.fillMaxWidth().height(weekHeight)) {
         val cell: Dp = maxWidth / 7
         val top = chipsTop
-        // Days with more than fits: the last row shows '+N' there instead of a bar
-        val more = IntArray(7) { day ->
-            val covering = bars.filter { day in it.from..it.to }
-            if (covering.any { it.lane >= LANES }) covering.count { it.lane >= LANES - 1 } else 0
-        }
         Box(Modifier.fillMaxWidth().height(1.dp).background(if (startsMonth) colors.outlineVariant else colors.surfaceContainerHigh))
         Row(Modifier.fillMaxSize()) {
             (0 until 7).forEach { i ->
@@ -275,11 +271,10 @@ private fun WeekRow(
                 }
             }
         }
-        bars.filter { bar -> bar.lane < LANES - 1 || (bar.lane == LANES - 1 && (bar.from..bar.to).none { more[it] > 0 }) }
-            .forEach { bar -> BarChip(bar, cell, top) }
-        more.forEachIndexed { i, count ->
+        val fit = fitWeek(bars, LANES)
+        fit.shown.forEach { bar -> BarChip(bar, cell, top) }
+        fit.more.forEachIndexed { i, (count, ownHidden) ->
             // Something of the user's own among the hidden ones: the '+N' stands out in their colour
-            val ownHidden = count > 0 && bars.any { it.bg == null && it.lane >= LANES - 1 && i in it.from..it.to }
             if (count > 0) Text("+$count",
                 Modifier.offset(x = cell * i, y = top + (CHIP_HEIGHT + CHIP_GAP) * (LANES - 1)).width(cell).height(CHIP_HEIGHT)
                     .let { if (ownHidden) it.padding(horizontal = 2.dp).background(colors.primary, RoundedCornerShape(4.dp)) else it },

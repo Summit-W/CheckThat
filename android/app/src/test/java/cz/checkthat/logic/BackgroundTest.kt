@@ -185,10 +185,26 @@ class BackgroundTest {
         val own = listOf(item("Vyzvednout balík", "2026-12-02T18:00:00+01:00"))
         val bars = weekBars(own, zone, LocalDate.of(2026, 11, 30), busy, now)
         assertEquals(0, bars.single { it.bg == null }.lane)
-        val day = daysWith(own, zone, LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 2), busy)[LocalDate.of(2026, 12, 2)]!!
-        val (shown, more) = fitDay(day, 3)
-        assertEquals(listOf("Hodina 8", "Vyzvednout balík"), shown.map { it.title }) // in the day's order
-        assertEquals(4, more)
-        assertEquals(day to 0, fitDay(day, 6))
+        // Three rows: the own item, one event and '+4' in Wednesday
+        val fit = fitWeek(bars, 3)
+        assertEquals(listOf("Vyzvednout balík", "Hodina 8"), fit.shown.map { it.title })
+        assertEquals(More(4, false), fit.more[2])
+        assertEquals(More(0, false), fit.more[3])
+        assertEquals(bars, fitWeek(bars, 6).shown)
+    }
+
+    private fun bar(from: Int, to: Int, lane: Int, own: Boolean = true, left: Boolean = false, right: Boolean = false) =
+        Bar("$from-$to-$lane", "", from, to, lane, left, right, false, if (own) null else all.first())
+
+    @Test fun whatFitsInAWeek() {
+        // Bars from the last week and into the next one, two rows, the third doesn't fit
+        val bars = listOf(bar(0, 2, 0, left = true), bar(5, 6, 0, right = true), bar(1, 3, 1), bar(6, 6, 1, own = false), bar(3, 3, 0), bar(2, 2, 2, own = false))
+        val fit = fitWeek(bars, 2)
+        // The long bar in the last row meets the '+2' on Wednesday: hidden, and counted on each of its days
+        assertEquals(listOf("0-2-0", "5-6-0", "6-6-1", "3-3-0"), fit.shown.map { it.itemId })
+        assertEquals(listOf(0, 1, 2, 1, 0, 0, 0), fit.more.map { it.count })
+        assertEquals(listOf(false, true, true, true, false, false, false), fit.more.map { it.own })
+        // Only events hidden: nothing of the user's own is behind the '+N'
+        assertEquals(More(2, false), fitWeek(listOf(bar(4, 4, 0), bar(4, 4, 1, own = false), bar(4, 4, 2, own = false)), 2).more[4])
     }
 }
