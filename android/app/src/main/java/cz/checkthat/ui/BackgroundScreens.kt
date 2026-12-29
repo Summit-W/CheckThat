@@ -529,11 +529,7 @@ fun CalendarFormContent(
             )
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(onPickFile, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp), enabled = !form.busy) {
-                    Icon(painterResource(R.drawable.ic_upload), null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(form.fileName ?: if (editing == null) T.pickFile else T.uploadNewer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                SheetButton(R.drawable.ic_upload, form.fileName ?: if (editing == null) T.pickFile else T.uploadNewer, !form.busy, onPickFile)
                 Text(form.sourceError.ifEmpty { T.fileHint }, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 12.sp, lineHeight = 16.sp,
                     color = if (form.sourceError.isNotEmpty()) colors.error else colors.onSurfaceVariant)
             }
@@ -570,11 +566,10 @@ fun CalendarFormContent(
             Text("${T.clock(java.time.LocalTime.of(9, 15))}–${T.clock(java.time.LocalTime.of(10, 45))}",
                 fontSize = 14.sp, color = colors.onSurfaceVariant)
         }
-        if (editing != null) Row(Modifier.padding(horizontal = FIELD_MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (editing.isUrl && onRefresh != null) OutlinedButton(onRefresh, enabled = !form.busy) { Text(T.refreshNow, maxLines = 1) }
-            if (!form.fromFile || editing.isUrl) OutlinedButton(onPickFile, enabled = !form.busy) {
-                Text(T.uploadNewer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        // Below each other: side by side the labels don't fit in most languages
+        if (editing != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (editing.isUrl && onRefresh != null) SheetButton(R.drawable.ic_sync, T.refreshNow, !form.busy, onRefresh)
+            if (!form.fromFile || editing.isUrl) SheetButton(R.drawable.ic_upload, T.uploadNewer, !form.busy, onPickFile)
         }
         val ready = !form.busy && if (editing != null) true else if (form.fromFile) form.file != null else form.url.isNotBlank()
         Column {
@@ -584,6 +579,16 @@ fun CalendarFormContent(
                 else Text(if (editing == null) T.add else T.save, fontSize = 16.sp)
             }
         }
+    }
+}
+
+/** A secondary action of the sheet, as wide as its fields. */
+@Composable
+private fun SheetButton(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).heightIn(min = 52.dp), enabled, RoundedCornerShape(16.dp)) {
+        Icon(painterResource(icon), null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

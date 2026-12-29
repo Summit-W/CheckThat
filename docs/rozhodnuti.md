@@ -6,6 +6,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Proužek podkladové události je v aplikaci i ve všech widgetech na středu zaškrtávacích políček a názvy pod sebou lícují. Vedlejší tlačítka v úpravě kalendáře jsou pod sebou na celou šířku. | Přání uživatele; vedle sebe se popisky ve většině jazyků nevejdou. |
 | 2026-12 | Za zabezpečení spojení odpovídá provozovatel serveru: stejný text (`security_text` v `shared/i18n`) stojí u adresy serveru v aplikaci i ve widgetech, v návodech a před první instalací widgetu. Průvodce a instalátory čekají na potvrzení, při přeinstalaci a aktualizaci už ne; bez terminálu se jen vypíše. HTTP zůstává povolené, certifikát podepsaný sám sebou aplikace nepřijmou. | V místní síti a ve VPN je HTTP v pořádku, ale uživatel o tom má vědět dřív, než zadá adresu. |
 | 2026-12 | Vzhled je jednotný v celém projektu: změna vzhledu, ikony, barvy, odsazení, pohybu nebo názvu na jednom místě se v téže etapě promítne do všech souvisejících částí. Jeden význam má všude stejnou ikonu i název; widgety na desktopu si nechávají vzhled svého prostředí. | Přání uživatele, klíčový požadavek. |
 | 2026-12 | Všechny texty pro uživatele jsou formální a neosobní: vykání, název a pod ním skutečná hodnota, žádné hovorové výrazy ani polidšťování. Pravidla v `CONTRIBUTING.md` → Writing texts, závazná pro každou změnu i pro návrhy obrazovek. | Přání uživatele, klíčový požadavek: seriózní aplikace má mít seriózní texty jako ostatní software. |

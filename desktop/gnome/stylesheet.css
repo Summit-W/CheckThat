@@ -54,7 +54,7 @@
     border: 2px solid rgba(127, 127, 127, 0.7); color: #ffffff;
 }
 .checkthat-check:hover { border-color: rgba(127, 127, 127, 1); background-color: rgba(127, 127, 127, 0.15); }
-.checkthat-stripe { width: 4px; height: 20px; border-radius: 2px; margin: 0 7px; }
+.checkthat-stripe { width: 4px; height: 20px; border-radius: 2px; margin: 0 9px; }  /* as wide as the box with its border */
 .checkthat-stripe-big { width: 4px; border-radius: 2px; min-height: 24px; margin-right: 4px; }
 .checkthat-countdown-icon { margin: 0 1px; }
 .checkthat-days { min-width: 40px; }
