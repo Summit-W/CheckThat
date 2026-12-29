@@ -6,25 +6,19 @@ import org.kde.kcmutils as KCM
 import "../code/logic.js" as Logic
 
 // Widget settings: server address, device token and language (the installer
-// fills these in), where it sits on the desktop and how see-through it is, and
-// whether the background calendars show (they are added in the phone app).
+// fills these in), how see-through the card on the desktop is, and whether the
+// background calendars show (they are added in the phone app).
 KCM.SimpleKCM {
     property alias cfg_serverUrl: serverField.text
     property alias cfg_token: tokenField.text
     property string cfg_language
     property alias cfg_backgroundOpacity: opacitySlider.value
-    property alias cfg_keepInCorner: cornerBox.checked
     property alias cfg_showBackground: backgroundBox.checked
-    property alias cfg_cornerWidth: widthBox.value
-    property alias cfg_cornerHeight: heightBox.value
     property string cfg_serverUrlDefault
     property string cfg_tokenDefault
     property string cfg_languageDefault
     property int cfg_backgroundOpacityDefault
-    property bool cfg_keepInCornerDefault
     property bool cfg_showBackgroundDefault
-    property int cfg_cornerWidthDefault
-    property int cfg_cornerHeightDefault
 
     // The page speaks the widget's language (a newly picked one at once)
     readonly property string lang: Logic.language(cfg_language, Qt.locale().uiLanguages[0] || Qt.locale().name)
@@ -60,39 +54,6 @@ KCM.SimpleKCM {
             model: [Logic.t(lang, "language_system")].concat(Logic.LANGUAGES.map(language => language[1]))
             currentIndex: Math.max(0, languageCodes.indexOf(cfg_language))
             onActivated: index => cfg_language = languageCodes[index]
-        }
-
-        QQC2.CheckBox {
-            id: cornerBox
-            Kirigami.FormData.label: label("in_corner")
-            text: Logic.t(lang, "in_corner_text")
-        }
-
-        RowLayout {
-            Kirigami.FormData.label: label("size")
-            enabled: cornerBox.checked
-
-            QQC2.SpinBox {
-                id: widthBox
-                from: 260
-                to: 1200
-                stepSize: 10
-            }
-
-            QQC2.Label {
-                text: "×"
-            }
-
-            QQC2.SpinBox {
-                id: heightBox
-                from: 260
-                to: 2000
-                stepSize: 10
-            }
-
-            QQC2.Label {
-                text: "px"
-            }
         }
 
         QQC2.CheckBox {

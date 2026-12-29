@@ -11,7 +11,7 @@ import "../code/look.js" as Look
 // desktop without the button for a new task): the stripe, the title, '<calendar> ·
 // jen pro čtení', when, where, how it repeats, its description, and a link that
 // hides the whole calendar on every device.
-PlasmaComponents.Popup {
+FittingPopup {
     id: dialog
 
     property string lang: "cs"

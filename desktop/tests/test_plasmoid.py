@@ -26,13 +26,10 @@ SERVER_BIN = os.environ.get("CHECKTHAT_SERVER_BIN")
 STAMP = "2026-11-24T13:00:00Z"
 
 try:
-    from plasmoid_harness import MAIN_QML, Plasmoid
-    from PySide6.QtCore import QMetaObject, QObject, QPointF, Qt, QUrl
+    from plasmoid_harness import Plasmoid
+    from PySide6.QtCore import QMetaObject, QObject, QPointF, Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtQml import QQmlComponent
-    from PySide6.QtQuick import QQuickItem
-    from shiboken6 import Shiboken
-    import layershell_stub  # noqa: F401  (registers org.kde.layershell for CornerWindow.qml)
+    from PySide6.QtGui import QGuiApplication
 except ImportError:
     Plasmoid = None
 
@@ -313,53 +310,37 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(menu.property("count"), 2)
         self.assertNoWarnings(widget)
 
-    def test_pinned_to_the_corner_it_shows_the_list_and_stays_put(self):
-        self.push({"id": "a", "title": "A"})
-        widget = self.widget()
-        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
-        component = QQmlComponent(widget.engine, QUrl.fromLocalFile(str(MAIN_QML.parent / "CornerWindow.qml")))
-        corner = component.create()
-        self.assertIsNotNone(corner, [e.toString() for e in component.errors()])
-        shows = []
-        corner.visibleChanged.connect(lambda: shows.append(corner.property("visible")))
-        # main.qml hands it the data right after loading, as here
-        corner.setProperty("store", widget.store)
-        corner.setProperty("hostScreen", widget.app.primaryScreen().name())
-        widget.process(1.5)
-        self.assertTrue(corner.property("visible"))
-        self.assertEqual((corner.property("width"), corner.property("height")), (400, 680))  # 380 × 660 and 20 in from the corner
-        self.assertIsNotNone(corner.findChild(QObject, "taskList"))
-        self.assertLessEqual(len(shows), 2)  # shown once, not hidden and shown over and over
-        self.assertNoWarnings(widget)
-        corner.visibleChanged.disconnect()
-        corner.close()
-        corner.deleteLater()
-        widget.process(0.1)
+    def test_the_card_fills_the_size_it_is_given(self):
+        for size in ((240, 240), (380, 660), (900, 1400)):
+            with self.subTest(size):
+                widget = self.widget(size=size)
+                card = widget.find("card")
+                self.assertEqual((card.property("width"), card.property("height")), size)
+                self.assertNoWarnings(widget)
 
-    def test_pinned_to_the_corner_the_host_lets_the_mouse_through(self):
-        widget = self.widget()
-        root = Shiboken.wrapInstance(Shiboken.getCppPointer(widget.root)[0], QQuickItem)
-        container = Shiboken.wrapInstance(Shiboken.getCppPointer(widget.find("container"))[0], QQuickItem)
-        middle = QPointF(root.width() / 2, root.height() / 2)
-        self.assertTrue(root.contains(middle))
-        self.assertIsNone(container.property("containmentMask"))
-        root.setProperty("wayland", True)  # the harness runs off Wayland
-        self.assertTrue(widget.wait(lambda: root.property("inCorner")))
-        self.assertFalse(root.contains(middle))  # the right button goes to the desktop
-        self.assertFalse(container.contains(middle))  # and so does the left one
-        corona = widget.engine.singletonInstance("org.kde.plasma.plasmoid", "Plasmoid").property("containment").property("corona")
-        corona.setProperty("editMode", True)
-        widget.process(0.05)
-        self.assertTrue(container.contains(middle))  # in edit mode the host can be moved and removed
-        self.assertFalse(root.contains(middle))
-        corona.setProperty("editMode", False)
-        widget.process(0.05)
-        self.assertFalse(container.contains(middle))
-        widget.set_config("keepInCorner", False)
-        self.assertTrue(widget.wait(lambda: not root.property("inCorner")))
-        self.assertTrue(root.contains(middle))
-        self.assertTrue(container.contains(middle))
-        self.assertNoWarnings(widget)
+    def test_everything_fits_the_smallest_size_in_long_languages(self):
+        today = date.today()
+        self.push({"id": "a", "title": "Prázdniny na chatě u jezera s celou rodinou a psem", "all_day": True,
+                   "start": (today + timedelta(days=5)).isoformat(), "end": (today + timedelta(days=8)).isoformat()})
+        for lang in ("de", "el", "fi"):
+            with self.subTest(lang):
+                widget = self.widget(language=lang, size=(240, 240))   # the grid's step above the minimum
+                self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
+                left = right = 0
+                for name in ("tasksTab", "countdownsTab", "moreButton"):
+                    item = widget.find(name)
+                    left = item.mapToScene(QPointF(0, 0)).x()
+                    self.assertGreaterEqual(left, right - 0.5, name)   # nothing over the one before
+                    right = left + item.property("width")
+                    self.assertLessEqual(right, 240, name)
+                field = widget.find("quickAdd")
+                self.assertLessEqual(field.mapToScene(QPointF(0, field.property("height"))).y(), 240)
+                self.assertGreater(widget.find("taskList").property("height"), 80)
+                row = self.item_named(widget.window.contentItem(), "taskRow-a")
+                when, texts = self.item_named(row, "date"), self.item_named(row, "texts")
+                self.assertGreaterEqual(when.width(), when.property("implicitWidth"))  # the date stays whole
+                self.assertGreater(texts.width(), 30)
+                self.assertNoWarnings(widget)
 
     def plasmoid(self, widget):
         return widget.engine.singletonInstance("org.kde.plasma.plasmoid", "Plasmoid")
@@ -382,41 +363,27 @@ class PlasmoidAgainstServer(unittest.TestCase):
     def field_focused(self, widget):
         return any(f.property("activeFocus") for f in widget.window.findChildren(QObject, "quickAddField"))
 
-    def test_the_shortcut_on_the_desktop_puts_the_cursor_in_the_add_field(self):
-        widget = self.widget()
-        widget.set_config("keepInCorner", False)
-        widget.set_config("view", "countdowns")
-        self.summon(widget)
-        self.assertEqual(widget.config.value("view"), "tasks")
-        self.assertTrue(self.field_focused(widget))
-        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
-        widget.process(0.05)
-        self.assertFalse(self.field_focused(widget))
-        self.assertNoWarnings(widget)
+    def add_window(self):
+        return next((w for w in QGuiApplication.allWindows() if w.objectName() == "addWindow" and w.isVisible()), None)
 
-    def test_the_shortcut_brings_the_corner_card_above_the_windows_until_added(self):
+    def test_the_shortcut_on_the_desktop_opens_a_window_with_the_add_field(self):
         widget = self.widget()
-        widget.root.setProperty("wayland", True)
-        self.assertTrue(widget.wait(lambda: widget.root.property("inCorner")))
-        corner = widget.root.findChild(QObject, "cornerWindow")
-        layer = layershell_stub.made[-1]
-        self.assertEqual((layer.layer, layer.keyboardInteractivity), (1, 2))  # bottom, on demand
+        self.assertIsNone(self.add_window())
         self.summon(widget)
-        self.assertEqual((layer.layer, layer.keyboardInteractivity), (2, 1))  # top, all keys
-        field = [f for f in corner.findChildren(QObject, "quickAddField")][0]
+        window = self.add_window()
+        field = window.findChild(QObject, "quickAddField")
         self.assertTrue(field.property("activeFocus"))
         field.setProperty("text", "Zavolat Petrovi")
-        QTest.keyClick(corner, Qt.Key.Key_Return)
-        widget.process(0.1)
-        self.assertEqual((layer.layer, layer.keyboardInteractivity), (1, 2))
+        QTest.keyClick(window, Qt.Key.Key_Return)
+        self.assertTrue(widget.wait(lambda: self.add_window() is None))
         self.assertTrue(widget.wait(lambda: any(r["title"] == "Zavolat Petrovi" for r in widget.rows())))
         self.summon(widget)
-        QTest.keyClick(corner, Qt.Key.Key_Escape)
-        widget.process(0.05)
-        self.assertEqual(layer.layer, 1)
+        window = self.add_window()
+        window.findChild(QObject, "quickAddField").setProperty("text", "Nic")
+        QTest.keyClick(window, Qt.Key.Key_Escape)  # closes with a text in it too
+        self.assertTrue(widget.wait(lambda: self.add_window() is None))
+        self.assertEqual(self.titles(widget), ["Zavolat Petrovi"])
         self.assertNoWarnings(widget)
-        widget.set_config("keepInCorner", False)
-        widget.process(0.1)
 
     def test_in_a_panel_the_shortcut_opens_the_popup_with_the_add_field(self):
         widget = self.widget(compact=True)

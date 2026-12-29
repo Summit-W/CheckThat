@@ -18,6 +18,8 @@ import unittest
 from pathlib import Path
 
 DESKTOP = Path(__file__).resolve().parents[1]
+# What the card in the corner (up to 0.18) needed; without it nothing is moved
+LAYER_SHELL = [*Path("/usr").glob("lib*/qt6/qml/org/kde/layershell/qmldir"), *Path("/usr/lib").glob("*/qt6/qml/org/kde/layershell/qmldir")]
 PLUGIN = "cz.checkthat.tasks"
 
 STUBS = {
@@ -33,8 +35,9 @@ esac
     "gdbus": r'''#!/bin/sh
 case "$*" in *org.Cinnamon*) echo "gdbus $*" >> "$LOG"; exit 0 ;; esac
 for last; do :; done
-case "$last" in "var ready = true;") exit 0 ;; esac
+case "$last" in "var ready = true;") [ ! -f "$SCRIPTS.off" ]; exit ;; esac
 printf '%s\n----\n' "$last" >> "$SCRIPTS"
+case "$last" in *encodeURIComponent*) echo "('<<%5B%7B%22desktop%22%3A1%7D%5D>>',)" ;; esac
 ''',
     "systemctl": r'''#!/bin/sh
 echo "systemctl $*" >> "$LOG"
@@ -246,6 +249,49 @@ class Packaging(unittest.TestCase):
         Path(self.env["LOG"]).write_text("")
         self.assertEqual(self.sh(f"{self.app}/current/checkthat-update").returncode, 0)
         self.assertEqual(self.log(), "")
+
+    def leave_the_corner(self, corner=True, wayland=True, plasma=True):
+        """An update from a version with (or without) the card in the corner; returns the scripts Plasma got"""
+        self.install("secret-token")
+        installed = self.home / ".local/share/plasma/plasmoids" / PLUGIN
+        if corner:
+            (installed / "contents/ui/CornerWindow.qml").write_text("")
+        self.env.pop("WAYLAND_DISPLAY", None)
+        if wayland:
+            self.env["WAYLAND_DISPLAY"] = "wayland-0"
+        Path(self.env["SCRIPTS"] + ".off").touch() if not plasma else None
+        Path(self.env["SCRIPTS"]).write_text("")
+        self.pack("0.5.1")
+        result = self.sh(f"sed -i 's/seq 1 60/seq 1 1/' {self.app}/current/checkthat-setup; {self.app}/current/checkthat-update")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((installed / "contents/ui/CornerWindow.qml").exists())
+        return self.scripts()
+
+    @unittest.skipUnless(LAYER_SHELL, "needs layer-shell-qt, as the corner did")
+    def test_the_first_update_moves_the_widget_out_of_the_corner_once(self):
+        removed, added = self.leave_the_corner()
+        self.assertIn("host.remove()", removed)
+        self.assertIn("decodeURIComponent('%5B%7B%22desktop%22%3A1%7D%5D')", added)
+        self.assertFalse((self.app / "from-corner").exists())
+        self.pack("0.5.2")
+        Path(self.env["SCRIPTS"]).write_text("")
+        self.assertEqual(self.sh(f"{self.app}/current/checkthat-update").returncode, 0)
+        self.assertEqual(self.scripts(), [])
+
+    @unittest.skipUnless(LAYER_SHELL, "needs layer-shell-qt, as the corner did")
+    def test_the_move_out_of_the_corner_waits_for_plasma(self):
+        self.assertEqual(self.leave_the_corner(plasma=False), [])
+        self.assertTrue((self.app / "from-corner").exists())
+        Path(self.env["SCRIPTS"] + ".off").unlink()
+        self.assertEqual(self.sh(f"{self.app}/current/checkthat-update").returncode, 0)  # nothing new, only the move
+        self.assertEqual(len(self.scripts()), 2)
+        self.assertFalse((self.app / "from-corner").exists())
+
+    def test_a_widget_that_was_not_in_the_corner_stays_where_it_is(self):
+        self.assertEqual(self.leave_the_corner(corner=False), [])
+
+    def test_on_x11_the_widget_stays_where_it_is(self):
+        self.assertEqual(self.leave_the_corner(wayland=False), [])
 
     def test_uninstall_removes_everything(self):
         self.install("secret-token")

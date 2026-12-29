@@ -13,19 +13,6 @@
         <entry name="language" type="String">
             <default></default>
         </entry>
-        <entry name="keepInCorner" type="Bool">
-            <default>true</default>
-        </entry>
-        <entry name="cornerWidth" type="Int">
-            <default>380</default>
-            <min>260</min>
-            <max>1200</max>
-        </entry>
-        <entry name="cornerHeight" type="Int">
-            <default>660</default>
-            <min>260</min>
-            <max>2000</max>
-        </entry>
         <entry name="view" type="String">
             <default>tasks</default>
         </entry>
