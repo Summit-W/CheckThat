@@ -27,7 +27,12 @@ Cíl: widget se v Plasmě chová přesně jako ostatní widgety. Dá se umístit
    - Při roztahování nic neposkakuje.
 4. **Myš a režim úprav**: podržení a pravé tlačítko patří Plasmě jako u ostatních widgetů, kliknutí do seznamu a do pole funguje bez předchozího označení widgetu.
 5. **Zkratka pro přidání úkolu** (Meta+Ctrl+T) musí fungovat i s okny přes celou plochu. Widget na ploše se nad okna vytáhnout nedá, proto otevře malé okno jen s polem „Přidat úkol…“ (stejný `QuickAdd.qml`, vzhled jako okno úpravy úkolu) na aktivní obrazovce a s kurzorem v poli. Enter přidá a zavře, Esc zavře. V panelu dál otevírá popup.
-6. **Stávající instalace**: dosavadní hostitel může být malý a kdekoli na ploše. Po aktualizaci se musí ukázat celá karta v použitelné velikosti a na obrazovce; ideálně jednou přesunout tam, kde byla karta v rohu, s původními rozměry (`cornerWidth` × `cornerHeight`). Ověřit, zda to skriptování Plasmy u existujícího widgetu dovolí; pokud ne, zaručit aspoň nejmenší velikost a uvést to v poznámkách k vydání. Převodní kód zapsat do Mostů ke smazání.
+6. **Po aktualizaci i při nové instalaci vpravo nahoře**: z dnešního neviditelného hostitele se stane obyčejný viditelný widget, který se sám ukáže zhruba v pravém horním rohu hlavní obrazovky, zarovnaný do mřížky, mimo panely, s rozměry dosavadní karty (`cornerWidth` × `cornerHeight`, jinak 380 × 660). Uživatel nemusí nic přesouvat.
+   - Přesun proběhne **jen jednou**, při první aktualizaci z verze s rohem. Potom platí místo, kam widget dá uživatel, a další aktualizace ho nemění.
+   - Kdo měl roh vypnutý (`keepInCorner=false`) nebo má widget jen v panelu, tomu se nic nepřesune.
+   - Nejde-li místo existujícímu widgetu změnit skriptem Plasmy, odebrat ho a přidat znovu (`desktop.addWidget(plugin, x, y, šířka, výška)` jako v `checkthat-setup`) a přenést celé nastavení včetně tokenu, jazyka, průhlednosti a zkratky. Místní kopie a **neodeslané změny se nesmí ztratit**.
+   - Vyzkoušet s více monitory, s panelem nahoře a se zvětšením obrazovky (125 %, 150 %).
+   - Převodní kód zapsat do Mostů ke smazání.
 7. **Dokumentace**: `desktop/README.md` (roh, layer-shell, zkratka), snímky v `docs/screenshots/`, `architektura.md` a `rozhodnuti.md`: nahradit rozhodnutí o rohu, o hostiteli karty s `containmentMask` a o vlastním pozadí jen upřesnit. GNOME, Cinnamon a Windows se nemění.
 
 Vyzkoušet lokálně: posun a roztažení v mřížce, restart Plasmy (`systemctl --user restart plasma-plasmashell`), přepnutí monitoru a změna rozlišení (kde widget skončí a jakou má velikost, výsledek zapsat do README), aktualizace z 0.18, zkratka přes maximalizované okno, světlý i tmavý motiv. Automaticky: karta vyplní zadanou velikost, žádný ořez v nejmenší velikosti v `de,el,fi`, zkratka přidá úkol.
