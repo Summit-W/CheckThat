@@ -452,8 +452,7 @@ private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: L
             Modifier.size(40.dp).let { if (entry.bg == null) it.clip(CircleShape).clickable { onToggle(entry) } else it },
             contentAlignment = Alignment.Center,
         ) {
-            // (starts where the box does)
-            if (entry.bg != null) BgStripe(entry.bg.color, height = 24.dp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 11.dp))
+            if (entry.bg != null) BgStripe(entry.bg.color, height = 24.dp)
             else TickBox(tickProgress(entry.done), 18.dp, 2.dp, if (missed) colors.error else colors.outline, if (entry.done) T.undo else null)
         }
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {

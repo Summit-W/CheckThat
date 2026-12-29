@@ -131,10 +131,10 @@ class SpacingTest {
         val right = (marked.last() - drawn.last()) / 2f
     }
 
-    private fun check(name: String, painted: Painted) {
+    private fun check(name: String, painted: Painted, left: Float = 23.5f) {
         assertEquals("$name: margin left", 8f, painted.outerLeft, 0.5f)
         assertEquals("$name: margin right", 8f, painted.outerRight, 0.5f)
-        assertEquals("$name: left", 23.5f, painted.left, 1f)
+        assertEquals("$name: left", left, painted.left, 1f)
         assertEquals("$name: right", 23.5f, painted.right, 1f)
     }
 
@@ -144,7 +144,25 @@ class SpacingTest {
                 SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
         }
         check("task", press("agenda", row("Zubař")))
-        check("event", press("agenda-podklad", row("Matematika")))
+        // (its stripe is in the middle of where the 20 dp box would be)
+        check("event", press("agenda-podklad", row("Matematika")), left = 31f)
+        stripeUnderTheBox()
+    }
+
+    /** The stripe of a background event has the same middle as the boxes above and below it. */
+    private fun stripeUnderTheBox() {
+        compose.waitForIdle()
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        fun middle(title: String, color: Int): Float {
+            val bounds = bounds(title)
+            // (the whole height of the title and a little of the line below it, where the middle of the row is)
+            val rows = (bounds.top.value * 2).toInt()..(bounds.bottom.value * 2).toInt() + 20
+            val columns = ((bounds.left.value * 2).toInt() - 88 until (bounds.left.value * 2).toInt()).filter { x -> rows.any { image.getPixel(x, it) == color } }
+            assertTrue("$title: nothing drawn", columns.isNotEmpty())
+            return (columns.first() + columns.last()) / 4f
+        }
+        assertEquals(middle("Zubař", SampleColors.outline.toArgb()), middle("Matematika", android.graphics.Color.parseColor(calendar.color)), 0.5f)
+        assertEquals(bounds("Zubař").left.value, bounds("Matematika").left.value, 0.5f)
     }
 
     @Test fun countdowns() {
@@ -191,6 +209,7 @@ class SpacingTest {
             assertEquals(8f, painted.outerRight, 0.5f)
             assertEquals(23.5f, painted.left, 1f)
         }
+        stripeUnderTheBox()
     }
 
     /** Of the text in the panel, which is below the same one in the calendar. */

@@ -163,12 +163,12 @@ fun AgendaContent(
 @Composable
 private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    // (the 20 dp box is in the middle of 44 dp for the finger; the stripe starts where the box does)
+    // (the 20 dp box is in the middle of 44 dp for the finger, and so is the stripe)
     val done = tickProgress(row.done)
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Row(modifier.tile(Modifier.clickable { onOpen(row) }, startGap = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         // A background event: a stripe in its calendar's colour, nothing to tick
-        if (row.bg != null) Box(Modifier.size(44.dp).padding(start = 12.dp), contentAlignment = Alignment.CenterStart) { BgStripe(row.bg.color) }
+        if (row.bg != null) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { BgStripe(row.bg.color) }
         else Box(Modifier.size(44.dp).clip(CircleShape).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
             TickBox(done, 20.dp, 1.8.dp, colors.outline, if (row.done) T.done else null)
         }
