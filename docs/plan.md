@@ -8,7 +8,29 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 ## Další etapy
 
-Žádná není naplánovaná. Každá etapa = jedna větev a jeden PR.
+Každá etapa = jedna větev a jeden PR.
+
+### AA · Plasma: obyčejný widget na ploše místo karty v rohu
+
+Cíl: widget se v Plasmě chová přesně jako ostatní widgety. Dá se umístit do mřížky, roztahovat, odebrat i přenést na jinou plochu a obsah se velikosti přizpůsobí. **Vzhled a funkce zůstávají stejné jako dnes**: vlastní zakulacená karta s nastavitelnou průhledností, seznam, odpočty, přidávání, dialogy, ikona v panelu. Ruší se jen okno mimo plochu. Zkoušet lokálně ve skutečné Plasmě na Fedoře, automatické testy mřížku a restart nepoznají.
+
+1. **Odstranit režim v rohu úplně**, bez volby v nastavení: `CornerWindow.qml`, v `main.qml` vše kolem `inCorner`, `wantCorner`, `containmentMask` a `findContainer`, v `main.xml` `keepInCorner`, `cornerWidth` a `cornerHeight`, jejich řádky v `configGeneral.qml`, instalaci `layer-shell-qt` v `install.sh`, `layershell_stub.py` a testy rohu. Osiřelé texty (`in_corner`, `in_corner_text`, případně rozměry) smazat ve všech 34 jazycích, pokud je nepoužívá jiný widget.
+2. **Velikost a mřížka**
+   - Velikost určuje uživatel v režimu úprav. Karta vyplní celé přidělené místo, žádné vlastní odsazení od okraje.
+   - Velikost i místo musí přežít restart Plasmy, odhlášení a aktualizaci widgetu. Pozor na `Layout.preferredWidth/Height` ve `FullView.qml` a `main.qml`: Plasma podle nich po restartu umí uloženou velikost zvětšit ([KDE 525564](https://bugs.kde.org/show_bug.cgi?id=525564)). Na ploše je proto nenastavovat, v panelu (popup) zůstanou.
+   - Výchozí velikost při instalaci určuje dál `checkthat-setup`.
+3. **Přizpůsobení obsahu** od nejmenší velikosti po celou výšku obrazovky:
+   - Nejmenší rozměry ověřit a případně zmenšit, ale ne pod `switchWidth`/`switchHeight`, aby se karta na ploše nezměnila v ikonu.
+   - Úzký widget: názvy se zkrátí třemi tečkami, datum zůstane celé, přepínač Úkoly / Odpočty, ⋯ i pole pro přidání se vejdou i v nejdelších jazycích (`de`, `el`, `fi`).
+   - Nízký widget: seznam se posouvá, záhlaví a pole pro přidání zůstávají vidět.
+   - Výběr data se nesmí ořezat ani v malém widgetu; když se nevejde dovnitř, otevřít ho jako vyskakovací okno.
+   - Při roztahování nic neposkakuje.
+4. **Myš a režim úprav**: podržení a pravé tlačítko patří Plasmě jako u ostatních widgetů, kliknutí do seznamu a do pole funguje bez předchozího označení widgetu.
+5. **Zkratka pro přidání úkolu** (Meta+Ctrl+T) musí fungovat i s okny přes celou plochu. Widget na ploše se nad okna vytáhnout nedá, proto otevře malé okno jen s polem „Přidat úkol…“ (stejný `QuickAdd.qml`, vzhled jako okno úpravy úkolu) na aktivní obrazovce a s kurzorem v poli. Enter přidá a zavře, Esc zavře. V panelu dál otevírá popup.
+6. **Stávající instalace**: dosavadní hostitel může být malý a kdekoli na ploše. Po aktualizaci se musí ukázat celá karta v použitelné velikosti a na obrazovce; ideálně jednou přesunout tam, kde byla karta v rohu, s původními rozměry (`cornerWidth` × `cornerHeight`). Ověřit, zda to skriptování Plasmy u existujícího widgetu dovolí; pokud ne, zaručit aspoň nejmenší velikost a uvést to v poznámkách k vydání. Převodní kód zapsat do Mostů ke smazání.
+7. **Dokumentace**: `desktop/README.md` (roh, layer-shell, zkratka), snímky v `docs/screenshots/`, `architektura.md` a `rozhodnuti.md`: nahradit rozhodnutí o rohu, o hostiteli karty s `containmentMask` a o vlastním pozadí jen upřesnit. GNOME, Cinnamon a Windows se nemění.
+
+Vyzkoušet lokálně: posun a roztažení v mřížce, restart Plasmy (`systemctl --user restart plasma-plasmashell`), přepnutí monitoru a změna rozlišení (kde widget skončí a jakou má velikost, výsledek zapsat do README), aktualizace z 0.18, zkratka přes maximalizované okno, světlý i tmavý motiv. Automaticky: karta vyplní zadanou velikost, žádný ořez v nejmenší velikosti v `de,el,fi`, zkratka přidá úkol.
 
 ## Menší věci
 
