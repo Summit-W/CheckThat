@@ -4,7 +4,7 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
@@ -21,17 +21,6 @@ Schválený návrh: [design/desktop/widgety.html](design/desktop/widgety.html) (
 - Úkoly fungují i bez připojení (fronta změn jako dnes). Podkladové kalendáře se mění jen s připojením, jinak se zobrazí `needsServer`.
 - Vše musí jít ovládat klávesnicí (Tab, Enter, Esc zavře jen nejvyšší panel), prvky mají popisky pro čtečky, texty se vejdou i v `de`, `el`, `fi` v nejmenší velikosti widgetu.
 - Zkoušet lokálně ve skutečném prostředí. Co na počítači není k dispozici, ověřit testem v CI a v PR to výslovně uvést.
-
-### AD · Widgety na počítači: záložka Kalendář
-
-1. Přepínač **Úkoly · Kalendář · Odpočty** (v tomto pořadí); otevřená záložka se pamatuje jako dnes.
-2. **Měsíc**: otevře se na aktuálním, ‹ › a kolečko myši mění měsíc, klepnutí na název měsíce vrátí na dnešek. Dnešek je plné kolečko, dny sousedních měsíců jsou tlumené. Vlastní úkoly v barvě zvýraznění, události v barvě kalendáře, vícedenní položka je jeden pruh s názvem na začátku. Co se nevejde, je „+N“.
-3. **Malý widget**: když se nevejdou názvy, jsou pod číslem nejvýš tři barevné tečky. Rozhoduje skutečné místo, ne pevná velikost; při roztahování se vzhled přepne bez poskočení.
-4. **Den**: klepnutí vysune panel s názvem dne, polem „Přidat na úterý 5. ledna…“ a seznamem. Položky jdou odškrtnout, vrátit a klepnutím upravit stejným formulářem jako v Úkolech. Text bez data platí pro otevřený den; rozpoznané datum v textu má přednost. Název dne v poli skloňovat správně ve všech jazycích, jinak použít tvar bez skloňování.
-5. **Hotové a proběhlé**: dokončené úkoly jsou zašedlé, přeškrtnuté a na konci dne; proběhlé události zašedlé. V záložce Úkoly se nezobrazují.
-6. **Opakované úkoly** ukazují i budoucí výskyty; odškrtnout jde jen nejbližší, stejně jako v aplikaci.
-7. **Událost podkladového kalendáře**: detail (kalendář, čas, místo, opakování) s tlačítky **Skrýt kalendář** a **Vytvořit jako úkol**. Druhé otevře předvyplněný nový úkol, událost zůstane beze změny. V aplikaci se `createTask` „Vytvořit úkol k této události“ změní na stejný text „Vytvořit jako úkol“.
-8. Vlastní úkoly se v Kalendáři zobrazují vždy všechny, rozsah (etapa AF) omezuje jen podkladové kalendáře.
 
 ### AE · Widgety na počítači: správa podkladových kalendářů
 

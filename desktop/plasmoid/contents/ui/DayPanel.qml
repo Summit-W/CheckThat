@@ -130,11 +130,12 @@ FocusScope {
             RowLayout {
                 Layout.fillWidth: true
 
-                Kirigami.Heading {
+                PlasmaComponents.Label {
                     objectName: "dayTitle"
                     Layout.fillWidth: true
-                    level: 3
-                    font.bold: true
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
+                    font.weight: Font.Bold
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     text: panel.shownDay !== "" ? Logic.dayTitle(panel.shownDay, new Date(), panel.lang) : ""
                 }

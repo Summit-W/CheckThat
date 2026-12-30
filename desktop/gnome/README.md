@@ -2,11 +2,11 @@
 
 An extension for GNOME Shell 46 and newer that shows your open tasks and countdowns from a CheckThat server. An icon in the top bar (a tick in a box) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the list in a menu of the top bar.
 
-The menu has a Tasks / Countdowns switch and a gear for the settings, an "Add a task…" field that recognizes a day and time in the text ("Dentist tomorrow 9:00"), and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done; for six seconds Undo at the bottom takes it back, as it does a deletion. Clicking a row, or the calendar in the add field, opens the whole form: name, all day, start, end, repeat, reminder, note. The form, the settings (Sync, More settings), countdowns and the detail of a background calendar's event slide in as a page inside the same menu, not as separate windows. Esc goes back to the list, and from the list it closes the menu.
+The menu has a Tasks / Calendar / Countdowns switch and a gear for the settings, an "Add a task…" field that recognizes a day and time in the text ("Dentist tomorrow 9:00"), and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done; for six seconds Undo at the bottom takes it back, as it does a deletion. Clicking a row, or the calendar in the add field, opens the whole form: name, all day, start, end, repeat, reminder, note. The Calendar shows a month with the titles of your tasks and of the background calendars' events; a click on a day opens it. The form, an open day, the settings (Sync, More settings), countdowns and the detail of a background calendar's event slide in as a page inside the same menu, not as separate windows. Esc goes back to the list, and from the list it closes the menu.
 
 It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 and newer; on 46 it is Adwaita blue) and the Shell's own switches.
 
-Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with a link that hides the whole calendar on all devices. They never count in the top-bar number, and the settings can switch them off.
+Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. They never count in the top-bar number, and the settings can switch them off.
 
 It runs inside GNOME Shell, with no process of its own.
 
@@ -53,7 +53,8 @@ Then revoke the device's token on the server: `docker exec checkthat checkthat t
 ```
 extension.js     the top-bar icon and its menu
 widget.js        the list: switch, add fields, rows; the pages slide in over it
-pages.js         the pages: date of a new task, editing a task, a countdown, an event's detail
+pages.js         the pages: the form of a task, its repeat, a countdown, a day, an event's detail, the settings
+calendar.js      the month
 parts.js         small pieces: boxes, buttons, the month, rows that fold out choices
 store.js         the local copy and the sync (GLib, Gio and Soup only, so it runs under plain gjs)
 prefs.js         the settings window (Adwaita)

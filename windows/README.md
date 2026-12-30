@@ -1,6 +1,6 @@
 # CheckThat · Windows widget
 
-A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). Events of your background calendars show for today and the next 7 days with a stripe in the calendar's colour; a click shows the detail with a link that hides the whole calendar.
+A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). A calendar shows the month with everything in it. Events of your background calendars show there and, for today and the next 7 days, between your tasks with a stripe in the calendar's colour; a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar.
 
 It is a native WinUI 3 program: the blurred desktop behind it (acrylic) on Windows 11, Windows' own date and time pickers, menus and dialogs, your accent colour, light or dark as Windows is, Segoe UI Variable. It sits in the top-right corner of the main screen, under your windows, not on the taskbar or in Alt+Tab, and comes back above the desktop when you show the desktop (Win+D). After a change of monitor, resolution or scale it moves back into the corner. It works offline: changes wait and go up when the server is reachable again.
 
@@ -40,7 +40,9 @@ Automatic. Once an hour the widget asks your server whether it has another versi
 
 | | |
 |---|---|
-| **Tasks** / **Countdowns** | switches the view (remembered) |
+| **Tasks** / **Calendar** / **Countdowns** | switches the view (remembered) |
+| in the calendar | ‹ ›, the wheel or Page Up / Page Down change the month, its name goes back to today; a click on a day (or the arrow keys and Enter) opens it |
+| an open day | what is on it, done tasks last, and a field that adds to that day; tasks can be ticked, unticked and edited (of a repeating one only the next date can be ticked) |
 | **Add a task…** and Enter | new task; a day and time in the text ("Dentist tomorrow 9:00") are recognized and show in the field; Esc discards it |
 | **Win+Ctrl+T** (anywhere) | the widget comes above the windows with the cursor in the add field; Enter or Esc puts it back |
 | calendar icon in the field | the whole form with the text typed so far: name, all day, start, end, repeat, reminder, note |
@@ -48,7 +50,7 @@ Automatic. Once an hour the widget asks your server whether it has another versi
 | a row | the same form for editing, with Delete |
 | **Undo** at the bottom | for six seconds after ticking off or deleting |
 | group heading | folds / unfolds the group |
-| a row with a coloured stripe | detail of a background calendar's event |
+| a row with a coloured stripe | detail of a background calendar's event, with **Hide calendar** and **Create as a task** |
 | **Add a countdown…** and Enter | name, date, birthday, known year, reminders |
 | the gear | settings inside the widget: Sync (with the time of the last one; otherwise every minute), More settings, Quit |
 | Tab, Enter, Space, Esc | walk through everything, open, tick off, close the topmost window |

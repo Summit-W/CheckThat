@@ -4,9 +4,9 @@ For GNOME Shell there is an extension and for Cinnamon a desklet with the same f
 
 A widget for Plasma 6 (a plasmoid) that shows your open tasks and countdowns from a CheckThat server. You can check tasks off, add, edit (click a row: title, date, time, reminder, notes) and delete them; countdowns (birthdays and other yearly dates) can be added, edited and deleted too – their reminders ring on the phone only.
 
-At the top is a bold heading with a Tasks / Countdowns switch and a gear for the settings, then an "Add a task…" field with a calendar, then rows with a check box on the left and the date on the right, grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). On the desktop it sits on its own rounded, translucent card (the transparency is adjustable) and takes its colours and font from your Plasma theme. In a panel it is an icon with the number of overdue and today's tasks and today's countdowns, which opens the list.
+At the top is a bold heading with a Tasks / Calendar / Countdowns switch and a gear for the settings, then an "Add a task…" field with a calendar, then rows with a check box on the left and the date on the right, grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). The Calendar shows a month with the titles of your tasks and of the background calendars' events, or dots where the widget is too small for them; a click on a day opens it. On the desktop it sits on its own rounded, translucent card (the transparency is adjustable) and takes its colours and font from your Plasma theme. In a panel it is an icon with the number of overdue and today's tasks and today's countdowns, which opens the list.
 
-Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail (time, place, repeat, description) with a link that hides the whole calendar on all devices. An event that is over disappears; they never count in the panel icon. The widget's settings can switch them off.
+Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail (time, place, repeat, description) with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. An event that is over disappears; they never count in the panel icon. The widget's settings can switch them off.
 
 It runs inside Plasma, with no process of its own, and adds roughly 10–15 MB of memory.
 
@@ -45,7 +45,9 @@ Automatic. Once an hour the computer asks your server whether it has a newer ver
 
 | | |
 |---|---|
-| **Tasks** / **Countdowns** | switches the view (remembered) |
+| **Tasks** / **Calendar** / **Countdowns** | switches the view (remembered) |
+| in the calendar | ‹ ›, the wheel or Page Up / Page Down change the month, its name goes back to today; a click on a day (or the arrow keys and Enter) opens it |
+| an open day | what is on it, done tasks last, and a field that adds to that day; tasks can be ticked, unticked and edited (of a repeating one only the next date can be ticked) |
 | **Add a task…** and Enter | new task; a day and time in the text ("Dentist tomorrow 9:00") are recognized and show in the field |
 | calendar icon in the field | the whole form with the text typed so far: name, all day, start, end, repeat, reminder, note |
 | Esc | discards the item you are typing |
@@ -55,7 +57,7 @@ Automatic. Once an hour the computer asks your server whether it has a newer ver
 | **Undo** at the bottom | for six seconds after ticking off or deleting |
 | **Add a countdown…** | name, then the calendar icon: date, birthday, known year, reminders |
 | group heading | folds / unfolds the group |
-| a row with a coloured stripe | detail of a background calendar's event |
+| a row with a coloured stripe | detail of a background calendar's event, with **Hide calendar** and **Create as a task** |
 | the gear | settings inside the widget: Sync (with the time of the last one; otherwise every minute) and More settings, Plasma's own window |
 | Tab, Enter, Space, Esc | walk through everything, open, tick off, close the topmost window |
 
