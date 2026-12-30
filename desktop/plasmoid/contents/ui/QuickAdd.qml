@@ -17,9 +17,10 @@ ColumnLayout {
     property int minutes: -1      // time of day in minutes, or -1 for none
     property string reminder: "none"
     property alias textField: input
+    property bool closesOnEscape: false   // Esc is done at once, not only on an empty field
 
     signal submitted(var fields)
-    signal done()             // added, or Esc on an empty field
+    signal done()             // added, or Esc on an empty field (any field with closesOnEscape)
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -103,9 +104,9 @@ ColumnLayout {
             Keys.onReturnPressed: bar.submit()
             Keys.onEnterPressed: bar.submit()
             Keys.onEscapePressed: event => {
-                if (input.text !== "" || bar.day !== "")
+                if (!bar.closesOnEscape && (input.text !== "" || bar.day !== "")) {
                     bar.reset()
-                else {
+                } else {
                     input.focus = false
                     bar.done()
                 }
@@ -114,6 +115,8 @@ ColumnLayout {
             Text {
                 objectName: "quickAddPlaceholder"
                 anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                elide: Text.ElideRight
                 visible: input.text === "" && input.preeditText === ""
                 text: Logic.t(bar.lang, "add_placeholder")
                 color: Look.fade(Kirigami.Theme.textColor, 0.45)

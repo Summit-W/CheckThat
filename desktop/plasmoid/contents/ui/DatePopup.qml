@@ -9,7 +9,7 @@ import "../code/look.js" as Look
 
 // The date window, as in TickTick: quick days, a month, then Time and Reminder
 // rows, and Zrušit / OK. Changes apply at once; OK closes, Zrušit drops the date.
-PlasmaComponents.Popup {
+FittingPopup {
     id: popup
 
     property var target              // the add field whose day, time and reminder this sets

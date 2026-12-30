@@ -13,7 +13,6 @@ It runs inside Plasma, with no process of its own, and adds roughly 10–15 MB o
 ## Requirements
 
 - KDE Plasma 6 (Wayland or X11) and `curl`
-- optionally `layer-shell-qt`, to pin the widget to the corner of the screen on Wayland – the installer tries to install it (dnf, apt, zypper, pacman)
 - a running [CheckThat server](../deploy/README.md) the computer can reach
 
 ## Install
@@ -32,7 +31,11 @@ curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 
 The installer adds the widget to Plasma, puts it on the desktop with the server address and token, and turns on automatic updates. The installer speaks English; the widget follows your system language (34 European languages, English for any other) and another can be picked in its settings.
 
-On Wayland the widget stays in the top-right corner of the screen and moves back there by itself after a screen change (another monitor, another resolution): it is a layer like Plasma's panels, above the desktop and below windows. The widget Plasma keeps on the desktop then only hosts it: it stays where it was placed, shows nothing and lets the mouse through to the desktop (in edit mode you'll see it as an empty frame you can move or remove; the card shows there again when you turn the corner off). In the settings (⋯ → Configure…) you can turn the corner off – then it is an ordinary widget you move and resize in Plasma's edit mode – and set the size, language, transparency, background calendars, server address and token. To add it to a panel, use "Add Widgets…" and search for CheckThat.
+The widget starts in the top-right corner of the main screen. From there it is an ordinary Plasma widget: hold it (or right-click the desktop → Enter Edit Mode) to move, resize or remove it; the card fills the size you give it, down to about 240 × 240. Plasma remembers the place and size for each resolution. On a screen it hasn't been on, the widget keeps its size and its distance from the left and top edges; if that would put it outside, it moves in to the edge, and returns to its place when the previous screen does.
+
+Up to version 0.18 the card sat in a corner of the screen outside the desktop. The first update after that puts an ordinary widget of the same size there, once, with all settings and any changes still waiting to be sent.
+
+In the settings (⋯ → Configure…) you can set the server address and token, language, background calendars and transparency. To add the widget to a panel, use "Add Widgets…" and search for CheckThat.
 
 ## Updates
 
@@ -46,7 +49,7 @@ Automatic. Once an hour the computer asks your server whether it has a newer ver
 | **Add a task…** and Enter | new item |
 | calendar icon | day, time and reminder for the new item (Cancel / OK); the choice shows in the field in blue |
 | Esc | discards the item you are typing |
-| **Meta+Ctrl+T** (anywhere) | the add field with the cursor in it: in the corner the card comes above the windows, in a panel the popup opens; Enter or Esc puts it back. Change it under ⋯ → Configure… → Keyboard Shortcuts |
+| **Meta+Ctrl+T** (anywhere) | the add field with the cursor in it: a small window on the active screen, above all others; for a widget in a panel its popup. Enter adds the item and closes it, Esc closes it. Change it under ⋯ → Configure… → Keyboard Shortcuts |
 | check box | the item is done (on the phone too) |
 | a row | edit: title, date, time, reminder, notes; Delete |
 | **Add a countdown…** | name, then the calendar icon: date, birthday, known year, reminders |

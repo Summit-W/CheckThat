@@ -22,7 +22,7 @@ Item {
     // "tasks" or "countdowns", kept in the widget's settings so it survives a restart
     readonly property string page: Plasmoid.configuration.view === "countdowns" ? "countdowns" : "tasks"
 
-    // Opened by the keyboard shortcut: the add field has the cursor until the item is
+    // In a panel, opened by the keyboard shortcut: the add field has the cursor until the item is
     // added or Esc is pressed; then 'dismissed' puts the widget back
     property bool summoned: false
     signal dismissed()
@@ -71,11 +71,6 @@ Item {
         dialog.open()
     }
 
-    Layout.preferredWidth: Kirigami.Units.gridUnit * 21
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 30
-    Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 14
-
     Rectangle {
         objectName: "card"
         anchors.fill: parent
@@ -96,20 +91,34 @@ Item {
             spacing: 0
 
             // Úkoly / Odpočty: the one shown in full colour, the other dimmed
+            // (in smaller letters when a narrow widget hasn't room for them, and when even that
+            // isn't enough, the one not shown is cut with …)
             Row {
+                id: tabs
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.largeSpacing * 1.5
+                spacing: Kirigami.Units.largeSpacing * 1.5 * fit
                 clip: true
 
+                readonly property real fullWidth: tasksTab.fullWidth + countdownsTab.fullWidth + Kirigami.Units.largeSpacing * 1.5
+                // (a little less than the ratio: small letters are relatively wider)
+                readonly property real fit: width >= fullWidth ? 1 : Math.max(0.55, 0.95 * width / fullWidth)
+                readonly property real roomForOther: width - spacing - (view.page === "tasks" ? tasksTab : countdownsTab).implicitWidth
+
                 PageTab {
+                    id: tasksTab
                     objectName: "tasksTab"
+                    fit: tabs.fit
+                    width: active ? implicitWidth : Math.min(implicitWidth, tabs.roomForOther)
                     text: Logic.t(view.lang, "title")
                     active: view.page === "tasks"
                     onActivated: view.showPage("tasks")
                 }
 
                 PageTab {
+                    id: countdownsTab
                     objectName: "countdownsTab"
+                    fit: tabs.fit
+                    width: active ? implicitWidth : Math.min(implicitWidth, tabs.roomForOther)
                     text: Logic.t(view.lang, "title_countdowns")
                     active: view.page === "countdowns"
                     onActivated: view.showPage("countdowns")
@@ -119,6 +128,7 @@ Item {
             // ⋯ like TickTick's: refresh and settings
             Item {
                 id: moreButton
+                objectName: "moreButton"
                 implicitWidth: Kirigami.Units.gridUnit * 1.6
                 implicitHeight: implicitWidth
                 Accessible.role: Accessible.Button
@@ -346,13 +356,24 @@ Item {
         id: tab
 
         property bool active
+        property real fit: 1            // 1 = the full size of the letters
+        readonly property real fullWidth: metrics.advanceWidth
         signal activated()
+
+        TextMetrics {
+            id: metrics
+            text: tab.text
+            font.family: tab.font.family
+            font.weight: tab.font.weight
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
+        }
 
         text: ""
         color: active ? Kirigami.Theme.textColor : Look.fade(Kirigami.Theme.textColor, 0.38)
         font.family: Kirigami.Theme.defaultFont.family
-        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
+        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6 * fit
         font.weight: Font.Bold
+        elide: Text.ElideRight
         Accessible.role: Accessible.PageTab
         Accessible.name: text
         Accessible.selected: active

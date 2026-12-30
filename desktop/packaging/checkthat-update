@@ -10,6 +10,10 @@ SERVER="$(sed -n 's/^CHECKTHAT_URL=//p' "$CONFIG")"
 
 installed="$(cat "$APP/current/VERSION" 2>/dev/null || echo none)"
 latest="$(curl -fsS --max-time 20 "$SERVER/desktop/version" 2>/dev/null)" || exit 0  # server not reachable: next time
+if [ -n "$latest" ] && [ "$latest" = "$installed" ] && [ -f "$APP/from-corner" ]; then
+    # Plasma wasn't running when 0.18 was updated: the move out of the corner still waits
+    exec "$APP/current/checkthat-setup"
+fi
 [ -n "$latest" ] && [ "$latest" != "$installed" ] || exit 0
 
 tmp="$(mktemp -d)"

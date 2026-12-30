@@ -30,20 +30,14 @@ import QtQuick
 import QtQuick.Window
 
 Window {
-    width: 380
-    height: 660
+    width: WIDTH
+    height: HEIGHT
     visible: true
     color: "transparent"
-    // stands in for Plasma's AppletContainer around the widget
-    Item {
-        objectName: "container"
-        property int editModeCondition: 0
+    Loader {
+        objectName: "plasmoid"
         anchors.fill: parent
-        Loader {
-            objectName: "plasmoid"
-            anchors.fill: parent
-            source: MAIN
-        }
+        source: MAIN
     }
 }
 """
@@ -74,7 +68,8 @@ def plain(value):
 class Plasmoid:
     """The widget in an off-screen window, with its settings and warnings at hand"""
 
-    def __init__(self, server_url="", token="", language="cs", dark=True, compact=False, storage=None, view="tasks", shortcut_given=False):
+    def __init__(self, server_url="", token="", language="cs", dark=True, compact=False, storage=None, view="tasks", shortcut_given=False,
+                 size=(380, 660)):
         self.app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
         self.app.setPalette(palette(dark))
         self.warnings = []
@@ -85,12 +80,14 @@ class Plasmoid:
         self.engine.warnings.connect(lambda errors: self.warnings.extend(e.toString() for e in errors))
         self.config = QQmlPropertyMap()
         for key, value in (("serverUrl", server_url), ("token", token), ("language", language), ("backgroundOpacity", 85),
-                           ("keepInCorner", True), ("shortcutGiven", shortcut_given), ("showBackground", True), ("cornerWidth", 380), ("cornerHeight", 660), ("view", view)):
+                           ("shortcutGiven", shortcut_given), ("showBackground", True), ("view", view)):
             self.config.insert(key, value)
         context = self.engine.rootContext()
         context.setContextProperty("testConfig", self.config)
         context.setContextProperty("testDark", dark)
         context.setContextProperty("testCompact", compact)
+        context.setContextProperty("WIDTH", size[0])
+        context.setContextProperty("HEIGHT", size[1])
         context.setContextProperty("MAIN", QUrl.fromLocalFile(str(MAIN_QML)))
         self.component = component = QQmlComponent(self.engine)
         component.setData(WRAPPER, QUrl.fromLocalFile(str(HERE / "wrapper.qml")))

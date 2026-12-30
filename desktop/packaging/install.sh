@@ -93,24 +93,6 @@ printf '\n  CheckThat · %s\n\n' "Plasma widget"
 if ! command -v kpackagetool6 >/dev/null 2>&1 || ! command -v plasmashell >/dev/null 2>&1; then
     fail "The widget needs KDE Plasma 6 (kpackagetool6 or plasmashell is missing)."
 fi
-
-# Pinned to the corner of the screen, the widget is a Wayland layer surface (layer-shell-qt).
-# Without it the widget still works, as an ordinary desktop widget.
-if ! ls /usr/lib*/qt6/qml/org/kde/layershell/qmldir /usr/lib/*/qt6/qml/org/kde/layershell/qmldir >/dev/null 2>&1; then
-    if command -v dnf >/dev/null 2>&1; then package="dnf install -y layer-shell-qt"
-    elif command -v apt-get >/dev/null 2>&1; then package="apt-get install -y layer-shell-qt"
-    elif command -v zypper >/dev/null 2>&1; then package="zypper --non-interactive install layer-shell-qt6"
-    elif command -v pacman >/dev/null 2>&1; then package="pacman -S --needed --noconfirm layer-shell-qt"
-    else package=""
-    fi
-    skipped="! layer-shell-qt is not installed, the widget will sit on the desktop like any other"
-    if [ -n "$package" ] && has_tty; then
-        say "Installing layer-shell-qt (asks for your password)"
-        sudo $package < /dev/tty || say "$skipped"
-    else
-        say "$skipped"
-    fi
-fi
 fi
 
 # ── token ────────────────────────────────────────────────────

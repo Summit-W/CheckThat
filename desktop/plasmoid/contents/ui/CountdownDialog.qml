@@ -10,7 +10,7 @@ import "../code/look.js" as Look
 // The countdown window (docs/design/desktop/odpocty-a-upravy.html): name, Datum,
 // Narozeniny, Známý rok, Připomínky. Adding: Enter adds, Esc cancels. Editing
 // adds Smazat / Zrušit / Uložit. Nothing is added without a date.
-PlasmaComponents.Popup {
+FittingPopup {
     id: dialog
 
     property string lang: "cs"

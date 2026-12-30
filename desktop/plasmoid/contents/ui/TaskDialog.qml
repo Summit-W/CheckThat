@@ -9,7 +9,7 @@ import "../code/look.js" as Look
 
 // The task window: title, Datum, Čas, Připomínka, Opakování (only shown; it is
 // changed on the phone), Popisek, and Smazat / Zrušit / Uložit.
-PlasmaComponents.Popup {
+FittingPopup {
     id: dialog
 
     property string lang: "cs"

@@ -9,12 +9,16 @@
 #
 # The server and token come from ~/.config/checkthat/desktop.env; --place sets the
 # language back to the system's.
+#
+# Up to 0.18 the widget sat in the corner of the screen, outside the desktop. The first
+# update after it puts an ordinary widget in the same place, once (FROM_CORNER).
 set -eu
 
 here="$(dirname "$(readlink -f "$0")")"
 PLUGIN=cz.checkthat.tasks
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/checkthat/desktop.env"
 INSTALLED="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$PLUGIN"
+FROM_CORNER="$HOME/.local/share/checkthat/from-corner"   # there while that move waits to be done
 
 setting() { sed -n "s/^$1=//p" "$CONFIG" 2>/dev/null | head -n 1; }
 case "$(setting CHECKTHAT_DESKTOP)" in
@@ -24,26 +28,119 @@ esac
 version_of() { sed -n 's/^ *"Version": *"\([^"]*\)".*/\1/p' "$1/metadata.json" | head -n 1; }
 js_string() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
 
-# Runs a desktop script in the running Plasma (the same scripting Plasma's own layouts use)
+# Runs a desktop script in the running Plasma (the same scripting Plasma's own layouts use);
+# what the script prints comes out
 plasma_script() {
     if command -v gdbus >/dev/null 2>&1; then
         gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
-            --method org.kde.PlasmaShell.evaluateScript "$1" >/dev/null
+            --method org.kde.PlasmaShell.evaluateScript "$1"
     elif command -v qdbus6 >/dev/null 2>&1; then
-        qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null
+        qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"
     else
-        qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null
+        qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"
     fi
 }
 
 plasma_running() {
-    plasma_script "var ready = true;" 2>/dev/null
+    plasma_script "var ready = true;" >/dev/null 2>&1
+}
+
+# The free part of a desktop is where addWidget counts from: the panels are already left out
+IN_THE_CORNER="
+function addInTheCorner(desktop, plugin, width, height) {
+    var screen = screenGeometry(desktop.screen >= 0 ? desktop.screen : 0);
+    var free = { width: screen.width, height: screen.height };
+    panels().forEach(function (panel) {
+        if (panel.screen !== desktop.screen || panel.hiding !== 'none')
+            return;
+        if (panel.location === 'left' || panel.location === 'right')
+            free.width -= panel.height;
+        else
+            free.height -= panel.height;
+    });
+    width = Math.min(width, free.width - 40);
+    height = Math.min(height, free.height - 60);
+    return desktop.addWidget(plugin, free.width - width - 20, 20, width, height);
+}
+var mainDesktop = (typeof desktopForScreen === 'function' && desktopForScreen(0)) || desktops()[0];
+"
+
+# Bridge from 0.18, to go once nobody has an older widget (docs/plan.md, Mosty ke smazání).
+# The card was in the corner on Wayland with layer-shell-qt; otherwise the widget was an
+# ordinary one and stays where it is.
+was_in_the_corner() {
+    [ -f "$INSTALLED/contents/ui/CornerWindow.qml" ] || return 1
+    [ -n "${WAYLAND_DISPLAY:-}" ] || systemctl --user show-environment 2>/dev/null | grep -q '^WAYLAND_DISPLAY=' || return 1
+    [ -n "$(ls /usr/lib*/qt6/qml/org/kde/layershell/qmldir /usr/lib/*/qt6/qml/org/kde/layershell/qmldir 2>/dev/null)" ]
+}
+
+# Plasma can't move a widget by a script and remembers its place for every resolution, so
+# the invisible host goes and a new widget takes its settings. The local copy and the
+# changes waiting to be sent belong to the server's address, not to the widget: they stay.
+# Two scripts, as the host only leaves its place after the first ends; the settings wait
+# in FROM_CORNER meanwhile, so nothing is lost if the second doesn't run. A widget added by
+# an attempt that didn't finish carries movedFromCorner, so the next one adds no other.
+move_from_the_corner() {
+    if [ ! -s "$FROM_CORNER" ]; then
+        moved="$(plasma_script "$IN_THE_CORNER
+var plugin = '$PLUGIN';
+var keys = ['serverUrl', 'token', 'language', 'view', 'showBackground', 'shortcutGiven', 'backgroundOpacity'];
+var moved = [], taken = [], hosts = [];
+desktops().forEach(function (desktop) {
+    desktop.widgets(plugin).forEach(function (host) {
+        host.currentConfigGroup = ['General'];
+        // The first goes to the main screen, one on another desktop or activity stays there
+        var target = taken.length === 0 && desktop.screen >= 0 ? mainDesktop.id : desktop.id;
+        if (String(host.readConfig('keepInCorner', 'true')) === 'false')
+            return;
+        hosts.push(host);
+        if (taken.indexOf(target) >= 0)   // two cards over each other become one widget
+            return;
+        taken.push(target);
+        var settings = {};
+        keys.forEach(function (key) {
+            var value = String(host.readConfig(key, ''));
+            if (value !== '')
+                settings[key] = value;
+        });
+        moved.push({ desktop: target, settings: settings, shortcut: String(host.globalShortcut),
+                     width: Number(host.readConfig('cornerWidth', 380)) || 380,
+                     height: Number(host.readConfig('cornerHeight', 660)) || 660 });
+    });
+});
+print('<<' + encodeURIComponent(JSON.stringify(moved)).replace(/'/g, '%27') + '>>');
+// (an exception would lose what was printed)
+hosts.forEach(function (host) { try { host.remove(); } catch (e) {} });
+")" || return 1
+        (umask 077; printf '%s' "$moved" | sed -n 's/.*<<\(.*\)>>.*/\1/p' > "$FROM_CORNER")
+        [ -s "$FROM_CORNER" ] || return 1
+        sleep 1
+    fi
+    plasma_script "$IN_THE_CORNER
+JSON.parse(decodeURIComponent('$(cat "$FROM_CORNER")')).forEach(function (old) {
+    var desktop = desktops().filter(function (d) { return d.id === old.desktop; })[0] || mainDesktop;
+    var widget = desktop.widgets('$PLUGIN').filter(function (w) {
+        w.currentConfigGroup = ['General'];
+        return String(w.readConfig('movedFromCorner', '')) === 'true';
+    })[0] || addInTheCorner(desktop, '$PLUGIN', old.width, old.height);
+    widget.currentConfigGroup = ['General'];
+    widget.writeConfig('movedFromCorner', true);
+    for (var key in old.settings)
+        widget.writeConfig(key, old.settings[key]);
+    widget.reloadConfig();
+    widget.globalShortcut = old.shortcut;
+});
+" >/dev/null
 }
 
 # ── install or upgrade ───────────────────────────────────────
 upgraded=no
 if [ -d "$INSTALLED" ]; then
     if [ "$(version_of "$INSTALLED")" != "$(version_of "$here/plasmoid")" ]; then
+        if was_in_the_corner; then
+            mkdir -p "${FROM_CORNER%/*}"
+            : > "$FROM_CORNER"
+        fi
         kpackagetool6 --type Plasma/Applet --upgrade "$here/plasmoid" >/dev/null
         upgraded=yes
         echo "CheckThat: widget $(version_of "$here/plasmoid")"
@@ -64,13 +161,20 @@ if [ "$upgraded" = yes ] && plasma_running; then
     done
 fi
 
+if [ -f "$FROM_CORNER" ] && plasma_running && move_from_the_corner; then
+    rm -f "$FROM_CORNER"
+fi
+
 # ── on the desktop ───────────────────────────────────────────
-if [ "${1:-}" = "--place" ]; then
+if [ "${1:-}" = "--place" ] && [ -f "$FROM_CORNER" ]; then
+    # (a widget added now would be a second one)
+    echo "CheckThat: Plasma did not respond. The widget will be placed on the desktop by the next update check." >&2
+elif [ "${1:-}" = "--place" ]; then
     for _ in $(seq 1 60); do
         plasma_running && break
         sleep 0.5
     done
-    plasma_script "
+    plasma_script "$IN_THE_CORNER
 var plugin = '$PLUGIN';
 var settings = { serverUrl: $(js_string "$(setting CHECKTHAT_URL)"),
                  token: $(js_string "$(setting CHECKTHAT_TOKEN)"),
@@ -79,16 +183,13 @@ var widgets = [];
 desktops().concat(panels()).forEach(function (containment) {
     containment.widgets(plugin).forEach(function (widget) { widgets.push(widget); });
 });
-if (widgets.length === 0) {
-    var desktop = (typeof desktopForScreen === 'function' && desktopForScreen(0)) || desktops()[0];
-    var screen = screenGeometry(desktop.screen >= 0 ? desktop.screen : 0);
-    widgets.push(desktop.addWidget(plugin, screen.width - 420, 60, 380, 640));
-}
+if (widgets.length === 0)
+    widgets.push(addInTheCorner(mainDesktop, plugin, 380, 660));
 widgets.forEach(function (widget) {
     widget.currentConfigGroup = ['General'];
     for (var key in settings)
         widget.writeConfig(key, settings[key]);
     widget.reloadConfig();
 });
-"
+" >/dev/null
 fi
