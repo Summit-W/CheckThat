@@ -243,6 +243,8 @@ function cases() {
     add("formWithAllDay", whole({ minutes: -1, endDay: "2026-11-25", endMinutes: -1, keptMinutes: 600, keptEndMinutes: 660 }), false, NOW);
     add("formWithAllDay", whole({ minutes: -1, endMinutes: -1, keptMinutes: 600, keptEndMinutes: 540 }), false, NOW);
     add("formWithAllDay", whole({ day: "", minutes: -1, endDay: "", endMinutes: -1 }), false, EVENING);
+    // (an end before the start, picked while it was all day, doesn't stay before it)
+    add("formWithAllDay", whole({ day: "2026-12-30", minutes: -1, endDay: "2026-12-28", endMinutes: -1 }), false, NOW);
     add("formWithEnd", whole({ minutes: 23 * 60 + 30, endDay: "" }), true);
     add("formWithEnd", whole({ day: "", minutes: -1, endDay: "" }), true);
     add("formProblem", whole({ title: "  " }));

@@ -69,7 +69,7 @@ data class Draft(
             // The end the form had, or an hour later on its day when it had no time or was before the start
             val last = endDay
             if (!hasEnd || last == null || (endTime != null && last.atTime(endTime) >= from.atTime(at))) timed
-            else last.atTime(at).plusHours(1).let { timed.copy(endDay = it.toLocalDate(), endTime = it.toLocalTime()) }
+            else maxOf(last, from).atTime(at).plusHours(1).let { timed.copy(endDay = it.toLocalDate(), endTime = it.toLocalTime()) }
         }
     }
 
