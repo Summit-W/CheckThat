@@ -197,6 +197,20 @@ export function chips(options, onPick) {
     }));
 }
 
+// One of several choices as a row of its own, ticked when chosen
+export function choiceRow(text, chosen, onPick) {
+    const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
+    line.add_child(label(text, {style_class: 'checkthat-setting-title', x_expand: true}));
+    const mark = icon('object-select-symbolic', 16, {opacity: chosen ? 255 : 0});
+    mark.style = `color: ${Look.accent};`;
+    line.add_child(mark);
+    const row = rowButton(line, onPick, 'checkthat-row checkthat-setting');
+    row.accessible_name = text;
+    if (chosen)
+        row.add_style_pseudo_class('checked');
+    return row;
+}
+
 // A one-line field; onActivate on Enter
 export function entry(hint, text = '', onActivate = null, props = {}) {
     const e = new St.Entry(Object.assign({hint_text: hint, text, can_focus: true, x_expand: true, style_class: 'checkthat-entry'}, props));

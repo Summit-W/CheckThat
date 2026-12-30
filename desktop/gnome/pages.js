@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Logic from './logic.js';
 import {
-    FoldRow, Look, MomentRow, MonthGrid, ScrollView, button, chips, entry, hbox, icon, iconButton, label, numberEntry, para,
+    FoldRow, Look, MomentRow, MonthGrid, ScrollView, button, chips, choiceRow, entry, hbox, icon, iconButton, label, numberEntry, para,
     primaryButton, reminderChooser, rowButton, spacer, switchRow, vbox, wrapping,
 } from './parts.js';
 
@@ -170,20 +170,11 @@ export function repeatPage(lang, rrule, day, onApply, onBack) {
     function renderChoices() {
         choices.destroy_all_children();
         for (const key of ['never', 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY', 'custom']) {
-            const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
-            line.add_child(label(Logic.t(lang, `repeat_${key}`), {style_class: 'checkthat-setting-title', x_expand: true}));
-            const mark = icon('object-select-symbolic', 16, {opacity: panel.choice === key ? 255 : 0});
-            mark.style = `color: ${Look.accent};`;
-            line.add_child(mark);
-            const row = rowButton(line, () => {
+            rows[key] = choiceRow(Logic.t(lang, `repeat_${key}`), panel.choice === key, () => {
                 change({choice: key});
                 rows[key].grab_key_focus();
-            }, 'checkthat-row checkthat-setting');
-            row.accessible_name = Logic.t(lang, `repeat_${key}`);
-            if (panel.choice === key)
-                row.add_style_pseudo_class('checked');
-            rows[key] = row;
-            choices.add_child(row);
+            });
+            choices.add_child(rows[key]);
         }
     }
     const rows = {};
@@ -262,16 +253,16 @@ export function visibilityPage(lang, ranges, onPick, onBack) {
     const p = page(lang, Logic.t(lang, 'visibility'), onBack);
     const row = (key, title) => {
         const fold = new FoldRow(null, Logic.t(lang, title), () => {
-            const body = vbox({x_expand: true, style_class: 'checkthat-fold-body'});
-            body.add_child(chips(Logic.ranges(title === 'background').map(range => ({
-                value: range, selected: range === ranges[key], label: Logic.rangeText(range, lang),
-            })), range => {
-                ranges = {...ranges, [key]: range};
-                onPick(key, range);
-                fold.close();
-                fold.button.grab_key_focus();
-                fold.setValue(Logic.rangeText(range, lang));
-            }));
+            const body = vbox({x_expand: true});
+            for (const range of Logic.ranges(title === 'background')) {
+                body.add_child(choiceRow(Logic.rangeText(range, lang), range === ranges[key], () => {
+                    ranges = {...ranges, [key]: range};
+                    onPick(key, range);
+                    fold.close();
+                    fold.button.grab_key_focus();
+                    fold.setValue(Logic.rangeText(range, lang));
+                }));
+            }
             return body;
         }, null, true);
         fold.setValue(Logic.rangeText(ranges[key], lang));
