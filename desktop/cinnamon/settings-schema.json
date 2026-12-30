@@ -73,11 +73,21 @@
         "step": 5,
         "description": "Card opacity (%)"
     },
+    "task-range": {
+        "type": "generic",
+        "default": "all"
+    },
+    "background-range": {
+        "type": "generic",
+        "default": "week"
+    },
+    "calendar-range": {
+        "type": "generic",
+        "default": "all"
+    },
     "show-background": {
-        "type": "switch",
-        "default": true,
-        "description": "Background calendars",
-        "tooltip": "Events of background calendars between the tasks (today and the next 7 days)"
+        "type": "generic",
+        "default": true
     },
     "head-keys": {
         "type": "header",

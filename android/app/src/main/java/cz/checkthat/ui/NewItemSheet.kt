@@ -78,7 +78,11 @@ import cz.checkthat.logic.RepeatChoice
 import cz.checkthat.logic.Rule
 import cz.checkthat.logic.customRule
 import cz.checkthat.logic.parseRule
+import cz.checkthat.logic.repeatEndLabel
 import cz.checkthat.logic.repeatLabel
+import cz.checkthat.logic.ruleFrom
+import cz.checkthat.logic.withEndOf
+import cz.checkthat.logic.withRuleEnd
 import cz.checkthat.logic.simpleRule
 import cz.checkthat.data.Item
 import androidx.compose.ui.text.input.KeyboardType
@@ -214,14 +218,28 @@ fun NewItemContent(
             }
             var repeatMenu by remember { mutableStateOf(false) }
             Column {
-                FormRow(T.repeat, Modifier.clickable(enabled = draft.day != null) { repeatMenu = true }, value = if (draft.day == null) T.dateFirst else repeatLabel(draft.rrule))
+                FormRow(T.repeat, Modifier.clickable(enabled = draft.day != null) { repeatMenu = true }, value = if (draft.day == null) T.dateFirst else repeatLabel(withRuleEnd(draft.rrule)))
                 DropdownMenu(repeatMenu, onDismissRequest = { repeatMenu = false }, offset = DpOffset(FIELD_MARGIN, 0.dp)) {
                     RepeatChoice.entries.forEach { choice ->
                         DropdownMenuItem(text = { Text(choice.label) }, onClick = {
                             repeatMenu = false
                             if (choice == RepeatChoice.Custom) picking = Pick.Repeat
-                            else onDraft(draft.copy(rrule = simpleRule(choice)))
+                            else onDraft(draft.copy(rrule = withEndOf(simpleRule(choice), draft.rrule)))
                         })
+                    }
+                }
+            }
+            var repeating by remember { mutableStateOf(draft) }
+            val repeats = draft.day != null && parseRule(draft.rrule) != null
+            if (repeats && repeating != draft) repeating = draft
+            AnimatedVisibility(repeats, enter = opening, exit = closing) {
+                var endMenu by remember { mutableStateOf(false) }
+                Column {
+                    FormRow(T.repeatEnd, Modifier.clickable { endMenu = true }, value = repeatEndLabel(repeating.rrule))
+                    DropdownMenu(endMenu, onDismissRequest = { endMenu = false }, offset = DpOffset(FIELD_MARGIN, 0.dp)) {
+                        DropdownMenuItem(text = { Text(T.never) }, onClick = { endMenu = false; onDraft(draft.copy(rrule = withRuleEnd(draft.rrule))) })
+                        DropdownMenuItem(text = { Text(T.repeatUntil) }, onClick = { endMenu = false; picking = Pick.RepeatUntil })
+                        DropdownMenuItem(text = { Text(T.repeatCount) }, onClick = { endMenu = false; picking = Pick.RepeatCount })
                     }
                 }
             }
@@ -279,11 +297,7 @@ fun NewItemContent(
             onPick = { day ->
                 picking = null
                 onDraft(
-                    if (pick == Pick.StartDay) draft.edit {
-                        // Moving the start moves the end along with it
-                        val shift = if (this.day != null && endDay != null) java.time.temporal.ChronoUnit.DAYS.between(this.day, endDay) else 0
-                        copy(day = day, endDay = endDay?.let { day.plusDays(shift) })
-                    } else draft.edit { copy(endDay = day) }
+                    if (pick == Pick.StartDay) draft.withStart(day) else draft.edit { copy(endDay = day) }
                 )
             },
         )
@@ -292,20 +306,30 @@ fun NewItemContent(
             onDismiss = { picking = null },
             onPick = { time ->
                 picking = null
-                onDraft(if (pick == Pick.StartTime) draft.edit { copy(time = time) } else draft.edit { copy(endTime = time) })
+                onDraft(if (pick == Pick.StartTime) draft.withStart(draft.day ?: now().toLocalDate(), time) else draft.edit { copy(endTime = time) })
             },
         )
         Pick.Repeat -> RepeatDialog(
             initial = draft.rrule,
             startDay = draft.day ?: now().toLocalDate(),
             onDismiss = { picking = null },
-            onPick = { rule -> picking = null; onDraft(draft.copy(rrule = rule)) },
+            onPick = { rule -> picking = null; onDraft(draft.copy(rrule = withEndOf(rule, draft.rrule))) },
+        )
+        Pick.RepeatUntil -> DayDialog(
+            initial = parseRule(draft.rrule)?.until ?: draft.day ?: now().toLocalDate(),
+            onDismiss = { picking = null },
+            onPick = { day -> picking = null; onDraft(draft.copy(rrule = draft.day?.let { ruleFrom(withRuleEnd(draft.rrule, until = day), it) })) },
+        )
+        Pick.RepeatCount -> CountDialog(
+            initial = parseRule(draft.rrule)?.count ?: 10,
+            onDismiss = { picking = null },
+            onPick = { count -> picking = null; onDraft(draft.copy(rrule = withRuleEnd(draft.rrule, count = count))) },
         )
         null -> {}
     }
 }
 
-private enum class Pick { StartDay, StartTime, EndDay, EndTime, Repeat }
+private enum class Pick { StartDay, StartTime, EndDay, EndTime, Repeat, RepeatUntil, RepeatCount }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -356,6 +380,25 @@ private fun RepeatDialog(initial: String?, startDay: LocalDate, onDismiss: () ->
             }
         },
         confirmButton = { TextButton({ onPick(customRule(freq, n ?: 1, weekdays)) }, enabled = n != null) { Text(T.ok) } },
+        dismissButton = { TextButton(onDismiss) { Text(T.cancel) } },
+    )
+}
+
+/** How many times the item still repeats, itself included. */
+@Composable
+private fun CountDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    var text by remember { mutableStateOf(initial.toString()) }
+    val n = text.toIntOrNull()?.takeIf { it in 1..999 }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(T.repeatCount) },
+        text = {
+            OutlinedTextField(
+                text, { text = it.filter(Char::isDigit).take(3) }, Modifier.size(width = 96.dp, height = 56.dp),
+                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        },
+        confirmButton = { TextButton({ n?.let(onPick) }, enabled = n != null) { Text(T.ok) } },
         dismissButton = { TextButton(onDismiss) { Text(T.cancel) } },
     )
 }

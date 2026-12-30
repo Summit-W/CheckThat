@@ -1,20 +1,20 @@
-// The pages that slide in over the list: the date for a new task, editing a task,
-// a countdown, and the read-only detail of a background calendar's event. Each is
-// built when it opens and gone when it closes, so they cost nothing the rest of the time.
+// The pages that slide in over the list: the form of a task with its repeat, a countdown, a day
+// of the calendar, the read-only detail of a background calendar's event, and the settings. Each is built
+// when it opens and gone when it closes, so they cost nothing the rest of the time.
 
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import * as Logic from './logic.js';
 import {
-    FoldRow, Look, MonthGrid, When, button, chips, entry, hbox, iconButton, label, para, primaryButton,
-    reminderChooser, ScrollView, spacer, switchRow, timeChooser, vbox,
+    FoldRow, Look, MomentRow, MonthGrid, ScrollView, button, chips, choiceRow, entry, hbox, icon, iconButton, label, numberEntry, para,
+    primaryButton, reminderChooser, rowButton, spacer, switchRow, vbox, wrapping,
 } from './parts.js';
 
-function page(title, onBack) {
+export function page(lang, title, onBack) {
     const actor = vbox({style_class: 'checkthat-page', x_expand: true});
     const head = hbox({style_class: 'checkthat-page-head', x_expand: true});
-    head.add_child(iconButton('go-previous-symbolic', title, onBack));
+    head.add_child(iconButton('go-previous-symbolic', Logic.t(lang, 'back'), onBack));
     head.add_child(label(title, {style_class: 'checkthat-page-title', x_expand: true}));
     actor.add_child(head);
     const scroll = new ScrollView({
@@ -26,135 +26,301 @@ function page(title, onBack) {
     actor.add_child(scroll);
     const buttons = hbox({style_class: 'checkthat-page-buttons', x_expand: true});
     actor.add_child(buttons);
-    return {actor, body, buttons};
+    return {actor, body, buttons, scroll};
 }
 
-// The day, time and reminder of the task being typed in the add field.
-// onApply(when) with the choice (Clear gives none), onBack() without a change.
-export function datePage(lang, current, onApply, onBack) {
-    const when = new When(current.day, current.minutes, current.reminder);
-    const p = page(Logic.t(lang, 'date'), onBack);
-    const quick = vbox({x_expand: true});
-    const grid = vbox({x_expand: true});
-    p.body.add_child(quick);
-    p.body.add_child(grid);
-    const time = new FoldRow('preferences-system-time-symbolic', Logic.t(lang, 'time'),
-        () => timeChooser(lang, when, changed));
-    const reminder = new FoldRow('alarm-symbolic', Logic.t(lang, 'reminder'),
-        () => reminderChooser(lang, when, () => {
-            reminder.close();
-            changed();
-        }));
-    p.body.add_child(time.actor);
-    p.body.add_child(reminder.actor);
-
-    function changed() {
-        quick.destroy_all_children();
-        quick.add_child(chips(Logic.quickDays(new Date()).map(q => ({
-            value: q.day, label: Logic.t(lang, q.key), selected: q.day === when.day,
-        })), day => {
-            when.setDay(day);
-            changed();
-        }));
-        grid.destroy_all_children();
-        grid.add_child(new MonthGrid(lang, when.day, day => {
-            when.setDay(day);
-            changed();
-        }).actor);
-        time.setValue(when.minutes >= 0 ? Logic.clockText(when.minutes) : Logic.t(lang, 'no_time'));
-        if (time.open)
-            time.close();
-        reminder.setValue(when.day !== '' ? Logic.reminderLabel(when.reminder, lang) : Logic.t(lang, 'needs_date'), when.day !== '');
-        reminder.update();
-    }
-    changed();
-
-    p.buttons.add_child(button(Logic.t(lang, 'clear'), () => onApply(new When())));
-    p.buttons.add_child(spacer());
-    p.buttons.add_child(primaryButton(Logic.t(lang, 'ok'), () => onApply(when)));
-    return {actor: p.actor};
-}
-
-// Editing a task: title, date, time, reminder, repeat (shown only), notes; Delete
-export function taskPage(lang, form, onSave, onDelete, onBack) {
-    const when = new When(form.day, form.minutes, form.reminder);
-    const p = page(Logic.t(lang, 'edit_task'), onBack);
+// The whole form of a task, the same for a new one and for editing: title, all day, start,
+// end, repeat, reminder, note. A new task's dates follow the text of its title until one is
+// picked here (as in the app).
+// form: from Logic.newForm or Logic.itemForm; first: the form as it opened
+// on: {save(form), remove() (editing only), repeat(form), back()}
+export function taskPage(lang, isNew, form, first, on) {
+    const p = page(lang, Logic.t(lang, isNew ? 'add_task' : 'edit_task'), on.back);
     const title = entry(Logic.t(lang, 'name'), form.title, () => save(), {style_class: 'checkthat-entry checkthat-title-entry'});
     p.body.add_child(title);
+    const recognized = label('', {style_class: 'checkthat-dim checkthat-small checkthat-recognized'});
+    p.body.add_child(recognized);
 
-    const date = new FoldRow('x-office-calendar-symbolic', Logic.t(lang, 'date'), () => {
-        const body = vbox({x_expand: true, style_class: 'checkthat-fold-body'});
-        body.add_child(new MonthGrid(lang, when.day, day => {
-            when.setDay(day);
-            date.close();
-            changed();
-        }).actor);
-        body.add_child(chips([{value: '', label: Logic.t(lang, 'no_date'), selected: when.day === ''}], () => {
-            when.setDay('');
-            date.close();
+    // A change of the dates by hand; from then on the title no longer moves them
+    const change = next => {
+        form = Logic.formWith(next, {manual: true});
+        changed();
+    };
+
+    const allDayBox = vbox({x_expand: true});
+    p.body.add_child(allDayBox);
+    const start = new MomentRow(lang, Logic.t(lang, 'start'), {
+        noDate: true,
+        onDay: day => change(Logic.formWithStart(form, day, form.minutes)),
+        onMinutes: minutes => change(Logic.formWithStart(form, form.day, minutes)),
+    });
+    p.body.add_child(start.actor);
+    const addEnd = new FoldRow('x-office-calendar-symbolic', Logic.t(lang, 'end'), null, () => {
+        change(Logic.formWithEnd(form, true));
+        end.dayButton.grab_key_focus();
+    });
+    p.body.add_child(addEnd.actor);
+    const end = new MomentRow(lang, Logic.t(lang, 'end'), {
+        onDay: day => change(Logic.formWith(form, {endDay: day})),
+        onMinutes: minutes => change(Logic.formWith(form, {endMinutes: minutes})),
+        onRemove: () => {
+            end.close();
+            change(Logic.formWithEnd(form, false));
+            addEnd.button.grab_key_focus();
+        },
+    });
+    p.body.add_child(end.actor);
+    const problem = label(Logic.t(lang, 'end_before_start'), {style_class: 'checkthat-error checkthat-small checkthat-recognized'});
+    p.body.add_child(problem);
+
+    const repeat = new FoldRow('media-playlist-repeat-symbolic', Logic.t(lang, 'repeat'), null, () => on.repeat(form));
+    p.body.add_child(repeat.actor);
+    const reminder = new FoldRow('alarm-symbolic', Logic.t(lang, 'reminder'),
+        () => reminderChooser(lang, Logic.reminderChoices(form, first), form.reminder, key => {
+            form = Logic.formWith(form, {reminder: key});
+            reminder.close();
+            reminder.button.grab_key_focus();
             changed();
         }));
-        return body;
-    });
-    const time = new FoldRow('preferences-system-time-symbolic', Logic.t(lang, 'time'), () => timeChooser(lang, when, () => {
-        time.close();
-        changed();
-    }));
-    const reminder = new FoldRow('alarm-symbolic', Logic.t(lang, 'reminder'), () => reminderChooser(lang, when, () => {
-        reminder.close();
-        changed();
-    }));
-    for (const row of [date, time, reminder])
-        p.body.add_child(row.actor);
+    p.body.add_child(reminder.actor);
 
-    // Repeat: kept as it came from TickTick or the phone, not changed here
-    const repeat = hbox({style_class: 'checkthat-setting-line checkthat-static', x_expand: true});
-    repeat.add_child(new St.Icon({icon_name: 'media-playlist-repeat-symbolic', icon_size: 16, style_class: 'checkthat-setting-icon'}));
-    repeat.add_child(label(Logic.t(lang, 'repeat'), {style_class: 'checkthat-setting-title'}));
-    repeat.add_child(spacer());
-    repeat.add_child(label(form.repeat, {style_class: 'checkthat-setting-value'}));
-    p.body.add_child(repeat);
-
-    p.body.add_child(label(Logic.t(lang, 'notes'), {style_class: 'checkthat-field-title'}));
-    const notes = entry('', form.notes, null, {style_class: 'checkthat-entry checkthat-notes'});
+    const notes = entry(Logic.t(lang, 'note'), form.notes, null, {style_class: 'checkthat-entry checkthat-notes'});
+    notes.accessible_name = Logic.t(lang, 'note');
     notes.clutter_text.single_line_mode = false;
     notes.clutter_text.line_wrap = true;
     notes.clutter_text.activatable = false;
     notes.clutter_text.min_height = 52;  // about three lines, growing with the text
     p.body.add_child(notes);
 
+    if (!isNew)
+        p.buttons.add_child(button(Logic.t(lang, 'delete'), () => on.remove(), {style_class: 'button checkthat-button checkthat-destructive'}));
+    p.buttons.add_child(spacer());
+    if (isNew)
+        p.buttons.add_child(button(Logic.t(lang, 'cancel'), on.back));
+    const ok = primaryButton(Logic.t(lang, 'save'), () => save());
+    p.buttons.add_child(ok);
+
+    let allDayShown = null;
     function changed() {
-        date.setValue(when.day !== '' ? Logic.dayLabel(when.day, new Date(), lang) : Logic.t(lang, 'no_date'));
-        time.setValue(when.minutes >= 0 ? Logic.clockText(when.minutes) : Logic.t(lang, 'no_time'));
-        reminder.setValue(when.day !== '' ? Logic.reminderLabel(when.reminder, lang) : Logic.t(lang, 'needs_date'), when.day !== '');
+        const dated = form.day !== '';
+        const allDay = form.minutes < 0;
+        if (allDay !== allDayShown) {
+            const focused = allDayBox.get_first_child()?.has_key_focus();
+            allDayShown = allDay;
+            allDayBox.destroy_all_children();
+            const row = switchRow(Logic.capitalized(Logic.t(lang, 'all_day')), allDay,
+                turnedOn => change(Logic.formWithAllDay(form, turnedOn, new Date())));
+            allDayBox.add_child(row.actor);
+            if (focused)
+                row.actor.grab_key_focus();
+        }
+        const found = isNew ? Logic.formRecognized(form, new Date(), lang) : '';
+        recognized.text = `${Logic.t(lang, 'recognized')} ${found}`;
+        recognized.visible = found !== '';
+        start.setValue(form.day, form.minutes);
+        end.setValue(form.endDay, form.endMinutes);
+        end.actor.visible = form.endDay !== '';
+        addEnd.actor.visible = form.endDay === '';
+        const needsDate = Logic.t(lang, 'needs_date');
+        addEnd.setValue(dated ? Logic.t(lang, 'add') : needsDate, dated);
+        repeat.setValue(dated ? Logic.repeatText(form.rrule, lang) : needsDate, dated);
+        reminder.setValue(dated ? Logic.reminderLabel(form.reminder, lang) : needsDate, dated);
+        reminder.update();
+        const wrong = Logic.formProblem(form);
+        problem.visible = wrong === 'end';
+        ok.reactive = wrong === '';
+        ok.opacity = ok.reactive ? 255 : 128;
     }
-    changed();
 
     function save() {
-        if (title.get_text().trim() === '')
-            return;
-        onSave({title: title.get_text(), day: when.day, minutes: when.minutes, reminder: when.reminder, notes: notes.get_text()});
+        if (Logic.formProblem(form) === '')
+            on.save(form);
     }
 
-    const del = button(Logic.t(lang, 'delete'), () => onDelete(), {style_class: 'button checkthat-button checkthat-destructive'});
-    p.buttons.add_child(del);
+    title.clutter_text.connect('text-changed', () => {
+        const text = title.get_text();
+        form = isNew ? Logic.formWithText(form, text, new Date(), lang) : Logic.formWith(form, {title: text});
+        changed();
+    });
+    notes.clutter_text.connect('text-changed', () => {
+        form = Logic.formWith(form, {notes: notes.get_text()});
+    });
+    changed();
+    return {actor: p.actor, focus: title};
+}
+
+// How a task that starts on `day` repeats and until when; onApply(rrule) with OK
+export function repeatPage(lang, rrule, day, onApply, onBack) {
+    let panel = Logic.repeatPanel(rrule || null, day);
+    const p = page(lang, Logic.t(lang, 'repeat'), onBack);
+    const change = changes => {
+        panel = Logic.panelWith(panel, changes);
+        render();
+    };
+    const choices = vbox({x_expand: true});
+    const details = vbox({x_expand: true, style_class: 'checkthat-fold-body'});
+    p.body.add_child(choices);
+    p.body.add_child(details);
+
+    function setEnd(kind) {
+        change({until: kind === 'until' ? panel.until || day : '', count: kind === 'count' ? panel.count || 10 : 0});
+    }
+
+    // Every choice as a row of its own, ticked when chosen
+    function renderChoices() {
+        choices.destroy_all_children();
+        for (const key of ['never', 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY', 'custom']) {
+            rows[key] = choiceRow(Logic.t(lang, `repeat_${key}`), panel.choice === key, () => {
+                change({choice: key});
+                rows[key].grab_key_focus();
+            });
+            choices.add_child(rows[key]);
+        }
+    }
+    const rows = {};
+
+    function render() {
+        renderChoices();
+        details.destroy_all_children();
+        if (panel.choice === 'never')
+            return;
+        const own = panel.choice === 'custom';
+        if (own) {
+            // 'Každý 2. týden'
+            const every = hbox({x_expand: true, style_class: 'checkthat-other-time'});
+            const before = label('');
+            const units = vbox({x_expand: true});
+            const showUnits = () => {
+                before.text = Logic.t(lang, `every_${panel.freq}`, null, panel.interval);
+                units.destroy_all_children();
+                units.add_child(chips(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].map(freq => ({
+                    value: freq, selected: freq === panel.freq, label: Logic.t(lang, `unit_${freq}`, null, panel.interval),
+                })), freq => change({freq})));
+            };
+            every.add_child(before);
+            every.add_child(numberEntry(panel.interval, Logic.t(lang, 'repeat_custom'), interval => {
+                panel = Logic.panelWith(panel, {interval});
+                showUnits();
+            }));
+            const after = Logic.t(lang, 'after_interval');
+            if (after)
+                every.add_child(label(after));
+            showUnits();
+            details.add_child(every);
+            details.add_child(units);
+        }
+        if (panel.choice === 'WEEKLY' || (own && panel.kept === '' && panel.freq === 'WEEKLY')) {
+            const week = hbox({style_class: 'checkthat-week'});
+            Logic.t(lang, 'weekdays').forEach((name, i) => {
+                const on = panel.weekdays.includes(i);
+                const b = new St.Button({label: name, style_class: 'checkthat-day checkthat-weekday-pick', can_focus: true,
+                    accessible_name: Logic.t(lang, 'weekdays_long')[i]});
+                if (on) {
+                    b.add_style_pseudo_class('checked');
+                    b.style = `background-color: ${Look.accent}; color: #ffffff;`;
+                }
+                b.connect('clicked', () => {
+                    panel = Logic.panelWithWeekday(panel, i);
+                    render();
+                });
+                week.add_child(b);
+            });
+            details.add_child(week);
+        }
+        details.add_child(label(Logic.t(lang, 'repeat_end'), {style_class: 'checkthat-field-title'}));
+        const kind = panel.count > 0 ? 'count' : panel.until !== '' ? 'until' : 'never';
+        details.add_child(chips(['never', 'until', 'count'].map(key => ({
+            value: key, selected: key === kind, label: Logic.t(lang, `repeat_${key}`),
+        })), setEnd));
+        if (kind === 'until')
+            details.add_child(new MonthGrid(lang, panel.until, until => change({until: until < day ? day : until, count: 0})).actor);
+        else if (kind === 'count')
+            details.add_child(numberEntry(panel.count, Logic.t(lang, 'repeat_count'), count => {
+                panel = Logic.panelWith(panel, {count});
+            }));
+    }
+    render();
+
     p.buttons.add_child(spacer());
     p.buttons.add_child(button(Logic.t(lang, 'cancel'), onBack));
-    const ok = primaryButton(Logic.t(lang, 'save'), save);
-    p.buttons.add_child(ok);
-    const check = () => {
-        ok.reactive = title.get_text().trim() !== '';
-        ok.opacity = ok.reactive ? 255 : 128;
+    p.buttons.add_child(primaryButton(Logic.t(lang, 'ok'), () => onApply(Logic.panelRule(panel, day))));
+    return {actor: p.actor, focus: rows[panel.choice]};
+}
+
+// How far ahead the tasks and the background calendars show in each tab, on this computer;
+// ranges {tasks, background, calendar}, onPick(key, range)
+export function visibilityPage(lang, ranges, onPick, onBack) {
+    const p = page(lang, Logic.t(lang, 'visibility'), onBack);
+    const row = (key, title) => {
+        const fold = new FoldRow(null, Logic.t(lang, title), () => {
+            const body = vbox({x_expand: true});
+            for (const range of Logic.ranges(title === 'background')) {
+                body.add_child(choiceRow(Logic.rangeText(range, lang), range === ranges[key], () => {
+                    ranges = {...ranges, [key]: range};
+                    onPick(key, range);
+                    fold.close();
+                    fold.button.grab_key_focus();
+                    fold.setValue(Logic.rangeText(range, lang));
+                }));
+            }
+            return body;
+        }, null, true);
+        fold.setValue(Logic.rangeText(ranges[key], lang));
+        p.body.add_child(fold.actor);
+        return fold;
     };
-    title.clutter_text.connect('text-changed', check);
-    check();
-    return {actor: p.actor, focus: title};
+    const tab = title => p.body.add_child(label(Logic.t(lang, 'tab_named', {name: Logic.t(lang, title)}), {style_class: 'checkthat-field-title'}));
+    tab('title');
+    const first = row('tasks', 'title');
+    row('background', 'background');
+    tab('title_calendar');
+    row('calendar', 'background');
+    return {actor: p.actor, focus: first.button};
+}
+
+// The settings: visibility, the background calendars, syncing, and the way to the system's own window with the
+// server, language and look. update(text, calendars) shows how the last sync went and how many
+// calendars are shown.
+export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, onVisibility, onCalendars, onSync, onMore, onBack) {
+    const p = page(lang, Logic.t(lang, 'settings'), onBack);
+    const settingRow = (picture, title, sub, onClick, arrow) => {
+        const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
+        line.add_child(typeof picture === 'string' ? icon(picture, 16, {style_class: 'checkthat-setting-icon'}) : picture);
+        const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        texts.add_child(label(title, {style_class: 'checkthat-setting-title'}));
+        const under = para(sub, {style_class: 'checkthat-dim checkthat-small'});
+        texts.add_child(under);
+        line.add_child(texts);
+        if (arrow)
+            line.add_child(icon('pan-end-symbolic', 12, {style_class: 'checkthat-setting-icon'}));
+        const row = rowButton(line, onClick, 'checkthat-row checkthat-setting');
+        row.accessible_name = title;
+        p.body.add_child(row);
+        return {row, under};
+    };
+    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['title', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility, true);
+    const calendars = settingRow(calendarsIcon, Logic.t(lang, 'background'), '', onCalendars, true);
+    const sync = settingRow('view-refresh-symbolic', Logic.t(lang, 'sync'), '', onSync, false);
+    for (const {row} of [calendars, sync]) {
+        row.reactive = configured;
+        row.opacity = configured ? 255 : 128;
+    }
+    settingRow('emblem-system-symbolic', Logic.t(lang, 'more_settings'),
+        ['server', 'language', 'look'].map(key => Logic.t(lang, key)).join(' · '), onMore, true);
+    const update = (text, shown) => {
+        calendars.under.text = shown;
+        calendars.row.accessible_name = `${Logic.t(lang, 'background')}: ${shown}`;
+        sync.under.text = text;
+        sync.under.visible = text !== '';
+        sync.row.accessible_name = `${Logic.t(lang, 'sync')}: ${text}`;
+    };
+    return {actor: p.actor, focus: visibility.row, update};
 }
 
 // Adding or editing a countdown: name, date, birthday, known year, reminders; Delete
 export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
     const state = Object.assign({}, form);
-    const p = page(Logic.t(lang, editing ? 'edit_countdown' : 'add_countdown'), onBack);
+    const p = page(lang, Logic.t(lang, editing ? 'edit_countdown' : 'add_countdown'), onBack);
     const name = entry(Logic.t(lang, 'name'), state.name, () => save(), {style_class: 'checkthat-entry checkthat-title-entry'});
     p.body.add_child(name);
 
@@ -216,34 +382,47 @@ export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
     return {actor: p.actor, focus: name};
 }
 
-// A background calendar's event: read-only, with a link that hides its whole calendar
-export function eventPage(lang, detail, onHide, onBack) {
-    const p = page(detail.label, onBack);
-    const head = hbox({x_expand: true, style_class: 'checkthat-event-head'});
-    head.add_child(new St.Widget({style_class: 'checkthat-stripe-big', style: `background-color: ${detail.color};`}));
-    head.add_child(para(detail.title, {style_class: 'checkthat-event-title', x_expand: true}));
-    p.body.add_child(head);
-    const line = (iconName, text, dim = false) => {
+// A background calendar's event, read-only: when, where, how it repeats, its description; below,
+// hiding its whole calendar and a new task with its title and time
+export function eventPage(lang, detail, onHide, onTask, onBack) {
+    const p = page(lang, detail.title, onBack);
+    const from = hbox({x_expand: true, style_class: 'checkthat-event-line'});
+    from.add_child(new St.Widget({style_class: 'checkthat-dot', style: `background-color: ${detail.color};`, y_align: Clutter.ActorAlign.CENTER}));
+    from.add_child(label(detail.label, {x_expand: true, style_class: 'checkthat-dim'}));
+    p.body.add_child(from);
+    const line = (name, text) => {
         if (!text)
             return;
         const row = hbox({x_expand: true, style_class: 'checkthat-event-line'});
-        row.add_child(new St.Icon({icon_name: iconName, icon_size: 16, style_class: 'checkthat-setting-icon', y_align: Clutter.ActorAlign.START}));
-        row.add_child(para(text, {x_expand: true, style_class: dim ? 'checkthat-dim' : ''}));
+        row.add_child(label(Logic.t(lang, name), {style_class: 'checkthat-event-label checkthat-dim', y_align: Clutter.ActorAlign.START}));
+        row.add_child(para(text, {x_expand: true}));
         p.body.add_child(row);
     };
-    line('x-office-calendar-symbolic', detail.when);
-    line('mark-location-symbolic', detail.location);
-    line('media-playlist-repeat-symbolic', detail.repeat);
-    line('document-edit-symbolic', detail.notes, true);
-
-    const hide = new St.Button({
-        label: Logic.t(lang, 'hide_calendar', {name: detail.calendarName}), style_class: 'checkthat-link', can_focus: true,
-    });
-    hide.set_x_align(Clutter.ActorAlign.START);
-    hide.style = `color: ${Look.accent};`;
-    hide.connect('clicked', () => onHide(detail.calendarId));
-    p.buttons.add_child(hide);
-    p.buttons.add_child(spacer());
-    p.buttons.add_child(button(Logic.t(lang, 'close'), onBack));
+    line('time', detail.when);
+    line('place', detail.location);
+    line('repeat', detail.repeat);
+    line('note', detail.notes);
+    // (on more lines where a language's texts don't fit side by side)
+    p.buttons.add_child(wrapping([
+        button(Logic.t(lang, 'hide_calendar'), () => onHide(detail.calendarId)),
+        primaryButton(Logic.t(lang, 'create_task'), onTask),
+    ]));
     return {actor: p.actor};
+}
+
+// An open day of the calendar: its name, the field that adds to it, and what is on it
+// fill(list): puts the rows into the list; undo: the bar to take a change back
+export function dayPage(lang, title, field, fill, undo, onBack) {
+    const p = page(lang, title, onBack);
+    p.actor.insert_child_at_index(field.box, 1);
+    const area = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+    const scroll = p.body.get_parent();
+    const rows = vbox({style_class: 'checkthat-day-list', x_expand: true});
+    p.body.add_child(rows);
+    p.actor.remove_child(scroll);
+    area.add_child(scroll);
+    area.add_child(undo);
+    p.actor.insert_child_at_index(area, 2);
+    fill(rows, scroll);
+    return {actor: p.actor, focus: field.entry, update: () => fill(rows, scroll)};
 }

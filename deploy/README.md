@@ -75,7 +75,7 @@ docker exec checkthat checkthat token revoke phone
 docker exec checkthat checkthat token delete phone    # gone from the list, the name is free again
 ```
 
-Then connect the [Android app](../android/README.md), the [Plasma widget](../desktop/README.md) and the [Windows widget](../windows/README.md). For the widgets, `token create` prints the whole install command.
+Then connect the [Android app](../android/README.md) and the widget for [KDE Plasma](../desktop/README.md), [GNOME](../desktop/gnome/README.md), [Cinnamon](../desktop/cinnamon/README.md) or [Windows](../windows/README.md). For the widgets, `token create` prints the whole install command.
 
 The Windows widget (~67 MB) is not inside the image. The first time a Windows computer asks for it, the server downloads it from the GitHub release of its own version, checks it against the checksum built into the server, and keeps it in `/data/windows/`. A server without internet access can be given the file by hand: put `checkthat-windows.zip` from the release into `/data/windows/<version>/`.
 
@@ -85,7 +85,7 @@ The Windows widget (~67 MB) is not inside the image. The first time a Windows co
 docker compose pull && docker compose up -d
 ```
 
-[Watchtower](https://github.com/containrrr/watchtower) or similar tools work too. The API only ever grows, so devices on an older version keep syncing.
+Tools that update containers by themselves work too. The API only ever grows, so devices on an older version keep syncing.
 
 ## Overview
 
@@ -94,7 +94,7 @@ docker exec checkthat checkthat status
 ```
 
 ```
-CheckThat 0.7.0
+CheckThat 0.18.0
 
   Items       42 (18 open)
   Countdowns  13
@@ -107,7 +107,7 @@ CheckThat 0.7.0
 
 ## Background calendars
 
-Other people's calendars in iCalendar format (.ics) – a timetable, shifts, public holidays – appear beside your own items in their own colour, read-only. Add them in the Android app (Calendar → Background calendars, the calendar with a link at the top) or on the server:
+Other people's calendars in iCalendar format (.ics) – a timetable, shifts, public holidays – appear beside your own items in their own colour, read-only. Add them in the Android app or a desktop widget (Calendar → Background calendars, the calendar with a link at the top) or on the server:
 
 ```bash
 docker exec checkthat checkthat calendar add Timetable https://example.com/timetable.ics --color teal
@@ -118,7 +118,7 @@ docker exec checkthat checkthat calendar remove Shifts
 ```
 
 - An address (`https://`, `http://` or `webcal://`) is downloaded again every hour; when it fails, the last good events stay and `checkthat status` shows the error. A file stays as it is until you upload a newer one to the same calendar.
-- Colours: `teal`, `orange`, `pink`, `lightblue`, `green`, `red`, `yellow`, `grey` (blue belongs to your own items). Without `--color` the first unused one is taken.
+- Colours: `teal`, `orange`, `pink`, `lightblue`, `green`, `red`, `yellow`, `grey`, `blue`, `violet`, `lime`, `brown`, `burgundy`, `salmon`, `mint`, `lavender`. Without `--color` the first unused one is taken.
 - Repeating events are expanded one year back and one year ahead. Calendars are part of the live copies, backups and restores.
 
 ## Live copies of the data

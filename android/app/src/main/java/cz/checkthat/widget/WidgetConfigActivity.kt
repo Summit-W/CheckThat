@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import cz.checkthat.ui.Group
 import cz.checkthat.ui.GroupLine
+import cz.checkthat.ui.GroupTitle
 import cz.checkthat.ui.PageHint
 import cz.checkthat.ui.ROW_SHAPE
 import cz.checkthat.ui.SettingRow
@@ -60,7 +61,10 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import cz.checkthat.R
 import cz.checkthat.logic.Row
+import cz.checkthat.logic.ShowRange
 import cz.checkthat.logic.T
+import cz.checkthat.logic.Visibility
+import cz.checkthat.logic.text
 import java.time.LocalTime
 import cz.checkthat.repo
 import cz.checkthat.ui.CheckThatTheme
@@ -85,15 +89,17 @@ class WidgetConfigActivity : ComponentActivity() {
         setContent {
             CheckThatTheme {
                 var look by remember { mutableStateOf<WidgetLook?>(null) }
+                var visibility by remember { mutableStateOf<Visibility?>(null) }
                 var shared by remember { mutableStateOf(true) }
                 val sample = rememberSample()
                 LaunchedEffect(Unit) {
                     shared = Widgets.looks(applicationContext, placing = widgetId).shared
+                    visibility = Widgets.visibility(applicationContext, widgetId, kind)
                     look = Widgets.look(applicationContext, widgetId)
                 }
                 look?.let { current ->
                     WidgetSettings(
-                        kind, current, shared, sample, onLook = { look = it },
+                        kind, current, visibility, shared, sample, onLook = { look = it },
                         onSaveLook = {
                             // (the state, not `current`: this comes right after the change, before it is drawn)
                             val new = look ?: current
@@ -104,9 +110,13 @@ class WidgetConfigActivity : ComponentActivity() {
                             shared = on
                             changeWidgets { Widgets.setLooks(it, WidgetLooks(on, current)) }
                         },
-                        onRanges = { new ->
-                            look = new
-                            changeWidgets { Widgets.setRanges(it, new, widgetId) }
+                        onTasks = { range ->
+                            visibility = visibility?.copy(tasks = range)
+                            changeWidgets { Widgets.setTasks(it, kind, range, widgetId) }
+                        },
+                        onBackground = { range ->
+                            visibility = visibility?.copy(background = range)
+                            changeWidgets { Widgets.setBackground(it, kind, range, widgetId) }
                         }, onDone = ::finish,
                     )
                 }
@@ -126,11 +136,11 @@ internal fun Context.changeWidgets(change: suspend (Context) -> Unit) {
 internal fun rememberSample(): List<Row> {
     val repo = LocalContext.current.repo
     var sample by remember { mutableStateOf(emptyList<Row>()) }
-    LaunchedEffect(Unit) { sample = widgetSections(repo.openItems(), WidgetLook()).flatMap { it.rows }.take(2) }
+    LaunchedEffect(Unit) { sample = widgetSections(repo.openItems(), ShowRange.Week).flatMap { it.rows }.take(2) }
     return sample
 }
 
-/** The three widgets share one settings screen; only Agenda has the ranges. */
+/** The three widgets share one settings screen; Agenda and Week have the ranges. */
 enum class WidgetKind(val receiver: Class<out GlanceAppWidgetReceiver>) {
     Agenda(AgendaWidgetReceiver::class.java),
     Countdowns(CountdownsWidgetReceiver::class.java),
@@ -151,13 +161,16 @@ enum class WidgetKind(val receiver: Class<out GlanceAppWidgetReceiver>) {
 /** The settings of one widget; [shared]: its background and text are those of all widgets. */
 @Composable
 fun WidgetSettings(
-    kind: WidgetKind, look: WidgetLook, shared: Boolean, sample: List<Row>, onLook: (WidgetLook) -> Unit, onSaveLook: () -> Unit,
-    onShared: (Boolean) -> Unit, onRanges: (WidgetLook) -> Unit, onDone: () -> Unit, system: SystemColors = systemColors(LocalContext.current),
+    kind: WidgetKind, look: WidgetLook, visibility: Visibility?, shared: Boolean, sample: List<Row>, onLook: (WidgetLook) -> Unit, onSaveLook: () -> Unit,
+    onShared: (Boolean) -> Unit, onTasks: (ShowRange) -> Unit, onBackground: (ShowRange?) -> Unit, onDone: () -> Unit, system: SystemColors = systemColors(LocalContext.current),
 ) = Subpage(T.widgetTitle(kind.title), if (shared) T.widgetLookSubtitle else look.summary, onDone, { WideButton(T.done, onClick = onDone) }) {
     WidgetPreview(kind, look, sample, system)
     LookGroup(look, onLook, onSaveLook)
     SharedLookGroup(shared, onShared)
-    if (kind == WidgetKind.Agenda) RangeGroup(look, onRanges)
+    if (kind != WidgetKind.Countdowns && visibility != null) {
+        GroupTitle(T.visibility)
+        RangeGroup(visibility, onTasks, onBackground)
+    }
 }
 
 /** The shared look, opened from Settings. When every widget has its own, the preview shows what the switch would give them. */
@@ -205,24 +218,25 @@ private fun SharedLookGroup(shared: Boolean, onShared: (Boolean) -> Unit) {
 private fun SwitchSetting(icon: Int, title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit) =
     SettingRow(icon, title, detail, Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange)) { Switch(on, onCheckedChange = null) }
 
-/** How far ahead Agenda shows tasks and background calendars */
+/** How far ahead a widget shows tasks and background calendars */
 @Composable
-internal fun RangeGroup(look: WidgetLook, onRanges: (WidgetLook) -> Unit) = Group {
-    RangeRow(R.drawable.ic_agenda, T.showTasks, look.range, WidgetRange.entries) { onRanges(look.copy(range = it!!)) }
+private fun RangeGroup(visibility: Visibility, onTasks: (ShowRange) -> Unit, onBackground: (ShowRange?) -> Unit) = Group {
+    RangeRow(R.drawable.ic_agenda, T.tasks, visibility.tasks, ShowRange.entries) { onTasks(it!!) }
     GroupLine()
-    RangeRow(R.drawable.ic_calendar_link, T.showBackground, look.backgroundRange, listOf(null) + WidgetRange.entries) { onRanges(look.copy(backgroundRange = it)) }
+    RangeRow(R.drawable.ic_calendar_link, T.backgroundCalendars, visibility.background, BACKGROUND_RANGES, onBackground)
 }
 
-/** A setting picked from a menu: its name, and the choice below it (null: hidden). */
+/** What background calendars can be set to; null: not shown */
+internal val BACKGROUND_RANGES: List<ShowRange?> = listOf(null) + ShowRange.entries
+
+/** A setting picked from a menu: its name, and the choice below it. */
 @Composable
-private fun RangeRow(icon: Int, label: String, value: WidgetRange?, choices: List<WidgetRange?>, onPick: (WidgetRange?) -> Unit) {
+private fun RangeRow(icon: Int, label: String, value: ShowRange?, choices: List<ShowRange?>, onPick: (ShowRange?) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        SettingRow(icon, label, value?.label ?: T.rangeOff, onClick = { menu = true })
+        SettingRow(icon, label, value.text, onClick = { menu = true })
         DropdownMenu(menu, onDismissRequest = { menu = false }, offset = DpOffset(ROW_PADDING, 0.dp)) {
-            choices.forEach { choice ->
-                DropdownMenuItem(text = { Text(choice?.label ?: T.rangeOff) }, onClick = { menu = false; onPick(choice) })
-            }
+            choices.forEach { choice -> DropdownMenuItem(text = { Text(choice.text) }, onClick = { menu = false; onPick(choice) }) }
         }
     }
 }

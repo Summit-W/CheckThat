@@ -46,4 +46,27 @@ public class HotkeyTest
             File.Delete(file);
         }
     }
+
+    [Fact]
+    public void VisibilityIsKeptAndTheOldSwitchBecomesIt()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, """{"server": "http://a", "show_background": false}""");
+            var old = Settings.Load(file);
+            Assert.Equal(("all", "none", "none"), (old.TaskRange, old.BackgroundRange, old.CalendarRange));
+            old.CalendarRange = "month";
+            old.Save(file);
+            var kept = Settings.Load(file);
+            Assert.Equal(("all", "none", "month"), (kept.TaskRange, kept.BackgroundRange, kept.CalendarRange));
+            File.WriteAllText(file, """{"task_range": "none", "background_range": "year"}""");
+            var odd = Settings.Load(file);
+            Assert.Equal(("all", "week", "all"), (odd.TaskRange, odd.BackgroundRange, odd.CalendarRange));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }

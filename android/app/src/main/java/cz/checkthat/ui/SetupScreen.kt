@@ -147,7 +147,7 @@ private fun StepPage(number: Int, title: String, onBack: () -> Unit, bottom: @Co
 
 @Composable
 fun SetupIntro(onStart: () -> Unit, onRunning: () -> Unit) = Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding()) {
-    PageHeader("CheckThat", { HeaderLine(T.introSubtitle) }) {}
+    PageHeader(PageTop("CheckThat") { HeaderLine(T.introSubtitle) }, onSettings = null)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 20.dp)) {
         PageText(T.introText)
         GroupTitle(T.steps)

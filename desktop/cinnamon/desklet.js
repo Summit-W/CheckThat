@@ -114,7 +114,13 @@ class CheckThatDesklet extends Desklet.Desklet {
         this._labels(this._saved('language', ''));
         this.settings = new Settings.DeskletSettings(this, UUID, id);
 
-        this.store = new Store({lang: this._lang(), showBackground: this.settings.getValue('show-background')});
+        // Up to 0.18 one switch hid the background calendars
+        if (this.settings.getValue('show-background') === false) {
+            this.settings.setValue('background-range', 'none');
+            this.settings.setValue('calendar-range', 'none');
+            this.settings.setValue('show-background', true);
+        }
+        this.store = new Store({lang: this._lang()});
         this.view = new View(this.store, new PageSetting(this.settings), this._dir, () => this.configureDesklet());
         this._card = new St.Bin({child: this.view.actor});
         this.setContent(this._card);
@@ -137,12 +143,12 @@ class CheckThatDesklet extends Desklet.Desklet {
                 this.store.setLang(this._lang());
                 this._labels(this.settings.getValue('language'));
             }),
-            this.settings.connect('changed::show-background', () =>
-                this.store.setShowBackground(this.settings.getValue('show-background'))),
             this.settings.connect('changed::opacity', () => this._look()),
             this.settings.connect('changed::add-shortcut', () => this._bindShortcut()),
         ];
         this.view.onDismissed = () => this._release();
+        // The system's window for a file needs the keyboard
+        this.view.onPicking = picking => picking && this._release();
         this._keyboard();
         this._bindShortcut();
         this._configure();
@@ -210,7 +216,6 @@ class CheckThatDesklet extends Desklet.Desklet {
                 'head-look': label(text('look')),
                 'language': Object.assign(label(text('language')), {options}),
                 'opacity': label(text('opacity')),
-                'show-background': label(text('background'), text('background_help')),
                 'head-keys': label(text('shortcut')),
                 'add-shortcut': label(text('shortcut')),
                 'shortcut-taken-label': label(Logic.t(lang, 'shortcut_taken', {shortcut: shortcutLabel(this._saved('add-shortcut', ''))})),

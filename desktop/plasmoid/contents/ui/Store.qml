@@ -21,7 +21,10 @@ Item {
     property string token
     property string lang: "cs"
     property string zone: Logic.systemZone()
-    property bool showBackground: true
+    // How far ahead the tasks, their background events and the calendar's ones show (Logic.ranges)
+    property string taskRange: "all"
+    property string backgroundRange: "week"
+    property string calendarRange: "all"
 
     readonly property bool configured: serverUrl !== "" && token !== ""
     property var cache: Logic.upgradeCache(null)
@@ -33,7 +36,8 @@ Item {
     property bool offline: false
     property string error: ""
     property string notice: ""
-    property string lastUpdate: ""
+    property var lastSync: null     // a Date
+    property var undo: null         // {kind, before, after, text}: what the bar offers to take back
     property var counts: ({ overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0 })
     property var collapsed: ({})    // group → true when folded away
     property int countdownsToday: 0
@@ -43,6 +47,9 @@ Item {
     readonly property string statusText: notice !== "" ? notice
         : offline ? Logic.t(lang, "offline") + (waitingCount ? " · " + Logic.t(lang, "waiting", { n: waitingCount }) : "")
         : error
+    // Under 'Synchronizovat' in the settings
+    readonly property string syncText: Logic.syncText({ configured: configured, busy: busy, offline: offline, error: error,
+                                                        waiting: waitingCount, lastSync: lastSync }, new Date(), lang)
     readonly property int waitingCount: outbox.length + countdownOutbox.length
     property alias model: rows
     property alias countdownModel: countdownRows
@@ -50,6 +57,8 @@ Item {
     property string countdownSignature: ""
     property var shown: []          // what the list shows, as plain data
     property string shownSignature: ""
+    property string today: Logic.isoDay(new Date())
+    property int revision: 0        // counts the changes of what the calendar shows
     property var inFlight: []
 
     ListModel {
@@ -110,6 +119,8 @@ Item {
         collapsed = load("collapsed", {})
         offline = false
         error = ""
+        lastSync = null
+        undo = null
         shownSignature = ""
         countdownSignature = ""
         rebuild()
@@ -120,6 +131,8 @@ Item {
 
     function rebuild() {
         var now = new Date()
+        today = Logic.isoDay(now)
+        revision++
         var countdownList = Logic.countdownRows(cache.countdowns, now, lang)
         countdownsToday = countdownList.filter(function (row) { return row.days === 0 }).length
         var countdownSig = JSON.stringify(countdownList)
@@ -130,7 +143,7 @@ Item {
             for (var c = 0; c < countdownList.length; c++)
                 countdownRows.append(countdownList[c])
         }
-        var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, showBackground)
+        var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, taskRange, backgroundRange)
         counts = Logic.groupCounts(list)
         var visible = Logic.visibleRows(list, collapsed)
         var signature = JSON.stringify(visible)
@@ -141,6 +154,17 @@ Item {
         rows.clear()
         for (var i = 0; i < visible.length; i++)
             rows.append(visible[i])
+    }
+
+    // ── the calendar ─────────────────────────────────────────
+
+    // (revision: what the binding that calls it waits for)
+    function weekBars(monday, revision) {
+        return Logic.weekBars(cache.items, cache.calendars, events, monday, new Date(), lang, calendarRange)
+    }
+
+    function dayRows(day, revision) {
+        return Logic.dayRows(cache.items, cache.calendars, events, day, new Date(), lang, calendarRange)
     }
 
     function toggleGroup(group) {
@@ -184,8 +208,11 @@ Item {
     }
 
     function deleteItem(id) {
-        if (cache.items[id])
-            putItem(Logic.deletedVersion(cache.items[id], new Date()))
+        var item = cache.items[id]
+        if (!item)
+            return
+        putItem(Logic.deletedVersion(item, new Date()))
+        offerUndo("items", item)
     }
 
     function putCountdown(cd) {
@@ -216,8 +243,11 @@ Item {
     }
 
     function deleteCountdown(id) {
-        if (cache.countdowns[id])
-            putCountdown(Logic.deletedVersion(cache.countdowns[id], new Date()))
+        var cd = cache.countdowns[id]
+        if (!cd)
+            return
+        putCountdown(Logic.deletedVersion(cd, new Date()))
+        offerUndo("countdowns", cd)
     }
 
     function complete(id) {
@@ -228,8 +258,17 @@ Item {
         save("cache", cache)
         save("outbox", outbox)
         notice = ""
+        offerUndo("items", item)
         // The row goes a moment later, so the tick can be seen
         tickDelay.restart()
+    }
+
+    // The tick of a finished item taken off, in the calendar
+    function reopen(id) {
+        if (!cache.items[id])
+            return
+        undo = null  // (it offered to take back the same tick)
+        putItem(Logic.reopenedVersion(cache.items[id], new Date()))
     }
 
     Timer {
@@ -241,11 +280,43 @@ Item {
         }
     }
 
+    // ── taking a change back ─────────────────────────────────
+
+    // For six seconds, or until the next change that can be taken back
+    function offerUndo(kind, before) {
+        var after = cache[kind][before.id]
+        undo = { kind: kind, before: before, after: after, text: Logic.undoLabel(before, after, new Date(), lang) }
+        undoTimer.restart()
+    }
+
+    // The record as it was before; not when something else changed it since
+    function takeBack() {
+        var was = undo
+        undo = null
+        if (!was)
+            return
+        var current = cache[was.kind][was.before.id]
+        if (!Logic.canUndo(current, was.after))
+            return
+        var back = Logic.undoneVersion(was.before, was.after, new Date())
+        if (was.kind === "items")
+            putItem(back)
+        else
+            putCountdown(back)
+    }
+
+    Timer {
+        id: undoTimer
+        interval: 6000
+        onTriggered: store.undo = null
+    }
+
     // ── talking to the server ────────────────────────────────
 
-    function request(method, path, body, done, failed) {
+    // options: {type, timeout} for a file, and for what the server downloads itself
+    function request(method, path, body, done, failed, options) {
         var xhr = new XMLHttpRequest()
-        var entry = { xhr: xhr, started: Date.now(), finished: false }
+        var entry = { xhr: xhr, started: Date.now(), timeout: options && options.timeout || 15000, finished: false }
         var mine = round
         entry.finish = function (ok, value) {
             if (entry.finished || mine !== round)
@@ -268,7 +339,8 @@ Item {
             if (xhr.status === 0)
                 return entry.finish(false, { status: 0, text: "" })
             if (xhr.status >= 300)
-                return entry.finish(false, { status: xhr.status, text: String(xhr.responseText).trim().slice(0, 200) })
+                return entry.finish(false, { status: xhr.status, text: String(xhr.responseText).trim().slice(0, 200),
+                                             code: Logic.problemCode(xhr.responseText) })
             var value
             try {
                 value = JSON.parse(xhr.responseText)
@@ -283,12 +355,12 @@ Item {
         if (body === undefined) {
             xhr.send()
         } else {
-            xhr.setRequestHeader("Content-Type", "application/json")
-            xhr.send(JSON.stringify(body))
+            xhr.setRequestHeader("Content-Type", options && options.type || "application/json")
+            xhr.send(options && options.type ? body : JSON.stringify(body))
         }
     }
 
-    // Gives up on a request the server doesn't answer within 15 s
+    // Gives up on a request the server doesn't answer in time
     Timer {
         interval: 1000
         repeat: true
@@ -296,7 +368,7 @@ Item {
         onTriggered: {
             var now = Date.now()
             store.inFlight.forEach(function (entry) {
-                if (now - entry.started > 15000) {
+                if (now - entry.started > entry.timeout) {
                     entry.xhr.abort()
                     entry.finish(false, { status: 0, text: "" })
                 }
@@ -330,7 +402,7 @@ Item {
         if (!problem) {
             offline = false
             error = ""
-            lastUpdate = Qt.formatTime(new Date(), "H:mm")
+            lastSync = new Date()
         } else if (problem.status === 0) {
             offline = true
         } else {
@@ -352,21 +424,80 @@ Item {
         return Logic.eventDetail(cache.calendars, events, key, lang)
     }
 
-    // Hidden everywhere: a setting kept on the server
+    // Hidden everywhere, from an event's detail: the same as its switch turned off
     function hideCalendar(id) {
-        if (!cache.calendars[id])
-            return
-        request("POST", "/api/v1/calendars/" + encodeURIComponent(id), { hidden: true }, function (calendar) {
-            if (calendar && calendar.id === id)
-                cache.calendars[id] = calendar
-            else
-                cache.calendars[id].hidden = true
-            save("cache", cache)
-            shownSignature = ""
-            rebuild()
+        setCalendarShown(id, false, function (problem) {
+            if (problem)
+                notify(Logic.t(lang, "hide_failed", { error: Logic.calendarProblem(problem, lang).text }))
+        })
+    }
+
+    // Changes on the server; done(problem) with null when it went well
+    function sendCalendar(method, path, body, done, options) {
+        request(method, "/api/v1/calendars" + path, body, function (answer) {
+            (answer.calendars || [answer]).forEach(function (calendar) {
+                if (calendar.deleted_at)
+                    delete cache.calendars[calendar.id]
+                else
+                    cache.calendars[calendar.id] = calendar
+            })
+            calendarsChanged()
+            done(null)
+            refresh()  // (its events)
         }, function (problem) {
-            notify(Logic.t(lang, "hide_failed", { error: problem.status === 0 ? Logic.t(lang, "offline")
-                                                  : problem.status + (problem.text ? " " + problem.text : "") }))
+            done(problem)
+            if (problem.status === 0)
+                refresh()  // (the server may have taken it all the same)
+        }, options || { timeout: 45000 })
+    }
+
+    function calendarsChanged() {
+        save("cache", cache)
+        shownSignature = ""
+        rebuild()
+    }
+
+    readonly property var icsFile: ({ type: "text/calendar; charset=utf-8", timeout: 45000 })
+
+    function addCalendar(form, file, done) {
+        var fields = Logic.newCalendarFields(form)
+        if (!form.fromFile)
+            return sendCalendar("POST", "", fields, done)
+        sendCalendar("POST", "?" + Object.keys(fields).map(key => key + "=" + encodeURIComponent(fields[key])).join("&"), file, done, icsFile)
+    }
+
+    function changeCalendar(id, changes, done) {
+        sendCalendar("POST", "/" + encodeURIComponent(id), changes, done)
+    }
+
+    function setCalendarShown(id, shown, done) {
+        changeCalendar(id, { hidden: !shown }, done)
+    }
+
+    function uploadCalendar(id, file, done) {
+        sendCalendar("PUT", "/" + encodeURIComponent(id) + "/file", file, done, icsFile)
+    }
+
+    function refreshCalendar(id, done) {
+        sendCalendar("POST", "/" + encodeURIComponent(id) + "/refresh", {}, done)
+    }
+
+    function deleteCalendar(id, done) {
+        sendCalendar("DELETE", "/" + encodeURIComponent(id), undefined, done)
+    }
+
+    // Shown at once; back in the old order when the server doesn't take it
+    function orderCalendars(ids, done) {
+        var before = Logic.managedCalendars(cache.calendars).map(calendar => calendar.id)
+        cache.calendars = Logic.withOrder(cache.calendars, ids)
+        calendarsChanged()
+        sendCalendar("PUT", "/order", { ids: ids }, function (problem) {
+            // Not over a newer order
+            if (problem && Logic.managedCalendars(cache.calendars).map(calendar => calendar.id).join() === ids.join()) {
+                cache.calendars = Logic.withOrder(cache.calendars, before)
+                calendarsChanged()
+            }
+            done(problem)
         })
     }
 
@@ -386,7 +517,9 @@ Item {
 
     onServerUrlChanged: reload()
     onTokenChanged: refresh()
-    onShowBackgroundChanged: rebuild()
+    onTaskRangeChanged: rebuild()
+    onBackgroundRangeChanged: rebuild()
+    onCalendarRangeChanged: rebuild()
     onLangChanged: {
         shownSignature = ""
         countdownSignature = ""

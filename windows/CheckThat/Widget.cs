@@ -74,8 +74,17 @@ sealed class Widget
     void ApplySettings()
     {
         ShortcutTaken = !window.SetHotkey(Settings.Shortcut);
-        Store.Configure(Settings.Server, Settings.Token, Lang, Settings.ShowBackground);
+        Store.Configure(Settings.Server, Settings.Token, Lang);
+        Store.SetRanges(Settings.TaskRange, Settings.BackgroundRange, Settings.CalendarRange);
         ShowView();
+    }
+
+    /// <summary>How far ahead each tab shows, on this computer; applied at once.</summary>
+    public void SetRanges(string tasks, string background, string calendar)
+    {
+        (Settings.TaskRange, Settings.BackgroundRange, Settings.CalendarRange) = (tasks, background, calendar);
+        Save();
+        Store.SetRanges(tasks, background, calendar);
     }
 
     // The add shortcut: above the windows with the cursor in the add field; again, an
@@ -134,6 +143,27 @@ sealed class Widget
 
     // ── the windows inside the widget (one at a time) ─────────────
 
+    /// <summary>The system's window to choose an .ics file, over the widget; null when nothing was chosen.</summary>
+    public async Task<Windows.Storage.StorageFile?> PickCalendarFileAsync()
+    {
+        if (dialogOpen)
+            return null;
+        dialogOpen = true;
+        window.Holding = true;
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, window.Handle);
+            picker.FileTypeFilter.Add(".ics");
+            return await picker.PickSingleFileAsync();
+        }
+        finally
+        {
+            window.Holding = false;
+            dialogOpen = false;
+        }
+    }
+
     async Task WithDialog(Func<XamlRoot, Task> show)
     {
         if (dialogOpen || root.XamlRoot == null)
@@ -153,12 +183,29 @@ sealed class Widget
     {
         if (!Store.Cache.Items.TryGetValue(id, out var item))
             return;
-        var (answer, form) = await Dialogs.EditTaskAsync(xamlRoot, Lang, Rules.ItemForm(item, Lang));
+        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, Rules.ItemForm(item), isNew: false);
         if (answer == Dialogs.TaskAnswer.Save)
             Store.EditItem(id, form);
         else if (answer == Dialogs.TaskAnswer.Delete)
             Store.DeleteItem(id);
     });
+
+    /// <summary>The form of a new task with the text typed in an add field (<paramref name="day"/>: of an open day);
+    /// <paramref name="added"/> once it is saved.</summary>
+    public Task OpenNewTaskAsync(string text, string day, Action added) => WithDialog(async xamlRoot =>
+    {
+        if (await AddAsync(xamlRoot, Rules.NewForm(text, day, DateTimeOffset.Now, Lang)))
+            added();
+    });
+
+    async Task<bool> AddAsync(XamlRoot xamlRoot, ItemForm first)
+    {
+        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, first, isNew: true);
+        if (answer != Dialogs.TaskAnswer.Save)
+            return false;
+        Store.Add(Rules.NewFields(form, null, DateTimeOffset.Now, Lang));
+        return true;
+    }
 
     public Task OpenCountdownAsync(string? id, string name, Action? added) => WithDialog(async xamlRoot =>
     {
@@ -182,13 +229,16 @@ sealed class Widget
         var detail = Store.EventDetail(key);
         if (detail == null)
             return;
-        if (await Dialogs.ShowEventAsync(xamlRoot, Lang, detail))
+        var answer = await Dialogs.ShowEventAsync(xamlRoot, Lang, detail);
+        if (answer == Dialogs.EventAnswer.HideCalendar)
             await Store.HideCalendarAsync(detail.CalendarId);
+        else if (answer == Dialogs.EventAnswer.CreateTask && Rules.EventForm(Store.Cache.Calendars, Store.Events, key, Lang) is { } form)
+            await AddAsync(xamlRoot, form);
     });
 
     public Task OpenSettingsAsync() => WithDialog(async xamlRoot =>
     {
-        var form = new Dialogs.SettingsForm(Settings.Server, Settings.Token, Settings.Language, Settings.ShowBackground,
+        var form = new Dialogs.SettingsForm(Settings.Server, Settings.Token, Settings.Language,
             Startup.StartsAtLogin, Settings.Shortcut);
         // A new shortcut is tried right away, so the window can say when it is taken
         var changed = await Dialogs.SettingsAsync(xamlRoot, Lang, form, Version, ShortcutTaken,
@@ -201,7 +251,6 @@ sealed class Widget
         Settings.Server = changed.Server;
         Settings.Token = changed.Token;
         Settings.Language = changed.Language;
-        Settings.ShowBackground = changed.ShowBackground;
         Settings.Shortcut = changed.Shortcut;
         Save();
         Startup.SetStartAtLogin(changed.StartAtLogin);

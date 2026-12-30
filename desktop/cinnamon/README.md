@@ -1,18 +1,33 @@
 # CheckThat · Cinnamon desklet
 
-A desklet for Cinnamon 6 and newer (Linux Mint 21.3, 22 and later) that shows your open tasks and countdowns from a CheckThat server on a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere.
+A desklet for Cinnamon 6 and newer (Linux Mint 21.3, 22 and later) that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../README.md), [GNOME](../gnome/README.md) and [Windows](../../windows/README.md).
 
-The card has a Tasks / Countdowns switch and a ⋯ button (refresh, settings), an "Add a task…" field with a calendar for the day, time and reminder, and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done. Clicking a row opens it for editing (title, date, time, reminder, notes; Delete). Editing, the date of a new task, countdowns and the detail of a background calendar's event slide in as a page inside the card. While you type into the card it has the keyboard; Esc goes back to the list and from the list gives the keyboard back, as does a click outside the card.
+Three tabs show what the app shows:
 
-It follows your Cinnamon theme: a light or dark card, and the colour of Linux Mint's theme variants (Mint-Y-Aqua, …-Blue, …; Mint green otherwise). The card's opacity is adjustable.
+- **Tasks** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
+- **Calendar** – a month with the titles of your tasks and of the background calendars' events; a click on a day opens it.
+- **Countdowns** – birthdays and other yearly dates with the days left; they can be added, edited and deleted too.
 
-Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with a link that hides the whole calendar on all devices. The settings can switch them off.
+Reminders ring on the phone only. Without a connection to the server the widget keeps showing the stored tasks, and adding, ticking off, editing and deleting still work: the changes wait and are sent once the server is back.
 
-It runs inside Cinnamon, with no process of its own. The card is the GNOME extension's, so both always have the same features.
+It is a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere. Forms, an open day, details and the settings slide in as a page inside the card. While you type into the card it has the keyboard; Esc on a tab or a click outside the card gives it back. It follows your Cinnamon theme: a light or dark card, and the colour of Linux Mint's theme variants (Mint-Y-Aqua, …-Blue, …; Mint green otherwise). The card's opacity is adjustable.
+
+It runs inside Cinnamon, with no process of its own.
+
+## Requirements
+
+- Cinnamon 6 or newer and `curl`
+- a running [CheckThat server](../../deploy/README.md) the computer can reach
 
 ## Install
 
-Use the same command as for Plasma (see [`../README.md`](../README.md)). The installer finds Cinnamon by itself (`XDG_CURRENT_DESKTOP`):
+**1. On the server,** create a token for the computer:
+
+```bash
+docker exec checkthat checkthat token create laptop
+```
+
+**2. On the computer,** run the command it prints (with the address the computer reaches the server at). It finds Cinnamon by itself (`XDG_CURRENT_DESKTOP`):
 
 ```bash
 curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
@@ -20,9 +35,39 @@ curl -fsSL http://<server>:<port>/desktop/install | sh -s <token>
 
 It installs the desklet, gives it the server address and token, puts it on the desktop and turns on automatic updates. The installer speaks English; the desklet follows the system language, another can be picked in its settings. If the installer is run outside the desktop (over ssh, for example), add `cinnamon` to be sure; the desklet then shows at the next login.
 
+## Controls
+
+| | |
+|---|---|
+| **Tasks** / **Calendar** / **Countdowns** | switches the tab (remembered) |
+| **Add a task…** and Enter | a new task; a recognized day and time show in the field, Esc discards the text |
+| calendar icon in the field | the whole form with the text typed so far |
+| **Super+Ctrl+T** (anywhere) | the card comes above the windows with the cursor in the add field; Enter or Esc puts it back |
+| check box | the task is done (on the phone too); a repeating one moves on to its next date |
+| a row | the same form for editing, with **Delete** |
+| **Undo** at the bottom | for six seconds after ticking off or deleting |
+| group heading | folds / unfolds the group |
+| in the calendar | ‹ ›, the wheel or Page Up / Page Down change the month, its name goes back to today; a click on a day (or the arrow keys and Enter) opens it |
+| an open day | what is on it, done tasks last, and a field that adds to that day; tasks can be ticked, unticked and edited (of a repeating one only the next date can be ticked) |
+| a row with a coloured stripe | detail of a background calendar's event, with **Hide calendar** and **Create as a task** |
+| **Add a countdown…** and Enter | a new countdown; its form has the date, birthday, known year and reminders |
+| the gear | the settings, see below |
+| Tab, Enter, Space, Esc | walk through everything, open, tick off, close the topmost page |
+
+## Background calendars
+
+Someone else's calendars (.ics) – a timetable, shifts, holidays – show their events in the Calendar and between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only, an event that is over leaves the tasks. **Hide calendar** in an event's detail hides the whole calendar on all devices.
+
+Add, edit, order, hide and delete them under the gear → **Background calendars**, or with the calendar with a link above the month: from an address (`https://` or `webcal://`), which the server refreshes every hour, or from an .ics file. This needs a connection to the server.
+
 ## Settings
 
-Under ⋯ → Configure… (or right-click the card → Configure…): server address, token, language (the system's or any of the 34), the card's opacity, whether background calendars are shown and the add shortcut (Super+Ctrl+T: the card comes above the windows with the cursor in the add field, Enter or Esc puts it back; one Cinnamon already uses shows a warning there). Changes apply at once; after a change of language the settings window itself switches at the next login.
+The gear opens them inside the widget:
+
+- **Visibility** – how far ahead tasks and background calendars show, for each tab: today and tomorrow, 7 days, 30 days or all; background calendars can be left out. It applies to this computer only.
+- **Background calendars** – see above.
+- **Sync** – syncs now and shows when it last did; otherwise every minute.
+- **More settings** – the desklet's window (also right-click the card → Configure…): server address, token, language (the system's or any of the 34), the card's opacity and the add shortcut (one Cinnamon already uses shows a warning there). Changes apply at once; after a change of language the window itself switches at the next login.
 
 ## Updates
 
@@ -56,7 +101,7 @@ settings-schema.json        the settings window (English; the desklet writes the
 stylesheet.css              added after the GNOME extension's stylesheet
 ```
 
-The card's content – `widget.js`, `pages.js`, `parts.js`, `store.js` – is the GNOME extension's ([`../gnome/`](../gnome/)), and the rules are the Plasma widget's `logic.js`. `../packaging/cinnamon-desklet.sh` puts the desklet together and turns those ES modules into what Cinnamon loads (its `require()`), so nothing is copied by hand. To try your working copy:
+The card's content – `widget.js`, `pages.js`, `calendar.js`, `calendars.js`, `parts.js`, `store.js` – is the GNOME extension's ([`../gnome/`](../gnome/)), and the rules are the Plasma widget's `logic.js`. `../packaging/cinnamon-desklet.sh` puts the desklet together and turns those ES modules into what Cinnamon loads (its `require()`), so nothing is copied by hand. To try your working copy:
 
 ```bash
 sh desktop/packaging/cinnamon-desklet.sh ~/.local/share/cinnamon/desklets/checkthat@summit-w

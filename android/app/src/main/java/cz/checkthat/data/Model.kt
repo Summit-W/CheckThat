@@ -97,7 +97,8 @@ data class BgCalendar(
 }
 
 /** The fixed colours a background calendar can have, in this order. */
-val BG_COLORS = listOf("#2FA39A", "#E08A3C", "#C26ACF", "#5BB8E8", "#6DAE4F", "#D9605A", "#C9A43A", "#8F889B")
+val BG_COLORS = listOf("#2FA39A", "#E08A3C", "#C26ACF", "#5BB8E8", "#6DAE4F", "#D9605A", "#C9A43A", "#8F889B",
+    "#5C7FD6", "#9A7BE0", "#A5B93B", "#A9795A", "#B04A6E", "#E89A86", "#6CCBA0", "#B5A2E6")
 
 fun bgArgb(hex: String): Long = 0xFF000000 or (hex.removePrefix("#").toLongOrNull(16) ?: 0x8F889B)
 

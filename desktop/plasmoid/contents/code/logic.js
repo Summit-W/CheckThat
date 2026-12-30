@@ -9,24 +9,18 @@
 var LANGUAGES = [["bs","Bosanski"],["ca","Català"],["cs","Čeština"],["da","Dansk"],["de","Deutsch"],["et","Eesti"],["en","English"],["es","Español"],["fr","Français"],["ga","Gaeilge"],["gl","Galego"],["hr","Hrvatski"],["it","Italiano"],["lv","Latviešu"],["lt","Lietuvių"],["hu","Magyar"],["nl","Nederlands"],["nb","Norsk bokmål"],["pl","Polski"],["pt","Português"],["ro","Română"],["sq","Shqip"],["sk","Slovenčina"],["sl","Slovenščina"],["fi","Suomi"],["sv","Svenska"],["tr","Türkçe"],["el","Ελληνικά"],["be","Беларуская"],["bg","Български"],["mk","Македонски"],["ru","Русский"],["sr","Српски"],["uk","Українська"]];
 var TEXTS = {
     en: {
-        title: "Tasks",
         add_placeholder: "Add a task…",
+        add_on: ["Add a task for Monday {d} {monthOf}…","Add a task for Tuesday {d} {monthOf}…","Add a task for Wednesday {d} {monthOf}…","Add a task for Thursday {d} {monthOf}…","Add a task for Friday {d} {monthOf}…","Add a task for Saturday {d} {monthOf}…","Add a task for Sunday {d} {monthOf}…"],
         date: "Date",
         time: "Time",
         reminder: "Reminder",
-        reminder_needs_date: "Reminder – select a date first",
         needs_date: "select a date first",
-        refresh: "Refresh",
-        more: "More options",
-        updated: "Refresh · updated {time}",
         today: "Today",
         tomorrow: "Tomorrow",
-        next_monday: "Next Monday",
         no_date: "No date",
         no_time: "No time",
         other_time: "Other time",
         ok: "OK",
-        clear: "Clear",
         add_hint: "Enter adds the task · Esc cancels",
         yesterday: "Yesterday",
         empty: "No open tasks",
@@ -39,6 +33,9 @@ var TEXTS = {
         not_configured_help: "Enter the server address and the access token in the widget settings.",
         configure: "Configure…",
         mark_done: "Mark as done",
+        undo_done: "Completed: {title}",
+        undo_deleted: "Deleted: {title}",
+        undo_next: "Next date: {when}",
         until: "until {when}",
         group_overdue: "Overdue",
         group_today: "Today",
@@ -60,6 +57,7 @@ var TEXTS = {
         add_countdown: "Add a countdown",
         edit_countdown: "Edit countdown",
         edit_task: "Edit task",
+        add_task: "Add a task",
         name: "Title",
         birthday: "Birthday",
         year_known: "Year known",
@@ -74,7 +72,9 @@ var TEXTS = {
         days_0: "today",
         days: {"one":"day","other":"days"},
         repeat: "Repeat",
-        repeat_shown: "{rule} (view only)",
+        repeat_end: "End of repeat",
+        repeat_until: "On a date",
+        repeat_count: "Number of occurrences",
         repeat_never: "Never",
         repeat_DAILY: "Daily",
         repeat_WEEKLY: "Weekly",
@@ -85,7 +85,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Every {n} month","other":"Every {n} months"},
         repeat_every_YEARLY: {"one":"Every {n} year","other":"Every {n} years"},
         repeat_custom: "Custom",
-        notes: "Description",
         delete: "Delete",
         cancel: "Cancel",
         save: "Save",
@@ -93,10 +92,15 @@ var TEXTS = {
         untitled: "untitled",
         all_day: "all day",
         read_only: "{calendar} · read-only",
-        hide_calendar: "Hide calendar {name}",
+        color: "Colour",
+        calendars_hint: "Click a calendar to edit it, drag it to change the order. The order sets the display priority. Changes apply on all devices.",
+        replace_address: "The calendar will no longer be downloaded from its address and its events will be replaced by the file. Continue?",
+        color_unsupported: "The server does not support this colour. Select another colour or update the server.",
+        place: "Location",
         hide_failed: "The calendar could not be hidden: {error}",
         close: "Close",
         settings: "Settings",
+        more_settings: "More settings",
         server: "Server",
         server_url: "Server address",
         server_url_tooltip: "The CheckThat server, e.g. http://server:16384",
@@ -108,8 +112,6 @@ var TEXTS = {
         language: "Language",
         language_system: "System language",
         background: "Background calendars",
-        background_help: "Events of background calendars between the tasks (today and the next 7 days)",
-        show_background: "Show background calendars",
         opacity: "Card opacity (%)",
         start_at_login: "Start at sign-in",
         shortcut: "Keyboard shortcut for adding",
@@ -120,6 +122,83 @@ var TEXTS = {
         custom_time: "Other time",
         form_label: "{label}:",
         plasma_description: "Open tasks from the CheckThat server",
+        start: "Start",
+        end: "End",
+        add: "Add",
+        remove_end: "Remove the end",
+        end_before_start: "The end is before the start",
+        recognized: "Recognized:",
+        note: "Note",
+        back: "Back",
+        undo: "Undo",
+        sync: "Sync",
+        syncing: "Syncing…",
+        synced: "Synced",
+        title_calendar: "Calendar",
+        nothing_planned: "No planned items",
+        done_lower: "done",
+        over: "over",
+        create_task: "Create as a task",
+        hide_calendar: "Hide calendar",
+        times_more: "{n}× more",
+        title: "Tasks",
+        visibility: "Visibility",
+        tab_named: "{name} tab",
+        rangeOff: "Do not show",
+        rangeShort: "Today and tomorrow",
+        rangeWeek: "Today, tomorrow and 7 days",
+        rangeMonth: "Today and 30 days",
+        rangeAll: "All",
+        calendars_shown: "Showing {n} of {total}",
+        no_calendars: "No calendars",
+        connect_calendar: "Connect an external calendar",
+        background_intro: "Events from external calendars (.ics) are shown together with your items and are read-only. The calendars are stored on the server and available on all devices.",
+        add_calendar: "Add calendar",
+        edit_calendar: "Edit calendar",
+        from_address: "From an address",
+        from_file: "From a file",
+        calendar_url: "Calendar address (.ics)",
+        calendar_url_hint: "webcal:// links are also supported. The server downloads the calendar immediately and then every hour.",
+        pick_file: "Choose an .ics file",
+        file_hint: "The events are stored unchanged. A newer file can be uploaded to the same calendar later.",
+        name_from_calendar: "From the calendar",
+        color_names: ["Teal","Orange","Pink","Light blue","Green","Red","Yellow","Grey","Blue","Violet","Lime","Brown","Burgundy","Salmon","Mint","Lavender"],
+        wallpaper_color: "Material You, colour {place} of {total}",
+        sample_event: "Maths lecture",
+        upload_newer: "Upload a newer file",
+        refresh_now: "Refresh now",
+        delete_calendars: {"one":"Delete {n} calendar?","other":"Delete {n} calendars?"},
+        delete_calendars_hint: "The events will be removed from all devices.",
+        move_up: "Move up",
+        move_down: "Move down",
+        show_calendar: "Show {name}",
+        uploaded_file: "Uploaded file",
+        updated: "updated {ago}",
+        just_now: "just now",
+        minutes_ago: "{n} min ago",
+        hours_ago: "{n} h ago",
+        today_lower: "today",
+        yesterday_lower: "yesterday",
+        retry_in_an_hour: "next attempt in an hour",
+        needs_server: "Server unavailable. Try again once the connection is restored.",
+        calendar_error_invalid_url: "Invalid calendar address",
+        calendar_error_unreachable: "The address is not responding",
+        calendar_error_http_status: "The address responded with an error",
+        calendar_error_not_ical: "Not an .ics calendar",
+        calendar_error_too_large: "The calendar exceeds the allowed size",
+        calendar_error_too_many_events: "The calendar exceeds the allowed number of events",
+        calendar_error_invalid_name: "Enter a name",
+        calendar_error_name_taken: "A calendar with this name already exists",
+        calendar_error_other: "The operation failed",
+        after_interval: "",
+        every_DAILY: "Every",
+        unit_DAILY: {"one":"day","other":"days"},
+        every_WEEKLY: "Every",
+        unit_WEEKLY: {"one":"week","other":"weeks"},
+        every_MONTHLY: "Every",
+        unit_MONTHLY: {"one":"month","other":"months"},
+        every_YEARLY: "Every",
+        unit_YEARLY: {"one":"year","other":"years"},
         weekdays: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
         weekdays_long: ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
         months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
@@ -131,27 +210,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "en",
-        ordinal_forms: {"one":"{n}st","two":"{n}nd","few":"{n}rd","other":"{n}th"}
+        ordinal_forms: {"one":"{n}st","two":"{n}nd","few":"{n}rd","other":"{n}th"},
+        rec_today: ["today","tonight"],
+        rec_tomorrow: ["tomorrow","tmrw"],
+        rec_after_tomorrow: ["day after tomorrow","the day after tomorrow"],
+        rec_before: ["at","on","from","until","till","by","for"]
     },
     cs: {
-        title: "Úkoly",
         add_placeholder: "Přidat úkol…",
+        add_on: ["Přidat na pondělí {d}. {monthOf}…","Přidat na úterý {d}. {monthOf}…","Přidat na středu {d}. {monthOf}…","Přidat na čtvrtek {d}. {monthOf}…","Přidat na pátek {d}. {monthOf}…","Přidat na sobotu {d}. {monthOf}…","Přidat na neděli {d}. {monthOf}…"],
         date: "Datum",
         time: "Čas",
         reminder: "Připomínka",
-        reminder_needs_date: "Připomínka – nejprve vyberte datum",
         needs_date: "nejprve vyberte datum",
-        refresh: "Obnovit",
-        more: "Další možnosti",
-        updated: "Obnovit · aktualizováno {time}",
         today: "Dnes",
         tomorrow: "Zítra",
-        next_monday: "Příští pondělí",
         no_date: "Bez data",
         no_time: "Bez času",
         other_time: "Jiný čas",
         ok: "OK",
-        clear: "Zrušit",
         add_hint: "Enter přidá úkol · Esc zruší",
         yesterday: "Včera",
         empty: "Žádné otevřené položky",
@@ -164,6 +241,9 @@ var TEXTS = {
         not_configured_help: "Zadejte adresu serveru a přístupový token v nastavení widgetu.",
         configure: "Nastavit…",
         mark_done: "Označit jako hotové",
+        undo_done: "Dokončeno: {title}",
+        undo_deleted: "Smazáno: {title}",
+        undo_next: "Další termín: {when}",
         until: "do {when}",
         group_overdue: "Prošlé",
         group_today: "Dnes",
@@ -185,6 +265,7 @@ var TEXTS = {
         add_countdown: "Přidat odpočet",
         edit_countdown: "Upravit odpočet",
         edit_task: "Upravit úkol",
+        add_task: "Přidat úkol",
         name: "Název",
         birthday: "Narozeniny",
         year_known: "Známý rok",
@@ -199,7 +280,9 @@ var TEXTS = {
         days_0: "dnes",
         days: {"one":"den","few":"dny","other":"dní"},
         repeat: "Opakování",
-        repeat_shown: "{rule} (pouze zobrazeno)",
+        repeat_end: "Konec opakování",
+        repeat_until: "K datu",
+        repeat_count: "Počet opakování",
         repeat_never: "Nikdy",
         repeat_DAILY: "Denně",
         repeat_WEEKLY: "Týdně",
@@ -210,7 +293,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Každý {n}. měsíc",
         repeat_every_YEARLY: "Každý {n}. rok",
         repeat_custom: "Vlastní",
-        notes: "Popisek",
         delete: "Smazat",
         cancel: "Zrušit",
         save: "Uložit",
@@ -218,10 +300,15 @@ var TEXTS = {
         untitled: "bez názvu",
         all_day: "celý den",
         read_only: "{calendar} · pouze pro čtení",
-        hide_calendar: "Skrýt kalendář {name}",
+        color: "Barva",
+        calendars_hint: "Klepnutím kalendář upravíte, tažením změníte pořadí. Pořadí určuje prioritu zobrazení. Změny platí na všech zařízeních.",
+        replace_address: "Kalendář se přestane stahovat z adresy a jeho události se nahradí obsahem souboru. Pokračovat?",
+        color_unsupported: "Server tuto barvu nepodporuje. Zvolte jinou barvu nebo aktualizujte server.",
+        place: "Místo",
         hide_failed: "Kalendář se nepodařilo skrýt: {error}",
         close: "Zavřít",
         settings: "Nastavení",
+        more_settings: "Další nastavení",
         server: "Server",
         server_url: "Adresa serveru",
         server_url_tooltip: "Server CheckThat, např. http://server:16384",
@@ -233,8 +320,6 @@ var TEXTS = {
         language: "Jazyk",
         language_system: "Podle systému",
         background: "Podkladové kalendáře",
-        background_help: "Události podkladových kalendářů mezi úkoly (dnes a příštích 7 dní)",
-        show_background: "Zobrazovat podkladové kalendáře",
         opacity: "Krytí karty (%)",
         start_at_login: "Spouštět po přihlášení",
         shortcut: "Klávesová zkratka pro přidání",
@@ -245,6 +330,83 @@ var TEXTS = {
         custom_time: "Jiný čas",
         form_label: "{label}:",
         plasma_description: "Otevřené úkoly ze serveru CheckThat",
+        start: "Začátek",
+        end: "Konec",
+        add: "Přidat",
+        remove_end: "Odebrat konec",
+        end_before_start: "Konec je před začátkem",
+        recognized: "Rozpoznáno:",
+        note: "Poznámka",
+        back: "Zpět",
+        undo: "Vrátit zpět",
+        sync: "Synchronizovat",
+        syncing: "Probíhá synchronizace…",
+        synced: "Synchronizováno",
+        title_calendar: "Kalendář",
+        nothing_planned: "Žádné naplánované položky",
+        done_lower: "hotovo",
+        over: "proběhlo",
+        create_task: "Vytvořit jako úkol",
+        hide_calendar: "Skrýt kalendář",
+        times_more: "ještě {n}×",
+        title: "Úkoly",
+        visibility: "Viditelnost",
+        tab_named: "Záložka {name}",
+        rangeOff: "Nezobrazovat",
+        rangeShort: "Dnes a zítra",
+        rangeWeek: "Dnes, zítra a 7 dní",
+        rangeMonth: "Dnes a 30 dní",
+        rangeAll: "Všechny",
+        calendars_shown: {"one":"Zobrazeno {n} z {total}","few":"Zobrazeno {n} ze {total}","other":"Zobrazeno {n} z {total}"},
+        no_calendars: "Žádné kalendáře",
+        connect_calendar: "Připojte externí kalendář",
+        background_intro: "Události z externích kalendářů (.ics) se zobrazují společně s vašimi položkami a jsou určeny pouze ke čtení. Kalendáře jsou uloženy na serveru a dostupné na všech zařízeních.",
+        add_calendar: "Přidat kalendář",
+        edit_calendar: "Upravit kalendář",
+        from_address: "Z adresy",
+        from_file: "Ze souboru",
+        calendar_url: "Adresa kalendáře (.ics)",
+        calendar_url_hint: "Podporovány jsou i odkazy webcal://. Server kalendář stáhne ihned a poté každou hodinu.",
+        pick_file: "Vybrat soubor .ics",
+        file_hint: "Události se uloží beze změn. Novější soubor lze později nahrát do stejného kalendáře.",
+        name_from_calendar: "Podle kalendáře",
+        color_names: ["Tyrkysová","Oranžová","Růžová","Světle modrá","Zelená","Červená","Žlutá","Šedá","Modrá","Fialová","Limetková","Hnědá","Vínová","Lososová","Mátová","Levandulová"],
+        wallpaper_color: "Material You, barva {place} z {total}",
+        sample_event: "Matematika – přednáška",
+        upload_newer: "Nahrát novější soubor",
+        refresh_now: "Obnovit nyní",
+        delete_calendars: {"one":"Smazat {n} kalendář?","few":"Smazat {n} kalendáře?","other":"Smazat {n} kalendářů?"},
+        delete_calendars_hint: "Události budou odstraněny ze všech zařízení.",
+        move_up: "Posunout výš",
+        move_down: "Posunout níž",
+        show_calendar: "Zobrazovat {name}",
+        uploaded_file: "Nahraný soubor",
+        updated: "aktualizováno {ago}",
+        just_now: "právě teď",
+        minutes_ago: "před {n} min",
+        hours_ago: "před {n} h",
+        today_lower: "dnes",
+        yesterday_lower: "včera",
+        retry_in_an_hour: "další pokus za hodinu",
+        needs_server: "Server není dostupný. Opakujte akci po obnovení připojení.",
+        calendar_error_invalid_url: "Neplatná adresa kalendáře",
+        calendar_error_unreachable: "Adresa neodpovídá",
+        calendar_error_http_status: "Adresa odpověděla chybou",
+        calendar_error_not_ical: "Soubor není kalendář .ics",
+        calendar_error_too_large: "Kalendář překračuje povolenou velikost",
+        calendar_error_too_many_events: "Kalendář překračuje povolený počet událostí",
+        calendar_error_invalid_name: "Zadejte název",
+        calendar_error_name_taken: "Kalendář s tímto názvem již existuje",
+        calendar_error_other: "Operace se nezdařila",
+        after_interval: ".",
+        every_DAILY: "Každý",
+        unit_DAILY: "den",
+        every_WEEKLY: "Každý",
+        unit_WEEKLY: "týden",
+        every_MONTHLY: "Každý",
+        unit_MONTHLY: "měsíc",
+        every_YEARLY: "Každý",
+        unit_YEARLY: "rok",
         weekdays: ["po","út","st","čt","pá","so","ne"],
         weekdays_long: ["pondělí","úterý","středa","čtvrtek","pátek","sobota","neděle"],
         months: ["leden","únor","březen","duben","květen","červen","červenec","srpen","září","říjen","listopad","prosinec"],
@@ -256,27 +418,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "cs",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["dnes","dneska"],
+        rec_tomorrow: ["zítra","zitra","zejtra"],
+        rec_after_tomorrow: ["pozítří","pozitri"],
+        rec_before: ["v","ve","od","do","na","o"]
     },
     de: {
-        title: "Aufgaben",
         add_placeholder: "Aufgabe hinzufügen…",
+        add_on: ["Hinzufügen für Montag, {d}. {monthOf}…","Hinzufügen für Dienstag, {d}. {monthOf}…","Hinzufügen für Mittwoch, {d}. {monthOf}…","Hinzufügen für Donnerstag, {d}. {monthOf}…","Hinzufügen für Freitag, {d}. {monthOf}…","Hinzufügen für Samstag, {d}. {monthOf}…","Hinzufügen für Sonntag, {d}. {monthOf}…"],
         date: "Datum",
         time: "Uhrzeit",
         reminder: "Erinnerung",
-        reminder_needs_date: "Erinnerung – zuerst ein Datum auswählen",
         needs_date: "erst ein Datum wählen",
-        refresh: "Aktualisieren",
-        more: "Weitere Optionen",
-        updated: "Aktualisieren · aktualisiert um {time}",
         today: "Heute",
         tomorrow: "Morgen",
-        next_monday: "Nächster Montag",
         no_date: "Ohne Datum",
         no_time: "Ohne Uhrzeit",
         other_time: "Andere Uhrzeit",
         ok: "OK",
-        clear: "Löschen",
         add_hint: "Enter fügt hinzu · Esc bricht ab",
         yesterday: "Gestern",
         empty: "Keine offenen Aufgaben",
@@ -289,6 +449,9 @@ var TEXTS = {
         not_configured_help: "Geben Sie die Serveradresse und das Zugriffstoken in den Einstellungen des Widgets ein.",
         configure: "Einrichten…",
         mark_done: "Als erledigt markieren",
+        undo_done: "Erledigt: {title}",
+        undo_deleted: "Gelöscht: {title}",
+        undo_next: "Nächster Termin: {when}",
         until: "bis {when}",
         group_overdue: "Überfällig",
         group_today: "Heute",
@@ -310,6 +473,7 @@ var TEXTS = {
         add_countdown: "Countdown hinzufügen",
         edit_countdown: "Countdown bearbeiten",
         edit_task: "Aufgabe bearbeiten",
+        add_task: "Aufgabe hinzufügen",
         name: "Titel",
         birthday: "Geburtstag",
         year_known: "Jahr bekannt",
@@ -324,7 +488,9 @@ var TEXTS = {
         days_0: "heute",
         days: {"one":"Tag","other":"Tage"},
         repeat: "Wiederholen",
-        repeat_shown: "{rule} (nur angezeigt)",
+        repeat_end: "Ende der Wiederholung",
+        repeat_until: "An einem Datum",
+        repeat_count: "Anzahl der Wiederholungen",
         repeat_never: "Nie",
         repeat_DAILY: "Täglich",
         repeat_WEEKLY: "Wöchentlich",
@@ -335,7 +501,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Alle {n} Monat","other":"Alle {n} Monate"},
         repeat_every_YEARLY: {"one":"Alle {n} Jahr","other":"Alle {n} Jahre"},
         repeat_custom: "Benutzerdefiniert",
-        notes: "Beschreibung",
         delete: "Löschen",
         cancel: "Abbrechen",
         save: "Speichern",
@@ -343,10 +508,15 @@ var TEXTS = {
         untitled: "ohne Titel",
         all_day: "ganztägig",
         read_only: "{calendar} · schreibgeschützt",
-        hide_calendar: "Kalender {name} ausblenden",
+        color: "Farbe",
+        calendars_hint: "Zum Bearbeiten auf einen Kalender klicken, zum Ändern der Reihenfolge ziehen. Die Reihenfolge bestimmt die Anzeigepriorität. Änderungen gelten auf allen Geräten.",
+        replace_address: "Der Kalender wird nicht mehr von der Adresse heruntergeladen und seine Termine werden durch die Datei ersetzt. Fortfahren?",
+        color_unsupported: "Der Server unterstützt diese Farbe nicht. Wählen Sie eine andere Farbe oder aktualisieren Sie den Server.",
+        place: "Ort",
         hide_failed: "Der Kalender ließ sich nicht ausblenden: {error}",
         close: "Schließen",
         settings: "Einstellungen",
+        more_settings: "Weitere Einstellungen",
         server: "Server",
         server_url: "Serveradresse",
         server_url_tooltip: "Der CheckThat-Server, z. B. http://server:16384",
@@ -358,8 +528,6 @@ var TEXTS = {
         language: "Sprache",
         language_system: "Systemsprache",
         background: "Hintergrundkalender",
-        background_help: "Termine der Hintergrundkalender zwischen den Aufgaben (heute und die nächsten 7 Tage)",
-        show_background: "Hintergrundkalender anzeigen",
         opacity: "Deckkraft der Karte (%)",
         start_at_login: "Bei der Anmeldung starten",
         shortcut: "Tastenkürzel zum Hinzufügen",
@@ -370,6 +538,83 @@ var TEXTS = {
         custom_time: "Andere Uhrzeit",
         form_label: "{label}:",
         plasma_description: "Offene Aufgaben vom CheckThat-Server",
+        start: "Beginn",
+        end: "Ende",
+        add: "Hinzufügen",
+        remove_end: "Ende entfernen",
+        end_before_start: "Das Ende liegt vor dem Beginn",
+        recognized: "Erkannt:",
+        note: "Notiz",
+        back: "Zurück",
+        undo: "Rückgängig",
+        sync: "Synchronisieren",
+        syncing: "Wird synchronisiert…",
+        synced: "Synchronisiert",
+        title_calendar: "Kalender",
+        nothing_planned: "Nichts geplant",
+        done_lower: "erledigt",
+        over: "vorbei",
+        create_task: "Als Aufgabe erstellen",
+        hide_calendar: "Kalender ausblenden",
+        times_more: "noch {n}×",
+        title: "Aufgaben",
+        visibility: "Sichtbarkeit",
+        tab_named: "Tab „{name}“",
+        rangeOff: "Nicht anzeigen",
+        rangeShort: "Heute und morgen",
+        rangeWeek: "Heute, morgen und 7 Tage",
+        rangeMonth: "Heute und 30 Tage",
+        rangeAll: "Alle",
+        calendars_shown: "Angezeigt: {n} von {total}",
+        no_calendars: "Keine Kalender",
+        connect_calendar: "Externen Kalender verbinden",
+        background_intro: "Termine aus externen Kalendern (.ics) werden zusammen mit Ihren Einträgen angezeigt und sind schreibgeschützt. Die Kalender werden auf dem Server gespeichert und sind auf allen Geräten verfügbar.",
+        add_calendar: "Kalender hinzufügen",
+        edit_calendar: "Kalender bearbeiten",
+        from_address: "Von Adresse",
+        from_file: "Aus Datei",
+        calendar_url: "Kalenderadresse (.ics)",
+        calendar_url_hint: "webcal://-Links werden ebenfalls unterstützt. Der Server lädt den Kalender sofort und danach stündlich herunter.",
+        pick_file: ".ics-Datei auswählen",
+        file_hint: "Die Termine werden unverändert gespeichert. Eine neuere Datei lässt sich später in denselben Kalender hochladen.",
+        name_from_calendar: "Aus dem Kalender",
+        color_names: ["Türkis","Orange","Rosa","Hellblau","Grün","Rot","Gelb","Grau","Blau","Violett","Limette","Braun","Weinrot","Lachs","Mint","Lavendel"],
+        wallpaper_color: "Material You, Farbe {place} von {total}",
+        sample_event: "Mathematik-Vorlesung",
+        upload_newer: "Neuere Datei laden",
+        refresh_now: "Jetzt aktualisieren",
+        delete_calendars: {"one":"{n} Kalender löschen?","other":"{n} Kalender löschen?"},
+        delete_calendars_hint: "Die Termine werden von allen Geräten entfernt.",
+        move_up: "Nach oben",
+        move_down: "Nach unten",
+        show_calendar: "{name} anzeigen",
+        uploaded_file: "Hochgeladene Datei",
+        updated: "aktualisiert {ago}",
+        just_now: "gerade eben",
+        minutes_ago: "vor {n} Min.",
+        hours_ago: "vor {n} Std.",
+        today_lower: "heute",
+        yesterday_lower: "gestern",
+        retry_in_an_hour: "neuer Versuch in einer Stunde",
+        needs_server: "Server nicht verfügbar. Wiederholen Sie den Vorgang, sobald die Verbindung wiederhergestellt ist.",
+        calendar_error_invalid_url: "Ungültige Kalenderadresse",
+        calendar_error_unreachable: "Die Adresse antwortet nicht",
+        calendar_error_http_status: "Die Adresse antwortet mit einem Fehler",
+        calendar_error_not_ical: "Kein .ics-Kalender",
+        calendar_error_too_large: "Der Kalender überschreitet die zulässige Größe",
+        calendar_error_too_many_events: "Der Kalender überschreitet die zulässige Anzahl von Terminen",
+        calendar_error_invalid_name: "Geben Sie einen Namen ein",
+        calendar_error_name_taken: "Ein Kalender mit diesem Namen existiert bereits",
+        calendar_error_other: "Vorgang fehlgeschlagen",
+        after_interval: "",
+        every_DAILY: "Alle",
+        unit_DAILY: {"one":"Tag","other":"Tage"},
+        every_WEEKLY: "Alle",
+        unit_WEEKLY: {"one":"Woche","other":"Wochen"},
+        every_MONTHLY: "Alle",
+        unit_MONTHLY: {"one":"Monat","other":"Monate"},
+        every_YEARLY: "Alle",
+        unit_YEARLY: {"one":"Jahr","other":"Jahre"},
         weekdays: ["Mo","Di","Mi","Do","Fr","Sa","So"],
         weekdays_long: ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"],
         months: ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],
@@ -381,27 +626,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["heute","heute abend"],
+        rec_tomorrow: ["morgen"],
+        rec_after_tomorrow: ["übermorgen","uebermorgen"],
+        rec_before: ["um","am","ab","bis"]
     },
     fr: {
-        title: "Tâches",
         add_placeholder: "Ajouter une tâche…",
+        add_on: ["Ajouter pour le lundi {d} {monthOf}…","Ajouter pour le mardi {d} {monthOf}…","Ajouter pour le mercredi {d} {monthOf}…","Ajouter pour le jeudi {d} {monthOf}…","Ajouter pour le vendredi {d} {monthOf}…","Ajouter pour le samedi {d} {monthOf}…","Ajouter pour le dimanche {d} {monthOf}…"],
         date: "Date",
         time: "Heure",
         reminder: "Rappel",
-        reminder_needs_date: "Rappel – choisissez d’abord une date",
         needs_date: "choisissez d’abord une date",
-        refresh: "Actualiser",
-        more: "Plus d’options",
-        updated: "Actualiser · mis à jour à {time}",
         today: "Aujourd’hui",
         tomorrow: "Demain",
-        next_monday: "Lundi prochain",
         no_date: "Sans date",
         no_time: "Sans heure",
         other_time: "Autre heure",
         ok: "OK",
-        clear: "Effacer",
         add_hint: "Entrée ajoute la tâche · Échap annule",
         yesterday: "Hier",
         empty: "Aucune tâche ouverte",
@@ -414,6 +657,9 @@ var TEXTS = {
         not_configured_help: "Saisissez l’adresse du serveur et le jeton d’accès dans les paramètres du widget.",
         configure: "Configurer…",
         mark_done: "Marquer comme terminée",
+        undo_done: "Terminé : {title}",
+        undo_deleted: "Supprimé : {title}",
+        undo_next: "Prochaine date : {when}",
         until: "jusqu’à {when}",
         group_overdue: "En retard",
         group_today: "Aujourd’hui",
@@ -435,6 +681,7 @@ var TEXTS = {
         add_countdown: "Ajouter un compte à rebours",
         edit_countdown: "Modifier le compte à rebours",
         edit_task: "Modifier la tâche",
+        add_task: "Ajouter une tâche",
         name: "Titre",
         birthday: "Anniversaire",
         year_known: "Année connue",
@@ -449,7 +696,9 @@ var TEXTS = {
         days_0: "aujourd’hui",
         days: {"one":"jour","other":"jours"},
         repeat: "Répétition",
-        repeat_shown: "{rule} (affichage seul)",
+        repeat_end: "Fin de la répétition",
+        repeat_until: "À une date",
+        repeat_count: "Nombre de répétitions",
         repeat_never: "Jamais",
         repeat_DAILY: "Tous les jours",
         repeat_WEEKLY: "Toutes les semaines",
@@ -460,7 +709,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Tous les {n} mois",
         repeat_every_YEARLY: "Tous les {n} ans",
         repeat_custom: "Personnalisée",
-        notes: "Description",
         delete: "Supprimer",
         cancel: "Annuler",
         save: "Enregistrer",
@@ -468,10 +716,15 @@ var TEXTS = {
         untitled: "sans titre",
         all_day: "toute la journée",
         read_only: "{calendar} · lecture seule",
-        hide_calendar: "Masquer le calendrier {name}",
+        color: "Couleur",
+        calendars_hint: "Cliquez sur un calendrier pour le modifier, faites-le glisser pour changer l’ordre. L’ordre détermine la priorité d’affichage. Les modifications s’appliquent à tous les appareils.",
+        replace_address: "Le calendrier ne sera plus téléchargé depuis son adresse et ses événements seront remplacés par le contenu du fichier. Continuer ?",
+        color_unsupported: "Le serveur ne prend pas en charge cette couleur. Choisissez-en une autre ou mettez le serveur à jour.",
+        place: "Lieu",
         hide_failed: "Impossible de masquer le calendrier : {error}",
         close: "Fermer",
         settings: "Paramètres",
+        more_settings: "Autres paramètres",
         server: "Serveur",
         server_url: "Adresse du serveur",
         server_url_tooltip: "Le serveur CheckThat, p. ex. http://server:16384",
@@ -483,8 +736,6 @@ var TEXTS = {
         language: "Langue",
         language_system: "Langue du système",
         background: "Calendriers d’arrière-plan",
-        background_help: "Les événements des calendriers d’arrière-plan parmi les tâches (aujourd’hui et les 7 prochains jours)",
-        show_background: "Afficher les calendriers d’arrière-plan",
         opacity: "Opacité de la carte (%)",
         start_at_login: "Lancer à l’ouverture de session",
         shortcut: "Raccourci pour ajouter",
@@ -495,6 +746,83 @@ var TEXTS = {
         custom_time: "Autre heure",
         form_label: "{label} :",
         plasma_description: "Tâches ouvertes du serveur CheckThat",
+        start: "Début",
+        end: "Fin",
+        add: "Ajouter",
+        remove_end: "Retirer la fin",
+        end_before_start: "La fin est avant le début",
+        recognized: "Reconnu :",
+        note: "Note",
+        back: "Retour",
+        undo: "Annuler",
+        sync: "Synchroniser",
+        syncing: "Synchronisation…",
+        synced: "Synchronisé",
+        title_calendar: "Calendrier",
+        nothing_planned: "Rien de prévu",
+        done_lower: "terminé",
+        over: "passé",
+        create_task: "Créer comme tâche",
+        hide_calendar: "Masquer le calendrier",
+        times_more: "encore {n} fois",
+        title: "Tâches",
+        visibility: "Visibilité",
+        tab_named: "Onglet « {name} »",
+        rangeOff: "Ne pas afficher",
+        rangeShort: "Aujourd’hui et demain",
+        rangeWeek: "Aujourd’hui, demain et 7 jours",
+        rangeMonth: "Aujourd’hui et 30 jours",
+        rangeAll: "Tout",
+        calendars_shown: "Affichés : {n} sur {total}",
+        no_calendars: "Aucun calendrier",
+        connect_calendar: "Connecter un calendrier externe",
+        background_intro: "Les événements des calendriers externes (.ics) s’affichent avec vos éléments, en lecture seule. Les calendriers sont enregistrés sur le serveur et disponibles sur tous les appareils.",
+        add_calendar: "Ajouter un calendrier",
+        edit_calendar: "Modifier le calendrier",
+        from_address: "Depuis une adresse",
+        from_file: "Depuis un fichier",
+        calendar_url: "Adresse du calendrier (.ics)",
+        calendar_url_hint: "Les liens webcal:// sont également pris en charge. Le serveur télécharge le calendrier immédiatement, puis toutes les heures.",
+        pick_file: "Choisir un fichier .ics",
+        file_hint: "Les événements sont conservés tels quels. Un fichier plus récent peut être envoyé plus tard dans le même calendrier.",
+        name_from_calendar: "Selon le calendrier",
+        color_names: ["Turquoise","Orange","Rose","Bleu clair","Vert","Rouge","Jaune","Gris","Bleu","Violet","Citron vert","Marron","Bordeaux","Saumon","Menthe","Lavande"],
+        wallpaper_color: "Material You, couleur {place} sur {total}",
+        sample_event: "Cours de maths",
+        upload_newer: "Fichier plus récent",
+        refresh_now: "Actualiser maintenant",
+        delete_calendars: {"one":"Supprimer {n} calendrier ?","other":"Supprimer {n} calendriers ?"},
+        delete_calendars_hint: "Les événements seront supprimés de tous les appareils.",
+        move_up: "Monter",
+        move_down: "Descendre",
+        show_calendar: "Afficher {name}",
+        uploaded_file: "Fichier envoyé",
+        updated: "mis à jour {ago}",
+        just_now: "à l’instant",
+        minutes_ago: "il y a {n} min",
+        hours_ago: "il y a {n} h",
+        today_lower: "aujourd’hui",
+        yesterday_lower: "hier",
+        retry_in_an_hour: "nouvel essai dans une heure",
+        needs_server: "Serveur indisponible. Réessayez une fois la connexion rétablie.",
+        calendar_error_invalid_url: "Adresse de calendrier non valide",
+        calendar_error_unreachable: "L’adresse ne répond pas",
+        calendar_error_http_status: "L’adresse répond par une erreur",
+        calendar_error_not_ical: "Ce n’est pas un calendrier .ics",
+        calendar_error_too_large: "Le calendrier dépasse la taille autorisée",
+        calendar_error_too_many_events: "Le calendrier dépasse le nombre d’événements autorisé",
+        calendar_error_invalid_name: "Saisissez un nom",
+        calendar_error_name_taken: "Un calendrier porte déjà ce nom",
+        calendar_error_other: "L’opération a échoué",
+        after_interval: "",
+        every_DAILY: {"one":"Chaque","other":"Tous les"},
+        unit_DAILY: {"one":"jour","other":"jours"},
+        every_WEEKLY: {"one":"Chaque","other":"Toutes les"},
+        unit_WEEKLY: {"one":"semaine","other":"semaines"},
+        every_MONTHLY: {"one":"Chaque","other":"Tous les"},
+        unit_MONTHLY: {"one":"mois","other":"mois"},
+        every_YEARLY: {"one":"Chaque","other":"Tous les"},
+        unit_YEARLY: {"one":"an","other":"ans"},
         weekdays: ["lun.","mar.","mer.","jeu.","ven.","sam.","dim."],
         weekdays_long: ["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"],
         months: ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],
@@ -506,27 +834,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "fr",
         ordinal: "fr",
-        ordinal_forms: {"one":"{n}er","other":"{n}e"}
+        ordinal_forms: {"one":"{n}er","other":"{n}e"},
+        rec_today: ["aujourd’hui","aujourd'hui","ce soir"],
+        rec_tomorrow: ["demain"],
+        rec_after_tomorrow: ["après-demain","apres-demain","après demain"],
+        rec_before: ["à","dès","pour","jusqu’à","jusqu'à"]
     },
     es: {
-        title: "Tareas",
         add_placeholder: "Añadir una tarea…",
+        add_on: ["Añadir para el lunes, {d} de {monthOf}…","Añadir para el martes, {d} de {monthOf}…","Añadir para el miércoles, {d} de {monthOf}…","Añadir para el jueves, {d} de {monthOf}…","Añadir para el viernes, {d} de {monthOf}…","Añadir para el sábado, {d} de {monthOf}…","Añadir para el domingo, {d} de {monthOf}…"],
         date: "Fecha",
         time: "Hora",
         reminder: "Recordatorio",
-        reminder_needs_date: "Recordatorio – seleccione antes una fecha",
         needs_date: "seleccione antes una fecha",
-        refresh: "Actualizar",
-        more: "Más opciones",
-        updated: "Actualizar · actualizado a las {time}",
         today: "Hoy",
         tomorrow: "Mañana",
-        next_monday: "El próximo lunes",
         no_date: "Sin fecha",
         no_time: "Sin hora",
         other_time: "Otra hora",
         ok: "Aceptar",
-        clear: "Borrar",
         add_hint: "Intro añade la tarea · Esc cancela",
         yesterday: "Ayer",
         empty: "No hay tareas pendientes",
@@ -539,6 +865,9 @@ var TEXTS = {
         not_configured_help: "Introduzca la dirección del servidor y el token de acceso en los ajustes del widget.",
         configure: "Configurar…",
         mark_done: "Marcar como hecha",
+        undo_done: "Completado: {title}",
+        undo_deleted: "Eliminado: {title}",
+        undo_next: "Próxima fecha: {when}",
         until: "hasta {when}",
         group_overdue: "Vencidas",
         group_today: "Hoy",
@@ -560,6 +889,7 @@ var TEXTS = {
         add_countdown: "Añadir una cuenta atrás",
         edit_countdown: "Editar la cuenta atrás",
         edit_task: "Editar la tarea",
+        add_task: "Añadir una tarea",
         name: "Título",
         birthday: "Cumpleaños",
         year_known: "Año conocido",
@@ -574,7 +904,9 @@ var TEXTS = {
         days_0: "hoy",
         days: {"one":"día","other":"días"},
         repeat: "Repetición",
-        repeat_shown: "{rule} (solo se muestra)",
+        repeat_end: "Fin de la repetición",
+        repeat_until: "En una fecha",
+        repeat_count: "Número de repeticiones",
         repeat_never: "Nunca",
         repeat_DAILY: "Cada día",
         repeat_WEEKLY: "Cada semana",
@@ -585,7 +917,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Cada {n} mes","other":"Cada {n} meses"},
         repeat_every_YEARLY: {"one":"Cada {n} año","other":"Cada {n} años"},
         repeat_custom: "Personalizada",
-        notes: "Descripción",
         delete: "Eliminar",
         cancel: "Cancelar",
         save: "Guardar",
@@ -593,10 +924,15 @@ var TEXTS = {
         untitled: "sin título",
         all_day: "todo el día",
         read_only: "{calendar} · solo lectura",
-        hide_calendar: "Ocultar el calendario {name}",
+        color: "Color",
+        calendars_hint: "Haga clic en un calendario para editarlo y arrástrelo para cambiar el orden. El orden determina la prioridad de visualización. Los cambios se aplican en todos los dispositivos.",
+        replace_address: "El calendario dejará de descargarse de su dirección y sus eventos se sustituirán por el contenido del archivo. ¿Continuar?",
+        color_unsupported: "El servidor no admite este color. Seleccione otro color o actualice el servidor.",
+        place: "Lugar",
         hide_failed: "No se ha podido ocultar el calendario: {error}",
         close: "Cerrar",
         settings: "Ajustes",
+        more_settings: "Más ajustes",
         server: "Servidor",
         server_url: "Dirección del servidor",
         server_url_tooltip: "El servidor de CheckThat, p. ej. http://server:16384",
@@ -608,8 +944,6 @@ var TEXTS = {
         language: "Idioma",
         language_system: "Idioma del sistema",
         background: "Calendarios de fondo",
-        background_help: "Eventos de los calendarios de fondo entre las tareas (hoy y los próximos 7 días)",
-        show_background: "Mostrar los calendarios de fondo",
         opacity: "Opacidad de la tarjeta (%)",
         start_at_login: "Iniciar al iniciar sesión",
         shortcut: "Atajo para añadir",
@@ -620,6 +954,83 @@ var TEXTS = {
         custom_time: "Otra hora",
         form_label: "{label}:",
         plasma_description: "Tareas pendientes del servidor CheckThat",
+        start: "Inicio",
+        end: "Fin",
+        add: "Añadir",
+        remove_end: "Quitar el fin",
+        end_before_start: "El fin es anterior al inicio",
+        recognized: "Reconocido:",
+        note: "Nota",
+        back: "Atrás",
+        undo: "Deshacer",
+        sync: "Sincronizar",
+        syncing: "Sincronizando…",
+        synced: "Sincronizado",
+        title_calendar: "Calendario",
+        nothing_planned: "Nada programado",
+        done_lower: "hecha",
+        over: "terminado",
+        create_task: "Crear como tarea",
+        hide_calendar: "Ocultar el calendario",
+        times_more: "{n} veces más",
+        title: "Tareas",
+        visibility: "Visibilidad",
+        tab_named: "Pestaña «{name}»",
+        rangeOff: "No mostrar",
+        rangeShort: "Hoy y mañana",
+        rangeWeek: "Hoy, mañana y 7 días",
+        rangeMonth: "Hoy y 30 días",
+        rangeAll: "Todo",
+        calendars_shown: "Se muestran: {n} de {total}",
+        no_calendars: "No hay calendarios",
+        connect_calendar: "Conecte un calendario externo",
+        background_intro: "Los eventos de calendarios externos (.ics) se muestran junto con sus elementos y son de solo lectura. Los calendarios se guardan en el servidor y están disponibles en todos los dispositivos.",
+        add_calendar: "Añadir un calendario",
+        edit_calendar: "Editar el calendario",
+        from_address: "Desde una dirección",
+        from_file: "Desde un archivo",
+        calendar_url: "Dirección del calendario (.ics)",
+        calendar_url_hint: "También se admiten enlaces webcal://. El servidor descarga el calendario inmediatamente y después cada hora.",
+        pick_file: "Elegir un archivo .ics",
+        file_hint: "Los eventos se guardan tal cual. Más adelante se puede subir un archivo más reciente al mismo calendario.",
+        name_from_calendar: "Del calendario",
+        color_names: ["Turquesa","Naranja","Rosa","Azul claro","Verde","Rojo","Amarillo","Gris","Azul","Violeta","Lima","Marrón","Burdeos","Salmón","Menta","Lavanda"],
+        wallpaper_color: "Material You, color {place} de {total}",
+        sample_event: "Clase de matemáticas",
+        upload_newer: "Archivo más reciente",
+        refresh_now: "Actualizar ahora",
+        delete_calendars: {"one":"¿Eliminar {n} calendario?","other":"¿Eliminar {n} calendarios?"},
+        delete_calendars_hint: "Los eventos se eliminarán de todos los dispositivos.",
+        move_up: "Mover arriba",
+        move_down: "Mover abajo",
+        show_calendar: "Mostrar {name}",
+        uploaded_file: "Archivo subido",
+        updated: "actualizado {ago}",
+        just_now: "ahora mismo",
+        minutes_ago: "hace {n} min",
+        hours_ago: "hace {n} h",
+        today_lower: "hoy",
+        yesterday_lower: "ayer",
+        retry_in_an_hour: "se reintentará dentro de una hora",
+        needs_server: "Servidor no disponible. Vuelva a intentarlo cuando se restablezca la conexión.",
+        calendar_error_invalid_url: "Dirección de calendario no válida",
+        calendar_error_unreachable: "La dirección no responde",
+        calendar_error_http_status: "La dirección responde con un error",
+        calendar_error_not_ical: "No es un calendario .ics",
+        calendar_error_too_large: "El calendario supera el tamaño permitido",
+        calendar_error_too_many_events: "El calendario supera el número de eventos permitido",
+        calendar_error_invalid_name: "Introduzca un nombre",
+        calendar_error_name_taken: "Ya hay un calendario con este nombre",
+        calendar_error_other: "No se ha podido completar la operación",
+        after_interval: "",
+        every_DAILY: "Cada",
+        unit_DAILY: {"one":"día","other":"días"},
+        every_WEEKLY: "Cada",
+        unit_WEEKLY: {"one":"semana","other":"semanas"},
+        every_MONTHLY: "Cada",
+        unit_MONTHLY: {"one":"mes","other":"meses"},
+        every_YEARLY: "Cada",
+        unit_YEARLY: {"one":"año","other":"años"},
         weekdays: ["lun","mar","mié","jue","vie","sáb","dom"],
         weekdays_long: ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"],
         months: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
@@ -631,27 +1042,25 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}.º"}
+        ordinal_forms: {"other":"{n}.º"},
+        rec_today: ["hoy","esta noche"],
+        rec_tomorrow: ["mañana","manana"],
+        rec_after_tomorrow: ["pasado mañana","pasado manana"],
+        rec_before: ["a las","a la","desde las","hasta las","para"]
     },
     it: {
-        title: "Attività",
         add_placeholder: "Aggiungi un’attività…",
+        add_on: ["Aggiungi per lunedì {d} {monthOf}…","Aggiungi per martedì {d} {monthOf}…","Aggiungi per mercoledì {d} {monthOf}…","Aggiungi per giovedì {d} {monthOf}…","Aggiungi per venerdì {d} {monthOf}…","Aggiungi per sabato {d} {monthOf}…","Aggiungi per domenica {d} {monthOf}…"],
         date: "Data",
         time: "Ora",
         reminder: "Promemoria",
-        reminder_needs_date: "Promemoria – scegli prima una data",
         needs_date: "scegli prima una data",
-        refresh: "Aggiorna",
-        more: "Altre opzioni",
-        updated: "Aggiorna · aggiornato alle {time}",
         today: "Oggi",
         tomorrow: "Domani",
-        next_monday: "Lunedì prossimo",
         no_date: "Senza data",
         no_time: "Senza ora",
         other_time: "Altro orario",
         ok: "OK",
-        clear: "Cancella",
         add_hint: "Invio aggiunge l’attività · Esc annulla",
         yesterday: "Ieri",
         empty: "Nessuna attività aperta",
@@ -664,6 +1073,9 @@ var TEXTS = {
         not_configured_help: "Inserisci l’indirizzo del server e il token di accesso nelle impostazioni del widget.",
         configure: "Configura…",
         mark_done: "Segna come completata",
+        undo_done: "Completato: {title}",
+        undo_deleted: "Eliminato: {title}",
+        undo_next: "Prossima data: {when}",
         until: "fino a {when}",
         group_overdue: "Scadute",
         group_today: "Oggi",
@@ -685,6 +1097,7 @@ var TEXTS = {
         add_countdown: "Aggiungi un conto alla rovescia",
         edit_countdown: "Modifica il conto alla rovescia",
         edit_task: "Modifica l’attività",
+        add_task: "Aggiungi un’attività",
         name: "Titolo",
         birthday: "Compleanno",
         year_known: "Anno noto",
@@ -699,7 +1112,9 @@ var TEXTS = {
         days_0: "oggi",
         days: {"one":"giorno","other":"giorni"},
         repeat: "Ripetizione",
-        repeat_shown: "{rule} (solo visualizzata)",
+        repeat_end: "Fine della ripetizione",
+        repeat_until: "In una data",
+        repeat_count: "Numero di ripetizioni",
         repeat_never: "Mai",
         repeat_DAILY: "Ogni giorno",
         repeat_WEEKLY: "Ogni settimana",
@@ -710,7 +1125,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Ogni {n} mese","other":"Ogni {n} mesi"},
         repeat_every_YEARLY: {"one":"Ogni {n} anno","other":"Ogni {n} anni"},
         repeat_custom: "Personalizzata",
-        notes: "Descrizione",
         delete: "Elimina",
         cancel: "Annulla",
         save: "Salva",
@@ -718,10 +1132,15 @@ var TEXTS = {
         untitled: "senza titolo",
         all_day: "tutto il giorno",
         read_only: "{calendar} · sola lettura",
-        hide_calendar: "Nascondi il calendario {name}",
+        color: "Colore",
+        calendars_hint: "Fare clic su un calendario per modificarlo, trascinarlo per cambiare l’ordine. L’ordine determina la priorità di visualizzazione. Le modifiche valgono su tutti i dispositivi.",
+        replace_address: "Il calendario non verrà più scaricato dall’indirizzo e i suoi eventi saranno sostituiti dal contenuto del file. Continuare?",
+        color_unsupported: "Il server non supporta questo colore. Selezionare un altro colore o aggiornare il server.",
+        place: "Luogo",
         hide_failed: "Impossibile nascondere il calendario: {error}",
         close: "Chiudi",
         settings: "Impostazioni",
+        more_settings: "Altre impostazioni",
         server: "Server",
         server_url: "Indirizzo del server",
         server_url_tooltip: "Il server CheckThat, ad es. http://server:16384",
@@ -733,8 +1152,6 @@ var TEXTS = {
         language: "Lingua",
         language_system: "Lingua del sistema",
         background: "Calendari di sfondo",
-        background_help: "Gli eventi dei calendari di sfondo tra le attività (oggi e i prossimi 7 giorni)",
-        show_background: "Mostra i calendari di sfondo",
         opacity: "Opacità della scheda (%)",
         start_at_login: "Avvia all’accesso",
         shortcut: "Scorciatoia per aggiungere",
@@ -745,6 +1162,83 @@ var TEXTS = {
         custom_time: "Altro orario",
         form_label: "{label}:",
         plasma_description: "Attività aperte del server CheckThat",
+        start: "Inizio",
+        end: "Fine",
+        add: "Aggiungi",
+        remove_end: "Rimuovi la fine",
+        end_before_start: "La fine è prima dell’inizio",
+        recognized: "Riconosciuto:",
+        note: "Nota",
+        back: "Indietro",
+        undo: "Annulla",
+        sync: "Sincronizza",
+        syncing: "Sincronizzazione…",
+        synced: "Sincronizzato",
+        title_calendar: "Calendario",
+        nothing_planned: "Niente in programma",
+        done_lower: "completata",
+        over: "concluso",
+        create_task: "Crea come attività",
+        hide_calendar: "Nascondi il calendario",
+        times_more: "ancora {n} volte",
+        title: "Attività",
+        visibility: "Visibilità",
+        tab_named: "Scheda «{name}»",
+        rangeOff: "Non mostrare",
+        rangeShort: "Oggi e domani",
+        rangeWeek: "Oggi, domani e 7 giorni",
+        rangeMonth: "Oggi e 30 giorni",
+        rangeAll: "Tutto",
+        calendars_shown: "Visualizzati: {n} di {total}",
+        no_calendars: "Nessun calendario",
+        connect_calendar: "Collegare un calendario esterno",
+        background_intro: "Gli eventi dei calendari esterni (.ics) vengono mostrati insieme agli altri elementi e sono di sola lettura. I calendari sono salvati sul server e disponibili su tutti i dispositivi.",
+        add_calendar: "Aggiungi un calendario",
+        edit_calendar: "Modifica il calendario",
+        from_address: "Da un indirizzo",
+        from_file: "Da un file",
+        calendar_url: "Indirizzo del calendario (.ics)",
+        calendar_url_hint: "Sono supportati anche i link webcal://. Il server scarica il calendario immediatamente e poi ogni ora.",
+        pick_file: "Scegli un file .ics",
+        file_hint: "Gli eventi vengono conservati così come sono. In seguito si può caricare un file più recente nello stesso calendario.",
+        name_from_calendar: "Dal calendario",
+        color_names: ["Turchese","Arancione","Rosa","Azzurro","Verde","Rosso","Giallo","Grigio","Blu","Viola","Lime","Marrone","Bordeaux","Salmone","Menta","Lavanda"],
+        wallpaper_color: "Material You, colore {place} di {total}",
+        sample_event: "Lezione di matematica",
+        upload_newer: "File più recente",
+        refresh_now: "Aggiorna ora",
+        delete_calendars: {"one":"Eliminare {n} calendario?","other":"Eliminare {n} calendari?"},
+        delete_calendars_hint: "Gli eventi verranno rimossi da tutti i dispositivi.",
+        move_up: "Sposta su",
+        move_down: "Sposta giù",
+        show_calendar: "Mostra {name}",
+        uploaded_file: "File caricato",
+        updated: "aggiornato {ago}",
+        just_now: "proprio ora",
+        minutes_ago: "{n} min fa",
+        hours_ago: "{n} h fa",
+        today_lower: "oggi",
+        yesterday_lower: "ieri",
+        retry_in_an_hour: "nuovo tentativo tra un’ora",
+        needs_server: "Server non disponibile. Riprova quando la connessione sarà ripristinata.",
+        calendar_error_invalid_url: "Indirizzo del calendario non valido",
+        calendar_error_unreachable: "L’indirizzo non risponde",
+        calendar_error_http_status: "L’indirizzo risponde con un errore",
+        calendar_error_not_ical: "Non è un calendario .ics",
+        calendar_error_too_large: "Il calendario supera la dimensione consentita",
+        calendar_error_too_many_events: "Il calendario supera il numero di eventi consentito",
+        calendar_error_invalid_name: "Inserisci un nome",
+        calendar_error_name_taken: "Esiste già un calendario con questo nome",
+        calendar_error_other: "Operazione non riuscita",
+        after_interval: "",
+        every_DAILY: "Ogni",
+        unit_DAILY: {"one":"giorno","other":"giorni"},
+        every_WEEKLY: "Ogni",
+        unit_WEEKLY: {"one":"settimana","other":"settimane"},
+        every_MONTHLY: "Ogni",
+        unit_MONTHLY: {"one":"mese","other":"mesi"},
+        every_YEARLY: "Ogni",
+        unit_YEARLY: {"one":"anno","other":"anni"},
         weekdays: ["lun","mar","mer","gio","ven","sab","dom"],
         weekdays_long: ["lunedì","martedì","mercoledì","giovedì","venerdì","sabato","domenica"],
         months: ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"],
@@ -756,27 +1250,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}º"}
+        ordinal_forms: {"other":"{n}º"},
+        rec_today: ["oggi","stasera","stanotte"],
+        rec_tomorrow: ["domani"],
+        rec_after_tomorrow: ["dopodomani","dopo domani"],
+        rec_before: ["alle","all’","all'","dalle","fino alle","per"]
     },
     pt: {
-        title: "Tarefas",
         add_placeholder: "Adicionar uma tarefa…",
+        add_on: ["Adicionar para segunda-feira, {d} de {monthOf}…","Adicionar para terça-feira, {d} de {monthOf}…","Adicionar para quarta-feira, {d} de {monthOf}…","Adicionar para quinta-feira, {d} de {monthOf}…","Adicionar para sexta-feira, {d} de {monthOf}…","Adicionar para sábado, {d} de {monthOf}…","Adicionar para domingo, {d} de {monthOf}…"],
         date: "Data",
         time: "Hora",
         reminder: "Lembrete",
-        reminder_needs_date: "Lembrete – escolha primeiro uma data",
         needs_date: "escolha primeiro uma data",
-        refresh: "Atualizar",
-        more: "Mais opções",
-        updated: "Atualizar · atualizado às {time}",
         today: "Hoje",
         tomorrow: "Amanhã",
-        next_monday: "Próxima segunda-feira",
         no_date: "Sem data",
         no_time: "Sem hora",
         other_time: "Outra hora",
         ok: "OK",
-        clear: "Limpar",
         add_hint: "Enter adiciona a tarefa · Esc cancela",
         yesterday: "Ontem",
         empty: "Sem tarefas em aberto",
@@ -789,6 +1281,9 @@ var TEXTS = {
         not_configured_help: "Introduza o endereço do servidor e o token de acesso nas definições do widget.",
         configure: "Configurar…",
         mark_done: "Marcar como concluída",
+        undo_done: "Concluído: {title}",
+        undo_deleted: "Eliminado: {title}",
+        undo_next: "Próxima data: {when}",
         until: "até {when}",
         group_overdue: "Em atraso",
         group_today: "Hoje",
@@ -810,6 +1305,7 @@ var TEXTS = {
         add_countdown: "Adicionar uma contagem",
         edit_countdown: "Editar a contagem",
         edit_task: "Editar a tarefa",
+        add_task: "Adicionar uma tarefa",
         name: "Título",
         birthday: "Aniversário",
         year_known: "Ano conhecido",
@@ -824,7 +1320,9 @@ var TEXTS = {
         days_0: "hoje",
         days: {"one":"dia","other":"dias"},
         repeat: "Repetição",
-        repeat_shown: "{rule} (só apresentada)",
+        repeat_end: "Fim da repetição",
+        repeat_until: "Numa data",
+        repeat_count: "Número de repetições",
         repeat_never: "Nunca",
         repeat_DAILY: "Todos os dias",
         repeat_WEEKLY: "Todas as semanas",
@@ -835,7 +1333,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "De {n} em {n} meses",
         repeat_every_YEARLY: "De {n} em {n} anos",
         repeat_custom: "Personalizada",
-        notes: "Descrição",
         delete: "Eliminar",
         cancel: "Cancelar",
         save: "Guardar",
@@ -843,10 +1340,15 @@ var TEXTS = {
         untitled: "sem título",
         all_day: "todo o dia",
         read_only: "{calendar} · só de leitura",
-        hide_calendar: "Ocultar o calendário {name}",
+        color: "Cor",
+        calendars_hint: "Clique num calendário para o editar e arraste-o para alterar a ordem. A ordem determina a prioridade de apresentação. As alterações aplicam-se a todos os dispositivos.",
+        replace_address: "O calendário deixará de ser transferido do endereço e os seus eventos serão substituídos pelo conteúdo do ficheiro. Continuar?",
+        color_unsupported: "O servidor não suporta esta cor. Selecione outra cor ou atualize o servidor.",
+        place: "Local",
         hide_failed: "Não foi possível ocultar o calendário: {error}",
         close: "Fechar",
         settings: "Definições",
+        more_settings: "Mais definições",
         server: "Servidor",
         server_url: "Endereço do servidor",
         server_url_tooltip: "O servidor CheckThat, p. ex. http://server:16384",
@@ -858,8 +1360,6 @@ var TEXTS = {
         language: "Idioma",
         language_system: "Idioma do sistema",
         background: "Calendários de fundo",
-        background_help: "Eventos dos calendários de fundo entre as tarefas (hoje e os próximos 7 dias)",
-        show_background: "Mostrar os calendários de fundo",
         opacity: "Opacidade do cartão (%)",
         start_at_login: "Iniciar ao iniciar sessão",
         shortcut: "Atalho para adicionar",
@@ -870,6 +1370,83 @@ var TEXTS = {
         custom_time: "Outra hora",
         form_label: "{label}:",
         plasma_description: "Tarefas em aberto do servidor CheckThat",
+        start: "Início",
+        end: "Fim",
+        add: "Adicionar",
+        remove_end: "Remover o fim",
+        end_before_start: "O fim é anterior ao início",
+        recognized: "Reconhecido:",
+        note: "Nota",
+        back: "Voltar",
+        undo: "Anular",
+        sync: "Sincronizar",
+        syncing: "A sincronizar…",
+        synced: "Sincronizado",
+        title_calendar: "Calendário",
+        nothing_planned: "Nada planeado",
+        done_lower: "concluída",
+        over: "terminado",
+        create_task: "Criar como tarefa",
+        hide_calendar: "Ocultar o calendário",
+        times_more: "mais {n} vezes",
+        title: "Tarefas",
+        visibility: "Visibilidade",
+        tab_named: "Separador «{name}»",
+        rangeOff: "Não mostrar",
+        rangeShort: "Hoje e amanhã",
+        rangeWeek: "Hoje, amanhã e 7 dias",
+        rangeMonth: "Hoje e 30 dias",
+        rangeAll: "Tudo",
+        calendars_shown: "Apresentados: {n} de {total}",
+        no_calendars: "Sem calendários",
+        connect_calendar: "Ligar um calendário externo",
+        background_intro: "Os eventos de calendários externos (.ics) são apresentados juntamente com os seus itens, apenas para leitura. Os calendários são guardados no servidor e estão disponíveis em todos os dispositivos.",
+        add_calendar: "Adicionar um calendário",
+        edit_calendar: "Editar o calendário",
+        from_address: "De um endereço",
+        from_file: "De um ficheiro",
+        calendar_url: "Endereço do calendário (.ics)",
+        calendar_url_hint: "As ligações webcal:// também são suportadas. O servidor transfere o calendário imediatamente e depois a cada hora.",
+        pick_file: "Escolher um ficheiro .ics",
+        file_hint: "Os eventos são guardados tal como estão. Mais tarde pode carregar um ficheiro mais recente para o mesmo calendário.",
+        name_from_calendar: "Do calendário",
+        color_names: ["Turquesa","Laranja","Rosa","Azul-claro","Verde","Vermelho","Amarelo","Cinzento","Azul","Violeta","Lima","Castanho","Bordô","Salmão","Menta","Lavanda"],
+        wallpaper_color: "Material You, cor {place} de {total}",
+        sample_event: "Aula de matemática",
+        upload_newer: "Ficheiro mais recente",
+        refresh_now: "Atualizar agora",
+        delete_calendars: {"one":"Eliminar {n} calendário?","other":"Eliminar {n} calendários?"},
+        delete_calendars_hint: "Os eventos serão removidos de todos os dispositivos.",
+        move_up: "Mover para cima",
+        move_down: "Mover para baixo",
+        show_calendar: "Mostrar {name}",
+        uploaded_file: "Ficheiro carregado",
+        updated: "atualizado {ago}",
+        just_now: "agora mesmo",
+        minutes_ago: "há {n} min",
+        hours_ago: "há {n} h",
+        today_lower: "hoje",
+        yesterday_lower: "ontem",
+        retry_in_an_hour: "nova tentativa daqui a uma hora",
+        needs_server: "Servidor indisponível. Tente novamente quando a ligação for restabelecida.",
+        calendar_error_invalid_url: "Endereço de calendário inválido",
+        calendar_error_unreachable: "O endereço não responde",
+        calendar_error_http_status: "O endereço responde com um erro",
+        calendar_error_not_ical: "Não é um calendário .ics",
+        calendar_error_too_large: "O calendário excede o tamanho permitido",
+        calendar_error_too_many_events: "O calendário excede o número de eventos permitido",
+        calendar_error_invalid_name: "Introduza um nome",
+        calendar_error_name_taken: "Já existe um calendário com este nome",
+        calendar_error_other: "A operação falhou",
+        after_interval: "",
+        every_DAILY: "A cada",
+        unit_DAILY: {"one":"dia","other":"dias"},
+        every_WEEKLY: "A cada",
+        unit_WEEKLY: {"one":"semana","other":"semanas"},
+        every_MONTHLY: "A cada",
+        unit_MONTHLY: {"one":"mês","other":"meses"},
+        every_YEARLY: "A cada",
+        unit_YEARLY: {"one":"ano","other":"anos"},
         weekdays: ["seg","ter","qua","qui","sex","sáb","dom"],
         weekdays_long: ["segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado","domingo"],
         months: ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"],
@@ -881,27 +1458,25 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}.º"}
+        ordinal_forms: {"other":"{n}.º"},
+        rec_today: ["hoje","esta noite","logo à noite"],
+        rec_tomorrow: ["amanhã","amanha"],
+        rec_after_tomorrow: ["depois de amanhã","depois de amanha"],
+        rec_before: ["às","à","a partir das","até às","para"]
     },
     nl: {
-        title: "Taken",
         add_placeholder: "Taak toevoegen…",
+        add_on: ["Toevoegen voor maandag {d} {monthOf}…","Toevoegen voor dinsdag {d} {monthOf}…","Toevoegen voor woensdag {d} {monthOf}…","Toevoegen voor donderdag {d} {monthOf}…","Toevoegen voor vrijdag {d} {monthOf}…","Toevoegen voor zaterdag {d} {monthOf}…","Toevoegen voor zondag {d} {monthOf}…"],
         date: "Datum",
         time: "Tijd",
         reminder: "Herinnering",
-        reminder_needs_date: "Herinnering – kies eerst een datum",
         needs_date: "kies eerst een datum",
-        refresh: "Vernieuwen",
-        more: "Meer opties",
-        updated: "Vernieuwen · bijgewerkt om {time}",
         today: "Vandaag",
         tomorrow: "Morgen",
-        next_monday: "Volgende maandag",
         no_date: "Geen datum",
         no_time: "Geen tijd",
         other_time: "Andere tijd",
         ok: "OK",
-        clear: "Wissen",
         add_hint: "Enter voegt de taak toe · Esc annuleert",
         yesterday: "Gisteren",
         empty: "Geen open taken",
@@ -914,6 +1489,9 @@ var TEXTS = {
         not_configured_help: "Voer het serveradres en het toegangstoken in bij de instellingen van de widget.",
         configure: "Instellen…",
         mark_done: "Markeren als klaar",
+        undo_done: "Voltooid: {title}",
+        undo_deleted: "Verwijderd: {title}",
+        undo_next: "Volgende datum: {when}",
         until: "tot {when}",
         group_overdue: "Te laat",
         group_today: "Vandaag",
@@ -935,6 +1513,7 @@ var TEXTS = {
         add_countdown: "Afteller toevoegen",
         edit_countdown: "Afteller bewerken",
         edit_task: "Taak bewerken",
+        add_task: "Taak toevoegen",
         name: "Titel",
         birthday: "Verjaardag",
         year_known: "Jaar bekend",
@@ -949,7 +1528,9 @@ var TEXTS = {
         days_0: "vandaag",
         days: {"one":"dag","other":"dagen"},
         repeat: "Herhalen",
-        repeat_shown: "{rule} (alleen weergegeven)",
+        repeat_end: "Einde van de herhaling",
+        repeat_until: "Op een datum",
+        repeat_count: "Aantal herhalingen",
         repeat_never: "Nooit",
         repeat_DAILY: "Dagelijks",
         repeat_WEEKLY: "Wekelijks",
@@ -960,7 +1541,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Elke {n} maand","other":"Elke {n} maanden"},
         repeat_every_YEARLY: {"one":"Elk {n} jaar","other":"Elke {n} jaar"},
         repeat_custom: "Aangepast",
-        notes: "Beschrijving",
         delete: "Verwijderen",
         cancel: "Annuleren",
         save: "Opslaan",
@@ -968,10 +1548,15 @@ var TEXTS = {
         untitled: "naamloos",
         all_day: "hele dag",
         read_only: "{calendar} · alleen-lezen",
-        hide_calendar: "Agenda {name} verbergen",
+        color: "Kleur",
+        calendars_hint: "Klik op een agenda om deze te bewerken, sleep om de volgorde te wijzigen. De volgorde bepaalt de weergaveprioriteit. Wijzigingen gelden op alle apparaten.",
+        replace_address: "De agenda wordt niet langer van het adres gedownload en de afspraken worden vervangen door het bestand. Doorgaan?",
+        color_unsupported: "De server ondersteunt deze kleur niet. Selecteer een andere kleur of werk de server bij.",
+        place: "Locatie",
         hide_failed: "De agenda kon niet worden verborgen: {error}",
         close: "Sluiten",
         settings: "Instellingen",
+        more_settings: "Meer instellingen",
         server: "Server",
         server_url: "Serveradres",
         server_url_tooltip: "De CheckThat-server, bijv. http://server:16384",
@@ -983,8 +1568,6 @@ var TEXTS = {
         language: "Taal",
         language_system: "Systeemtaal",
         background: "Achtergrondagenda’s",
-        background_help: "Afspraken uit achtergrondagenda’s tussen de taken (vandaag en de komende 7 dagen)",
-        show_background: "Achtergrondagenda’s tonen",
         opacity: "Dekking van de kaart (%)",
         start_at_login: "Starten bij aanmelden",
         shortcut: "Sneltoets om toe te voegen",
@@ -995,6 +1578,83 @@ var TEXTS = {
         custom_time: "Andere tijd",
         form_label: "{label}:",
         plasma_description: "Open taken van de CheckThat-server",
+        start: "Begin",
+        end: "Einde",
+        add: "Toevoegen",
+        remove_end: "Einde verwijderen",
+        end_before_start: "Het einde ligt vóór het begin",
+        recognized: "Herkend:",
+        note: "Notitie",
+        back: "Terug",
+        undo: "Ongedaan maken",
+        sync: "Synchroniseren",
+        syncing: "Synchroniseren…",
+        synced: "Gesynchroniseerd",
+        title_calendar: "Agenda",
+        nothing_planned: "Niets gepland",
+        done_lower: "klaar",
+        over: "voorbij",
+        create_task: "Als taak maken",
+        hide_calendar: "Agenda verbergen",
+        times_more: "nog {n}×",
+        title: "Taken",
+        visibility: "Zichtbaarheid",
+        tab_named: "Tabblad {name}",
+        rangeOff: "Niet tonen",
+        rangeShort: "Vandaag en morgen",
+        rangeWeek: "Vandaag, morgen en 7 dagen",
+        rangeMonth: "Vandaag en 30 dagen",
+        rangeAll: "Alle",
+        calendars_shown: "Weergegeven: {n} van {total}",
+        no_calendars: "Geen agenda’s",
+        connect_calendar: "Een externe agenda koppelen",
+        background_intro: "Afspraken uit externe agenda’s (.ics) worden samen met de andere items weergegeven en zijn alleen-lezen. De agenda’s worden op de server bewaard en zijn beschikbaar op alle apparaten.",
+        add_calendar: "Agenda toevoegen",
+        edit_calendar: "Agenda bewerken",
+        from_address: "Van een adres",
+        from_file: "Uit een bestand",
+        calendar_url: "Agenda-adres (.ics)",
+        calendar_url_hint: "webcal://-links worden ook ondersteund. De server downloadt de agenda meteen en daarna elk uur.",
+        pick_file: "Kies een .ics-bestand",
+        file_hint: "De afspraken worden ongewijzigd bewaard. Een nieuwer bestand kan later naar dezelfde agenda worden geüpload.",
+        name_from_calendar: "Uit de agenda",
+        color_names: ["Turquoise","Oranje","Roze","Lichtblauw","Groen","Rood","Geel","Grijs","Blauw","Violet","Limoen","Bruin","Bordeaux","Zalm","Mint","Lavendel"],
+        wallpaper_color: "Material You, kleur {place} van {total}",
+        sample_event: "College wiskunde",
+        upload_newer: "Nieuwer bestand",
+        refresh_now: "Nu vernieuwen",
+        delete_calendars: {"one":"{n} agenda verwijderen?","other":"{n} agenda's verwijderen?"},
+        delete_calendars_hint: "De afspraken worden van alle apparaten verwijderd.",
+        move_up: "Omhoog",
+        move_down: "Omlaag",
+        show_calendar: "{name} tonen",
+        uploaded_file: "Geüpload bestand",
+        updated: "bijgewerkt {ago}",
+        just_now: "zojuist",
+        minutes_ago: "{n} min geleden",
+        hours_ago: "{n} uur geleden",
+        today_lower: "vandaag",
+        yesterday_lower: "gisteren",
+        retry_in_an_hour: "nieuwe poging over een uur",
+        needs_server: "Server niet beschikbaar. Probeer het opnieuw zodra de verbinding is hersteld.",
+        calendar_error_invalid_url: "Ongeldig agenda-adres",
+        calendar_error_unreachable: "Het adres antwoordt niet",
+        calendar_error_http_status: "Het adres antwoordt met een fout",
+        calendar_error_not_ical: "Geen .ics-agenda",
+        calendar_error_too_large: "De agenda overschrijdt de toegestane grootte",
+        calendar_error_too_many_events: "De agenda overschrijdt het toegestane aantal afspraken",
+        calendar_error_invalid_name: "Voer een naam in",
+        calendar_error_name_taken: "Er bestaat al een agenda met deze naam",
+        calendar_error_other: "De bewerking is mislukt",
+        after_interval: "",
+        every_DAILY: "Elke",
+        unit_DAILY: {"one":"dag","other":"dagen"},
+        every_WEEKLY: "Elke",
+        unit_WEEKLY: {"one":"week","other":"weken"},
+        every_MONTHLY: "Elke",
+        unit_MONTHLY: {"one":"maand","other":"maanden"},
+        every_YEARLY: {"one":"Elk","other":"Elke"},
+        unit_YEARLY: {"one":"jaar","other":"jaar"},
         weekdays: ["ma","di","wo","do","vr","za","zo"],
         weekdays_long: ["maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag","zondag"],
         months: ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"],
@@ -1006,27 +1666,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}e"}
+        ordinal_forms: {"other":"{n}e"},
+        rec_today: ["vandaag","vanavond"],
+        rec_tomorrow: ["morgen"],
+        rec_after_tomorrow: ["overmorgen"],
+        rec_before: ["om","op","vanaf","tot"]
     },
     pl: {
-        title: "Zadania",
         add_placeholder: "Dodaj zadanie…",
+        add_on: ["Dodaj na poniedziałek, {d} {monthOf}…","Dodaj na wtorek, {d} {monthOf}…","Dodaj na środę, {d} {monthOf}…","Dodaj na czwartek, {d} {monthOf}…","Dodaj na piątek, {d} {monthOf}…","Dodaj na sobotę, {d} {monthOf}…","Dodaj na niedzielę, {d} {monthOf}…"],
         date: "Data",
         time: "Godzina",
         reminder: "Przypomnienie",
-        reminder_needs_date: "Przypomnienie – najpierw wybierz datę",
         needs_date: "najpierw wybierz datę",
-        refresh: "Odśwież",
-        more: "Więcej opcji",
-        updated: "Odśwież · zaktualizowano o {time}",
         today: "Dziś",
         tomorrow: "Jutro",
-        next_monday: "Następny poniedziałek",
         no_date: "Bez daty",
         no_time: "Bez godziny",
         other_time: "Inna godzina",
         ok: "OK",
-        clear: "Wyczyść",
         add_hint: "Enter dodaje zadanie · Esc anuluje",
         yesterday: "Wczoraj",
         empty: "Brak otwartych zadań",
@@ -1039,6 +1697,9 @@ var TEXTS = {
         not_configured_help: "Wprowadź adres serwera i token dostępu w ustawieniach widżetu.",
         configure: "Skonfiguruj…",
         mark_done: "Oznacz jako wykonane",
+        undo_done: "Ukończono: {title}",
+        undo_deleted: "Usunięto: {title}",
+        undo_next: "Następny termin: {when}",
         until: "do {when}",
         group_overdue: "Zaległe",
         group_today: "Dziś",
@@ -1060,6 +1721,7 @@ var TEXTS = {
         add_countdown: "Dodaj odliczanie",
         edit_countdown: "Edytuj odliczanie",
         edit_task: "Edytuj zadanie",
+        add_task: "Dodaj zadanie",
         name: "Tytuł",
         birthday: "Urodziny",
         year_known: "Znany rok",
@@ -1074,7 +1736,9 @@ var TEXTS = {
         days_0: "dziś",
         days: {"one":"dzień","few":"dni","many":"dni"},
         repeat: "Powtarzanie",
-        repeat_shown: "{rule} (tylko wyświetlane)",
+        repeat_end: "Koniec powtarzania",
+        repeat_until: "W dniu",
+        repeat_count: "Liczba powtórzeń",
         repeat_never: "Nigdy",
         repeat_DAILY: "Codziennie",
         repeat_WEEKLY: "Co tydzień",
@@ -1085,7 +1749,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Co {n} miesiąc","few":"Co {n} miesiące","many":"Co {n} miesięcy"},
         repeat_every_YEARLY: {"one":"Co {n} rok","few":"Co {n} lata","many":"Co {n} lat"},
         repeat_custom: "Niestandardowe",
-        notes: "Opis",
         delete: "Usuń",
         cancel: "Anuluj",
         save: "Zapisz",
@@ -1093,10 +1756,15 @@ var TEXTS = {
         untitled: "bez tytułu",
         all_day: "cały dzień",
         read_only: "{calendar} · tylko do odczytu",
-        hide_calendar: "Ukryj kalendarz {name}",
+        color: "Kolor",
+        calendars_hint: "Kliknięcie kalendarza otwiera edycję, przeciągnięcie zmienia kolejność. Kolejność określa priorytet wyświetlania. Zmiany obowiązują na wszystkich urządzeniach.",
+        replace_address: "Kalendarz nie będzie już pobierany z adresu, a jego wydarzenia zostaną zastąpione zawartością pliku. Kontynuować?",
+        color_unsupported: "Serwer nie obsługuje tego koloru. Należy wybrać inny kolor lub zaktualizować serwer.",
+        place: "Miejsce",
         hide_failed: "Nie udało się ukryć kalendarza: {error}",
         close: "Zamknij",
         settings: "Ustawienia",
+        more_settings: "Więcej ustawień",
         server: "Serwer",
         server_url: "Adres serwera",
         server_url_tooltip: "Serwer CheckThat, np. http://server:16384",
@@ -1108,8 +1776,6 @@ var TEXTS = {
         language: "Język",
         language_system: "Język systemu",
         background: "Kalendarze w tle",
-        background_help: "Wydarzenia z kalendarzy w tle między zadaniami (dziś i najbliższe 7 dni)",
-        show_background: "Pokazuj kalendarze w tle",
         opacity: "Krycie karty (%)",
         start_at_login: "Uruchamiaj po zalogowaniu",
         shortcut: "Skrót do dodawania",
@@ -1120,6 +1786,83 @@ var TEXTS = {
         custom_time: "Inna godzina",
         form_label: "{label}:",
         plasma_description: "Otwarte zadania z serwera CheckThat",
+        start: "Początek",
+        end: "Koniec",
+        add: "Dodaj",
+        remove_end: "Usuń koniec",
+        end_before_start: "Koniec jest przed początkiem",
+        recognized: "Rozpoznano:",
+        note: "Notatka",
+        back: "Wstecz",
+        undo: "Cofnij",
+        sync: "Synchronizuj",
+        syncing: "Synchronizacja…",
+        synced: "Zsynchronizowano",
+        title_calendar: "Kalendarz",
+        nothing_planned: "Nic nie zaplanowano",
+        done_lower: "wykonane",
+        over: "minęło",
+        create_task: "Utwórz jako zadanie",
+        hide_calendar: "Ukryj kalendarz",
+        times_more: "jeszcze {n}×",
+        title: "Zadania",
+        visibility: "Widoczność",
+        tab_named: "Karta „{name}”",
+        rangeOff: "Nie pokazuj",
+        rangeShort: "Dziś i jutro",
+        rangeWeek: "Dziś, jutro i 7 dni",
+        rangeMonth: "Dziś i 30 dni",
+        rangeAll: "Wszystkie",
+        calendars_shown: "Wyświetlane: {n} z {total}",
+        no_calendars: "Brak kalendarzy",
+        connect_calendar: "Podłączanie kalendarza zewnętrznego",
+        background_intro: "Wydarzenia z kalendarzy zewnętrznych (.ics) są wyświetlane razem z pozostałymi pozycjami i dostępne tylko do odczytu. Kalendarze są przechowywane na serwerze i dostępne na wszystkich urządzeniach.",
+        add_calendar: "Dodaj kalendarz",
+        edit_calendar: "Edytuj kalendarz",
+        from_address: "Z adresu",
+        from_file: "Z pliku",
+        calendar_url: "Adres kalendarza (.ics)",
+        calendar_url_hint: "Obsługiwane są również linki webcal://. Serwer pobiera kalendarz od razu, a następnie co godzinę.",
+        pick_file: "Wybierz plik .ics",
+        file_hint: "Wydarzenia zostaną zapisane bez zmian. Nowszy plik można później przesłać do tego samego kalendarza.",
+        name_from_calendar: "Z kalendarza",
+        color_names: ["Turkusowy","Pomarańczowy","Różowy","Jasnoniebieski","Zielony","Czerwony","Żółty","Szary","Niebieski","Fioletowy","Limonkowy","Brązowy","Bordowy","Łososiowy","Miętowy","Lawendowy"],
+        wallpaper_color: "Material You, kolor {place} z {total}",
+        sample_event: "Wykład z matematyki",
+        upload_newer: "Nowszy plik",
+        refresh_now: "Odśwież teraz",
+        delete_calendars: {"one":"Usunąć {n} kalendarz?","few":"Usunąć {n} kalendarze?","many":"Usunąć {n} kalendarzy?"},
+        delete_calendars_hint: "Wydarzenia zostaną usunięte ze wszystkich urządzeń.",
+        move_up: "Przenieś wyżej",
+        move_down: "Przenieś niżej",
+        show_calendar: "Pokazuj {name}",
+        uploaded_file: "Przesłany plik",
+        updated: "zaktualizowano {ago}",
+        just_now: "przed chwilą",
+        minutes_ago: "{n} min temu",
+        hours_ago: "{n} godz. temu",
+        today_lower: "dziś",
+        yesterday_lower: "wczoraj",
+        retry_in_an_hour: "ponowna próba za godzinę",
+        needs_server: "Serwer niedostępny. Spróbuj ponownie po przywróceniu połączenia.",
+        calendar_error_invalid_url: "Nieprawidłowy adres kalendarza",
+        calendar_error_unreachable: "Adres nie odpowiada",
+        calendar_error_http_status: "Adres odpowiada błędem",
+        calendar_error_not_ical: "To nie jest kalendarz .ics",
+        calendar_error_too_large: "Kalendarz przekracza dozwolony rozmiar",
+        calendar_error_too_many_events: "Kalendarz przekracza dozwoloną liczbę wydarzeń",
+        calendar_error_invalid_name: "Wprowadź nazwę",
+        calendar_error_name_taken: "Kalendarz o tej nazwie już istnieje",
+        calendar_error_other: "Operacja nie powiodła się",
+        after_interval: "",
+        every_DAILY: "Co",
+        unit_DAILY: {"one":"dzień","few":"dni","many":"dni"},
+        every_WEEKLY: "Co",
+        unit_WEEKLY: {"one":"tydzień","few":"tygodnie","many":"tygodni"},
+        every_MONTHLY: "Co",
+        unit_MONTHLY: {"one":"miesiąc","few":"miesiące","many":"miesięcy"},
+        every_YEARLY: "Co",
+        unit_YEARLY: {"one":"rok","few":"lata","many":"lat"},
         weekdays: ["pon","wt","śr","czw","pt","sob","ndz"],
         weekdays_long: ["poniedziałek","wtorek","środa","czwartek","piątek","sobota","niedziela"],
         months: ["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"],
@@ -1131,27 +1874,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "pl",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["dziś","dzisiaj","dzis","dziś wieczorem"],
+        rec_tomorrow: ["jutro"],
+        rec_after_tomorrow: ["pojutrze"],
+        rec_before: ["o","na","od","do"]
     },
     sk: {
-        title: "Úlohy",
         add_placeholder: "Pridať úlohu…",
+        add_on: ["Pridať na pondelok {d}. {monthOf}…","Pridať na utorok {d}. {monthOf}…","Pridať na stredu {d}. {monthOf}…","Pridať na štvrtok {d}. {monthOf}…","Pridať na piatok {d}. {monthOf}…","Pridať na sobotu {d}. {monthOf}…","Pridať na nedeľu {d}. {monthOf}…"],
         date: "Dátum",
         time: "Čas",
         reminder: "Pripomienka",
-        reminder_needs_date: "Pripomienka – najprv vyberte dátum",
         needs_date: "najprv vyberte dátum",
-        refresh: "Obnoviť",
-        more: "Ďalšie možnosti",
-        updated: "Obnoviť · aktualizované o {time}",
         today: "Dnes",
         tomorrow: "Zajtra",
-        next_monday: "Budúci pondelok",
         no_date: "Bez dátumu",
         no_time: "Bez času",
         other_time: "Iný čas",
         ok: "OK",
-        clear: "Zrušiť",
         add_hint: "Enter pridá úlohu · Esc zruší",
         yesterday: "Včera",
         empty: "Žiadne otvorené položky",
@@ -1164,6 +1905,9 @@ var TEXTS = {
         not_configured_help: "Zadajte adresu servera a prístupový token v nastaveniach widgetu.",
         configure: "Nastaviť…",
         mark_done: "Označiť ako hotové",
+        undo_done: "Dokončené: {title}",
+        undo_deleted: "Odstránené: {title}",
+        undo_next: "Ďalší termín: {when}",
         until: "do {when}",
         group_overdue: "Po termíne",
         group_today: "Dnes",
@@ -1185,6 +1929,7 @@ var TEXTS = {
         add_countdown: "Pridať odpočet",
         edit_countdown: "Upraviť odpočet",
         edit_task: "Upraviť úlohu",
+        add_task: "Pridať úlohu",
         name: "Názov",
         birthday: "Narodeniny",
         year_known: "Známy rok",
@@ -1199,7 +1944,9 @@ var TEXTS = {
         days_0: "dnes",
         days: {"one":"deň","few":"dni","other":"dní"},
         repeat: "Opakovanie",
-        repeat_shown: "{rule} (len zobrazené)",
+        repeat_end: "Koniec opakovania",
+        repeat_until: "K dátumu",
+        repeat_count: "Počet opakovaní",
         repeat_never: "Nikdy",
         repeat_DAILY: "Denne",
         repeat_WEEKLY: "Týždenne",
@@ -1210,7 +1957,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Každý {n}. mesiac",
         repeat_every_YEARLY: "Každý {n}. rok",
         repeat_custom: "Vlastné",
-        notes: "Popis",
         delete: "Odstrániť",
         cancel: "Zrušiť",
         save: "Uložiť",
@@ -1218,10 +1964,15 @@ var TEXTS = {
         untitled: "bez názvu",
         all_day: "celý deň",
         read_only: "{calendar} · len na čítanie",
-        hide_calendar: "Skryť kalendár {name}",
+        color: "Farba",
+        calendars_hint: "Kliknutím kalendár upravíte, potiahnutím zmeníte poradie. Poradie určuje prioritu zobrazenia. Zmeny platia na všetkých zariadeniach.",
+        replace_address: "Kalendár sa prestane sťahovať z adresy a jeho udalosti sa nahradia obsahom súboru. Pokračovať?",
+        color_unsupported: "Server túto farbu nepodporuje. Vyberte inú farbu alebo aktualizujte server.",
+        place: "Miesto",
         hide_failed: "Kalendár sa nepodarilo skryť: {error}",
         close: "Zavrieť",
         settings: "Nastavenia",
+        more_settings: "Ďalšie nastavenia",
         server: "Server",
         server_url: "Adresa servera",
         server_url_tooltip: "Server CheckThat, napr. http://server:16384",
@@ -1233,8 +1984,6 @@ var TEXTS = {
         language: "Jazyk",
         language_system: "Podľa systému",
         background: "Podkladové kalendáre",
-        background_help: "Udalosti podkladových kalendárov medzi úlohami (dnes a nasledujúcich 7 dní)",
-        show_background: "Zobrazovať podkladové kalendáre",
         opacity: "Krytie karty (%)",
         start_at_login: "Spúšťať po prihlásení",
         shortcut: "Klávesová skratka na pridanie",
@@ -1245,6 +1994,83 @@ var TEXTS = {
         custom_time: "Iný čas",
         form_label: "{label}:",
         plasma_description: "Otvorené úlohy zo servera CheckThat",
+        start: "Začiatok",
+        end: "Koniec",
+        add: "Pridať",
+        remove_end: "Odobrať koniec",
+        end_before_start: "Koniec je pred začiatkom",
+        recognized: "Rozpoznané:",
+        note: "Poznámka",
+        back: "Späť",
+        undo: "Vrátiť späť",
+        sync: "Synchronizovať",
+        syncing: "Synchronizujem…",
+        synced: "Synchronizované",
+        title_calendar: "Kalendár",
+        nothing_planned: "Žiadne naplánované položky",
+        done_lower: "hotovo",
+        over: "prebehlo",
+        create_task: "Vytvoriť ako úlohu",
+        hide_calendar: "Skryť kalendár",
+        times_more: "ešte {n}×",
+        title: "Úlohy",
+        visibility: "Viditeľnosť",
+        tab_named: "Karta {name}",
+        rangeOff: "Nezobrazovať",
+        rangeShort: "Dnes a zajtra",
+        rangeWeek: "Dnes, zajtra a 7 dní",
+        rangeMonth: "Dnes a 30 dní",
+        rangeAll: "Všetky",
+        calendars_shown: "Zobrazené: {n}/{total}",
+        no_calendars: "Žiadne kalendáre",
+        connect_calendar: "Pripojte externý kalendár",
+        background_intro: "Udalosti z externých kalendárov (.ics) sa zobrazujú spolu s vašimi položkami a sú určené len na čítanie. Kalendáre sú uložené na serveri a dostupné na všetkých zariadeniach.",
+        add_calendar: "Pridať kalendár",
+        edit_calendar: "Upraviť kalendár",
+        from_address: "Z adresy",
+        from_file: "Zo súboru",
+        calendar_url: "Adresa kalendára (.ics)",
+        calendar_url_hint: "Podporované sú aj odkazy webcal://. Server kalendár stiahne ihneď a potom každú hodinu.",
+        pick_file: "Vybrať súbor .ics",
+        file_hint: "Udalosti sa uložia bez zmien. Novší súbor je možné neskôr nahrať do toho istého kalendára.",
+        name_from_calendar: "Podľa kalendára",
+        color_names: ["Tyrkysová","Oranžová","Ružová","Svetlomodrá","Zelená","Červená","Žltá","Sivá","Modrá","Fialová","Limetková","Hnedá","Vínová","Lososová","Mätová","Levanduľová"],
+        wallpaper_color: "Material You, farba {place} z {total}",
+        sample_event: "Matematika – prednáška",
+        upload_newer: "Nahrať novší súbor",
+        refresh_now: "Obnoviť teraz",
+        delete_calendars: {"one":"Odstrániť {n} kalendár?","few":"Odstrániť {n} kalendáre?","other":"Odstrániť {n} kalendárov?"},
+        delete_calendars_hint: "Udalosti budú odstránené zo všetkých zariadení.",
+        move_up: "Posunúť vyššie",
+        move_down: "Posunúť nižšie",
+        show_calendar: "Zobrazovať {name}",
+        uploaded_file: "Nahraný súbor",
+        updated: "aktualizované {ago}",
+        just_now: "práve teraz",
+        minutes_ago: "pred {n} min",
+        hours_ago: "pred {n} h",
+        today_lower: "dnes",
+        yesterday_lower: "včera",
+        retry_in_an_hour: "ďalší pokus o hodinu",
+        needs_server: "Server nie je dostupný. Zopakujte akciu po obnovení pripojenia.",
+        calendar_error_invalid_url: "Neplatná adresa kalendára",
+        calendar_error_unreachable: "Adresa neodpovedá",
+        calendar_error_http_status: "Adresa odpovedala chybou",
+        calendar_error_not_ical: "Nie je to kalendár .ics",
+        calendar_error_too_large: "Kalendár prekračuje povolenú veľkosť",
+        calendar_error_too_many_events: "Kalendár prekračuje povolený počet udalostí",
+        calendar_error_invalid_name: "Zadajte názov",
+        calendar_error_name_taken: "Kalendár s týmto názvom už existuje",
+        calendar_error_other: "Operácia zlyhala",
+        after_interval: ".",
+        every_DAILY: "Každý",
+        unit_DAILY: "deň",
+        every_WEEKLY: "Každý",
+        unit_WEEKLY: "týždeň",
+        every_MONTHLY: "Každý",
+        unit_MONTHLY: "mesiac",
+        every_YEARLY: "Každý",
+        unit_YEARLY: "rok",
         weekdays: ["po","ut","st","št","pi","so","ne"],
         weekdays_long: ["pondelok","utorok","streda","štvrtok","piatok","sobota","nedeľa"],
         months: ["január","február","marec","apríl","máj","jún","júl","august","september","október","november","december"],
@@ -1256,27 +2082,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "cs",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["dnes","dneska"],
+        rec_tomorrow: ["zajtra"],
+        rec_after_tomorrow: ["pozajtra"],
+        rec_before: ["o","v","vo","od","do","na"]
     },
     hu: {
-        title: "Feladatok",
         add_placeholder: "Feladat hozzáadása…",
+        add_on: ["Feladat hozzáadása: {monthOf} {d}., hétfő…","Feladat hozzáadása: {monthOf} {d}., kedd…","Feladat hozzáadása: {monthOf} {d}., szerda…","Feladat hozzáadása: {monthOf} {d}., csütörtök…","Feladat hozzáadása: {monthOf} {d}., péntek…","Feladat hozzáadása: {monthOf} {d}., szombat…","Feladat hozzáadása: {monthOf} {d}., vasárnap…"],
         date: "Dátum",
         time: "Időpont",
         reminder: "Emlékeztető",
-        reminder_needs_date: "Emlékeztető – előbb válasszon dátumot",
         needs_date: "előbb válasszon dátumot",
-        refresh: "Frissítés",
-        more: "További lehetőségek",
-        updated: "Frissítés · frissítve {time}-kor",
         today: "Ma",
         tomorrow: "Holnap",
-        next_monday: "Jövő hétfő",
         no_date: "Nincs dátum",
         no_time: "Nincs időpont",
         other_time: "Más időpont",
         ok: "OK",
-        clear: "Törlés",
         add_hint: "Az Enter hozzáadja · Az Esc megszakítja",
         yesterday: "Tegnap",
         empty: "Nincs nyitott feladat",
@@ -1289,6 +2113,9 @@ var TEXTS = {
         not_configured_help: "Adja meg a szerver címét és a hozzáférési tokent a widget beállításaiban.",
         configure: "Beállítás…",
         mark_done: "Megjelölés készként",
+        undo_done: "Befejezve: {title}",
+        undo_deleted: "Törölve: {title}",
+        undo_next: "Következő időpont: {when}",
         until: "eddig: {when}",
         group_overdue: "Lejárt",
         group_today: "Ma",
@@ -1310,6 +2137,7 @@ var TEXTS = {
         add_countdown: "Visszaszámlálás hozzáadása",
         edit_countdown: "Visszaszámlálás szerkesztése",
         edit_task: "Feladat szerkesztése",
+        add_task: "Feladat hozzáadása",
         name: "Cím",
         birthday: "Születésnap",
         year_known: "Ismert év",
@@ -1324,7 +2152,9 @@ var TEXTS = {
         days_0: "ma",
         days: "nap",
         repeat: "Ismétlés",
-        repeat_shown: "{rule} (csak megjelenítve)",
+        repeat_end: "Ismétlés vége",
+        repeat_until: "Megadott dátumon",
+        repeat_count: "Ismétlések száma",
         repeat_never: "Soha",
         repeat_DAILY: "Naponta",
         repeat_WEEKLY: "Hetente",
@@ -1335,7 +2165,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "{n} havonta",
         repeat_every_YEARLY: "{n} évente",
         repeat_custom: "Egyéni",
-        notes: "Leírás",
         delete: "Törlés",
         cancel: "Mégse",
         save: "Mentés",
@@ -1343,10 +2172,15 @@ var TEXTS = {
         untitled: "névtelen",
         all_day: "egész nap",
         read_only: "{calendar} · csak olvasható",
-        hide_calendar: "{name} naptár elrejtése",
+        color: "Szín",
+        calendars_hint: "Kattintással szerkesztheti a naptárt, húzással módosíthatja a sorrendet. A sorrend határozza meg a megjelenítés prioritását. A módosítások minden eszközön érvényesek.",
+        replace_address: "A naptár letöltése a címről megszűnik, és az eseményeit a fájl tartalma váltja fel. Folytatja?",
+        color_unsupported: "A kiszolgáló nem támogatja ezt a színt. Válasszon másik színt, vagy frissítse a kiszolgálót.",
+        place: "Helyszín",
         hide_failed: "Nem sikerült elrejteni a naptárat: {error}",
         close: "Bezárás",
         settings: "Beállítások",
+        more_settings: "További beállítások",
         server: "Szerver",
         server_url: "Szerver címe",
         server_url_tooltip: "A CheckThat szerver, pl. http://server:16384",
@@ -1358,8 +2192,6 @@ var TEXTS = {
         language: "Nyelv",
         language_system: "A rendszer nyelve",
         background: "Háttérnaptárak",
-        background_help: "A háttérnaptárak eseményei a feladatok között (ma és a következő 7 napban)",
-        show_background: "Háttérnaptárak megjelenítése",
         opacity: "Kártya átlátszatlansága (%)",
         start_at_login: "Indítás bejelentkezéskor",
         shortcut: "Billentyűparancs a hozzáadáshoz",
@@ -1370,6 +2202,83 @@ var TEXTS = {
         custom_time: "Más időpont",
         form_label: "{label}:",
         plasma_description: "Nyitott feladatok a CheckThat szerverről",
+        start: "Kezdés",
+        end: "Befejezés",
+        add: "Hozzáadás",
+        remove_end: "Befejezés törlése",
+        end_before_start: "A befejezés a kezdés előtt van",
+        recognized: "Felismerve:",
+        note: "Jegyzet",
+        back: "Vissza",
+        undo: "Visszavonás",
+        sync: "Szinkronizálás",
+        syncing: "Szinkronizálás…",
+        synced: "Szinkronizálva",
+        title_calendar: "Naptár",
+        nothing_planned: "Nincs tervezett elem",
+        done_lower: "kész",
+        over: "lezajlott",
+        create_task: "Létrehozás feladatként",
+        hide_calendar: "Naptár elrejtése",
+        times_more: "még {n}×",
+        title: "Feladatok",
+        visibility: "Láthatóság",
+        tab_named: "„{name}” lap",
+        rangeOff: "Ne jelenjen meg",
+        rangeShort: "Ma és holnap",
+        rangeWeek: "Ma, holnap és 7 nap",
+        rangeMonth: "Ma és 30 nap",
+        rangeAll: "Mind",
+        calendars_shown: "Megjelenítve: {n}/{total}",
+        no_calendars: "Nincsenek naptárak",
+        connect_calendar: "Külső naptár csatlakoztatása",
+        background_intro: "A külső naptárak (.ics) eseményei az Ön elemeivel együtt, csak olvasható módon jelennek meg. A naptárak a szerveren tárolódnak, és minden eszközön elérhetők.",
+        add_calendar: "Naptár hozzáadása",
+        edit_calendar: "Naptár szerkesztése",
+        from_address: "Címről",
+        from_file: "Fájlból",
+        calendar_url: "A naptár címe (.ics)",
+        calendar_url_hint: "A webcal:// hivatkozások is támogatottak. A szerver azonnal, majd óránként letölti a naptárat.",
+        pick_file: ".ics fájl kiválasztása",
+        file_hint: "Az események változatlanul tárolódnak. Később újabb fájl tölthető fel ugyanabba a naptárba.",
+        name_from_calendar: "A naptár alapján",
+        color_names: ["Türkiz","Narancs","Rózsaszín","Világoskék","Zöld","Piros","Sárga","Szürke","Kék","Lila","Lime","Barna","Bordó","Lazac","Menta","Levendula"],
+        wallpaper_color: "Material You, szín: {place}/{total}",
+        sample_event: "Matematika-előadás",
+        upload_newer: "Újabb fájl feltöltése",
+        refresh_now: "Frissítés most",
+        delete_calendars: "Törölsz {n} naptárat?",
+        delete_calendars_hint: "Az események minden eszközről törlődnek.",
+        move_up: "Mozgatás feljebb",
+        move_down: "Mozgatás lejjebb",
+        show_calendar: "{name} megjelenítése",
+        uploaded_file: "Feltöltött fájl",
+        updated: "frissítve: {ago}",
+        just_now: "épp most",
+        minutes_ago: "{n} perce",
+        hours_ago: "{n} órája",
+        today_lower: "ma",
+        yesterday_lower: "tegnap",
+        retry_in_an_hour: "új kísérlet egy óra múlva",
+        needs_server: "A szerver nem érhető el. Próbálja újra a kapcsolat helyreállása után.",
+        calendar_error_invalid_url: "Érvénytelen naptárcím",
+        calendar_error_unreachable: "A cím nem válaszol",
+        calendar_error_http_status: "A cím hibával válaszol",
+        calendar_error_not_ical: "Nem .ics naptár",
+        calendar_error_too_large: "A naptár meghaladja a megengedett méretet",
+        calendar_error_too_many_events: "A naptár meghaladja az események megengedett számát",
+        calendar_error_invalid_name: "Adjon meg egy nevet",
+        calendar_error_name_taken: "Már van ilyen nevű naptár",
+        calendar_error_other: "A művelet nem sikerült",
+        after_interval: ".",
+        every_DAILY: "Minden",
+        unit_DAILY: "nap",
+        every_WEEKLY: "Minden",
+        unit_WEEKLY: "hét",
+        every_MONTHLY: "Minden",
+        unit_MONTHLY: "hónap",
+        every_YEARLY: "Minden",
+        unit_YEARLY: "év",
         weekdays: ["H","K","Sze","Cs","P","Szo","V"],
         weekdays_long: ["hétfő","kedd","szerda","csütörtök","péntek","szombat","vasárnap"],
         months: ["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"],
@@ -1381,27 +2290,25 @@ var TEXTS = {
         fmt_month_title: "{y}. {month}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["ma","ma este"],
+        rec_tomorrow: ["holnap"],
+        rec_after_tomorrow: ["holnapután"],
+        rec_before: []
     },
     ro: {
-        title: "Sarcini",
         add_placeholder: "Adaugă o sarcină…",
+        add_on: ["Adaugă pentru luni, {d} {monthOf}…","Adaugă pentru marți, {d} {monthOf}…","Adaugă pentru miercuri, {d} {monthOf}…","Adaugă pentru joi, {d} {monthOf}…","Adaugă pentru vineri, {d} {monthOf}…","Adaugă pentru sâmbătă, {d} {monthOf}…","Adaugă pentru duminică, {d} {monthOf}…"],
         date: "Data",
         time: "Ora",
         reminder: "Memento",
-        reminder_needs_date: "Memento – selectați întâi o dată",
         needs_date: "selectați întâi o dată",
-        refresh: "Reîmprospătează",
-        more: "Mai multe opțiuni",
-        updated: "Reîmprospătează · actualizat la {time}",
         today: "Azi",
         tomorrow: "Mâine",
-        next_monday: "Lunea viitoare",
         no_date: "Fără dată",
         no_time: "Fără oră",
         other_time: "Altă oră",
         ok: "OK",
-        clear: "Șterge",
         add_hint: "Enter adaugă sarcina · Esc anulează",
         yesterday: "Ieri",
         empty: "Nicio sarcină deschisă",
@@ -1414,6 +2321,9 @@ var TEXTS = {
         not_configured_help: "Introduceți adresa serverului și tokenul de acces în setările widgetului.",
         configure: "Configurează…",
         mark_done: "Marchează ca făcută",
+        undo_done: "Finalizat: {title}",
+        undo_deleted: "Șters: {title}",
+        undo_next: "Următoarea dată: {when}",
         until: "până la {when}",
         group_overdue: "Restante",
         group_today: "Azi",
@@ -1435,6 +2345,7 @@ var TEXTS = {
         add_countdown: "Adaugă o numărătoare inversă",
         edit_countdown: "Editează numărătoarea inversă",
         edit_task: "Editează sarcina",
+        add_task: "Adaugă o sarcină",
         name: "Titlu",
         birthday: "Zi de naștere",
         year_known: "An cunoscut",
@@ -1449,7 +2360,9 @@ var TEXTS = {
         days_0: "azi",
         days: {"one":"zi","few":"zile","other":"de zile"},
         repeat: "Repetare",
-        repeat_shown: "{rule} (doar afișată)",
+        repeat_end: "Sfârșitul repetării",
+        repeat_until: "La o dată",
+        repeat_count: "Numărul de repetări",
         repeat_never: "Niciodată",
         repeat_DAILY: "Zilnic",
         repeat_WEEKLY: "Săptămânal",
@@ -1460,7 +2373,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"La fiecare {n} lună","few":"La fiecare {n} luni","other":"La fiecare {n} de luni"},
         repeat_every_YEARLY: {"one":"La fiecare {n} an","few":"La fiecare {n} ani","other":"La fiecare {n} de ani"},
         repeat_custom: "Personalizată",
-        notes: "Descriere",
         delete: "Șterge",
         cancel: "Anulează",
         save: "Salvează",
@@ -1468,10 +2380,15 @@ var TEXTS = {
         untitled: "fără titlu",
         all_day: "toată ziua",
         read_only: "{calendar} · doar citire",
-        hide_calendar: "Ascunde calendarul {name}",
+        color: "Culoare",
+        calendars_hint: "Faceți clic pe un calendar pentru a-l edita, trageți-l pentru a schimba ordinea. Ordinea stabilește prioritatea afișării. Modificările se aplică pe toate dispozitivele.",
+        replace_address: "Calendarul nu va mai fi descărcat de la adresă, iar evenimentele sale vor fi înlocuite cu conținutul fișierului. Continuați?",
+        color_unsupported: "Serverul nu acceptă această culoare. Selectați altă culoare sau actualizați serverul.",
+        place: "Loc",
         hide_failed: "Calendarul nu a putut fi ascuns: {error}",
         close: "Închide",
         settings: "Setări",
+        more_settings: "Mai multe setări",
         server: "Server",
         server_url: "Adresa serverului",
         server_url_tooltip: "Serverul CheckThat, de ex. http://server:16384",
@@ -1483,8 +2400,6 @@ var TEXTS = {
         language: "Limbă",
         language_system: "Limba sistemului",
         background: "Calendare de fundal",
-        background_help: "Evenimentele calendarelor de fundal printre sarcini (azi și următoarele 7 zile)",
-        show_background: "Afișează calendarele de fundal",
         opacity: "Opacitatea cardului (%)",
         start_at_login: "Pornește la autentificare",
         shortcut: "Comandă rapidă pentru adăugare",
@@ -1495,6 +2410,83 @@ var TEXTS = {
         custom_time: "Altă oră",
         form_label: "{label}:",
         plasma_description: "Sarcinile deschise de pe serverul CheckThat",
+        start: "Început",
+        end: "Sfârșit",
+        add: "Adaugă",
+        remove_end: "Elimină sfârșitul",
+        end_before_start: "Sfârșitul este înaintea începutului",
+        recognized: "Recunoscut:",
+        note: "Notă",
+        back: "Înapoi",
+        undo: "Anulează",
+        sync: "Sincronizează",
+        syncing: "Se sincronizează…",
+        synced: "Sincronizat",
+        title_calendar: "Calendar",
+        nothing_planned: "Nimic planificat",
+        done_lower: "făcută",
+        over: "încheiat",
+        create_task: "Creează ca sarcină",
+        hide_calendar: "Ascunde calendarul",
+        times_more: {"one":"încă o dată","few":"încă de {n} ori","other":"încă de {n} de ori"},
+        title: "Sarcini",
+        visibility: "Vizibilitate",
+        tab_named: "Fila „{name}”",
+        rangeOff: "Nu se afișează",
+        rangeShort: "Azi și mâine",
+        rangeWeek: "Azi, mâine și 7 zile",
+        rangeMonth: "Azi și 30 de zile",
+        rangeAll: "Tot",
+        calendars_shown: "Afișate: {n} din {total}",
+        no_calendars: "Niciun calendar",
+        connect_calendar: "Conectarea unui calendar extern",
+        background_intro: "Evenimentele din calendarele externe (.ics) sunt afișate împreună cu elementele dvs. și pot fi doar citite. Calendarele sunt stocate pe server și disponibile pe toate dispozitivele.",
+        add_calendar: "Adaugă un calendar",
+        edit_calendar: "Editează calendarul",
+        from_address: "De la o adresă",
+        from_file: "Dintr-un fișier",
+        calendar_url: "Adresa calendarului (.ics)",
+        calendar_url_hint: "Sunt acceptate și linkurile webcal://. Serverul descarcă imediat calendarul, apoi în fiecare oră.",
+        pick_file: "Alege un fișier .ics",
+        file_hint: "Evenimentele sunt păstrate fără modificări. Ulterior se poate încărca un fișier mai nou în același calendar.",
+        name_from_calendar: "Din calendar",
+        color_names: ["Turcoaz","Portocaliu","Roz","Albastru deschis","Verde","Roșu","Galben","Gri","Albastru","Violet","Lime","Maro","Vișiniu","Somon","Mentă","Lavandă"],
+        wallpaper_color: "Material You, culoarea {place} din {total}",
+        sample_event: "Curs de matematică",
+        upload_newer: "Fișier mai nou",
+        refresh_now: "Reîmprospătează acum",
+        delete_calendars: {"one":"Ștergi {n} calendar?","few":"Ștergi {n} calendare?","other":"Ștergi {n} de calendare?"},
+        delete_calendars_hint: "Evenimentele vor fi eliminate de pe toate dispozitivele.",
+        move_up: "Mută mai sus",
+        move_down: "Mută mai jos",
+        show_calendar: "Afișează {name}",
+        uploaded_file: "Fișier încărcat",
+        updated: "actualizat {ago}",
+        just_now: "chiar acum",
+        minutes_ago: "acum {n} min",
+        hours_ago: "acum {n} h",
+        today_lower: "azi",
+        yesterday_lower: "ieri",
+        retry_in_an_hour: "nouă încercare peste o oră",
+        needs_server: "Server indisponibil. Încercați din nou după restabilirea conexiunii.",
+        calendar_error_invalid_url: "Adresă de calendar nevalidă",
+        calendar_error_unreachable: "Adresa nu răspunde",
+        calendar_error_http_status: "Adresa răspunde cu o eroare",
+        calendar_error_not_ical: "Nu este un calendar .ics",
+        calendar_error_too_large: "Calendarul depășește dimensiunea permisă",
+        calendar_error_too_many_events: "Calendarul depășește numărul permis de evenimente",
+        calendar_error_invalid_name: "Introduceți un nume",
+        calendar_error_name_taken: "Există deja un calendar cu acest nume",
+        calendar_error_other: "Operația nu a reușit",
+        after_interval: "",
+        every_DAILY: "La fiecare",
+        unit_DAILY: {"one":"zi","few":"zile","other":"de zile"},
+        every_WEEKLY: "La fiecare",
+        unit_WEEKLY: {"one":"săptămână","few":"săptămâni","other":"de săptămâni"},
+        every_MONTHLY: "La fiecare",
+        unit_MONTHLY: {"one":"lună","few":"luni","other":"de luni"},
+        every_YEARLY: "La fiecare",
+        unit_YEARLY: {"one":"an","few":"ani","other":"de ani"},
         weekdays: ["lun","mar","mie","joi","vin","sâm","dum"],
         weekdays_long: ["luni","marți","miercuri","joi","vineri","sâmbătă","duminică"],
         months: ["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"],
@@ -1506,27 +2498,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ro",
         ordinal: "fr",
-        ordinal_forms: {"one":"primul","other":"al {n}-lea"}
+        ordinal_forms: {"one":"primul","other":"al {n}-lea"},
+        rec_today: ["azi","astăzi","astazi","diseară","diseara"],
+        rec_tomorrow: ["mâine","maine"],
+        rec_after_tomorrow: ["poimâine","poimaine"],
+        rec_before: ["la","de la","până la","pana la","pe"]
     },
     bg: {
-        title: "Задачи",
         add_placeholder: "Добавяне на задача…",
+        add_on: ["Добавяне за понеделник, {d} {monthOf}…","Добавяне за вторник, {d} {monthOf}…","Добавяне за сряда, {d} {monthOf}…","Добавяне за четвъртък, {d} {monthOf}…","Добавяне за петък, {d} {monthOf}…","Добавяне за събота, {d} {monthOf}…","Добавяне за неделя, {d} {monthOf}…"],
         date: "Дата",
         time: "Час",
         reminder: "Напомняне",
-        reminder_needs_date: "Напомняне – първо изберете дата",
         needs_date: "първо изберете дата",
-        refresh: "Обновяване",
-        more: "Още опции",
-        updated: "Обновяване · обновено в {time}",
         today: "Днес",
         tomorrow: "Утре",
-        next_monday: "Следващия понеделник",
         no_date: "Без дата",
         no_time: "Без час",
         other_time: "Друг час",
         ok: "OK",
-        clear: "Изчистване",
         add_hint: "Enter добавя задачата · Esc отказва",
         yesterday: "Вчера",
         empty: "Няма отворени задачи",
@@ -1539,6 +2529,9 @@ var TEXTS = {
         not_configured_help: "Въведете адреса на сървъра и токена за достъп в настройките на уиджета.",
         configure: "Настройване…",
         mark_done: "Отбелязване като готова",
+        undo_done: "Завършено: {title}",
+        undo_deleted: "Изтрито: {title}",
+        undo_next: "Следваща дата: {when}",
         until: "до {when}",
         group_overdue: "Просрочени",
         group_today: "Днес",
@@ -1560,6 +2553,7 @@ var TEXTS = {
         add_countdown: "Добавяне на обратно броене",
         edit_countdown: "Редактиране на обратното броене",
         edit_task: "Редактиране на задачата",
+        add_task: "Добавяне на задача",
         name: "Заглавие",
         birthday: "Рожден ден",
         year_known: "Известна година",
@@ -1574,7 +2568,9 @@ var TEXTS = {
         days_0: "днес",
         days: {"one":"ден","other":"дни"},
         repeat: "Повторение",
-        repeat_shown: "{rule} (само показано)",
+        repeat_end: "Край на повторението",
+        repeat_until: "До дата",
+        repeat_count: "Брой повторения",
         repeat_never: "Никога",
         repeat_DAILY: "Ежедневно",
         repeat_WEEKLY: "Ежеседмично",
@@ -1585,7 +2581,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"На всеки {n} месец","other":"На всеки {n} месеца"},
         repeat_every_YEARLY: {"one":"На всяка {n} година","other":"На всеки {n} години"},
         repeat_custom: "Персонализирано",
-        notes: "Описание",
         delete: "Изтриване",
         cancel: "Отказ",
         save: "Запазване",
@@ -1593,10 +2588,15 @@ var TEXTS = {
         untitled: "без заглавие",
         all_day: "цял ден",
         read_only: "{calendar} · само за четене",
-        hide_calendar: "Скриване на календара {name}",
+        color: "Цвят",
+        calendars_hint: "Щракнете върху календар, за да го редактирате, плъзнете го, за да промените реда. Редът определя приоритета на показване. Промените важат на всички устройства.",
+        replace_address: "Календарът повече няма да се изтегля от адреса, а събитията му ще бъдат заменени със съдържанието на файла. Продължаване?",
+        color_unsupported: "Сървърът не поддържа този цвят. Изберете друг цвят или актуализирайте сървъра.",
+        place: "Място",
         hide_failed: "Календарът не можа да бъде скрит: {error}",
         close: "Затваряне",
         settings: "Настройки",
+        more_settings: "Още настройки",
         server: "Сървър",
         server_url: "Адрес на сървъра",
         server_url_tooltip: "Сървърът CheckThat, напр. http://server:16384",
@@ -1608,8 +2608,6 @@ var TEXTS = {
         language: "Език",
         language_system: "Езикът на системата",
         background: "Фонови календари",
-        background_help: "Събития от фоновите календари между задачите (днес и следващите 7 дни)",
-        show_background: "Показване на фоновите календари",
         opacity: "Плътност на картата (%)",
         start_at_login: "Стартиране при влизане",
         shortcut: "Клавишна комбинация за добавяне",
@@ -1620,6 +2618,83 @@ var TEXTS = {
         custom_time: "Друг час",
         form_label: "{label}:",
         plasma_description: "Отворени задачи от сървъра CheckThat",
+        start: "Начало",
+        end: "Край",
+        add: "Добавяне",
+        remove_end: "Премахване на края",
+        end_before_start: "Краят е преди началото",
+        recognized: "Разпознато:",
+        note: "Бележка",
+        back: "Назад",
+        undo: "Отмяна",
+        sync: "Синхронизиране",
+        syncing: "Синхронизиране…",
+        synced: "Синхронизирано",
+        title_calendar: "Календар",
+        nothing_planned: "Нищо не е планирано",
+        done_lower: "готово",
+        over: "отминало",
+        create_task: "Създаване като задача",
+        hide_calendar: "Скриване на календара",
+        times_more: "още {n} пъти",
+        title: "Задачи",
+        visibility: "Видимост",
+        tab_named: "Раздел „{name}“",
+        rangeOff: "Да не се показва",
+        rangeShort: "Днес и утре",
+        rangeWeek: "Днес, утре и 7 дни",
+        rangeMonth: "Днес и 30 дни",
+        rangeAll: "Всички",
+        calendars_shown: "Показани: {n} от {total}",
+        no_calendars: "Няма календари",
+        connect_calendar: "Свързване на външен календар",
+        background_intro: "Събитията от външни календари (.ics) се показват заедно с вашите елементи и са само за четене. Календарите се съхраняват на сървъра и са достъпни на всички устройства.",
+        add_calendar: "Добавяне на календар",
+        edit_calendar: "Редактиране на календара",
+        from_address: "От адрес",
+        from_file: "От файл",
+        calendar_url: "Адрес на календара (.ics)",
+        calendar_url_hint: "Поддържат се и връзки webcal://. Сървърът изтегля календара веднага и след това всеки час.",
+        pick_file: "Избор на файл .ics",
+        file_hint: "Събитията се запазват такива, каквито са. По-късно може да се качи по-нов файл в същия календар.",
+        name_from_calendar: "От календара",
+        color_names: ["Тюркоазен","Оранжев","Розов","Светлосин","Зелен","Червен","Жълт","Сив","Син","Виолетов","Лайм","Кафяв","Бордо","Сьомга","Мента","Лавандула"],
+        wallpaper_color: "Material You, цвят {place} от {total}",
+        sample_event: "Лекция по математика",
+        upload_newer: "По-нов файл",
+        refresh_now: "Обновяване сега",
+        delete_calendars: {"one":"Изтриване на {n} календар?","other":"Изтриване на {n} календара?"},
+        delete_calendars_hint: "Събитията ще бъдат премахнати от всички устройства.",
+        move_up: "Преместване нагоре",
+        move_down: "Преместване надолу",
+        show_calendar: "Показване на {name}",
+        uploaded_file: "Качен файл",
+        updated: "обновено {ago}",
+        just_now: "току-що",
+        minutes_ago: "преди {n} мин",
+        hours_ago: "преди {n} ч",
+        today_lower: "днес",
+        yesterday_lower: "вчера",
+        retry_in_an_hour: "нов опит след един час",
+        needs_server: "Сървърът не е достъпен. Опитайте отново след възстановяване на връзката.",
+        calendar_error_invalid_url: "Невалиден адрес на календар",
+        calendar_error_unreachable: "Адресът не отговаря",
+        calendar_error_http_status: "Адресът отговаря с грешка",
+        calendar_error_not_ical: "Не е календар .ics",
+        calendar_error_too_large: "Календарът надвишава разрешения размер",
+        calendar_error_too_many_events: "Календарът надвишава разрешения брой събития",
+        calendar_error_invalid_name: "Въведете име",
+        calendar_error_name_taken: "Вече има календар с това име",
+        calendar_error_other: "Операцията е неуспешна",
+        after_interval: "",
+        every_DAILY: "На всеки",
+        unit_DAILY: {"one":"ден","other":"дни"},
+        every_WEEKLY: {"one":"На всяка","other":"На всеки"},
+        unit_WEEKLY: {"one":"седмица","other":"седмици"},
+        every_MONTHLY: "На всеки",
+        unit_MONTHLY: {"one":"месец","other":"месеца"},
+        every_YEARLY: {"one":"На всяка","other":"На всеки"},
+        unit_YEARLY: {"one":"година","other":"години"},
         weekdays: ["пн","вт","ср","чт","пт","сб","нд"],
         weekdays_long: ["понеделник","вторник","сряда","четвъртък","петък","събота","неделя"],
         months: ["януари","февруари","март","април","май","юни","юли","август","септември","октомври","ноември","декември"],
@@ -1631,27 +2706,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y} г.",
         plural: "one",
         ordinal: "bg",
-        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","few":"{n}-ти","many":"{n}-ми","other":"{n}-и"}
+        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","few":"{n}-ти","many":"{n}-ми","other":"{n}-и"},
+        rec_today: ["днес","довечера"],
+        rec_tomorrow: ["утре"],
+        rec_after_tomorrow: ["вдругиден","други ден"],
+        rec_before: ["в","във","от","до","за"]
     },
     el: {
-        title: "Εργασίες",
         add_placeholder: "Προσθήκη εργασίας…",
+        add_on: ["Προσθήκη για Δευτέρα {d} {monthOf}…","Προσθήκη για Τρίτη {d} {monthOf}…","Προσθήκη για Τετάρτη {d} {monthOf}…","Προσθήκη για Πέμπτη {d} {monthOf}…","Προσθήκη για Παρασκευή {d} {monthOf}…","Προσθήκη για Σάββατο {d} {monthOf}…","Προσθήκη για Κυριακή {d} {monthOf}…"],
         date: "Ημερομηνία",
         time: "Ώρα",
         reminder: "Υπενθύμιση",
-        reminder_needs_date: "Υπενθύμιση – επιλέξτε πρώτα ημερομηνία",
         needs_date: "επιλέξτε πρώτα ημερομηνία",
-        refresh: "Ανανέωση",
-        more: "Περισσότερες επιλογές",
-        updated: "Ανανέωση · ενημερώθηκε στις {time}",
         today: "Σήμερα",
         tomorrow: "Αύριο",
-        next_monday: "Την επόμενη Δευτέρα",
         no_date: "Χωρίς ημερομηνία",
         no_time: "Χωρίς ώρα",
         other_time: "Άλλη ώρα",
         ok: "OK",
-        clear: "Απαλοιφή",
         add_hint: "Το Enter προσθέτει · Το Esc ακυρώνει",
         yesterday: "Χθες",
         empty: "Καμία ανοιχτή εργασία",
@@ -1664,6 +2737,9 @@ var TEXTS = {
         not_configured_help: "Εισαγάγετε τη διεύθυνση του διακομιστή και το token πρόσβασης στις ρυθμίσεις του widget.",
         configure: "Ρύθμιση…",
         mark_done: "Σήμανση ως ολοκληρωμένης",
+        undo_done: "Ολοκληρώθηκε: {title}",
+        undo_deleted: "Διαγράφηκε: {title}",
+        undo_next: "Επόμενη ημερομηνία: {when}",
         until: "έως {when}",
         group_overdue: "Εκπρόθεσμες",
         group_today: "Σήμερα",
@@ -1685,6 +2761,7 @@ var TEXTS = {
         add_countdown: "Προσθήκη αντίστροφης μέτρησης",
         edit_countdown: "Επεξεργασία αντίστροφης μέτρησης",
         edit_task: "Επεξεργασία εργασίας",
+        add_task: "Προσθήκη εργασίας",
         name: "Τίτλος",
         birthday: "Γενέθλια",
         year_known: "Γνωστό έτος",
@@ -1699,7 +2776,9 @@ var TEXTS = {
         days_0: "σήμερα",
         days: {"one":"ημέρα","other":"ημέρες"},
         repeat: "Επανάληψη",
-        repeat_shown: "{rule} (μόνο προβολή)",
+        repeat_end: "Λήξη επανάληψης",
+        repeat_until: "Σε ημερομηνία",
+        repeat_count: "Αριθμός επαναλήψεων",
         repeat_never: "Ποτέ",
         repeat_DAILY: "Καθημερινά",
         repeat_WEEKLY: "Εβδομαδιαία",
@@ -1710,7 +2789,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Κάθε {n} μήνα","other":"Κάθε {n} μήνες"},
         repeat_every_YEARLY: {"one":"Κάθε {n} έτος","other":"Κάθε {n} έτη"},
         repeat_custom: "Προσαρμοσμένη",
-        notes: "Περιγραφή",
         delete: "Διαγραφή",
         cancel: "Ακύρωση",
         save: "Αποθήκευση",
@@ -1718,10 +2796,15 @@ var TEXTS = {
         untitled: "χωρίς τίτλο",
         all_day: "ολοήμερο",
         read_only: "{calendar} · μόνο ανάγνωση",
-        hide_calendar: "Απόκρυψη ημερολογίου {name}",
+        color: "Χρώμα",
+        calendars_hint: "Κάντε κλικ σε ένα ημερολόγιο για επεξεργασία, σύρετέ το για αλλαγή της σειράς. Η σειρά καθορίζει την προτεραιότητα εμφάνισης. Οι αλλαγές ισχύουν σε όλες τις συσκευές.",
+        replace_address: "Το ημερολόγιο δεν θα λαμβάνεται πλέον από τη διεύθυνση και τα συμβάντα του θα αντικατασταθούν από το αρχείο. Συνέχεια;",
+        color_unsupported: "Ο διακομιστής δεν υποστηρίζει αυτό το χρώμα. Επιλέξτε άλλο χρώμα ή ενημερώστε τον διακομιστή.",
+        place: "Τοποθεσία",
         hide_failed: "Δεν ήταν δυνατή η απόκρυψη του ημερολογίου: {error}",
         close: "Κλείσιμο",
         settings: "Ρυθμίσεις",
+        more_settings: "Περισσότερες ρυθμίσεις",
         server: "Διακομιστής",
         server_url: "Διεύθυνση διακομιστή",
         server_url_tooltip: "Ο διακομιστής CheckThat, π.χ. http://server:16384",
@@ -1733,8 +2816,6 @@ var TEXTS = {
         language: "Γλώσσα",
         language_system: "Γλώσσα συστήματος",
         background: "Ημερολόγια φόντου",
-        background_help: "Συμβάντα των ημερολογίων φόντου ανάμεσα στις εργασίες (σήμερα και τις επόμενες 7 ημέρες)",
-        show_background: "Εμφάνιση ημερολογίων φόντου",
         opacity: "Αδιαφάνεια κάρτας (%)",
         start_at_login: "Εκκίνηση κατά τη σύνδεση",
         shortcut: "Συντόμευση για προσθήκη",
@@ -1745,6 +2826,83 @@ var TEXTS = {
         custom_time: "Άλλη ώρα",
         form_label: "{label}:",
         plasma_description: "Ανοιχτές εργασίες από τον διακομιστή CheckThat",
+        start: "Έναρξη",
+        end: "Λήξη",
+        add: "Προσθήκη",
+        remove_end: "Αφαίρεση λήξης",
+        end_before_start: "Η λήξη είναι πριν από την έναρξη",
+        recognized: "Αναγνωρίστηκε:",
+        note: "Σημείωση",
+        back: "Πίσω",
+        undo: "Αναίρεση",
+        sync: "Συγχρονισμός",
+        syncing: "Συγχρονισμός…",
+        synced: "Συγχρονίστηκε",
+        title_calendar: "Ημερολόγιο",
+        nothing_planned: "Κανένα προγραμματισμένο στοιχείο",
+        done_lower: "ολοκληρωμένη",
+        over: "έληξε",
+        create_task: "Δημιουργία ως εργασίας",
+        hide_calendar: "Απόκρυψη ημερολογίου",
+        times_more: {"one":"άλλη {n} φορά","other":"άλλες {n} φορές"},
+        title: "Εργασίες",
+        visibility: "Ορατότητα",
+        tab_named: "Καρτέλα «{name}»",
+        rangeOff: "Χωρίς εμφάνιση",
+        rangeShort: "Σήμερα και αύριο",
+        rangeWeek: "Σήμερα, αύριο και 7 ημέρες",
+        rangeMonth: "Σήμερα και 30 ημέρες",
+        rangeAll: "Όλα",
+        calendars_shown: "Εμφανίζονται: {n} από {total}",
+        no_calendars: "Κανένα ημερολόγιο",
+        connect_calendar: "Σύνδεση εξωτερικού ημερολογίου",
+        background_intro: "Τα συμβάντα εξωτερικών ημερολογίων (.ics) εμφανίζονται μαζί με τα στοιχεία σας και είναι μόνο για ανάγνωση. Τα ημερολόγια αποθηκεύονται στον διακομιστή και είναι διαθέσιμα σε όλες τις συσκευές.",
+        add_calendar: "Προσθήκη ημερολογίου",
+        edit_calendar: "Επεξεργασία ημερολογίου",
+        from_address: "Από διεύθυνση",
+        from_file: "Από αρχείο",
+        calendar_url: "Διεύθυνση ημερολογίου (.ics)",
+        calendar_url_hint: "Υποστηρίζονται και σύνδεσμοι webcal://. Ο διακομιστής λαμβάνει το ημερολόγιο αμέσως και μετά κάθε ώρα.",
+        pick_file: "Επιλογή αρχείου .ics",
+        file_hint: "Τα συμβάντα αποθηκεύονται όπως είναι. Αργότερα μπορεί να ανέβει νεότερο αρχείο στο ίδιο ημερολόγιο.",
+        name_from_calendar: "Από το ημερολόγιο",
+        color_names: ["Τιρκουάζ","Πορτοκαλί","Ροζ","Γαλάζιο","Πράσινο","Κόκκινο","Κίτρινο","Γκρι","Μπλε","Βιολετί","Λάιμ","Καφέ","Μπορντό","Σομόν","Μέντα","Λεβάντα"],
+        wallpaper_color: "Material You, χρώμα {place} από {total}",
+        sample_event: "Διάλεξη μαθηματικών",
+        upload_newer: "Νεότερο αρχείο",
+        refresh_now: "Ανανέωση τώρα",
+        delete_calendars: {"one":"Διαγραφή {n} ημερολογίου;","other":"Διαγραφή {n} ημερολογίων;"},
+        delete_calendars_hint: "Τα συμβάντα θα αφαιρεθούν από όλες τις συσκευές.",
+        move_up: "Μετακίνηση πάνω",
+        move_down: "Μετακίνηση κάτω",
+        show_calendar: "Εμφάνιση {name}",
+        uploaded_file: "Ανεβασμένο αρχείο",
+        updated: "ενημερώθηκε {ago}",
+        just_now: "μόλις τώρα",
+        minutes_ago: "πριν από {n} λεπτά",
+        hours_ago: "πριν από {n} ώρες",
+        today_lower: "σήμερα",
+        yesterday_lower: "χθες",
+        retry_in_an_hour: "νέα προσπάθεια σε μία ώρα",
+        needs_server: "Ο διακομιστής δεν είναι διαθέσιμος. Δοκιμάστε ξανά μετά την αποκατάσταση της σύνδεσης.",
+        calendar_error_invalid_url: "Μη έγκυρη διεύθυνση ημερολογίου",
+        calendar_error_unreachable: "Η διεύθυνση δεν απαντά",
+        calendar_error_http_status: "Η διεύθυνση απαντά με σφάλμα",
+        calendar_error_not_ical: "Δεν είναι ημερολόγιο .ics",
+        calendar_error_too_large: "Το ημερολόγιο υπερβαίνει το επιτρεπόμενο μέγεθος",
+        calendar_error_too_many_events: "Το ημερολόγιο υπερβαίνει τον επιτρεπόμενο αριθμό συμβάντων",
+        calendar_error_invalid_name: "Εισαγάγετε όνομα",
+        calendar_error_name_taken: "Υπάρχει ήδη ημερολόγιο με αυτό το όνομα",
+        calendar_error_other: "Η ενέργεια απέτυχε",
+        after_interval: "",
+        every_DAILY: "Κάθε",
+        unit_DAILY: {"one":"ημέρα","other":"ημέρες"},
+        every_WEEKLY: "Κάθε",
+        unit_WEEKLY: {"one":"εβδομάδα","other":"εβδομάδες"},
+        every_MONTHLY: "Κάθε",
+        unit_MONTHLY: {"one":"μήνα","other":"μήνες"},
+        every_YEARLY: "Κάθε",
+        unit_YEARLY: {"one":"έτος","other":"έτη"},
         weekdays: ["Δευ","Τρί","Τετ","Πέμ","Παρ","Σάβ","Κυρ"],
         weekdays_long: ["Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο","Κυριακή"],
         months: ["Ιανουάριος","Φεβρουάριος","Μάρτιος","Απρίλιος","Μάιος","Ιούνιος","Ιούλιος","Αύγουστος","Σεπτέμβριος","Οκτώβριος","Νοέμβριος","Δεκέμβριος"],
@@ -1756,27 +2914,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}ος"}
+        ordinal_forms: {"other":"{n}ος"},
+        rec_today: ["σήμερα","σημερα","απόψε","αποψε"],
+        rec_tomorrow: ["αύριο","αυριο"],
+        rec_after_tomorrow: ["μεθαύριο","μεθαυριο"],
+        rec_before: ["στις","από τις","ως τις","έως τις"]
     },
     sv: {
-        title: "Uppgifter",
         add_placeholder: "Lägg till en uppgift…",
+        add_on: ["Lägg till för måndag {d} {monthOf}…","Lägg till för tisdag {d} {monthOf}…","Lägg till för onsdag {d} {monthOf}…","Lägg till för torsdag {d} {monthOf}…","Lägg till för fredag {d} {monthOf}…","Lägg till för lördag {d} {monthOf}…","Lägg till för söndag {d} {monthOf}…"],
         date: "Datum",
         time: "Tid",
         reminder: "Påminnelse",
-        reminder_needs_date: "Påminnelse – välj ett datum först",
         needs_date: "välj ett datum först",
-        refresh: "Uppdatera",
-        more: "Fler alternativ",
-        updated: "Uppdatera · uppdaterad {time}",
         today: "Idag",
         tomorrow: "Imorgon",
-        next_monday: "Nästa måndag",
         no_date: "Inget datum",
         no_time: "Ingen tid",
         other_time: "Annan tid",
         ok: "OK",
-        clear: "Rensa",
         add_hint: "Enter lägger till · Esc avbryter",
         yesterday: "Igår",
         empty: "Inga öppna uppgifter",
@@ -1789,6 +2945,9 @@ var TEXTS = {
         not_configured_help: "Ange serveradressen och åtkomsttoken i widgetens inställningar.",
         configure: "Ställ in…",
         mark_done: "Markera som klar",
+        undo_done: "Slutfört: {title}",
+        undo_deleted: "Raderat: {title}",
+        undo_next: "Nästa datum: {when}",
         until: "till {when}",
         group_overdue: "Försenade",
         group_today: "Idag",
@@ -1810,6 +2969,7 @@ var TEXTS = {
         add_countdown: "Lägg till en nedräkning",
         edit_countdown: "Redigera nedräkning",
         edit_task: "Redigera uppgift",
+        add_task: "Lägg till en uppgift",
         name: "Titel",
         birthday: "Födelsedag",
         year_known: "Känt år",
@@ -1824,7 +2984,9 @@ var TEXTS = {
         days_0: "idag",
         days: {"one":"dag","other":"dagar"},
         repeat: "Upprepning",
-        repeat_shown: "{rule} (visas bara)",
+        repeat_end: "Slut på upprepning",
+        repeat_until: "På ett datum",
+        repeat_count: "Antal upprepningar",
         repeat_never: "Aldrig",
         repeat_DAILY: "Varje dag",
         repeat_WEEKLY: "Varje vecka",
@@ -1835,7 +2997,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Var {nth} månad",
         repeat_every_YEARLY: "Vart {nth} år",
         repeat_custom: "Anpassad",
-        notes: "Beskrivning",
         delete: "Radera",
         cancel: "Avbryt",
         save: "Spara",
@@ -1843,10 +3004,15 @@ var TEXTS = {
         untitled: "namnlös",
         all_day: "heldag",
         read_only: "{calendar} · skrivskyddad",
-        hide_calendar: "Dölj kalendern {name}",
+        color: "Färg",
+        calendars_hint: "Klicka på en kalender för att redigera den, dra för att ändra ordningen. Ordningen avgör visningsprioriteten. Ändringarna gäller på alla enheter.",
+        replace_address: "Kalendern hämtas inte längre från adressen och dess händelser ersätts med filens innehåll. Fortsätta?",
+        color_unsupported: "Servern stöder inte den här färgen. Välj en annan färg eller uppdatera servern.",
+        place: "Plats",
         hide_failed: "Kalendern kunde inte döljas: {error}",
         close: "Stäng",
         settings: "Inställningar",
+        more_settings: "Fler inställningar",
         server: "Server",
         server_url: "Serveradress",
         server_url_tooltip: "CheckThat-servern, t.ex. http://server:16384",
@@ -1858,8 +3024,6 @@ var TEXTS = {
         language: "Språk",
         language_system: "Systemets språk",
         background: "Bakgrundskalendrar",
-        background_help: "Händelser från bakgrundskalendrar bland uppgifterna (idag och de kommande 7 dagarna)",
-        show_background: "Visa bakgrundskalendrar",
         opacity: "Kortets opacitet (%)",
         start_at_login: "Starta vid inloggning",
         shortcut: "Kortkommando för att lägga till",
@@ -1870,6 +3034,83 @@ var TEXTS = {
         custom_time: "Annan tid",
         form_label: "{label}:",
         plasma_description: "Öppna uppgifter från CheckThat-servern",
+        start: "Start",
+        end: "Slut",
+        add: "Lägg till",
+        remove_end: "Ta bort slutet",
+        end_before_start: "Slutet ligger före starten",
+        recognized: "Känt igen:",
+        note: "Anteckning",
+        back: "Tillbaka",
+        undo: "Ångra",
+        sync: "Synkronisera",
+        syncing: "Synkroniserar…",
+        synced: "Synkroniserad",
+        title_calendar: "Kalender",
+        nothing_planned: "Inget planerat",
+        done_lower: "klar",
+        over: "över",
+        create_task: "Skapa som uppgift",
+        hide_calendar: "Dölj kalendern",
+        times_more: "{n} gånger till",
+        title: "Uppgifter",
+        visibility: "Synlighet",
+        tab_named: "Fliken {name}",
+        rangeOff: "Visa inte",
+        rangeShort: "Idag och imorgon",
+        rangeWeek: "Idag, imorgon och 7 dagar",
+        rangeMonth: "Idag och 30 dagar",
+        rangeAll: "Alla",
+        calendars_shown: "Visas: {n} av {total}",
+        no_calendars: "Inga kalendrar",
+        connect_calendar: "Anslut en extern kalender",
+        background_intro: "Händelser från externa kalendrar (.ics) visas tillsammans med övriga poster och är skrivskyddade. Kalendrarna lagras på servern och är tillgängliga på alla enheter.",
+        add_calendar: "Lägg till kalender",
+        edit_calendar: "Redigera kalender",
+        from_address: "Från en adress",
+        from_file: "Från en fil",
+        calendar_url: "Kalenderns adress (.ics)",
+        calendar_url_hint: "Även webcal://-länkar stöds. Servern hämtar kalendern direkt och därefter varje timme.",
+        pick_file: "Välj en .ics-fil",
+        file_hint: "Händelserna sparas som de är. En nyare fil kan senare laddas upp till samma kalender.",
+        name_from_calendar: "Från kalendern",
+        color_names: ["Turkos","Orange","Rosa","Ljusblå","Grön","Röd","Gul","Grå","Blå","Violett","Lime","Brun","Vinröd","Lax","Mint","Lavendel"],
+        wallpaper_color: "Material You, färg {place} av {total}",
+        sample_event: "Föreläsning i matematik",
+        upload_newer: "Nyare fil",
+        refresh_now: "Uppdatera nu",
+        delete_calendars: {"one":"Radera {n} kalender?","other":"Radera {n} kalendrar?"},
+        delete_calendars_hint: "Händelserna tas bort från alla enheter.",
+        move_up: "Flytta upp",
+        move_down: "Flytta ned",
+        show_calendar: "Visa {name}",
+        uploaded_file: "Uppladdad fil",
+        updated: "uppdaterad {ago}",
+        just_now: "nyss",
+        minutes_ago: "för {n} min sedan",
+        hours_ago: "för {n} tim sedan",
+        today_lower: "idag",
+        yesterday_lower: "igår",
+        retry_in_an_hour: "nytt försök om en timme",
+        needs_server: "Servern är inte tillgänglig. Försök igen när anslutningen har återställts.",
+        calendar_error_invalid_url: "Ogiltig kalenderadress",
+        calendar_error_unreachable: "Adressen svarar inte",
+        calendar_error_http_status: "Adressen svarar med ett fel",
+        calendar_error_not_ical: "Inte en .ics-kalender",
+        calendar_error_too_large: "Kalendern överskrider den tillåtna storleken",
+        calendar_error_too_many_events: "Kalendern överskrider det tillåtna antalet händelser",
+        calendar_error_invalid_name: "Ange ett namn",
+        calendar_error_name_taken: "Det finns redan en kalender med det namnet",
+        calendar_error_other: "Åtgärden misslyckades",
+        after_interval: ":e",
+        every_DAILY: "Var",
+        unit_DAILY: "dag",
+        every_WEEKLY: "Var",
+        unit_WEEKLY: "vecka",
+        every_MONTHLY: "Var",
+        unit_MONTHLY: "månad",
+        every_YEARLY: "Vart",
+        unit_YEARLY: "år",
         weekdays: ["mån","tis","ons","tors","fre","lör","sön"],
         weekdays_long: ["måndag","tisdag","onsdag","torsdag","fredag","lördag","söndag"],
         months: ["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"],
@@ -1881,27 +3122,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "sv",
-        ordinal_forms: {"one":"{n}:a","other":"{n}:e"}
+        ordinal_forms: {"one":"{n}:a","other":"{n}:e"},
+        rec_today: ["idag","i dag","ikväll","i kväll"],
+        rec_tomorrow: ["imorgon","i morgon","imorn","i morn"],
+        rec_after_tomorrow: ["i övermorgon","övermorgon"],
+        rec_before: ["kl.","kl","klockan","på","från","till"]
     },
     da: {
-        title: "Opgaver",
         add_placeholder: "Tilføj en opgave…",
+        add_on: ["Tilføj til mandag d. {d}. {monthOf}…","Tilføj til tirsdag d. {d}. {monthOf}…","Tilføj til onsdag d. {d}. {monthOf}…","Tilføj til torsdag d. {d}. {monthOf}…","Tilføj til fredag d. {d}. {monthOf}…","Tilføj til lørdag d. {d}. {monthOf}…","Tilføj til søndag d. {d}. {monthOf}…"],
         date: "Dato",
         time: "Tidspunkt",
         reminder: "Påmindelse",
-        reminder_needs_date: "Påmindelse – vælg først en dato",
         needs_date: "vælg først en dato",
-        refresh: "Opdater",
-        more: "Flere muligheder",
-        updated: "Opdater · opdateret kl. {time}",
         today: "I dag",
         tomorrow: "I morgen",
-        next_monday: "Næste mandag",
         no_date: "Ingen dato",
         no_time: "Intet tidspunkt",
         other_time: "Andet tidspunkt",
         ok: "OK",
-        clear: "Ryd",
         add_hint: "Enter tilføjer opgaven · Esc annullerer",
         yesterday: "I går",
         empty: "Ingen åbne opgaver",
@@ -1914,6 +3153,9 @@ var TEXTS = {
         not_configured_help: "Angiv serveradressen og adgangstokenet i widgettens indstillinger.",
         configure: "Indstil…",
         mark_done: "Markér som udført",
+        undo_done: "Fuldført: {title}",
+        undo_deleted: "Slettet: {title}",
+        undo_next: "Næste dato: {when}",
         until: "til {when}",
         group_overdue: "Forfaldne",
         group_today: "I dag",
@@ -1935,6 +3177,7 @@ var TEXTS = {
         add_countdown: "Tilføj en nedtælling",
         edit_countdown: "Rediger nedtælling",
         edit_task: "Rediger opgave",
+        add_task: "Tilføj en opgave",
         name: "Titel",
         birthday: "Fødselsdag",
         year_known: "Kendt år",
@@ -1949,7 +3192,9 @@ var TEXTS = {
         days_0: "i dag",
         days: {"one":"dag","other":"dage"},
         repeat: "Gentagelse",
-        repeat_shown: "{rule} (kun vist)",
+        repeat_end: "Slut på gentagelse",
+        repeat_until: "På en dato",
+        repeat_count: "Antal gentagelser",
         repeat_never: "Aldrig",
         repeat_DAILY: "Dagligt",
         repeat_WEEKLY: "Ugentligt",
@@ -1960,7 +3205,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Hver {n}. måned",
         repeat_every_YEARLY: "Hvert {n}. år",
         repeat_custom: "Tilpasset",
-        notes: "Beskrivelse",
         delete: "Slet",
         cancel: "Annuller",
         save: "Gem",
@@ -1968,10 +3212,15 @@ var TEXTS = {
         untitled: "uden titel",
         all_day: "hele dagen",
         read_only: "{calendar} · skrivebeskyttet",
-        hide_calendar: "Skjul kalenderen {name}",
+        color: "Farve",
+        calendars_hint: "Klik på en kalender for at redigere den, træk for at ændre rækkefølgen. Rækkefølgen bestemmer visningsprioriteten. Ændringer gælder på alle enheder.",
+        replace_address: "Kalenderen hentes ikke længere fra adressen, og dens begivenheder erstattes af filens indhold. Fortsæt?",
+        color_unsupported: "Serveren understøtter ikke denne farve. Vælg en anden farve, eller opdater serveren.",
+        place: "Sted",
         hide_failed: "Kalenderen kunne ikke skjules: {error}",
         close: "Luk",
         settings: "Indstillinger",
+        more_settings: "Flere indstillinger",
         server: "Server",
         server_url: "Serveradresse",
         server_url_tooltip: "CheckThat-serveren, f.eks. http://server:16384",
@@ -1983,8 +3232,6 @@ var TEXTS = {
         language: "Sprog",
         language_system: "Systemets sprog",
         background: "Baggrundskalendere",
-        background_help: "Begivenheder fra baggrundskalendere mellem opgaverne (i dag og de næste 7 dage)",
-        show_background: "Vis baggrundskalendere",
         opacity: "Kortets uigennemsigtighed (%)",
         start_at_login: "Start ved login",
         shortcut: "Genvej til at tilføje",
@@ -1995,6 +3242,83 @@ var TEXTS = {
         custom_time: "Andet tidspunkt",
         form_label: "{label}:",
         plasma_description: "Åbne opgaver fra CheckThat-serveren",
+        start: "Start",
+        end: "Slut",
+        add: "Tilføj",
+        remove_end: "Fjern slutningen",
+        end_before_start: "Slutningen ligger før starten",
+        recognized: "Genkendt:",
+        note: "Note",
+        back: "Tilbage",
+        undo: "Fortryd",
+        sync: "Synkroniser",
+        syncing: "Synkroniserer…",
+        synced: "Synkroniseret",
+        title_calendar: "Kalender",
+        nothing_planned: "Intet planlagt",
+        done_lower: "udført",
+        over: "overstået",
+        create_task: "Opret som opgave",
+        hide_calendar: "Skjul kalenderen",
+        times_more: "{n} gange mere",
+        title: "Opgaver",
+        visibility: "Synlighed",
+        tab_named: "Fanen {name}",
+        rangeOff: "Vis ikke",
+        rangeShort: "I dag og i morgen",
+        rangeWeek: "I dag, i morgen og 7 dage",
+        rangeMonth: "I dag og 30 dage",
+        rangeAll: "Alle",
+        calendars_shown: "Vist: {n} af {total}",
+        no_calendars: "Ingen kalendere",
+        connect_calendar: "Tilslut en ekstern kalender",
+        background_intro: "Begivenheder fra eksterne kalendere (.ics) vises sammen med de øvrige punkter og er skrivebeskyttede. Kalenderne gemmes på serveren og er tilgængelige på alle enheder.",
+        add_calendar: "Tilføj kalender",
+        edit_calendar: "Rediger kalender",
+        from_address: "Fra en adresse",
+        from_file: "Fra en fil",
+        calendar_url: "Kalenderens adresse (.ics)",
+        calendar_url_hint: "webcal://-links understøttes også. Serveren henter kalenderen med det samme og derefter hver time.",
+        pick_file: "Vælg en .ics-fil",
+        file_hint: "Begivenhederne gemmes, som de er. En nyere fil kan senere uploades til den samme kalender.",
+        name_from_calendar: "Fra kalenderen",
+        color_names: ["Turkis","Orange","Lyserød","Lyseblå","Grøn","Rød","Gul","Grå","Blå","Violet","Lime","Brun","Bordeaux","Laks","Mint","Lavendel"],
+        wallpaper_color: "Material You, farve {place} af {total}",
+        sample_event: "Forelæsning i matematik",
+        upload_newer: "Nyere fil",
+        refresh_now: "Opdater nu",
+        delete_calendars: {"one":"Slet {n} kalender?","other":"Slet {n} kalendere?"},
+        delete_calendars_hint: "Begivenhederne fjernes fra alle enheder.",
+        move_up: "Flyt op",
+        move_down: "Flyt ned",
+        show_calendar: "Vis {name}",
+        uploaded_file: "Uploadet fil",
+        updated: "opdateret {ago}",
+        just_now: "lige nu",
+        minutes_ago: "for {n} min siden",
+        hours_ago: "for {n} t siden",
+        today_lower: "i dag",
+        yesterday_lower: "i går",
+        retry_in_an_hour: "nyt forsøg om en time",
+        needs_server: "Serveren er ikke tilgængelig. Prøv igen, når forbindelsen er genoprettet.",
+        calendar_error_invalid_url: "Ugyldig kalenderadresse",
+        calendar_error_unreachable: "Adressen svarer ikke",
+        calendar_error_http_status: "Adressen svarer med en fejl",
+        calendar_error_not_ical: "Ikke en .ics-kalender",
+        calendar_error_too_large: "Kalenderen overskrider den tilladte størrelse",
+        calendar_error_too_many_events: "Kalenderen overskrider det tilladte antal begivenheder",
+        calendar_error_invalid_name: "Angiv et navn",
+        calendar_error_name_taken: "Der findes allerede en kalender med det navn",
+        calendar_error_other: "Handlingen mislykkedes",
+        after_interval: ".",
+        every_DAILY: "Hver",
+        unit_DAILY: "dag",
+        every_WEEKLY: "Hver",
+        unit_WEEKLY: "uge",
+        every_MONTHLY: "Hver",
+        unit_MONTHLY: "måned",
+        every_YEARLY: "Hvert",
+        unit_YEARLY: "år",
         weekdays: ["man","tir","ons","tor","fre","lør","søn"],
         weekdays_long: ["mandag","tirsdag","onsdag","torsdag","fredag","lørdag","søndag"],
         months: ["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"],
@@ -2006,27 +3330,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["i dag","idag","i aften"],
+        rec_tomorrow: ["i morgen","imorgen"],
+        rec_after_tomorrow: ["i overmorgen","overmorgen"],
+        rec_before: ["kl.","kl","klokken","på","fra","til"]
     },
     nb: {
-        title: "Oppgaver",
         add_placeholder: "Legg til en oppgave…",
+        add_on: ["Legg til for mandag {d}. {monthOf}…","Legg til for tirsdag {d}. {monthOf}…","Legg til for onsdag {d}. {monthOf}…","Legg til for torsdag {d}. {monthOf}…","Legg til for fredag {d}. {monthOf}…","Legg til for lørdag {d}. {monthOf}…","Legg til for søndag {d}. {monthOf}…"],
         date: "Dato",
         time: "Tidspunkt",
         reminder: "Påminnelse",
-        reminder_needs_date: "Påminnelse – velg en dato først",
         needs_date: "velg en dato først",
-        refresh: "Oppdater",
-        more: "Flere valg",
-        updated: "Oppdater · oppdatert kl. {time}",
         today: "I dag",
         tomorrow: "I morgen",
-        next_monday: "Neste mandag",
         no_date: "Ingen dato",
         no_time: "Uten tidspunkt",
         other_time: "Annet tidspunkt",
         ok: "OK",
-        clear: "Tøm",
         add_hint: "Enter legger til · Esc avbryter",
         yesterday: "I går",
         empty: "Ingen åpne oppgaver",
@@ -2039,6 +3361,9 @@ var TEXTS = {
         not_configured_help: "Angi serveradressen og tilgangstokenet i innstillingene for modulen.",
         configure: "Still inn…",
         mark_done: "Merk som fullført",
+        undo_done: "Fullført: {title}",
+        undo_deleted: "Slettet: {title}",
+        undo_next: "Neste dato: {when}",
         until: "til {when}",
         group_overdue: "Forfalt",
         group_today: "I dag",
@@ -2060,6 +3385,7 @@ var TEXTS = {
         add_countdown: "Legg til en nedtelling",
         edit_countdown: "Rediger nedtelling",
         edit_task: "Rediger oppgave",
+        add_task: "Legg til en oppgave",
         name: "Tittel",
         birthday: "Bursdag",
         year_known: "Kjent år",
@@ -2074,7 +3400,9 @@ var TEXTS = {
         days_0: "i dag",
         days: {"one":"dag","other":"dager"},
         repeat: "Gjentakelse",
-        repeat_shown: "{rule} (bare vist)",
+        repeat_end: "Slutt på gjentakelse",
+        repeat_until: "På en dato",
+        repeat_count: "Antall gjentakelser",
         repeat_never: "Aldri",
         repeat_DAILY: "Daglig",
         repeat_WEEKLY: "Ukentlig",
@@ -2085,7 +3413,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Hver {n}. måned",
         repeat_every_YEARLY: "Hvert {n}. år",
         repeat_custom: "Tilpasset",
-        notes: "Beskrivelse",
         delete: "Slett",
         cancel: "Avbryt",
         save: "Lagre",
@@ -2093,10 +3420,15 @@ var TEXTS = {
         untitled: "uten tittel",
         all_day: "hele dagen",
         read_only: "{calendar} · skrivebeskyttet",
-        hide_calendar: "Skjul kalenderen {name}",
+        color: "Farge",
+        calendars_hint: "Klikk på en kalender for å redigere den, dra for å endre rekkefølgen. Rekkefølgen bestemmer visningsprioriteten. Endringer gjelder på alle enheter.",
+        replace_address: "Kalenderen lastes ikke lenger ned fra adressen, og hendelsene erstattes av innholdet i filen. Fortsette?",
+        color_unsupported: "Serveren støtter ikke denne fargen. Velg en annen farge eller oppdater serveren.",
+        place: "Sted",
         hide_failed: "Kunne ikke skjule kalenderen: {error}",
         close: "Lukk",
         settings: "Innstillinger",
+        more_settings: "Flere innstillinger",
         server: "Server",
         server_url: "Serveradresse",
         server_url_tooltip: "CheckThat-serveren, f.eks. http://server:16384",
@@ -2108,8 +3440,6 @@ var TEXTS = {
         language: "Språk",
         language_system: "Systemspråk",
         background: "Bakgrunnskalendere",
-        background_help: "Hendelser fra bakgrunnskalendere mellom oppgavene (i dag og de neste 7 dagene)",
-        show_background: "Vis bakgrunnskalendere",
         opacity: "Kortets dekkevne (%)",
         start_at_login: "Start ved pålogging",
         shortcut: "Snarvei for å legge til",
@@ -2120,6 +3450,83 @@ var TEXTS = {
         custom_time: "Annet tidspunkt",
         form_label: "{label}:",
         plasma_description: "Åpne oppgaver fra CheckThat-serveren",
+        start: "Start",
+        end: "Slutt",
+        add: "Legg til",
+        remove_end: "Fjern slutten",
+        end_before_start: "Slutten er før starten",
+        recognized: "Gjenkjent:",
+        note: "Notat",
+        back: "Tilbake",
+        undo: "Angre",
+        sync: "Synkroniser",
+        syncing: "Synkroniserer…",
+        synced: "Synkronisert",
+        title_calendar: "Kalender",
+        nothing_planned: "Ingenting planlagt",
+        done_lower: "fullført",
+        over: "over",
+        create_task: "Opprett som oppgave",
+        hide_calendar: "Skjul kalenderen",
+        times_more: "{n} ganger til",
+        title: "Oppgaver",
+        visibility: "Synlighet",
+        tab_named: "Fanen {name}",
+        rangeOff: "Ikke vis",
+        rangeShort: "I dag og i morgen",
+        rangeWeek: "I dag, i morgen og 7 dager",
+        rangeMonth: "I dag og 30 dager",
+        rangeAll: "Alle",
+        calendars_shown: "Vises: {n} av {total}",
+        no_calendars: "Ingen kalendere",
+        connect_calendar: "Koble til en ekstern kalender",
+        background_intro: "Hendelser fra eksterne kalendere (.ics) vises sammen med de øvrige elementene og er skrivebeskyttet. Kalenderne lagres på serveren og er tilgjengelige på alle enheter.",
+        add_calendar: "Legg til kalender",
+        edit_calendar: "Rediger kalender",
+        from_address: "Fra en adresse",
+        from_file: "Fra en fil",
+        calendar_url: "Kalenderadresse (.ics)",
+        calendar_url_hint: "webcal://-lenker støttes også. Serveren laster ned kalenderen med en gang og deretter hver time.",
+        pick_file: "Velg en .ics-fil",
+        file_hint: "Hendelsene lagres som de er. En nyere fil kan senere lastes opp til samme kalender.",
+        name_from_calendar: "Fra kalenderen",
+        color_names: ["Turkis","Oransje","Rosa","Lyseblå","Grønn","Rød","Gul","Grå","Blå","Fiolett","Lime","Brun","Vinrød","Laks","Mint","Lavendel"],
+        wallpaper_color: "Material You, farge {place} av {total}",
+        sample_event: "Forelesning i matematikk",
+        upload_newer: "Nyere fil",
+        refresh_now: "Oppdater nå",
+        delete_calendars: {"one":"Slette {n} kalender?","other":"Slette {n} kalendere?"},
+        delete_calendars_hint: "Hendelsene fjernes fra alle enheter.",
+        move_up: "Flytt opp",
+        move_down: "Flytt ned",
+        show_calendar: "Vis {name}",
+        uploaded_file: "Opplastet fil",
+        updated: "oppdatert {ago}",
+        just_now: "akkurat nå",
+        minutes_ago: "for {n} min siden",
+        hours_ago: "for {n} t siden",
+        today_lower: "i dag",
+        yesterday_lower: "i går",
+        retry_in_an_hour: "nytt forsøk om en time",
+        needs_server: "Serveren er ikke tilgjengelig. Prøv igjen når tilkoblingen er gjenopprettet.",
+        calendar_error_invalid_url: "Ugyldig kalenderadresse",
+        calendar_error_unreachable: "Adressen svarer ikke",
+        calendar_error_http_status: "Adressen svarer med en feil",
+        calendar_error_not_ical: "Ikke en .ics-kalender",
+        calendar_error_too_large: "Kalenderen overskrider den tillatte størrelsen",
+        calendar_error_too_many_events: "Kalenderen overskrider det tillatte antallet hendelser",
+        calendar_error_invalid_name: "Angi et navn",
+        calendar_error_name_taken: "Det finnes allerede en kalender med dette navnet",
+        calendar_error_other: "Handlingen mislyktes",
+        after_interval: ".",
+        every_DAILY: "Hver",
+        unit_DAILY: "dag",
+        every_WEEKLY: "Hver",
+        unit_WEEKLY: "uke",
+        every_MONTHLY: "Hver",
+        unit_MONTHLY: "måned",
+        every_YEARLY: "Hvert",
+        unit_YEARLY: "år",
         weekdays: ["man","tir","ons","tor","fre","lør","søn"],
         weekdays_long: ["mandag","tirsdag","onsdag","torsdag","fredag","lørdag","søndag"],
         months: ["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"],
@@ -2131,27 +3538,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["i dag","idag","i kveld","ikveld"],
+        rec_tomorrow: ["i morgen","imorgen"],
+        rec_after_tomorrow: ["i overmorgen","overmorgen"],
+        rec_before: ["kl.","kl","klokka","klokken","på","fra","til"]
     },
     fi: {
-        title: "Tehtävät",
         add_placeholder: "Lisää tehtävä…",
+        add_on: ["Lisää tehtävä: maanantai {d}. {monthOf}…","Lisää tehtävä: tiistai {d}. {monthOf}…","Lisää tehtävä: keskiviikko {d}. {monthOf}…","Lisää tehtävä: torstai {d}. {monthOf}…","Lisää tehtävä: perjantai {d}. {monthOf}…","Lisää tehtävä: lauantai {d}. {monthOf}…","Lisää tehtävä: sunnuntai {d}. {monthOf}…"],
         date: "Päivämäärä",
         time: "Aika",
         reminder: "Muistutus",
-        reminder_needs_date: "Muistutus – valitse ensin päivämäärä",
         needs_date: "valitse ensin päivämäärä",
-        refresh: "Päivitä",
-        more: "Lisää vaihtoehtoja",
-        updated: "Päivitä · päivitetty klo {time}",
         today: "Tänään",
         tomorrow: "Huomenna",
-        next_monday: "Ensi maanantaina",
         no_date: "Ei päivämäärää",
         no_time: "Ei kellonaikaa",
         other_time: "Muu aika",
         ok: "OK",
-        clear: "Tyhjennä",
         add_hint: "Enter lisää tehtävän · Esc peruuttaa",
         yesterday: "Eilen",
         empty: "Ei avoimia tehtäviä",
@@ -2164,6 +3569,9 @@ var TEXTS = {
         not_configured_help: "Anna palvelimen osoite ja käyttöoikeustunnus pienoisohjelman asetuksissa.",
         configure: "Määritä…",
         mark_done: "Merkitse tehdyksi",
+        undo_done: "Valmis: {title}",
+        undo_deleted: "Poistettu: {title}",
+        undo_next: "Seuraava ajankohta: {when}",
         until: "{when} asti",
         group_overdue: "Myöhässä",
         group_today: "Tänään",
@@ -2185,6 +3593,7 @@ var TEXTS = {
         add_countdown: "Lisää laskuri",
         edit_countdown: "Muokkaa laskuria",
         edit_task: "Muokkaa tehtävää",
+        add_task: "Lisää tehtävä",
         name: "Otsikko",
         birthday: "Syntymäpäivä",
         year_known: "Vuosi tiedossa",
@@ -2199,7 +3608,9 @@ var TEXTS = {
         days_0: "tänään",
         days: {"one":"päivä","other":"päivää"},
         repeat: "Toisto",
-        repeat_shown: "{rule} (vain näytetään)",
+        repeat_end: "Toiston loppu",
+        repeat_until: "Päivämääränä",
+        repeat_count: "Toistojen määrä",
         repeat_never: "Ei koskaan",
         repeat_DAILY: "Päivittäin",
         repeat_WEEKLY: "Viikoittain",
@@ -2210,7 +3621,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Joka {n}. kuukausi",
         repeat_every_YEARLY: "Joka {n}. vuosi",
         repeat_custom: "Mukautettu",
-        notes: "Kuvaus",
         delete: "Poista",
         cancel: "Peruuta",
         save: "Tallenna",
@@ -2218,10 +3628,15 @@ var TEXTS = {
         untitled: "nimetön",
         all_day: "koko päivän",
         read_only: "{calendar} · vain luku",
-        hide_calendar: "Piilota kalenteri {name}",
+        color: "Väri",
+        calendars_hint: "Muokkaa kalenteria napsauttamalla, muuta järjestystä vetämällä. Järjestys määrää näyttämisen etusijan. Muutokset koskevat kaikkia laitteita.",
+        replace_address: "Kalenteria ei enää ladata osoitteesta, ja sen tapahtumat korvataan tiedoston sisällöllä. Jatketaanko?",
+        color_unsupported: "Palvelin ei tue tätä väriä. Valitse toinen väri tai päivitä palvelin.",
+        place: "Paikka",
         hide_failed: "Kalenterin piilottaminen epäonnistui: {error}",
         close: "Sulje",
         settings: "Asetukset",
+        more_settings: "Lisää asetuksia",
         server: "Palvelin",
         server_url: "Palvelimen osoite",
         server_url_tooltip: "CheckThat-palvelin, esim. http://server:16384",
@@ -2233,8 +3648,6 @@ var TEXTS = {
         language: "Kieli",
         language_system: "Järjestelmän kieli",
         background: "Taustakalenterit",
-        background_help: "Taustakalenterien tapahtumat tehtävien välissä (tänään ja seuraavat 7 päivää)",
-        show_background: "Näytä taustakalenterit",
         opacity: "Kortin peittävyys (%)",
         start_at_login: "Käynnistä kirjautuessa",
         shortcut: "Pikanäppäin lisäämiseen",
@@ -2245,6 +3658,83 @@ var TEXTS = {
         custom_time: "Muu aika",
         form_label: "{label}:",
         plasma_description: "Avoimet tehtävät CheckThat-palvelimelta",
+        start: "Alku",
+        end: "Loppu",
+        add: "Lisää",
+        remove_end: "Poista loppu",
+        end_before_start: "Loppu on ennen alkua",
+        recognized: "Tunnistettu:",
+        note: "Muistiinpano",
+        back: "Takaisin",
+        undo: "Kumoa",
+        sync: "Synkronoi",
+        syncing: "Synkronoidaan…",
+        synced: "Synkronoitu",
+        title_calendar: "Kalenteri",
+        nothing_planned: "Ei suunniteltuja kohteita",
+        done_lower: "tehty",
+        over: "päättynyt",
+        create_task: "Luo tehtävänä",
+        hide_calendar: "Piilota kalenteri",
+        times_more: "vielä {n} kertaa",
+        title: "Tehtävät",
+        visibility: "Näkyvyys",
+        tab_named: "Välilehti: {name}",
+        rangeOff: "Ei näytetä",
+        rangeShort: "Tänään ja huomenna",
+        rangeWeek: "Tänään, huomenna ja 7 päivää",
+        rangeMonth: "Tänään ja 30 päivää",
+        rangeAll: "Kaikki",
+        calendars_shown: "Näkyvissä: {n}/{total}",
+        no_calendars: "Ei kalentereita",
+        connect_calendar: "Yhdistä ulkoinen kalenteri",
+        background_intro: "Ulkoisten kalenterien (.ics) tapahtumat näytetään muiden kohteiden kanssa, ja ne ovat vain luettavissa. Kalenterit tallennetaan palvelimelle ja ovat käytettävissä kaikilla laitteilla.",
+        add_calendar: "Lisää kalenteri",
+        edit_calendar: "Muokkaa kalenteria",
+        from_address: "Osoitteesta",
+        from_file: "Tiedostosta",
+        calendar_url: "Kalenterin osoite (.ics)",
+        calendar_url_hint: "Myös webcal://-linkkejä tuetaan. Palvelin lataa kalenterin heti ja sen jälkeen tunnin välein.",
+        pick_file: "Valitse .ics-tiedosto",
+        file_hint: "Tapahtumat tallennetaan sellaisinaan. Uudemman tiedoston voi myöhemmin ladata samaan kalenteriin.",
+        name_from_calendar: "Kalenterista",
+        color_names: ["Turkoosi","Oranssi","Pinkki","Vaaleansininen","Vihreä","Punainen","Keltainen","Harmaa","Sininen","Violetti","Limetti","Ruskea","Viininpunainen","Lohi","Minttu","Laventeli"],
+        wallpaper_color: "Material You, väri {place}/{total}",
+        sample_event: "Matematiikan luento",
+        upload_newer: "Lataa uudempi tiedosto",
+        refresh_now: "Päivitä nyt",
+        delete_calendars: {"one":"Poistetaanko {n} kalenteri?","other":"Poistetaanko {n} kalenteria?"},
+        delete_calendars_hint: "Tapahtumat poistetaan kaikilta laitteilta.",
+        move_up: "Siirrä ylös",
+        move_down: "Siirrä alas",
+        show_calendar: "Näytä {name}",
+        uploaded_file: "Ladattu tiedosto",
+        updated: "päivitetty {ago}",
+        just_now: "juuri nyt",
+        minutes_ago: "{n} min sitten",
+        hours_ago: "{n} t sitten",
+        today_lower: "tänään",
+        yesterday_lower: "eilen",
+        retry_in_an_hour: "uusi yritys tunnin päästä",
+        needs_server: "Palvelin ei ole käytettävissä. Yritä uudelleen, kun yhteys on palautunut.",
+        calendar_error_invalid_url: "Virheellinen kalenterin osoite",
+        calendar_error_unreachable: "Osoite ei vastaa",
+        calendar_error_http_status: "Osoite vastaa virheellä",
+        calendar_error_not_ical: "Ei .ics-kalenteri",
+        calendar_error_too_large: "Kalenteri ylittää sallitun koon",
+        calendar_error_too_many_events: "Kalenteri ylittää sallitun tapahtumamäärän",
+        calendar_error_invalid_name: "Anna nimi",
+        calendar_error_name_taken: "Tämänniminen kalenteri on jo olemassa",
+        calendar_error_other: "Toiminto epäonnistui",
+        after_interval: ".",
+        every_DAILY: "Joka",
+        unit_DAILY: "päivä",
+        every_WEEKLY: "Joka",
+        unit_WEEKLY: "viikko",
+        every_MONTHLY: "Joka",
+        unit_MONTHLY: "kuukausi",
+        every_YEARLY: "Joka",
+        unit_YEARLY: "vuosi",
         weekdays: ["ma","ti","ke","to","pe","la","su"],
         weekdays_long: ["maanantai","tiistai","keskiviikko","torstai","perjantai","lauantai","sunnuntai"],
         months: ["tammikuu","helmikuu","maaliskuu","huhtikuu","toukokuu","kesäkuu","heinäkuu","elokuu","syyskuu","lokakuu","marraskuu","joulukuu"],
@@ -2256,27 +3746,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["tänään","tanaan","tänä iltana","illalla"],
+        rec_tomorrow: ["huomenna"],
+        rec_after_tomorrow: ["ylihuomenna"],
+        rec_before: ["klo","kello"]
     },
     et: {
-        title: "Ülesanded",
         add_placeholder: "Lisa ülesanne…",
+        add_on: ["Lisa ülesanne: esmaspäev, {d}. {monthOf}…","Lisa ülesanne: teisipäev, {d}. {monthOf}…","Lisa ülesanne: kolmapäev, {d}. {monthOf}…","Lisa ülesanne: neljapäev, {d}. {monthOf}…","Lisa ülesanne: reede, {d}. {monthOf}…","Lisa ülesanne: laupäev, {d}. {monthOf}…","Lisa ülesanne: pühapäev, {d}. {monthOf}…"],
         date: "Kuupäev",
         time: "Kellaaeg",
         reminder: "Meeldetuletus",
-        reminder_needs_date: "Meeldetuletus – valige esmalt kuupäev",
         needs_date: "valige esmalt kuupäev",
-        refresh: "Värskenda",
-        more: "Rohkem valikuid",
-        updated: "Värskenda · uuendatud kell {time}",
         today: "Täna",
         tomorrow: "Homme",
-        next_monday: "Järgmisel esmaspäeval",
         no_date: "Kuupäevata",
         no_time: "Kellaajata",
         other_time: "Muu kellaaeg",
         ok: "OK",
-        clear: "Tühjenda",
         add_hint: "Enter lisab ülesande · Esc tühistab",
         yesterday: "Eile",
         empty: "Avatud ülesandeid pole",
@@ -2289,6 +3777,9 @@ var TEXTS = {
         not_configured_help: "Sisestage vidina seadetes serveri aadress ja juurdepääsutõend.",
         configure: "Seadista…",
         mark_done: "Märgi tehtuks",
+        undo_done: "Lõpetatud: {title}",
+        undo_deleted: "Kustutatud: {title}",
+        undo_next: "Järgmine kuupäev: {when}",
         until: "kuni {when}",
         group_overdue: "Hilinenud",
         group_today: "Täna",
@@ -2310,6 +3801,7 @@ var TEXTS = {
         add_countdown: "Lisa loendur",
         edit_countdown: "Muuda loendurit",
         edit_task: "Muuda ülesannet",
+        add_task: "Lisa ülesanne",
         name: "Pealkiri",
         birthday: "Sünnipäev",
         year_known: "Aasta teada",
@@ -2324,7 +3816,9 @@ var TEXTS = {
         days_0: "täna",
         days: {"one":"päev","other":"päeva"},
         repeat: "Kordus",
-        repeat_shown: "{rule} (ainult kuvatud)",
+        repeat_end: "Korduse lõpp",
+        repeat_until: "Kuupäeval",
+        repeat_count: "Korduste arv",
         repeat_never: "Mitte kunagi",
         repeat_DAILY: "Iga päev",
         repeat_WEEKLY: "Iga nädal",
@@ -2335,7 +3829,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Iga {n} kuu järel",
         repeat_every_YEARLY: "Iga {n} aasta järel",
         repeat_custom: "Kohandatud",
-        notes: "Kirjeldus",
         delete: "Kustuta",
         cancel: "Loobu",
         save: "Salvesta",
@@ -2343,10 +3836,15 @@ var TEXTS = {
         untitled: "pealkirjata",
         all_day: "terve päev",
         read_only: "{calendar} · kirjutuskaitstud",
-        hide_calendar: "Peida kalender {name}",
+        color: "Värv",
+        calendars_hint: "Klõpsake kalendrit selle muutmiseks, lohistage järjestuse muutmiseks. Järjestus määrab kuvamise prioriteedi. Muudatused kehtivad kõigis seadmetes.",
+        replace_address: "Kalendrit ei laadita enam aadressilt alla ja selle sündmused asendatakse faili sisuga. Kas jätkata?",
+        color_unsupported: "Server ei toeta seda värvi. Valige muu värv või värskendage serverit.",
+        place: "Asukoht",
         hide_failed: "Kalendrit ei õnnestunud peita: {error}",
         close: "Sulge",
         settings: "Seaded",
+        more_settings: "Rohkem seadeid",
         server: "Server",
         server_url: "Serveri aadress",
         server_url_tooltip: "CheckThati server, nt http://server:16384",
@@ -2358,8 +3856,6 @@ var TEXTS = {
         language: "Keel",
         language_system: "Süsteemi keel",
         background: "Taustakalendrid",
-        background_help: "Taustakalendrite sündmused ülesannete vahel (täna ja järgmised 7 päeva)",
-        show_background: "Näita taustakalendreid",
         opacity: "Kaardi läbipaistmatus (%)",
         start_at_login: "Käivita sisselogimisel",
         shortcut: "Lisamise kiirklahv",
@@ -2370,6 +3866,83 @@ var TEXTS = {
         custom_time: "Muu kellaaeg",
         form_label: "{label}:",
         plasma_description: "Avatud ülesanded CheckThati serverist",
+        start: "Algus",
+        end: "Lõpp",
+        add: "Lisa",
+        remove_end: "Eemalda lõpp",
+        end_before_start: "Lõpp on enne algust",
+        recognized: "Tuvastatud:",
+        note: "Märkus",
+        back: "Tagasi",
+        undo: "Võta tagasi",
+        sync: "Sünkrooni",
+        syncing: "Sünkroonin…",
+        synced: "Sünkroonitud",
+        title_calendar: "Kalender",
+        nothing_planned: "Plaanitud kirjeid pole",
+        done_lower: "tehtud",
+        over: "möödas",
+        create_task: "Loo ülesandena",
+        hide_calendar: "Peida kalender",
+        times_more: "veel {n} korda",
+        title: "Ülesanded",
+        visibility: "Nähtavus",
+        tab_named: "Vahekaart „{name}“",
+        rangeOff: "Ära kuva",
+        rangeShort: "Täna ja homme",
+        rangeWeek: "Täna, homme ja 7 päeva",
+        rangeMonth: "Täna ja 30 päeva",
+        rangeAll: "Kõik",
+        calendars_shown: "Kuvatud: {n}/{total}",
+        no_calendars: "Kalendreid pole",
+        connect_calendar: "Ühendage väline kalender",
+        background_intro: "Väliste kalendrite (.ics) sündmused kuvatakse koos teie kirjetega ja on ainult lugemiseks. Kalendrid salvestatakse serverisse ja on saadaval kõigis seadmetes.",
+        add_calendar: "Lisa kalender",
+        edit_calendar: "Muuda kalendrit",
+        from_address: "Aadressilt",
+        from_file: "Failist",
+        calendar_url: "Kalendri aadress (.ics)",
+        calendar_url_hint: "Toetatud on ka webcal://-lingid. Server laadib kalendri alla kohe ja seejärel iga tund.",
+        pick_file: "Vali .ics-fail",
+        file_hint: "Sündmused salvestatakse muutmata kujul. Hiljem saab samasse kalendrisse uuema faili üles laadida.",
+        name_from_calendar: "Kalendrist",
+        color_names: ["Türkiis","Oranž","Roosa","Helesinine","Roheline","Punane","Kollane","Hall","Sinine","Violetne","Laimiroheline","Pruun","Veinipunane","Lõheroosa","Mündiroheline","Lavendlisinine"],
+        wallpaper_color: "Material You, värv {place}/{total}",
+        sample_event: "Matemaatika loeng",
+        upload_newer: "Uuem fail",
+        refresh_now: "Värskenda kohe",
+        delete_calendars: {"one":"Kas kustutada {n} kalender?","other":"Kas kustutada {n} kalendrit?"},
+        delete_calendars_hint: "Sündmused eemaldatakse kõigist seadmetest.",
+        move_up: "Liiguta üles",
+        move_down: "Liiguta alla",
+        show_calendar: "Näita: {name}",
+        uploaded_file: "Üles laaditud fail",
+        updated: "uuendatud {ago}",
+        just_now: "just praegu",
+        minutes_ago: "{n} min tagasi",
+        hours_ago: "{n} t tagasi",
+        today_lower: "täna",
+        yesterday_lower: "eile",
+        retry_in_an_hour: "uus katse tunni pärast",
+        needs_server: "Server pole saadaval. Proovige uuesti, kui ühendus on taastunud.",
+        calendar_error_invalid_url: "Vigane kalendri aadress",
+        calendar_error_unreachable: "Aadress ei vasta",
+        calendar_error_http_status: "Aadress vastab veaga",
+        calendar_error_not_ical: "See pole .ics-kalender",
+        calendar_error_too_large: "Kalender ületab lubatud suuruse",
+        calendar_error_too_many_events: "Kalender ületab lubatud sündmuste arvu",
+        calendar_error_invalid_name: "Sisestage nimi",
+        calendar_error_name_taken: "Selle nimega kalender on juba olemas",
+        calendar_error_other: "Toiming ebaõnnestus",
+        after_interval: "",
+        every_DAILY: "Iga",
+        unit_DAILY: "päeva järel",
+        every_WEEKLY: "Iga",
+        unit_WEEKLY: "nädala järel",
+        every_MONTHLY: "Iga",
+        unit_MONTHLY: "kuu järel",
+        every_YEARLY: "Iga",
+        unit_YEARLY: "aasta järel",
         weekdays: ["E","T","K","N","R","L","P"],
         weekdays_long: ["esmaspäev","teisipäev","kolmapäev","neljapäev","reede","laupäev","pühapäev"],
         months: ["jaanuar","veebruar","märts","aprill","mai","juuni","juuli","august","september","oktoober","november","detsember"],
@@ -2381,27 +3954,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["täna","tana","täna õhtul"],
+        rec_tomorrow: ["homme"],
+        rec_after_tomorrow: ["ülehomme","ulehomme"],
+        rec_before: ["kell"]
     },
     lv: {
-        title: "Uzdevumi",
         add_placeholder: "Pievienot uzdevumu…",
+        add_on: ["Pievienot uzdevumu: pirmdiena, {d}. {monthOf}…","Pievienot uzdevumu: otrdiena, {d}. {monthOf}…","Pievienot uzdevumu: trešdiena, {d}. {monthOf}…","Pievienot uzdevumu: ceturtdiena, {d}. {monthOf}…","Pievienot uzdevumu: piektdiena, {d}. {monthOf}…","Pievienot uzdevumu: sestdiena, {d}. {monthOf}…","Pievienot uzdevumu: svētdiena, {d}. {monthOf}…"],
         date: "Datums",
         time: "Laiks",
         reminder: "Atgādinājums",
-        reminder_needs_date: "Atgādinājums – vispirms izvēlieties datumu",
         needs_date: "vispirms izvēlieties datumu",
-        refresh: "Atsvaidzināt",
-        more: "Vairāk iespēju",
-        updated: "Atsvaidzināt · atjaunināts plkst. {time}",
         today: "Šodien",
         tomorrow: "Rīt",
-        next_monday: "Nākamajā pirmdienā",
         no_date: "Bez datuma",
         no_time: "Bez laika",
         other_time: "Cits laiks",
         ok: "Labi",
-        clear: "Notīrīt",
         add_hint: "Enter pievieno uzdevumu · Esc atceļ",
         yesterday: "Vakar",
         empty: "Nav atvērtu uzdevumu",
@@ -2414,6 +3985,9 @@ var TEXTS = {
         not_configured_help: "Ievadiet servera adresi un piekļuves marķieri logrīka iestatījumos.",
         configure: "Iestatīt…",
         mark_done: "Atzīmēt kā paveiktu",
+        undo_done: "Pabeigts: {title}",
+        undo_deleted: "Dzēsts: {title}",
+        undo_next: "Nākamais datums: {when}",
         until: "līdz {when}",
         group_overdue: "Nokavēti",
         group_today: "Šodien",
@@ -2435,6 +4009,7 @@ var TEXTS = {
         add_countdown: "Pievienot atpakaļskaitīšanu",
         edit_countdown: "Rediģēt atpakaļskaitīšanu",
         edit_task: "Rediģēt uzdevumu",
+        add_task: "Pievienot uzdevumu",
         name: "Nosaukums",
         birthday: "Dzimšanas diena",
         year_known: "Gads zināms",
@@ -2449,7 +4024,9 @@ var TEXTS = {
         days_0: "šodien",
         days: {"zero":"dienas","one":"diena","other":"dienas"},
         repeat: "Atkārtošana",
-        repeat_shown: "{rule} (tikai rādīts)",
+        repeat_end: "Atkārtošanas beigas",
+        repeat_until: "Noteiktā datumā",
+        repeat_count: "Atkārtojumu skaits",
         repeat_never: "Nekad",
         repeat_DAILY: "Katru dienu",
         repeat_WEEKLY: "Katru nedēļu",
@@ -2460,7 +4037,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Katru {n}. mēnesi",
         repeat_every_YEARLY: "Katru {n}. gadu",
         repeat_custom: "Pielāgota",
-        notes: "Apraksts",
         delete: "Dzēst",
         cancel: "Atcelt",
         save: "Saglabāt",
@@ -2468,10 +4044,15 @@ var TEXTS = {
         untitled: "bez nosaukuma",
         all_day: "visu dienu",
         read_only: "{calendar} · tikai lasāms",
-        hide_calendar: "Paslēpt kalendāru {name}",
+        color: "Krāsa",
+        calendars_hint: "Noklikšķiniet uz kalendāra, lai to rediģētu, velciet, lai mainītu secību. Secība nosaka rādīšanas prioritāti. Izmaiņas attiecas uz visām ierīcēm.",
+        replace_address: "Kalendārs vairs netiks lejupielādēts no adreses, un tā notikumi tiks aizstāti ar faila saturu. Vai turpināt?",
+        color_unsupported: "Serveris neatbalsta šo krāsu. Izvēlieties citu krāsu vai atjauniniet serveri.",
+        place: "Vieta",
         hide_failed: "Kalendāru neizdevās paslēpt: {error}",
         close: "Aizvērt",
         settings: "Iestatījumi",
+        more_settings: "Citi iestatījumi",
         server: "Serveris",
         server_url: "Servera adrese",
         server_url_tooltip: "CheckThat serveris, piem., http://server:16384",
@@ -2483,8 +4064,6 @@ var TEXTS = {
         language: "Valoda",
         language_system: "Sistēmas valoda",
         background: "Fona kalendāri",
-        background_help: "Fona kalendāru notikumi starp uzdevumiem (šodien un nākamās 7 dienas)",
-        show_background: "Rādīt fona kalendārus",
         opacity: "Kartītes necaurredzamība (%)",
         start_at_login: "Palaist pēc pieteikšanās",
         shortcut: "Īsinājumtaustiņš pievienošanai",
@@ -2495,6 +4074,83 @@ var TEXTS = {
         custom_time: "Cits laiks",
         form_label: "{label}:",
         plasma_description: "Atvērtie uzdevumi no CheckThat servera",
+        start: "Sākums",
+        end: "Beigas",
+        add: "Pievienot",
+        remove_end: "Noņemt beigas",
+        end_before_start: "Beigas ir pirms sākuma",
+        recognized: "Atpazīts:",
+        note: "Piezīme",
+        back: "Atpakaļ",
+        undo: "Atsaukt",
+        sync: "Sinhronizēt",
+        syncing: "Sinhronizē…",
+        synced: "Sinhronizēts",
+        title_calendar: "Kalendārs",
+        nothing_planned: "Nekas nav ieplānots",
+        done_lower: "paveikts",
+        over: "beidzies",
+        create_task: "Izveidot kā uzdevumu",
+        hide_calendar: "Paslēpt kalendāru",
+        times_more: "vēl {n} reizes",
+        title: "Uzdevumi",
+        visibility: "Redzamība",
+        tab_named: "Cilne “{name}”",
+        rangeOff: "Nerādīt",
+        rangeShort: "Šodien un rīt",
+        rangeWeek: "Šodien, rīt un 7 dienas",
+        rangeMonth: "Šodien un 30 dienas",
+        rangeAll: "Viss",
+        calendars_shown: "Rāda: {n} no {total}",
+        no_calendars: "Nav kalendāru",
+        connect_calendar: "Ārēja kalendāra pievienošana",
+        background_intro: "Ārējo kalendāru (.ics) notikumi tiek rādīti kopā ar jūsu ierakstiem un ir tikai lasāmi. Kalendāri tiek glabāti serverī un ir pieejami visās ierīcēs.",
+        add_calendar: "Pievienot kalendāru",
+        edit_calendar: "Rediģēt kalendāru",
+        from_address: "No adreses",
+        from_file: "No faila",
+        calendar_url: "Kalendāra adrese (.ics)",
+        calendar_url_hint: "Tiek atbalstītas arī webcal:// saites. Serveris lejupielādē kalendāru uzreiz un pēc tam katru stundu.",
+        pick_file: "Izvēlēties .ics failu",
+        file_hint: "Notikumi tiek saglabāti, kādi tie ir. Vēlāk tajā pašā kalendārā var augšupielādēt jaunāku failu.",
+        name_from_calendar: "No kalendāra",
+        color_names: ["Tirkīza","Oranža","Rozā","Gaiši zila","Zaļa","Sarkana","Dzeltena","Pelēka","Zila","Violeta","Laima","Brūna","Bordo","Laša","Piparmētru","Lavandas"],
+        wallpaper_color: "Material You, krāsa {place} no {total}",
+        sample_event: "Matemātikas lekcija",
+        upload_newer: "Jaunāks fails",
+        refresh_now: "Atsvaidzināt tagad",
+        delete_calendars: {"zero":"Dzēst {n} kalendārus?","one":"Dzēst {n} kalendāru?","other":"Dzēst {n} kalendārus?"},
+        delete_calendars_hint: "Notikumi tiks noņemti no visām ierīcēm.",
+        move_up: "Pārvietot augstāk",
+        move_down: "Pārvietot zemāk",
+        show_calendar: "Rādīt {name}",
+        uploaded_file: "Augšupielādēts fails",
+        updated: "atjaunināts {ago}",
+        just_now: "tikko",
+        minutes_ago: "pirms {n} min",
+        hours_ago: "pirms {n} h",
+        today_lower: "šodien",
+        yesterday_lower: "vakar",
+        retry_in_an_hour: "atkārtots mēģinājums pēc stundas",
+        needs_server: "Serveris nav pieejams. Mēģiniet vēlreiz, kad savienojums būs atjaunots.",
+        calendar_error_invalid_url: "Nederīga kalendāra adrese",
+        calendar_error_unreachable: "Adrese neatbild",
+        calendar_error_http_status: "Adrese atbild ar kļūdu",
+        calendar_error_not_ical: "Šis nav .ics kalendārs",
+        calendar_error_too_large: "Kalendārs pārsniedz atļauto lielumu",
+        calendar_error_too_many_events: "Kalendārs pārsniedz atļauto notikumu skaitu",
+        calendar_error_invalid_name: "Ievadiet nosaukumu",
+        calendar_error_name_taken: "Kalendārs ar šādu nosaukumu jau ir",
+        calendar_error_other: "Darbība neizdevās",
+        after_interval: ".",
+        every_DAILY: "Katru",
+        unit_DAILY: "dienu",
+        every_WEEKLY: "Katru",
+        unit_WEEKLY: "nedēļu",
+        every_MONTHLY: "Katru",
+        unit_MONTHLY: "mēnesi",
+        every_YEARLY: "Katru",
+        unit_YEARLY: "gadu",
         weekdays: ["Pr","Ot","Tr","Ce","Pk","Se","Sv"],
         weekdays_long: ["pirmdiena","otrdiena","trešdiena","ceturtdiena","piektdiena","sestdiena","svētdiena"],
         months: ["janvāris","februāris","marts","aprīlis","maijs","jūnijs","jūlijs","augusts","septembris","oktobris","novembris","decembris"],
@@ -2506,27 +4162,25 @@ var TEXTS = {
         fmt_month_title: "{y}. gada {month}",
         plural: "lv",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["šodien","sodien","šovakar","sovakar"],
+        rec_tomorrow: ["rīt","rit"],
+        rec_after_tomorrow: ["parīt","parit"],
+        rec_before: ["plkst.","plkst","no","līdz"]
     },
     lt: {
-        title: "Užduotys",
         add_placeholder: "Pridėti užduotį…",
+        add_on: ["Pridėti užduotį: {monthOf} {d} d., pirmadienis…","Pridėti užduotį: {monthOf} {d} d., antradienis…","Pridėti užduotį: {monthOf} {d} d., trečiadienis…","Pridėti užduotį: {monthOf} {d} d., ketvirtadienis…","Pridėti užduotį: {monthOf} {d} d., penktadienis…","Pridėti užduotį: {monthOf} {d} d., šeštadienis…","Pridėti užduotį: {monthOf} {d} d., sekmadienis…"],
         date: "Data",
         time: "Laikas",
         reminder: "Priminimas",
-        reminder_needs_date: "Priminimas – pirmiausia pasirinkite datą",
         needs_date: "pirmiausia pasirinkite datą",
-        refresh: "Atnaujinti",
-        more: "Daugiau parinkčių",
-        updated: "Atnaujinti · atnaujinta {time}",
         today: "Šiandien",
         tomorrow: "Rytoj",
-        next_monday: "Kitą pirmadienį",
         no_date: "Be datos",
         no_time: "Be laiko",
         other_time: "Kitas laikas",
         ok: "Gerai",
-        clear: "Išvalyti",
         add_hint: "Enter prideda užduotį · Esc atšaukia",
         yesterday: "Vakar",
         empty: "Nėra atvirų užduočių",
@@ -2539,6 +4193,9 @@ var TEXTS = {
         not_configured_help: "Valdiklio nustatymuose įveskite serverio adresą ir prieigos raktą.",
         configure: "Nustatyti…",
         mark_done: "Pažymėti kaip atliktą",
+        undo_done: "Užbaigta: {title}",
+        undo_deleted: "Ištrinta: {title}",
+        undo_next: "Kita data: {when}",
         until: "iki {when}",
         group_overdue: "Pavėluotos",
         group_today: "Šiandien",
@@ -2560,6 +4217,7 @@ var TEXTS = {
         add_countdown: "Pridėti atgalinę atskaitą",
         edit_countdown: "Redaguoti atgalinę atskaitą",
         edit_task: "Redaguoti užduotį",
+        add_task: "Pridėti užduotį",
         name: "Pavadinimas",
         birthday: "Gimtadienis",
         year_known: "Žinomi metai",
@@ -2574,7 +4232,9 @@ var TEXTS = {
         days_0: "šiandien",
         days: {"one":"diena","few":"dienos","other":"dienų"},
         repeat: "Kartojimas",
-        repeat_shown: "{rule} (tik rodoma)",
+        repeat_end: "Kartojimo pabaiga",
+        repeat_until: "Nurodytą dieną",
+        repeat_count: "Kartojimų skaičius",
         repeat_never: "Niekada",
         repeat_DAILY: "Kasdien",
         repeat_WEEKLY: "Kas savaitę",
@@ -2585,7 +4245,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Kas {n} mėnesį","few":"Kas {n} mėnesius","other":"Kas {n} mėnesių"},
         repeat_every_YEARLY: {"one":"Kas {n} metus","few":"Kas {n} metus","other":"Kas {n} metų"},
         repeat_custom: "Pasirinktinis",
-        notes: "Aprašas",
         delete: "Ištrinti",
         cancel: "Atšaukti",
         save: "Įrašyti",
@@ -2593,10 +4252,15 @@ var TEXTS = {
         untitled: "be pavadinimo",
         all_day: "visą dieną",
         read_only: "{calendar} · tik skaityti",
-        hide_calendar: "Slėpti kalendorių {name}",
+        color: "Spalva",
+        calendars_hint: "Spustelėkite kalendorių, kad jį redaguotumėte, vilkite, kad pakeistumėte tvarką. Tvarka lemia rodymo pirmenybę. Pakeitimai galioja visuose įrenginiuose.",
+        replace_address: "Kalendorius nebebus atsisiunčiamas iš adreso, o jo įvykiai bus pakeisti failo turiniu. Tęsti?",
+        color_unsupported: "Serveris nepalaiko šios spalvos. Pasirinkite kitą spalvą arba atnaujinkite serverį.",
+        place: "Vieta",
         hide_failed: "Nepavyko paslėpti kalendoriaus: {error}",
         close: "Uždaryti",
         settings: "Nustatymai",
+        more_settings: "Kiti nustatymai",
         server: "Serveris",
         server_url: "Serverio adresas",
         server_url_tooltip: "CheckThat serveris, pvz., http://server:16384",
@@ -2608,8 +4272,6 @@ var TEXTS = {
         language: "Kalba",
         language_system: "Sistemos kalba",
         background: "Foniniai kalendoriai",
-        background_help: "Foninių kalendorių įvykiai tarp užduočių (šiandien ir kitas 7 dienas)",
-        show_background: "Rodyti foninius kalendorius",
         opacity: "Kortelės neskaidrumas (%)",
         start_at_login: "Paleisti prisijungus",
         shortcut: "Spartusis klavišas pridėti",
@@ -2620,6 +4282,83 @@ var TEXTS = {
         custom_time: "Kitas laikas",
         form_label: "{label}:",
         plasma_description: "Atviros užduotys iš CheckThat serverio",
+        start: "Pradžia",
+        end: "Pabaiga",
+        add: "Pridėti",
+        remove_end: "Pašalinti pabaigą",
+        end_before_start: "Pabaiga yra prieš pradžią",
+        recognized: "Atpažinta:",
+        note: "Pastaba",
+        back: "Atgal",
+        undo: "Anuliuoti",
+        sync: "Sinchronizuoti",
+        syncing: "Sinchronizuojama…",
+        synced: "Sinchronizuota",
+        title_calendar: "Kalendorius",
+        nothing_planned: "Suplanuotų įrašų nėra",
+        done_lower: "atlikta",
+        over: "praėjo",
+        create_task: "Sukurti kaip užduotį",
+        hide_calendar: "Slėpti kalendorių",
+        times_more: "dar {n} k.",
+        title: "Užduotys",
+        visibility: "Matomumas",
+        tab_named: "Kortelė „{name}“",
+        rangeOff: "Nerodyti",
+        rangeShort: "Šiandien ir rytoj",
+        rangeWeek: "Šiandien, rytoj ir 7 dienos",
+        rangeMonth: "Šiandien ir 30 dienų",
+        rangeAll: "Viskas",
+        calendars_shown: "Rodoma: {n} iš {total}",
+        no_calendars: "Kalendorių nėra",
+        connect_calendar: "Išorinio kalendoriaus prijungimas",
+        background_intro: "Išorinių kalendorių (.ics) įvykiai rodomi kartu su jūsų įrašais ir yra tik skaitomi. Kalendoriai saugomi serveryje ir pasiekiami visuose įrenginiuose.",
+        add_calendar: "Pridėti kalendorių",
+        edit_calendar: "Redaguoti kalendorių",
+        from_address: "Iš adreso",
+        from_file: "Iš failo",
+        calendar_url: "Kalendoriaus adresas (.ics)",
+        calendar_url_hint: "Palaikomos ir webcal:// nuorodos. Serveris atsisiunčia kalendorių iš karto, o vėliau kas valandą.",
+        pick_file: "Pasirinkti .ics failą",
+        file_hint: "Įvykiai išsaugomi tokie, kokie yra. Vėliau į tą patį kalendorių galima įkelti naujesnį failą.",
+        name_from_calendar: "Iš kalendoriaus",
+        color_names: ["Turkio","Oranžinė","Rožinė","Šviesiai mėlyna","Žalia","Raudona","Geltona","Pilka","Mėlyna","Violetinė","Laimo","Ruda","Bordo","Lašišinė","Mėtinė","Levandų"],
+        wallpaper_color: "Material You, spalva {place} iš {total}",
+        sample_event: "Matematikos paskaita",
+        upload_newer: "Naujesnis failas",
+        refresh_now: "Atnaujinti dabar",
+        delete_calendars: {"one":"Ištrinti {n} kalendorių?","few":"Ištrinti {n} kalendorius?","other":"Ištrinti {n} kalendorių?"},
+        delete_calendars_hint: "Įvykiai bus pašalinti iš visų įrenginių.",
+        move_up: "Perkelti aukštyn",
+        move_down: "Perkelti žemyn",
+        show_calendar: "Rodyti {name}",
+        uploaded_file: "Įkeltas failas",
+        updated: "atnaujinta {ago}",
+        just_now: "ką tik",
+        minutes_ago: "prieš {n} min",
+        hours_ago: "prieš {n} val.",
+        today_lower: "šiandien",
+        yesterday_lower: "vakar",
+        retry_in_an_hour: "bus bandoma po valandos",
+        needs_server: "Serveris nepasiekiamas. Bandykite dar kartą, kai ryšys bus atkurtas.",
+        calendar_error_invalid_url: "Netinkamas kalendoriaus adresas",
+        calendar_error_unreachable: "Adresas neatsako",
+        calendar_error_http_status: "Adresas atsako klaida",
+        calendar_error_not_ical: "Tai ne .ics kalendorius",
+        calendar_error_too_large: "Kalendorius viršija leidžiamą dydį",
+        calendar_error_too_many_events: "Kalendorius viršija leidžiamą įvykių skaičių",
+        calendar_error_invalid_name: "Įveskite pavadinimą",
+        calendar_error_name_taken: "Kalendorius tokiu pavadinimu jau yra",
+        calendar_error_other: "Operacija nepavyko",
+        after_interval: "",
+        every_DAILY: "Kas",
+        unit_DAILY: {"one":"dieną","few":"dienas","other":"dienų"},
+        every_WEEKLY: "Kas",
+        unit_WEEKLY: {"one":"savaitę","few":"savaites","other":"savaičių"},
+        every_MONTHLY: "Kas",
+        unit_MONTHLY: {"one":"mėnesį","few":"mėnesius","other":"mėnesių"},
+        every_YEARLY: "Kas",
+        unit_YEARLY: {"one":"metus","few":"metus","other":"metų"},
         weekdays: ["pr","an","tr","kt","pn","št","sk"],
         weekdays_long: ["pirmadienis","antradienis","trečiadienis","ketvirtadienis","penktadienis","šeštadienis","sekmadienis"],
         months: ["sausis","vasaris","kovas","balandis","gegužė","birželis","liepa","rugpjūtis","rugsėjis","spalis","lapkritis","gruodis"],
@@ -2631,27 +4370,25 @@ var TEXTS = {
         fmt_month_title: "{y} m. {month}",
         plural: "lt",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}-asis"}
+        ordinal_forms: {"other":"{n}-asis"},
+        rec_today: ["šiandien","siandien","šįvakar","sivakar"],
+        rec_tomorrow: ["rytoj"],
+        rec_after_tomorrow: ["poryt"],
+        rec_before: ["nuo","iki"]
     },
     sl: {
-        title: "Opravila",
         add_placeholder: "Dodaj opravilo…",
+        add_on: ["Dodaj za ponedeljek, {d}. {monthOf}…","Dodaj za torek, {d}. {monthOf}…","Dodaj za sredo, {d}. {monthOf}…","Dodaj za četrtek, {d}. {monthOf}…","Dodaj za petek, {d}. {monthOf}…","Dodaj za soboto, {d}. {monthOf}…","Dodaj za nedeljo, {d}. {monthOf}…"],
         date: "Datum",
         time: "Čas",
         reminder: "Opomnik",
-        reminder_needs_date: "Opomnik – najprej izberite datum",
         needs_date: "najprej izberite datum",
-        refresh: "Osveži",
-        more: "Več možnosti",
-        updated: "Osveži · posodobljeno ob {time}",
         today: "Danes",
         tomorrow: "Jutri",
-        next_monday: "Naslednji ponedeljek",
         no_date: "Brez datuma",
         no_time: "Brez časa",
         other_time: "Drug čas",
         ok: "V redu",
-        clear: "Počisti",
         add_hint: "Enter doda opravilo · Esc prekliče",
         yesterday: "Včeraj",
         empty: "Ni odprtih opravil",
@@ -2664,6 +4401,9 @@ var TEXTS = {
         not_configured_help: "V nastavitvah gradnika vnesite naslov strežnika in žeton za dostop.",
         configure: "Nastavi…",
         mark_done: "Označi kot opravljeno",
+        undo_done: "Dokončano: {title}",
+        undo_deleted: "Izbrisano: {title}",
+        undo_next: "Naslednji datum: {when}",
         until: "do {when}",
         group_overdue: "Zamujena",
         group_today: "Danes",
@@ -2685,6 +4425,7 @@ var TEXTS = {
         add_countdown: "Dodaj odštevanje",
         edit_countdown: "Uredi odštevanje",
         edit_task: "Uredi opravilo",
+        add_task: "Dodaj opravilo",
         name: "Naslov",
         birthday: "Rojstni dan",
         year_known: "Znano leto",
@@ -2699,7 +4440,9 @@ var TEXTS = {
         days_0: "danes",
         days: {"one":"dan","two":"dneva","few":"dnevi","other":"dni"},
         repeat: "Ponavljanje",
-        repeat_shown: "{rule} (samo prikazano)",
+        repeat_end: "Konec ponavljanja",
+        repeat_until: "Na datum",
+        repeat_count: "Število ponovitev",
         repeat_never: "Nikoli",
         repeat_DAILY: "Vsak dan",
         repeat_WEEKLY: "Vsak teden",
@@ -2710,7 +4453,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Vsak {n}. mesec",
         repeat_every_YEARLY: "Vsako {n}. leto",
         repeat_custom: "Po meri",
-        notes: "Opis",
         delete: "Izbriši",
         cancel: "Prekliči",
         save: "Shrani",
@@ -2718,10 +4460,15 @@ var TEXTS = {
         untitled: "brez naslova",
         all_day: "ves dan",
         read_only: "{calendar} · samo za branje",
-        hide_calendar: "Skrij koledar {name}",
+        color: "Barva",
+        calendars_hint: "Kliknite koledar za urejanje, povlecite ga za spremembo vrstnega reda. Vrstni red določa prednost prikaza. Spremembe veljajo v vseh napravah.",
+        replace_address: "Koledar se ne bo več prenašal z naslova, njegove dogodke pa bo nadomestila vsebina datoteke. Želite nadaljevati?",
+        color_unsupported: "Strežnik ne podpira te barve. Izberite drugo barvo ali posodobite strežnik.",
+        place: "Kraj",
         hide_failed: "Koledarja ni bilo mogoče skriti: {error}",
         close: "Zapri",
         settings: "Nastavitve",
+        more_settings: "Več nastavitev",
         server: "Strežnik",
         server_url: "Naslov strežnika",
         server_url_tooltip: "Strežnik CheckThat, npr. http://server:16384",
@@ -2733,8 +4480,6 @@ var TEXTS = {
         language: "Jezik",
         language_system: "Jezik sistema",
         background: "Ozadni koledarji",
-        background_help: "Dogodki ozadnih koledarjev med opravili (danes in naslednjih 7 dni)",
-        show_background: "Prikaži ozadne koledarje",
         opacity: "Prekrivnost kartice (%)",
         start_at_login: "Zaženi ob prijavi",
         shortcut: "Bližnjica za dodajanje",
@@ -2745,6 +4490,83 @@ var TEXTS = {
         custom_time: "Drug čas",
         form_label: "{label}:",
         plasma_description: "Odprta opravila s strežnika CheckThat",
+        start: "Začetek",
+        end: "Konec",
+        add: "Dodaj",
+        remove_end: "Odstrani konec",
+        end_before_start: "Konec je pred začetkom",
+        recognized: "Prepoznano:",
+        note: "Opomba",
+        back: "Nazaj",
+        undo: "Razveljavi",
+        sync: "Sinhroniziraj",
+        syncing: "Sinhroniziram…",
+        synced: "Sinhronizirano",
+        title_calendar: "Koledar",
+        nothing_planned: "Ni načrtovanih elementov",
+        done_lower: "opravljeno",
+        over: "minilo",
+        create_task: "Ustvari kot opravilo",
+        hide_calendar: "Skrij koledar",
+        times_more: "še {n}-krat",
+        title: "Opravila",
+        visibility: "Vidnost",
+        tab_named: "Zavihek »{name}«",
+        rangeOff: "Ne prikaži",
+        rangeShort: "Danes in jutri",
+        rangeWeek: "Danes, jutri in 7 dni",
+        rangeMonth: "Danes in 30 dni",
+        rangeAll: "Vse",
+        calendars_shown: "Prikazano: {n} od {total}",
+        no_calendars: "Ni koledarjev",
+        connect_calendar: "Povezava zunanjega koledarja",
+        background_intro: "Dogodki iz zunanjih koledarjev (.ics) so prikazani skupaj z vašimi elementi in so samo za branje. Koledarji so shranjeni na strežniku in na voljo v vseh napravah.",
+        add_calendar: "Dodaj koledar",
+        edit_calendar: "Uredi koledar",
+        from_address: "Z naslova",
+        from_file: "Iz datoteke",
+        calendar_url: "Naslov koledarja (.ics)",
+        calendar_url_hint: "Podprte so tudi povezave webcal://. Strežnik prenese koledar takoj in nato vsako uro.",
+        pick_file: "Izberi datoteko .ics",
+        file_hint: "Dogodki se shranijo brez sprememb. Novejšo datoteko je pozneje mogoče naložiti v isti koledar.",
+        name_from_calendar: "Iz koledarja",
+        color_names: ["Turkizna","Oranžna","Rožnata","Svetlo modra","Zelena","Rdeča","Rumena","Siva","Modra","Vijolična","Limetina","Rjava","Bordo","Lososova","Metina","Sivkina"],
+        wallpaper_color: "Material You, barva {place} od {total}",
+        sample_event: "Predavanje iz matematike",
+        upload_newer: "Novejša datoteka",
+        refresh_now: "Osveži zdaj",
+        delete_calendars: {"one":"Izbrišem {n} koledar?","two":"Izbrišem {n} koledarja?","few":"Izbrišem {n} koledarje?","other":"Izbrišem {n} koledarjev?"},
+        delete_calendars_hint: "Dogodki bodo odstranjeni iz vseh naprav.",
+        move_up: "Premakni višje",
+        move_down: "Premakni nižje",
+        show_calendar: "Prikaži {name}",
+        uploaded_file: "Naložena datoteka",
+        updated: "posodobljeno {ago}",
+        just_now: "pravkar",
+        minutes_ago: "pred {n} min",
+        hours_ago: "pred {n} h",
+        today_lower: "danes",
+        yesterday_lower: "včeraj",
+        retry_in_an_hour: "nov poskus čez eno uro",
+        needs_server: "Strežnik ni na voljo. Poskusite znova, ko bo povezava obnovljena.",
+        calendar_error_invalid_url: "Neveljaven naslov koledarja",
+        calendar_error_unreachable: "Naslov se ne odziva",
+        calendar_error_http_status: "Naslov odgovarja z napako",
+        calendar_error_not_ical: "To ni koledar .ics",
+        calendar_error_too_large: "Koledar presega dovoljeno velikost",
+        calendar_error_too_many_events: "Koledar presega dovoljeno število dogodkov",
+        calendar_error_invalid_name: "Vnesite ime",
+        calendar_error_name_taken: "Koledar s tem imenom že obstaja",
+        calendar_error_other: "Dejanje ni uspelo",
+        after_interval: ".",
+        every_DAILY: "Vsak",
+        unit_DAILY: "dan",
+        every_WEEKLY: "Vsak",
+        unit_WEEKLY: "teden",
+        every_MONTHLY: "Vsak",
+        unit_MONTHLY: "mesec",
+        every_YEARLY: "Vsako",
+        unit_YEARLY: "leto",
         weekdays: ["pon","tor","sre","čet","pet","sob","ned"],
         weekdays_long: ["ponedeljek","torek","sreda","četrtek","petek","sobota","nedelja"],
         months: ["januar","februar","marec","april","maj","junij","julij","avgust","september","oktober","november","december"],
@@ -2756,27 +4578,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "sl",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["danes","nocoj","zvečer"],
+        rec_tomorrow: ["jutri"],
+        rec_after_tomorrow: ["pojutrišnjem","pojutrisnjem"],
+        rec_before: ["ob","od","do"]
     },
     hr: {
-        title: "Zadaci",
         add_placeholder: "Dodaj zadatak…",
+        add_on: ["Dodaj za ponedjeljak, {d}. {monthOf}…","Dodaj za utorak, {d}. {monthOf}…","Dodaj za srijedu, {d}. {monthOf}…","Dodaj za četvrtak, {d}. {monthOf}…","Dodaj za petak, {d}. {monthOf}…","Dodaj za subotu, {d}. {monthOf}…","Dodaj za nedjelju, {d}. {monthOf}…"],
         date: "Datum",
         time: "Vrijeme",
         reminder: "Podsjetnik",
-        reminder_needs_date: "Podsjetnik – najprije odaberite datum",
         needs_date: "najprije odaberite datum",
-        refresh: "Osvježi",
-        more: "Više mogućnosti",
-        updated: "Osvježi · ažurirano u {time}",
         today: "Danas",
         tomorrow: "Sutra",
-        next_monday: "Sljedeći ponedjeljak",
         no_date: "Bez datuma",
         no_time: "Bez vremena",
         other_time: "Drugo vrijeme",
         ok: "U redu",
-        clear: "Očisti",
         add_hint: "Enter dodaje zadatak · Esc odustaje",
         yesterday: "Jučer",
         empty: "Nema otvorenih zadataka",
@@ -2789,6 +4609,9 @@ var TEXTS = {
         not_configured_help: "U postavkama widgeta unesite adresu poslužitelja i pristupni token.",
         configure: "Postavi…",
         mark_done: "Označi kao gotovo",
+        undo_done: "Dovršeno: {title}",
+        undo_deleted: "Izbrisano: {title}",
+        undo_next: "Sljedeći datum: {when}",
         until: "do {when}",
         group_overdue: "Zakašnjelo",
         group_today: "Danas",
@@ -2810,6 +4633,7 @@ var TEXTS = {
         add_countdown: "Dodaj odbrojavanje",
         edit_countdown: "Uredi odbrojavanje",
         edit_task: "Uredi zadatak",
+        add_task: "Dodaj zadatak",
         name: "Naslov",
         birthday: "Rođendan",
         year_known: "Poznata godina",
@@ -2824,7 +4648,9 @@ var TEXTS = {
         days_0: "danas",
         days: {"one":"dan","few":"dana","other":"dana"},
         repeat: "Ponavljanje",
-        repeat_shown: "{rule} (samo prikazano)",
+        repeat_end: "Kraj ponavljanja",
+        repeat_until: "Do datuma",
+        repeat_count: "Broj ponavljanja",
         repeat_never: "Nikad",
         repeat_DAILY: "Svaki dan",
         repeat_WEEKLY: "Svaki tjedan",
@@ -2835,7 +4661,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Svaki {n}. mjesec",
         repeat_every_YEARLY: "Svake {n}. godine",
         repeat_custom: "Prilagođeno",
-        notes: "Opis",
         delete: "Izbriši",
         cancel: "Odustani",
         save: "Spremi",
@@ -2843,10 +4668,15 @@ var TEXTS = {
         untitled: "bez naslova",
         all_day: "cijeli dan",
         read_only: "{calendar} · samo za čitanje",
-        hide_calendar: "Sakrij kalendar {name}",
+        color: "Boja",
+        calendars_hint: "Kliknite kalendar da biste ga uredili, povucite ga da biste promijenili redoslijed. Redoslijed određuje prioritet prikaza. Promjene vrijede na svim uređajima.",
+        replace_address: "Kalendar se više neće preuzimati s adrese, a njegovi će se događaji zamijeniti sadržajem datoteke. Nastaviti?",
+        color_unsupported: "Poslužitelj ne podržava ovu boju. Odaberite drugu boju ili ažurirajte poslužitelj.",
+        place: "Mjesto",
         hide_failed: "Kalendar se nije mogao sakriti: {error}",
         close: "Zatvori",
         settings: "Postavke",
+        more_settings: "Više postavki",
         server: "Poslužitelj",
         server_url: "Adresa poslužitelja",
         server_url_tooltip: "Poslužitelj CheckThat, npr. http://server:16384",
@@ -2858,8 +4688,6 @@ var TEXTS = {
         language: "Jezik",
         language_system: "Jezik sustava",
         background: "Pozadinski kalendari",
-        background_help: "Događaji pozadinskih kalendara između zadataka (danas i sljedećih 7 dana)",
-        show_background: "Prikaži pozadinske kalendare",
         opacity: "Neprozirnost kartice (%)",
         start_at_login: "Pokreni pri prijavi",
         shortcut: "Prečac za dodavanje",
@@ -2870,6 +4698,83 @@ var TEXTS = {
         custom_time: "Drugo vrijeme",
         form_label: "{label}:",
         plasma_description: "Otvoreni zadaci s poslužitelja CheckThat",
+        start: "Početak",
+        end: "Kraj",
+        add: "Dodaj",
+        remove_end: "Ukloni kraj",
+        end_before_start: "Kraj je prije početka",
+        recognized: "Prepoznato:",
+        note: "Bilješka",
+        back: "Natrag",
+        undo: "Poništi",
+        sync: "Sinkroniziraj",
+        syncing: "Sinkronizacija…",
+        synced: "Sinkronizirano",
+        title_calendar: "Kalendar",
+        nothing_planned: "Nema planiranih stavki",
+        done_lower: "gotovo",
+        over: "prošlo",
+        create_task: "Izradi kao zadatak",
+        hide_calendar: "Sakrij kalendar",
+        times_more: "još {n} puta",
+        title: "Zadaci",
+        visibility: "Vidljivost",
+        tab_named: "Kartica „{name}“",
+        rangeOff: "Ne prikazuj",
+        rangeShort: "Danas i sutra",
+        rangeWeek: "Danas, sutra i 7 dana",
+        rangeMonth: "Danas i 30 dana",
+        rangeAll: "Sve",
+        calendars_shown: "Prikazano: {n} od {total}",
+        no_calendars: "Nema kalendara",
+        connect_calendar: "Povezivanje vanjskog kalendara",
+        background_intro: "Događaji iz vanjskih kalendara (.ics) prikazuju se zajedno s vašim stavkama i služe samo za čitanje. Kalendari se pohranjuju na poslužitelju i dostupni su na svim uređajima.",
+        add_calendar: "Dodaj kalendar",
+        edit_calendar: "Uredi kalendar",
+        from_address: "S adrese",
+        from_file: "Iz datoteke",
+        calendar_url: "Adresa kalendara (.ics)",
+        calendar_url_hint: "Podržane su i poveznice webcal://. Poslužitelj preuzima kalendar odmah, a zatim svaki sat.",
+        pick_file: "Odaberi datoteku .ics",
+        file_hint: "Događaji se spremaju bez promjena. Novija datoteka kasnije se može prenijeti u isti kalendar.",
+        name_from_calendar: "Iz kalendara",
+        color_names: ["Tirkizna","Narančasta","Ružičasta","Svijetloplava","Zelena","Crvena","Žuta","Siva","Plava","Ljubičasta","Limeta","Smeđa","Bordo","Losos","Menta","Lavanda"],
+        wallpaper_color: "Material You, boja {place} od {total}",
+        sample_event: "Predavanje iz matematike",
+        upload_newer: "Novija datoteka",
+        refresh_now: "Osvježi sada",
+        delete_calendars: {"one":"Izbrisati {n} kalendar?","few":"Izbrisati {n} kalendara?","other":"Izbrisati {n} kalendara?"},
+        delete_calendars_hint: "Događaji će se ukloniti sa svih uređaja.",
+        move_up: "Pomakni gore",
+        move_down: "Pomakni dolje",
+        show_calendar: "Prikaži {name}",
+        uploaded_file: "Prenesena datoteka",
+        updated: "ažurirano {ago}",
+        just_now: "upravo sada",
+        minutes_ago: "prije {n} min",
+        hours_ago: "prije {n} h",
+        today_lower: "danas",
+        yesterday_lower: "jučer",
+        retry_in_an_hour: "novi pokušaj za sat vremena",
+        needs_server: "Poslužitelj nije dostupan. Pokušajte ponovno nakon uspostave veze.",
+        calendar_error_invalid_url: "Nevažeća adresa kalendara",
+        calendar_error_unreachable: "Adresa ne odgovara",
+        calendar_error_http_status: "Adresa odgovara pogreškom",
+        calendar_error_not_ical: "Ovo nije kalendar .ics",
+        calendar_error_too_large: "Kalendar premašuje dopuštenu veličinu",
+        calendar_error_too_many_events: "Kalendar premašuje dopušteni broj događaja",
+        calendar_error_invalid_name: "Unesite naziv",
+        calendar_error_name_taken: "Kalendar s tim nazivom već postoji",
+        calendar_error_other: "Radnja nije uspjela",
+        after_interval: ".",
+        every_DAILY: "Svaki",
+        unit_DAILY: "dan",
+        every_WEEKLY: "Svaki",
+        unit_WEEKLY: "tjedan",
+        every_MONTHLY: "Svaki",
+        unit_MONTHLY: "mjesec",
+        every_YEARLY: "Svake",
+        unit_YEARLY: "godine",
         weekdays: ["pon","uto","sri","čet","pet","sub","ned"],
         weekdays_long: ["ponedjeljak","utorak","srijeda","četvrtak","petak","subota","nedjelja"],
         months: ["siječanj","veljača","ožujak","travanj","svibanj","lipanj","srpanj","kolovoz","rujan","listopad","studeni","prosinac"],
@@ -2881,27 +4786,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}.",
         plural: "hr",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["danas","večeras","veceras"],
+        rec_tomorrow: ["sutra"],
+        rec_after_tomorrow: ["prekosutra"],
+        rec_before: ["u","od","do"]
     },
     sr: {
-        title: "Задаци",
         add_placeholder: "Додај задатак…",
+        add_on: ["Додај за понедељак, {d}. {monthOf}…","Додај за уторак, {d}. {monthOf}…","Додај за среду, {d}. {monthOf}…","Додај за четвртак, {d}. {monthOf}…","Додај за петак, {d}. {monthOf}…","Додај за суботу, {d}. {monthOf}…","Додај за недељу, {d}. {monthOf}…"],
         date: "Датум",
         time: "Време",
         reminder: "Подсетник",
-        reminder_needs_date: "Подсетник – прво изаберите датум",
         needs_date: "прво изаберите датум",
-        refresh: "Освежи",
-        more: "Још опција",
-        updated: "Освежи · ажурирано у {time}",
         today: "Данас",
         tomorrow: "Сутра",
-        next_monday: "Следећи понедељак",
         no_date: "Без датума",
         no_time: "Без времена",
         other_time: "Друго време",
         ok: "У реду",
-        clear: "Обриши",
         add_hint: "Enter додаје задатак · Esc одустаје",
         yesterday: "Јуче",
         empty: "Нема отворених задатака",
@@ -2914,6 +4817,9 @@ var TEXTS = {
         not_configured_help: "У подешавањима виџета унесите адресу сервера и приступни токен.",
         configure: "Подеси…",
         mark_done: "Означи као урађено",
+        undo_done: "Завршено: {title}",
+        undo_deleted: "Избрисано: {title}",
+        undo_next: "Следећи датум: {when}",
         until: "до {when}",
         group_overdue: "Закаснело",
         group_today: "Данас",
@@ -2935,6 +4841,7 @@ var TEXTS = {
         add_countdown: "Додај одбројавање",
         edit_countdown: "Уреди одбројавање",
         edit_task: "Уреди задатак",
+        add_task: "Додај задатак",
         name: "Наслов",
         birthday: "Рођендан",
         year_known: "Позната година",
@@ -2949,7 +4856,9 @@ var TEXTS = {
         days_0: "данас",
         days: {"one":"дан","few":"дана","other":"дана"},
         repeat: "Понављање",
-        repeat_shown: "{rule} (само приказано)",
+        repeat_end: "Крај понављања",
+        repeat_until: "До датума",
+        repeat_count: "Број понављања",
         repeat_never: "Никад",
         repeat_DAILY: "Сваког дана",
         repeat_WEEKLY: "Сваке недеље",
@@ -2960,7 +4869,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Сваког {n}. месеца",
         repeat_every_YEARLY: "Сваке {n}. године",
         repeat_custom: "Прилагођено",
-        notes: "Опис",
         delete: "Избриши",
         cancel: "Откажи",
         save: "Сачувај",
@@ -2968,10 +4876,15 @@ var TEXTS = {
         untitled: "без наслова",
         all_day: "цео дан",
         read_only: "{calendar} · само за читање",
-        hide_calendar: "Сакриј календар {name}",
+        color: "Боја",
+        calendars_hint: "Кликните на календар да бисте га уредили, превуците га да бисте променили редослед. Редослед одређује приоритет приказа. Промене важе на свим уређајима.",
+        replace_address: "Календар се више неће преузимати са адресе, а његови догађаји биће замењени садржајем датотеке. Наставити?",
+        color_unsupported: "Сервер не подржава ову боју. Изаберите другу боју или ажурирајте сервер.",
+        place: "Место",
         hide_failed: "Календар није могао да се сакрије: {error}",
         close: "Затвори",
         settings: "Подешавања",
+        more_settings: "Више подешавања",
         server: "Сервер",
         server_url: "Адреса сервера",
         server_url_tooltip: "Сервер CheckThat, нпр. http://server:16384",
@@ -2983,8 +4896,6 @@ var TEXTS = {
         language: "Језик",
         language_system: "Језик система",
         background: "Позадински календари",
-        background_help: "Догађаји позадинских календара између задатака (данас и следећих 7 дана)",
-        show_background: "Прикажи позадинске календаре",
         opacity: "Непровидност картице (%)",
         start_at_login: "Покрени при пријави",
         shortcut: "Пречица за додавање",
@@ -2995,6 +4906,83 @@ var TEXTS = {
         custom_time: "Друго време",
         form_label: "{label}:",
         plasma_description: "Отворени задаци са CheckThat сервера",
+        start: "Почетак",
+        end: "Крај",
+        add: "Додај",
+        remove_end: "Уклони крај",
+        end_before_start: "Крај је пре почетка",
+        recognized: "Препознато:",
+        note: "Белешка",
+        back: "Назад",
+        undo: "Опозови",
+        sync: "Синхронизуј",
+        syncing: "Синхронизација…",
+        synced: "Синхронизовано",
+        title_calendar: "Календар",
+        nothing_planned: "Нема планираних ставки",
+        done_lower: "урађено",
+        over: "прошло",
+        create_task: "Направи као задатак",
+        hide_calendar: "Сакриј календар",
+        times_more: "још {n} пута",
+        title: "Задаци",
+        visibility: "Видљивост",
+        tab_named: "Картица „{name}“",
+        rangeOff: "Не приказуј",
+        rangeShort: "Данас и сутра",
+        rangeWeek: "Данас, сутра и 7 дана",
+        rangeMonth: "Данас и 30 дана",
+        rangeAll: "Све",
+        calendars_shown: "Приказано: {n} од {total}",
+        no_calendars: "Нема календара",
+        connect_calendar: "Повезивање спољног календара",
+        background_intro: "Догађаји из спољних календара (.ics) приказују се заједно са вашим ставкама и служе само за читање. Календари се чувају на серверу и доступни су на свим уређајима.",
+        add_calendar: "Додај календар",
+        edit_calendar: "Уреди календар",
+        from_address: "Са адресе",
+        from_file: "Из датотеке",
+        calendar_url: "Адреса календара (.ics)",
+        calendar_url_hint: "Подржани су и линкови webcal://. Сервер преузима календар одмах, а затим сваког сата.",
+        pick_file: "Изабери датотеку .ics",
+        file_hint: "Догађаји се чувају без измена. Новија датотека касније може да се отпреми у исти календар.",
+        name_from_calendar: "Из календара",
+        color_names: ["Тиркизна","Наранџаста","Ружичаста","Светлоплава","Зелена","Црвена","Жута","Сива","Плава","Љубичаста","Лимета","Браон","Бордо","Лосос","Мента","Лаванда"],
+        wallpaper_color: "Material You, боја {place} од {total}",
+        sample_event: "Предавање из математике",
+        upload_newer: "Новија датотека",
+        refresh_now: "Освежи сада",
+        delete_calendars: {"one":"Избрисати {n} календар?","few":"Избрисати {n} календара?","other":"Избрисати {n} календара?"},
+        delete_calendars_hint: "Догађаји ће бити уклоњени са свих уређаја.",
+        move_up: "Помери нагоре",
+        move_down: "Помери надоле",
+        show_calendar: "Прикажи {name}",
+        uploaded_file: "Отпремљена датотека",
+        updated: "ажурирано {ago}",
+        just_now: "управо сада",
+        minutes_ago: "пре {n} мин",
+        hours_ago: "пре {n} ч",
+        today_lower: "данас",
+        yesterday_lower: "јуче",
+        retry_in_an_hour: "нови покушај за сат времена",
+        needs_server: "Сервер није доступан. Покушајте поново када се веза успостави.",
+        calendar_error_invalid_url: "Неважећа адреса календара",
+        calendar_error_unreachable: "Адреса не одговара",
+        calendar_error_http_status: "Адреса одговара грешком",
+        calendar_error_not_ical: "Ово није календар .ics",
+        calendar_error_too_large: "Календар премашује дозвољену величину",
+        calendar_error_too_many_events: "Календар премашује дозвољени број догађаја",
+        calendar_error_invalid_name: "Унесите назив",
+        calendar_error_name_taken: "Календар са тим називом већ постоји",
+        calendar_error_other: "Радња није успела",
+        after_interval: ".",
+        every_DAILY: "Сваког",
+        unit_DAILY: "дана",
+        every_WEEKLY: "Сваке",
+        unit_WEEKLY: "недеље",
+        every_MONTHLY: "Сваког",
+        unit_MONTHLY: "месеца",
+        every_YEARLY: "Сваке",
+        unit_YEARLY: "године",
         weekdays: ["пон","уто","сре","чет","пет","суб","нед"],
         weekdays_long: ["понедељак","уторак","среда","четвртак","петак","субота","недеља"],
         months: ["јануар","фебруар","март","април","мај","јун","јул","август","септембар","октобар","новембар","децембар"],
@@ -3006,27 +4994,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}.",
         plural: "hr",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["данас","вечерас","danas","večeras","veceras"],
+        rec_tomorrow: ["сутра","sutra"],
+        rec_after_tomorrow: ["прекосутра","prekosutra"],
+        rec_before: ["у","од","до","u","od","do"]
     },
     bs: {
-        title: "Zadaci",
         add_placeholder: "Dodaj zadatak…",
+        add_on: ["Dodaj za ponedjeljak, {d}. {monthOf}…","Dodaj za utorak, {d}. {monthOf}…","Dodaj za srijedu, {d}. {monthOf}…","Dodaj za četvrtak, {d}. {monthOf}…","Dodaj za petak, {d}. {monthOf}…","Dodaj za subotu, {d}. {monthOf}…","Dodaj za nedjelju, {d}. {monthOf}…"],
         date: "Datum",
         time: "Vrijeme",
         reminder: "Podsjetnik",
-        reminder_needs_date: "Podsjetnik – prvo odaberite datum",
         needs_date: "prvo odaberite datum",
-        refresh: "Osvježi",
-        more: "Više opcija",
-        updated: "Osvježi · ažurirano u {time}",
         today: "Danas",
         tomorrow: "Sutra",
-        next_monday: "Sljedeći ponedjeljak",
         no_date: "Bez datuma",
         no_time: "Bez vremena",
         other_time: "Drugo vrijeme",
         ok: "U redu",
-        clear: "Očisti",
         add_hint: "Enter dodaje zadatak · Esc odustaje",
         yesterday: "Jučer",
         empty: "Nema otvorenih zadataka",
@@ -3039,6 +5025,9 @@ var TEXTS = {
         not_configured_help: "U postavkama widgeta unesite adresu servera i pristupni token.",
         configure: "Postavi…",
         mark_done: "Označi kao urađeno",
+        undo_done: "Završeno: {title}",
+        undo_deleted: "Izbrisano: {title}",
+        undo_next: "Sljedeći datum: {when}",
         until: "do {when}",
         group_overdue: "Zakašnjelo",
         group_today: "Danas",
@@ -3060,6 +5049,7 @@ var TEXTS = {
         add_countdown: "Dodaj odbrojavanje",
         edit_countdown: "Uredi odbrojavanje",
         edit_task: "Uredi zadatak",
+        add_task: "Dodaj zadatak",
         name: "Naslov",
         birthday: "Rođendan",
         year_known: "Poznata godina",
@@ -3074,7 +5064,9 @@ var TEXTS = {
         days_0: "danas",
         days: {"one":"dan","few":"dana","other":"dana"},
         repeat: "Ponavljanje",
-        repeat_shown: "{rule} (samo prikazano)",
+        repeat_end: "Kraj ponavljanja",
+        repeat_until: "Do datuma",
+        repeat_count: "Broj ponavljanja",
         repeat_never: "Nikad",
         repeat_DAILY: "Svaki dan",
         repeat_WEEKLY: "Svake sedmice",
@@ -3085,7 +5077,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Svaki {n}. mjesec",
         repeat_every_YEARLY: "Svake {n}. godine",
         repeat_custom: "Prilagođeno",
-        notes: "Opis",
         delete: "Izbriši",
         cancel: "Otkaži",
         save: "Sačuvaj",
@@ -3093,10 +5084,15 @@ var TEXTS = {
         untitled: "bez naslova",
         all_day: "cijeli dan",
         read_only: "{calendar} · samo za čitanje",
-        hide_calendar: "Sakrij kalendar {name}",
+        color: "Boja",
+        calendars_hint: "Kliknite na kalendar da biste ga uredili, povucite ga da biste promijenili redoslijed. Redoslijed određuje prioritet prikaza. Promjene važe na svim uređajima.",
+        replace_address: "Kalendar se više neće preuzimati s adrese, a njegovi događaji bit će zamijenjeni sadržajem datoteke. Nastaviti?",
+        color_unsupported: "Server ne podržava ovu boju. Odaberite drugu boju ili ažurirajte server.",
+        place: "Mjesto",
         hide_failed: "Kalendar se nije mogao sakriti: {error}",
         close: "Zatvori",
         settings: "Postavke",
+        more_settings: "Više postavki",
         server: "Server",
         server_url: "Adresa servera",
         server_url_tooltip: "CheckThat server, npr. http://server:16384",
@@ -3108,8 +5104,6 @@ var TEXTS = {
         language: "Jezik",
         language_system: "Jezik sistema",
         background: "Pozadinski kalendari",
-        background_help: "Događaji pozadinskih kalendara između zadataka (danas i narednih 7 dana)",
-        show_background: "Prikaži pozadinske kalendare",
         opacity: "Neprozirnost kartice (%)",
         start_at_login: "Pokreni pri prijavi",
         shortcut: "Prečica za dodavanje",
@@ -3120,6 +5114,83 @@ var TEXTS = {
         custom_time: "Drugo vrijeme",
         form_label: "{label}:",
         plasma_description: "Otvoreni zadaci s CheckThat servera",
+        start: "Početak",
+        end: "Kraj",
+        add: "Dodaj",
+        remove_end: "Ukloni kraj",
+        end_before_start: "Kraj je prije početka",
+        recognized: "Prepoznato:",
+        note: "Bilješka",
+        back: "Nazad",
+        undo: "Poništi",
+        sync: "Sinhronizuj",
+        syncing: "Sinhronizacija…",
+        synced: "Sinhronizovano",
+        title_calendar: "Kalendar",
+        nothing_planned: "Nema planiranih stavki",
+        done_lower: "urađeno",
+        over: "prošlo",
+        create_task: "Napravi kao zadatak",
+        hide_calendar: "Sakrij kalendar",
+        times_more: "još {n} puta",
+        title: "Zadaci",
+        visibility: "Vidljivost",
+        tab_named: "Kartica „{name}“",
+        rangeOff: "Ne prikazuj",
+        rangeShort: "Danas i sutra",
+        rangeWeek: "Danas, sutra i 7 dana",
+        rangeMonth: "Danas i 30 dana",
+        rangeAll: "Sve",
+        calendars_shown: "Prikazano: {n} od {total}",
+        no_calendars: "Nema kalendara",
+        connect_calendar: "Povezivanje vanjskog kalendara",
+        background_intro: "Događaji iz vanjskih kalendara (.ics) prikazuju se zajedno s vašim stavkama i služe samo za čitanje. Kalendari se čuvaju na serveru i dostupni su na svim uređajima.",
+        add_calendar: "Dodaj kalendar",
+        edit_calendar: "Uredi kalendar",
+        from_address: "S adrese",
+        from_file: "Iz datoteke",
+        calendar_url: "Adresa kalendara (.ics)",
+        calendar_url_hint: "Podržani su i linkovi webcal://. Server preuzima kalendar odmah, a zatim svakog sata.",
+        pick_file: "Odaberi datoteku .ics",
+        file_hint: "Događaji se čuvaju bez izmjena. Novija datoteka kasnije se može učitati u isti kalendar.",
+        name_from_calendar: "Iz kalendara",
+        color_names: ["Tirkizna","Narandžasta","Roza","Svijetloplava","Zelena","Crvena","Žuta","Siva","Plava","Ljubičasta","Limeta","Smeđa","Bordo","Losos","Menta","Lavanda"],
+        wallpaper_color: "Material You, boja {place} od {total}",
+        sample_event: "Predavanje iz matematike",
+        upload_newer: "Novija datoteka",
+        refresh_now: "Osvježi sada",
+        delete_calendars: {"one":"Izbrisati {n} kalendar?","few":"Izbrisati {n} kalendara?","other":"Izbrisati {n} kalendara?"},
+        delete_calendars_hint: "Događaji će biti uklonjeni sa svih uređaja.",
+        move_up: "Pomjeri gore",
+        move_down: "Pomjeri dolje",
+        show_calendar: "Prikaži {name}",
+        uploaded_file: "Učitana datoteka",
+        updated: "ažurirano {ago}",
+        just_now: "upravo sada",
+        minutes_ago: "prije {n} min",
+        hours_ago: "prije {n} h",
+        today_lower: "danas",
+        yesterday_lower: "jučer",
+        retry_in_an_hour: "novi pokušaj za sat vremena",
+        needs_server: "Server nije dostupan. Pokušajte ponovo nakon uspostave veze.",
+        calendar_error_invalid_url: "Nevažeća adresa kalendara",
+        calendar_error_unreachable: "Adresa ne odgovara",
+        calendar_error_http_status: "Adresa odgovara greškom",
+        calendar_error_not_ical: "Ovo nije kalendar .ics",
+        calendar_error_too_large: "Kalendar premašuje dozvoljenu veličinu",
+        calendar_error_too_many_events: "Kalendar premašuje dozvoljeni broj događaja",
+        calendar_error_invalid_name: "Unesite naziv",
+        calendar_error_name_taken: "Kalendar s tim nazivom već postoji",
+        calendar_error_other: "Radnja nije uspjela",
+        after_interval: ".",
+        every_DAILY: "Svaki",
+        unit_DAILY: "dan",
+        every_WEEKLY: "Svake",
+        unit_WEEKLY: "sedmice",
+        every_MONTHLY: "Svaki",
+        unit_MONTHLY: "mjesec",
+        every_YEARLY: "Svake",
+        unit_YEARLY: "godine",
         weekdays: ["pon","uto","sri","čet","pet","sub","ned"],
         weekdays_long: ["ponedjeljak","utorak","srijeda","četvrtak","petak","subota","nedjelja"],
         months: ["januar","februar","mart","april","maj","juni","juli","august","septembar","oktobar","novembar","decembar"],
@@ -3131,27 +5202,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}.",
         plural: "hr",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["danas","večeras","veceras"],
+        rec_tomorrow: ["sutra"],
+        rec_after_tomorrow: ["prekosutra"],
+        rec_before: ["u","od","do"]
     },
     mk: {
-        title: "Задачи",
         add_placeholder: "Додај задача…",
+        add_on: ["Додај за понеделник, {d} {monthOf}…","Додај за вторник, {d} {monthOf}…","Додај за среда, {d} {monthOf}…","Додај за четврток, {d} {monthOf}…","Додај за петок, {d} {monthOf}…","Додај за сабота, {d} {monthOf}…","Додај за недела, {d} {monthOf}…"],
         date: "Датум",
         time: "Време",
         reminder: "Потсетник",
-        reminder_needs_date: "Потсетник – прво изберете датум",
         needs_date: "прво изберете датум",
-        refresh: "Освежи",
-        more: "Повеќе опции",
-        updated: "Освежи · ажурирано во {time}",
         today: "Денес",
         tomorrow: "Утре",
-        next_monday: "Следниот понеделник",
         no_date: "Без датум",
         no_time: "Без време",
         other_time: "Друго време",
         ok: "Во ред",
-        clear: "Исчисти",
         add_hint: "Enter ја додава задачата · Esc откажува",
         yesterday: "Вчера",
         empty: "Нема отворени задачи",
@@ -3164,6 +5233,9 @@ var TEXTS = {
         not_configured_help: "Во поставките на виџетот внесете ја адресата на серверот и токенот за пристап.",
         configure: "Постави…",
         mark_done: "Означи како завршена",
+        undo_done: "Завршено: {title}",
+        undo_deleted: "Избришано: {title}",
+        undo_next: "Следен датум: {when}",
         until: "до {when}",
         group_overdue: "Задоцнети",
         group_today: "Денес",
@@ -3185,6 +5257,7 @@ var TEXTS = {
         add_countdown: "Додај одбројување",
         edit_countdown: "Уреди одбројување",
         edit_task: "Уреди задача",
+        add_task: "Додај задача",
         name: "Наслов",
         birthday: "Роденден",
         year_known: "Позната година",
@@ -3199,7 +5272,9 @@ var TEXTS = {
         days_0: "денес",
         days: {"one":"ден","other":"дена"},
         repeat: "Повторување",
-        repeat_shown: "{rule} (само прикажано)",
+        repeat_end: "Крај на повторувањето",
+        repeat_until: "На датум",
+        repeat_count: "Број на повторувања",
         repeat_never: "Никогаш",
         repeat_DAILY: "Секој ден",
         repeat_WEEKLY: "Секоја недела",
@@ -3210,7 +5285,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"На секој {n} месец","other":"На секои {n} месеци"},
         repeat_every_YEARLY: {"one":"На секоја {n} година","other":"На секои {n} години"},
         repeat_custom: "Прилагодено",
-        notes: "Опис",
         delete: "Избриши",
         cancel: "Откажи",
         save: "Зачувај",
@@ -3218,10 +5292,15 @@ var TEXTS = {
         untitled: "без наслов",
         all_day: "цел ден",
         read_only: "{calendar} · само за читање",
-        hide_calendar: "Скриј го календарот {name}",
+        color: "Боја",
+        calendars_hint: "Кликнете на календар за да го уредите, повлечете го за да го промените редоследот. Редоследот го одредува приоритетот на прикажување. Промените важат на сите уреди.",
+        replace_address: "Календарот повеќе нема да се презема од адресата, а неговите настани ќе бидат заменети со содржината на датотеката. Да се продолжи?",
+        color_unsupported: "Серверот не ја поддржува оваа боја. Изберете друга боја или ажурирајте го серверот.",
+        place: "Место",
         hide_failed: "Календарот не можеше да се скрие: {error}",
         close: "Затвори",
         settings: "Поставки",
+        more_settings: "Повеќе поставки",
         server: "Сервер",
         server_url: "Адреса на серверот",
         server_url_tooltip: "Серверот CheckThat, на пр. http://server:16384",
@@ -3233,8 +5312,6 @@ var TEXTS = {
         language: "Јазик",
         language_system: "Јазикот на системот",
         background: "Позадински календари",
-        background_help: "Настани од позадинските календари меѓу задачите (денес и следните 7 дена)",
-        show_background: "Прикажи ги позадинските календари",
         opacity: "Непроѕирност на картичката (%)",
         start_at_login: "Стартувај при најава",
         shortcut: "Кратенка за додавање",
@@ -3245,6 +5322,83 @@ var TEXTS = {
         custom_time: "Друго време",
         form_label: "{label}:",
         plasma_description: "Отворени задачи од серверот CheckThat",
+        start: "Почеток",
+        end: "Крај",
+        add: "Додај",
+        remove_end: "Отстрани крај",
+        end_before_start: "Крајот е пред почетокот",
+        recognized: "Препознаено:",
+        note: "Белешка",
+        back: "Назад",
+        undo: "Врати",
+        sync: "Синхронизирај",
+        syncing: "Се синхронизира…",
+        synced: "Синхронизирано",
+        title_calendar: "Календар",
+        nothing_planned: "Нема планирани ставки",
+        done_lower: "завршена",
+        over: "помина",
+        create_task: "Направи како задача",
+        hide_calendar: "Скриј го календарот",
+        times_more: "уште {n} пати",
+        title: "Задачи",
+        visibility: "Видливост",
+        tab_named: "Картичка „{name}“",
+        rangeOff: "Не прикажувај",
+        rangeShort: "Денес и утре",
+        rangeWeek: "Денес, утре и 7 дена",
+        rangeMonth: "Денес и 30 дена",
+        rangeAll: "Сите",
+        calendars_shown: "Прикажани: {n} од {total}",
+        no_calendars: "Нема календари",
+        connect_calendar: "Поврзување надворешен календар",
+        background_intro: "Настаните од надворешни календари (.ics) се прикажуваат заедно со вашите ставки и се само за читање. Календарите се чуваат на серверот и се достапни на сите уреди.",
+        add_calendar: "Додај календар",
+        edit_calendar: "Уреди календар",
+        from_address: "Од адреса",
+        from_file: "Од датотека",
+        calendar_url: "Адреса на календарот (.ics)",
+        calendar_url_hint: "Поддржани се и врски webcal://. Серверот го презема календарот веднаш, а потоа секој час.",
+        pick_file: "Избери датотека .ics",
+        file_hint: "Настаните се зачувуваат без промени. Подоцна може да се прикачи понова датотека во истиот календар.",
+        name_from_calendar: "Од календарот",
+        color_names: ["Тиркизна","Портокалова","Розова","Светлосина","Зелена","Црвена","Жолта","Сива","Сина","Виолетова","Лимета","Кафеава","Бордо","Лосос","Мента","Лаванда"],
+        wallpaper_color: "Material You, боја {place} од {total}",
+        sample_event: "Предавање по математика",
+        upload_newer: "Понова датотека",
+        refresh_now: "Освежи сега",
+        delete_calendars: {"one":"Да се избрише {n} календар?","other":"Да се избришат {n} календари?"},
+        delete_calendars_hint: "Настаните ќе бидат отстранети од сите уреди.",
+        move_up: "Помести нагоре",
+        move_down: "Помести надолу",
+        show_calendar: "Прикажи {name}",
+        uploaded_file: "Прикачена датотека",
+        updated: "ажурирано {ago}",
+        just_now: "штотуку",
+        minutes_ago: "пред {n} мин",
+        hours_ago: "пред {n} ч",
+        today_lower: "денес",
+        yesterday_lower: "вчера",
+        retry_in_an_hour: "нов обид за еден час",
+        needs_server: "Серверот не е достапен. Обидете се повторно кога врската ќе се воспостави.",
+        calendar_error_invalid_url: "Неважечка адреса на календар",
+        calendar_error_unreachable: "Адресата не одговара",
+        calendar_error_http_status: "Адресата одговара со грешка",
+        calendar_error_not_ical: "Ова не е календар .ics",
+        calendar_error_too_large: "Календарот ја надминува дозволената големина",
+        calendar_error_too_many_events: "Календарот го надминува дозволениот број настани",
+        calendar_error_invalid_name: "Внесете име",
+        calendar_error_name_taken: "Веќе постои календар со тоа име",
+        calendar_error_other: "Дејството не успеа",
+        after_interval: "",
+        every_DAILY: {"one":"На секој","other":"На секои"},
+        unit_DAILY: {"one":"ден","other":"дена"},
+        every_WEEKLY: {"one":"На секоја","other":"На секои"},
+        unit_WEEKLY: {"one":"недела","other":"недели"},
+        every_MONTHLY: {"one":"На секој","other":"На секои"},
+        unit_MONTHLY: {"one":"месец","other":"месеци"},
+        every_YEARLY: {"one":"На секоја","other":"На секои"},
+        unit_YEARLY: {"one":"година","other":"години"},
         weekdays: ["пон","вто","сре","чет","пет","саб","нед"],
         weekdays_long: ["понеделник","вторник","среда","четврток","петок","сабота","недела"],
         months: ["јануари","февруари","март","април","мај","јуни","јули","август","септември","октомври","ноември","декември"],
@@ -3256,27 +5410,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "mk",
         ordinal: "mk",
-        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","many":"{n}-ми","other":"{n}-ти"}
+        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","many":"{n}-ми","other":"{n}-ти"},
+        rec_today: ["денес","вечерва"],
+        rec_tomorrow: ["утре"],
+        rec_after_tomorrow: ["задутре"],
+        rec_before: ["во","од","до","в"]
     },
     sq: {
-        title: "Detyrat",
         add_placeholder: "Shto një detyrë…",
+        add_on: ["Shto një detyrë: e hënë, {d} {monthOf}…","Shto një detyrë: e martë, {d} {monthOf}…","Shto një detyrë: e mërkurë, {d} {monthOf}…","Shto një detyrë: e enjte, {d} {monthOf}…","Shto një detyrë: e premte, {d} {monthOf}…","Shto një detyrë: e shtunë, {d} {monthOf}…","Shto një detyrë: e diel, {d} {monthOf}…"],
         date: "Data",
         time: "Ora",
         reminder: "Kujtesë",
-        reminder_needs_date: "Kujtesë – zgjidhni fillimisht një datë",
         needs_date: "zgjidhni fillimisht një datë",
-        refresh: "Rifresko",
-        more: "Më shumë mundësi",
-        updated: "Rifresko · përditësuar në {time}",
         today: "Sot",
         tomorrow: "Nesër",
-        next_monday: "Të hënën e ardhshme",
         no_date: "Pa datë",
         no_time: "Pa orë",
         other_time: "Orë tjetër",
         ok: "Në rregull",
-        clear: "Pastro",
         add_hint: "Enter e shton detyrën · Esc anulon",
         yesterday: "Dje",
         empty: "Asnjë detyrë e hapur",
@@ -3289,6 +5441,9 @@ var TEXTS = {
         not_configured_help: "Shkruani adresën e serverit dhe token-in e hyrjes te cilësimet e widget-it.",
         configure: "Konfiguro…",
         mark_done: "Shëno si të kryer",
+        undo_done: "U përfundua: {title}",
+        undo_deleted: "U fshi: {title}",
+        undo_next: "Data tjetër: {when}",
         until: "deri {when}",
         group_overdue: "Me vonesë",
         group_today: "Sot",
@@ -3310,6 +5465,7 @@ var TEXTS = {
         add_countdown: "Shto një numërim mbrapsht",
         edit_countdown: "Ndrysho numërimin mbrapsht",
         edit_task: "Ndrysho detyrën",
+        add_task: "Shto një detyrë",
         name: "Titulli",
         birthday: "Ditëlindje",
         year_known: "Viti i njohur",
@@ -3324,7 +5480,9 @@ var TEXTS = {
         days_0: "sot",
         days: {"one":"ditë","other":"ditë"},
         repeat: "Përsëritja",
-        repeat_shown: "{rule} (vetëm shfaqur)",
+        repeat_end: "Mbarimi i përsëritjes",
+        repeat_until: "Në një datë",
+        repeat_count: "Numri i përsëritjeve",
         repeat_never: "Asnjëherë",
         repeat_DAILY: "Çdo ditë",
         repeat_WEEKLY: "Çdo javë",
@@ -3335,7 +5493,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Çdo {n} muaj","other":"Çdo {n} muaj"},
         repeat_every_YEARLY: {"one":"Çdo {n} vit","other":"Çdo {n} vjet"},
         repeat_custom: "E personalizuar",
-        notes: "Përshkrimi",
         delete: "Fshi",
         cancel: "Anulo",
         save: "Ruaj",
@@ -3343,10 +5500,15 @@ var TEXTS = {
         untitled: "pa titull",
         all_day: "gjithë ditën",
         read_only: "{calendar} · vetëm për lexim",
-        hide_calendar: "Fshih kalendarin {name}",
+        color: "Ngjyra",
+        calendars_hint: "Klikoni një kalendar për ta redaktuar, tërhiqeni për të ndryshuar renditjen. Renditja përcakton përparësinë e shfaqjes. Ndryshimet vlejnë në të gjitha pajisjet.",
+        replace_address: "Kalendari nuk do të shkarkohet më nga adresa dhe ngjarjet e tij do të zëvendësohen me përmbajtjen e skedarit. Të vazhdohet?",
+        color_unsupported: "Serveri nuk e mbështet këtë ngjyrë. Zgjidhni një ngjyrë tjetër ose përditësoni serverin.",
+        place: "Vendi",
         hide_failed: "Kalendari nuk u fsheh dot: {error}",
         close: "Mbyll",
         settings: "Cilësimet",
+        more_settings: "Më shumë cilësime",
         server: "Serveri",
         server_url: "Adresa e serverit",
         server_url_tooltip: "Serveri CheckThat, p.sh. http://server:16384",
@@ -3358,8 +5520,6 @@ var TEXTS = {
         language: "Gjuha",
         language_system: "Gjuha e sistemit",
         background: "Kalendarët në sfond",
-        background_help: "Ngjarjet e kalendarëve në sfond mes detyrave (sot dhe 7 ditët e ardhshme)",
-        show_background: "Shfaq kalendarët në sfond",
         opacity: "Patejdukshmëria e kartës (%)",
         start_at_login: "Nisja pas hyrjes në sistem",
         shortcut: "Shkurtore për të shtuar",
@@ -3370,6 +5530,83 @@ var TEXTS = {
         custom_time: "Orë tjetër",
         form_label: "{label}:",
         plasma_description: "Detyrat e hapura nga serveri CheckThat",
+        start: "Fillimi",
+        end: "Mbarimi",
+        add: "Shto",
+        remove_end: "Hiq mbarimin",
+        end_before_start: "Mbarimi është para fillimit",
+        recognized: "U njoh:",
+        note: "Shënim",
+        back: "Prapa",
+        undo: "Zhbëj",
+        sync: "Sinkronizo",
+        syncing: "Po sinkronizohet…",
+        synced: "Sinkronizuar",
+        title_calendar: "Kalendari",
+        nothing_planned: "Asgjë e planifikuar",
+        done_lower: "e kryer",
+        over: "përfundoi",
+        create_task: "Krijo si detyrë",
+        hide_calendar: "Fshih kalendarin",
+        times_more: "edhe {n} herë",
+        title: "Detyrat",
+        visibility: "Dukshmëria",
+        tab_named: "Skeda «{name}»",
+        rangeOff: "Mos shfaq",
+        rangeShort: "Sot dhe nesër",
+        rangeWeek: "Sot, nesër dhe 7 ditë",
+        rangeMonth: "Sot dhe 30 ditë",
+        rangeAll: "Të gjitha",
+        calendars_shown: "Shfaqen: {n} nga {total}",
+        no_calendars: "Asnjë kalendar",
+        connect_calendar: "Lidhja e një kalendari të jashtëm",
+        background_intro: "Ngjarjet nga kalendarët e jashtëm (.ics) shfaqen bashkë me elementet tuaja dhe janë vetëm për lexim. Kalendarët ruhen në server dhe janë të disponueshëm në të gjitha pajisjet.",
+        add_calendar: "Shto kalendar",
+        edit_calendar: "Ndrysho kalendarin",
+        from_address: "Nga një adresë",
+        from_file: "Nga një skedar",
+        calendar_url: "Adresa e kalendarit (.ics)",
+        calendar_url_hint: "Mbështeten edhe lidhjet webcal://. Serveri e shkarkon kalendarin menjëherë dhe pastaj çdo orë.",
+        pick_file: "Zgjidh një skedar .ics",
+        file_hint: "Ngjarjet ruhen pa ndryshime. Më vonë mund të ngarkohet një skedar më i ri në të njëjtin kalendar.",
+        name_from_calendar: "Nga kalendari",
+        color_names: ["Bruz","Portokalli","Rozë","Blu e çelët","Jeshile","E kuqe","E verdhë","Gri","Blu","Vjollcë","Lime","Kafe","Bordo","Salmon","Mente","Livando"],
+        wallpaper_color: "Material You, ngjyra {place} nga {total}",
+        sample_event: "Leksion matematike",
+        upload_newer: "Skedar më i ri",
+        refresh_now: "Rifresko tani",
+        delete_calendars: {"one":"Të fshihet {n} kalendar?","other":"Të fshihen {n} kalendarë?"},
+        delete_calendars_hint: "Ngjarjet do të hiqen nga të gjitha pajisjet.",
+        move_up: "Lëviz lart",
+        move_down: "Lëviz poshtë",
+        show_calendar: "Shfaq {name}",
+        uploaded_file: "Skedar i ngarkuar",
+        updated: "përditësuar {ago}",
+        just_now: "tani",
+        minutes_ago: "para {n} min",
+        hours_ago: "para {n} orësh",
+        today_lower: "sot",
+        yesterday_lower: "dje",
+        retry_in_an_hour: "provë e re pas një ore",
+        needs_server: "Serveri nuk është i disponueshëm. Provoni përsëri pasi të rivendoset lidhja.",
+        calendar_error_invalid_url: "Adresë kalendari e pavlefshme",
+        calendar_error_unreachable: "Adresa nuk përgjigjet",
+        calendar_error_http_status: "Adresa përgjigjet me gabim",
+        calendar_error_not_ical: "Nuk është kalendar .ics",
+        calendar_error_too_large: "Kalendari e tejkalon madhësinë e lejuar",
+        calendar_error_too_many_events: "Kalendari e tejkalon numrin e lejuar të ngjarjeve",
+        calendar_error_invalid_name: "Shkruani një emër",
+        calendar_error_name_taken: "Ka tashmë një kalendar me këtë emër",
+        calendar_error_other: "Veprimi dështoi",
+        after_interval: "",
+        every_DAILY: "Çdo",
+        unit_DAILY: "ditë",
+        every_WEEKLY: "Çdo",
+        unit_WEEKLY: "javë",
+        every_MONTHLY: "Çdo",
+        unit_MONTHLY: "muaj",
+        every_YEARLY: "Çdo",
+        unit_YEARLY: {"one":"vit","other":"vjet"},
         weekdays: ["Hën","Mar","Mër","Enj","Pre","Sht","Die"],
         weekdays_long: ["e hënë","e martë","e mërkurë","e enjte","e premte","e shtunë","e diel"],
         months: ["janar","shkurt","mars","prill","maj","qershor","korrik","gusht","shtator","tetor","nëntor","dhjetor"],
@@ -3381,27 +5618,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "sq",
-        ordinal_forms: {"one":"{n}-rë","many":"{n}-t","other":"{n}-të"}
+        ordinal_forms: {"one":"{n}-rë","many":"{n}-t","other":"{n}-të"},
+        rec_today: ["sot","sonte"],
+        rec_tomorrow: ["nesër","neser"],
+        rec_after_tomorrow: ["pasnesër","pasneser"],
+        rec_before: ["në","nga","deri në","deri"]
     },
     uk: {
-        title: "Завдання",
         add_placeholder: "Додати завдання…",
+        add_on: ["Додати на понеділок, {d} {monthOf}…","Додати на вівторок, {d} {monthOf}…","Додати на середу, {d} {monthOf}…","Додати на четвер, {d} {monthOf}…","Додати на пʼятницю, {d} {monthOf}…","Додати на суботу, {d} {monthOf}…","Додати на неділю, {d} {monthOf}…"],
         date: "Дата",
         time: "Час",
         reminder: "Нагадування",
-        reminder_needs_date: "Нагадування – спершу виберіть дату",
         needs_date: "спершу виберіть дату",
-        refresh: "Оновити",
-        more: "Інші дії",
-        updated: "Оновити · оновлено о {time}",
         today: "Сьогодні",
         tomorrow: "Завтра",
-        next_monday: "Наступного понеділка",
         no_date: "Без дати",
         no_time: "Без часу",
         other_time: "Інший час",
         ok: "OK",
-        clear: "Очистити",
         add_hint: "Enter додає завдання · Esc скасовує",
         yesterday: "Учора",
         empty: "Немає відкритих завдань",
@@ -3414,6 +5649,9 @@ var TEXTS = {
         not_configured_help: "Укажіть адресу сервера й токен доступу в налаштуваннях віджета.",
         configure: "Налаштувати…",
         mark_done: "Позначити як виконане",
+        undo_done: "Завершено: {title}",
+        undo_deleted: "Видалено: {title}",
+        undo_next: "Наступна дата: {when}",
         until: "до {when}",
         group_overdue: "Прострочені",
         group_today: "Сьогодні",
@@ -3435,6 +5673,7 @@ var TEXTS = {
         add_countdown: "Додати зворотний відлік",
         edit_countdown: "Змінити зворотний відлік",
         edit_task: "Змінити завдання",
+        add_task: "Додати завдання",
         name: "Назва",
         birthday: "День народження",
         year_known: "Рік відомий",
@@ -3449,7 +5688,9 @@ var TEXTS = {
         days_0: "сьогодні",
         days: {"one":"день","few":"дні","many":"днів"},
         repeat: "Повторення",
-        repeat_shown: "{rule} (лише перегляд)",
+        repeat_end: "Кінець повторення",
+        repeat_until: "До дати",
+        repeat_count: "Кількість повторень",
         repeat_never: "Ніколи",
         repeat_DAILY: "Щодня",
         repeat_WEEKLY: "Щотижня",
@@ -3460,7 +5701,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Кожен {n} місяць","few":"Кожні {n} місяці","many":"Кожні {n} місяців"},
         repeat_every_YEARLY: {"one":"Кожен {n} рік","few":"Кожні {n} роки","many":"Кожні {n} років"},
         repeat_custom: "Власне",
-        notes: "Опис",
         delete: "Видалити",
         cancel: "Скасувати",
         save: "Зберегти",
@@ -3468,10 +5708,15 @@ var TEXTS = {
         untitled: "без назви",
         all_day: "весь день",
         read_only: "{calendar} · лише читання",
-        hide_calendar: "Приховати календар {name}",
+        color: "Колір",
+        calendars_hint: "Клацніть календар, щоб змінити його, перетягніть, щоб змінити порядок. Порядок визначає пріоритет показу. Зміни діють на всіх пристроях.",
+        replace_address: "Календар більше не завантажуватиметься з адреси, а його події буде замінено вмістом файлу. Продовжити?",
+        color_unsupported: "Сервер не підтримує цей колір. Виберіть інший колір або оновіть сервер.",
+        place: "Місце",
         hide_failed: "Не вдалося приховати календар: {error}",
         close: "Закрити",
         settings: "Налаштування",
+        more_settings: "Інші налаштування",
         server: "Сервер",
         server_url: "Адреса сервера",
         server_url_tooltip: "Сервер CheckThat, напр. http://server:16384",
@@ -3483,8 +5728,6 @@ var TEXTS = {
         language: "Мова",
         language_system: "Мова системи",
         background: "Фонові календарі",
-        background_help: "Події фонових календарів серед завдань (сьогодні й наступні 7 днів)",
-        show_background: "Показувати фонові календарі",
         opacity: "Непрозорість картки (%)",
         start_at_login: "Запускати після входу",
         shortcut: "Комбінація клавіш для додавання",
@@ -3495,6 +5738,83 @@ var TEXTS = {
         custom_time: "Інший час",
         form_label: "{label}:",
         plasma_description: "Відкриті завдання із сервера CheckThat",
+        start: "Початок",
+        end: "Кінець",
+        add: "Додати",
+        remove_end: "Прибрати кінець",
+        end_before_start: "Кінець раніше за початок",
+        recognized: "Розпізнано:",
+        note: "Нотатка",
+        back: "Назад",
+        undo: "Скасувати",
+        sync: "Синхронізувати",
+        syncing: "Синхронізація…",
+        synced: "Синхронізовано",
+        title_calendar: "Календар",
+        nothing_planned: "Нічого не заплановано",
+        done_lower: "виконано",
+        over: "минуло",
+        create_task: "Створити як завдання",
+        hide_calendar: "Приховати календар",
+        times_more: {"one":"ще {n} раз","few":"ще {n} рази","many":"ще {n} разів"},
+        title: "Завдання",
+        visibility: "Видимість",
+        tab_named: "Вкладка «{name}»",
+        rangeOff: "Не показувати",
+        rangeShort: "Сьогодні й завтра",
+        rangeWeek: "Сьогодні, завтра і 7 днів",
+        rangeMonth: "Сьогодні й 30 днів",
+        rangeAll: "Усі",
+        calendars_shown: "Показано: {n} з {total}",
+        no_calendars: "Немає календарів",
+        connect_calendar: "Підключення зовнішнього календаря",
+        background_intro: "Події із зовнішніх календарів (.ics) показуються разом із вашими записами й доступні лише для перегляду. Календарі зберігаються на сервері та доступні на всіх пристроях.",
+        add_calendar: "Додати календар",
+        edit_calendar: "Змінити календар",
+        from_address: "З адреси",
+        from_file: "З файлу",
+        calendar_url: "Адреса календаря (.ics)",
+        calendar_url_hint: "Також підтримуються посилання webcal://. Сервер завантажує календар одразу, а потім щогодини.",
+        pick_file: "Вибрати файл .ics",
+        file_hint: "Події зберігаються як є. Пізніше до того самого календаря можна завантажити новіший файл.",
+        name_from_calendar: "З календаря",
+        color_names: ["Бірюзовий","Помаранчевий","Рожевий","Блакитний","Зелений","Червоний","Жовтий","Сірий","Синій","Фіолетовий","Лаймовий","Коричневий","Бордовий","Лососевий","М’ятний","Лавандовий"],
+        wallpaper_color: "Material You, колір {place} з {total}",
+        sample_event: "Лекція з математики",
+        upload_newer: "Новіший файл",
+        refresh_now: "Оновити зараз",
+        delete_calendars: {"one":"Видалити {n} календар?","few":"Видалити {n} календарі?","many":"Видалити {n} календарів?"},
+        delete_calendars_hint: "Події буде видалено з усіх пристроїв.",
+        move_up: "Перемістити вище",
+        move_down: "Перемістити нижче",
+        show_calendar: "Показувати «{name}»",
+        uploaded_file: "Завантажений файл",
+        updated: "оновлено {ago}",
+        just_now: "щойно",
+        minutes_ago: "{n} хв тому",
+        hours_ago: "{n} год тому",
+        today_lower: "сьогодні",
+        yesterday_lower: "учора",
+        retry_in_an_hour: "повтор за годину",
+        needs_server: "Сервер недоступний. Повторіть спробу після відновлення зʼєднання.",
+        calendar_error_invalid_url: "Недійсна адреса календаря",
+        calendar_error_unreachable: "Адреса не відповідає",
+        calendar_error_http_status: "Адреса відповідає помилкою",
+        calendar_error_not_ical: "Це не календар .ics",
+        calendar_error_too_large: "Календар перевищує дозволений розмір",
+        calendar_error_too_many_events: "Календар перевищує дозволену кількість подій",
+        calendar_error_invalid_name: "Введіть назву",
+        calendar_error_name_taken: "Календар із такою назвою вже є",
+        calendar_error_other: "Не вдалося виконати операцію",
+        after_interval: "",
+        every_DAILY: {"one":"Кожен","few":"Кожні","many":"Кожні"},
+        unit_DAILY: {"one":"день","few":"дні","many":"днів"},
+        every_WEEKLY: {"one":"Кожен","few":"Кожні","many":"Кожні"},
+        unit_WEEKLY: {"one":"тиждень","few":"тижні","many":"тижнів"},
+        every_MONTHLY: {"one":"Кожен","few":"Кожні","many":"Кожні"},
+        unit_MONTHLY: {"one":"місяць","few":"місяці","many":"місяців"},
+        every_YEARLY: {"one":"Кожен","few":"Кожні","many":"Кожні"},
+        unit_YEARLY: {"one":"рік","few":"роки","many":"років"},
         weekdays: ["пн","вт","ср","чт","пт","сб","нд"],
         weekdays_long: ["понеділок","вівторок","середа","четвер","пʼятниця","субота","неділя"],
         months: ["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"],
@@ -3506,27 +5826,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ru",
         ordinal: "uk",
-        ordinal_forms: {"few":"{n}-й","other":"{n}-й"}
+        ordinal_forms: {"few":"{n}-й","other":"{n}-й"},
+        rec_today: ["сьогодні","сьогодні ввечері","увечері"],
+        rec_tomorrow: ["завтра"],
+        rec_after_tomorrow: ["післязавтра"],
+        rec_before: ["о","об","з","до","на"]
     },
     ru: {
-        title: "Задачи",
         add_placeholder: "Добавить задачу…",
+        add_on: ["Добавить на понедельник, {d} {monthOf}…","Добавить на вторник, {d} {monthOf}…","Добавить на среду, {d} {monthOf}…","Добавить на четверг, {d} {monthOf}…","Добавить на пятницу, {d} {monthOf}…","Добавить на субботу, {d} {monthOf}…","Добавить на воскресенье, {d} {monthOf}…"],
         date: "Дата",
         time: "Время",
         reminder: "Напоминание",
-        reminder_needs_date: "Напоминание – сначала выберите дату",
         needs_date: "сначала выберите дату",
-        refresh: "Обновить",
-        more: "Другие действия",
-        updated: "Обновить · обновлено в {time}",
         today: "Сегодня",
         tomorrow: "Завтра",
-        next_monday: "В следующий понедельник",
         no_date: "Без даты",
         no_time: "Без времени",
         other_time: "Другое время",
         ok: "ОК",
-        clear: "Очистить",
         add_hint: "Enter добавляет задачу · Esc отменяет",
         yesterday: "Вчера",
         empty: "Нет открытых задач",
@@ -3539,6 +5857,9 @@ var TEXTS = {
         not_configured_help: "Укажите адрес сервера и токен доступа в настройках виджета.",
         configure: "Настроить…",
         mark_done: "Отметить как выполненную",
+        undo_done: "Завершено: {title}",
+        undo_deleted: "Удалено: {title}",
+        undo_next: "Следующая дата: {when}",
         until: "до {when}",
         group_overdue: "Просрочено",
         group_today: "Сегодня",
@@ -3560,6 +5881,7 @@ var TEXTS = {
         add_countdown: "Добавить обратный отсчёт",
         edit_countdown: "Изменить обратный отсчёт",
         edit_task: "Изменить задачу",
+        add_task: "Добавить задачу",
         name: "Название",
         birthday: "День рождения",
         year_known: "Год известен",
@@ -3574,7 +5896,9 @@ var TEXTS = {
         days_0: "сегодня",
         days: {"one":"день","few":"дня","many":"дней"},
         repeat: "Повтор",
-        repeat_shown: "{rule} (только просмотр)",
+        repeat_end: "Конец повтора",
+        repeat_until: "В указанную дату",
+        repeat_count: "Количество повторов",
         repeat_never: "Никогда",
         repeat_DAILY: "Ежедневно",
         repeat_WEEKLY: "Еженедельно",
@@ -3585,7 +5909,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Каждый {n} месяц","few":"Каждые {n} месяца","many":"Каждые {n} месяцев"},
         repeat_every_YEARLY: {"one":"Каждый {n} год","few":"Каждые {n} года","many":"Каждые {n} лет"},
         repeat_custom: "Особый",
-        notes: "Описание",
         delete: "Удалить",
         cancel: "Отмена",
         save: "Сохранить",
@@ -3593,10 +5916,15 @@ var TEXTS = {
         untitled: "без названия",
         all_day: "весь день",
         read_only: "{calendar} · только чтение",
-        hide_calendar: "Скрыть календарь {name}",
+        color: "Цвет",
+        calendars_hint: "Нажмите на календарь, чтобы изменить его, перетащите, чтобы изменить порядок. Порядок определяет приоритет показа. Изменения действуют на всех устройствах.",
+        replace_address: "Календарь больше не будет загружаться по адресу, а его события будут заменены содержимым файла. Продолжить?",
+        color_unsupported: "Сервер не поддерживает этот цвет. Выберите другой цвет или обновите сервер.",
+        place: "Место",
         hide_failed: "Не удалось скрыть календарь: {error}",
         close: "Закрыть",
         settings: "Настройки",
+        more_settings: "Другие настройки",
         server: "Сервер",
         server_url: "Адрес сервера",
         server_url_tooltip: "Сервер CheckThat, например http://server:16384",
@@ -3608,8 +5936,6 @@ var TEXTS = {
         language: "Язык",
         language_system: "Язык системы",
         background: "Фоновые календари",
-        background_help: "События фоновых календарей среди задач (сегодня и следующие 7 дней)",
-        show_background: "Показывать фоновые календари",
         opacity: "Непрозрачность карточки (%)",
         start_at_login: "Запускать при входе в систему",
         shortcut: "Сочетание клавиш для добавления",
@@ -3620,6 +5946,83 @@ var TEXTS = {
         custom_time: "Другое время",
         form_label: "{label}:",
         plasma_description: "Открытые задачи с сервера CheckThat",
+        start: "Начало",
+        end: "Конец",
+        add: "Добавить",
+        remove_end: "Убрать конец",
+        end_before_start: "Конец раньше начала",
+        recognized: "Распознано:",
+        note: "Заметка",
+        back: "Назад",
+        undo: "Отменить",
+        sync: "Синхронизировать",
+        syncing: "Синхронизация…",
+        synced: "Синхронизировано",
+        title_calendar: "Календарь",
+        nothing_planned: "Ничего не запланировано",
+        done_lower: "выполнено",
+        over: "прошло",
+        create_task: "Создать как задачу",
+        hide_calendar: "Скрыть календарь",
+        times_more: {"one":"ещё {n} раз","few":"ещё {n} раза","many":"ещё {n} раз"},
+        title: "Задачи",
+        visibility: "Видимость",
+        tab_named: "Вкладка «{name}»",
+        rangeOff: "Не показывать",
+        rangeShort: "Сегодня и завтра",
+        rangeWeek: "Сегодня, завтра и 7 дней",
+        rangeMonth: "Сегодня и 30 дней",
+        rangeAll: "Все",
+        calendars_shown: "Показано: {n} из {total}",
+        no_calendars: "Нет календарей",
+        connect_calendar: "Подключение внешнего календаря",
+        background_intro: "События из внешних календарей (.ics) показываются вместе с вашими записями и доступны только для просмотра. Календари хранятся на сервере и доступны на всех устройствах.",
+        add_calendar: "Добавить календарь",
+        edit_calendar: "Изменить календарь",
+        from_address: "По адресу",
+        from_file: "Из файла",
+        calendar_url: "Адрес календаря (.ics)",
+        calendar_url_hint: "Также поддерживаются ссылки webcal://. Сервер загружает календарь сразу, а затем каждый час.",
+        pick_file: "Выбрать файл .ics",
+        file_hint: "События сохраняются как есть. Позже в тот же календарь можно загрузить более новый файл.",
+        name_from_calendar: "Из календаря",
+        color_names: ["Бирюзовый","Оранжевый","Розовый","Голубой","Зелёный","Красный","Жёлтый","Серый","Синий","Фиолетовый","Лаймовый","Коричневый","Бордовый","Лососевый","Мятный","Лавандовый"],
+        wallpaper_color: "Material You, цвет {place} из {total}",
+        sample_event: "Лекция по математике",
+        upload_newer: "Новый файл",
+        refresh_now: "Обновить сейчас",
+        delete_calendars: {"one":"Удалить {n} календарь?","few":"Удалить {n} календаря?","many":"Удалить {n} календарей?"},
+        delete_calendars_hint: "События будут удалены со всех устройств.",
+        move_up: "Переместить выше",
+        move_down: "Переместить ниже",
+        show_calendar: "Показывать «{name}»",
+        uploaded_file: "Загруженный файл",
+        updated: "обновлено {ago}",
+        just_now: "только что",
+        minutes_ago: "{n} мин назад",
+        hours_ago: "{n} ч назад",
+        today_lower: "сегодня",
+        yesterday_lower: "вчера",
+        retry_in_an_hour: "повтор через час",
+        needs_server: "Сервер недоступен. Повторите попытку после восстановления соединения.",
+        calendar_error_invalid_url: "Недопустимый адрес календаря",
+        calendar_error_unreachable: "Адрес не отвечает",
+        calendar_error_http_status: "Адрес отвечает ошибкой",
+        calendar_error_not_ical: "Это не календарь .ics",
+        calendar_error_too_large: "Календарь превышает допустимый размер",
+        calendar_error_too_many_events: "Календарь превышает допустимое число событий",
+        calendar_error_invalid_name: "Введите название",
+        calendar_error_name_taken: "Календарь с таким названием уже есть",
+        calendar_error_other: "Не удалось выполнить операцию",
+        after_interval: "",
+        every_DAILY: {"one":"Каждый","few":"Каждые","many":"Каждые"},
+        unit_DAILY: {"one":"день","few":"дня","many":"дней"},
+        every_WEEKLY: {"one":"Каждую","few":"Каждые","many":"Каждые"},
+        unit_WEEKLY: {"one":"неделю","few":"недели","many":"недель"},
+        every_MONTHLY: {"one":"Каждый","few":"Каждые","many":"Каждые"},
+        unit_MONTHLY: {"one":"месяц","few":"месяца","many":"месяцев"},
+        every_YEARLY: {"one":"Каждый","few":"Каждые","many":"Каждые"},
+        unit_YEARLY: {"one":"год","few":"года","many":"лет"},
         weekdays: ["пн","вт","ср","чт","пт","сб","вс"],
         weekdays_long: ["понедельник","вторник","среда","четверг","пятница","суббота","воскресенье"],
         months: ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"],
@@ -3631,27 +6034,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ru",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}-й"}
+        ordinal_forms: {"other":"{n}-й"},
+        rec_today: ["сегодня","сегодня вечером"],
+        rec_tomorrow: ["завтра"],
+        rec_after_tomorrow: ["послезавтра"],
+        rec_before: ["в","во","с","до","к"]
     },
     be: {
-        title: "Задачы",
         add_placeholder: "Дадаць задачу…",
+        add_on: ["Дадаць на панядзелак, {d} {monthOf}…","Дадаць на аўторак, {d} {monthOf}…","Дадаць на сераду, {d} {monthOf}…","Дадаць на чацвер, {d} {monthOf}…","Дадаць на пятніцу, {d} {monthOf}…","Дадаць на суботу, {d} {monthOf}…","Дадаць на нядзелю, {d} {monthOf}…"],
         date: "Дата",
         time: "Час",
         reminder: "Напамін",
-        reminder_needs_date: "Напамін – спачатку выберыце дату",
         needs_date: "спачатку выберыце дату",
-        refresh: "Абнавіць",
-        more: "Іншыя дзеянні",
-        updated: "Абнавіць · абноўлена ў {time}",
         today: "Сёння",
         tomorrow: "Заўтра",
-        next_monday: "У наступны панядзелак",
         no_date: "Без даты",
         no_time: "Без часу",
         other_time: "Іншы час",
         ok: "OK",
-        clear: "Ачысціць",
         add_hint: "Enter дадае задачу · Esc скасоўвае",
         yesterday: "Учора",
         empty: "Няма адкрытых задач",
@@ -3664,6 +6065,9 @@ var TEXTS = {
         not_configured_help: "Укажыце адрас сервера і токен доступу ў наладах віджэта.",
         configure: "Наладзіць…",
         mark_done: "Адзначыць як выкананую",
+        undo_done: "Завершана: {title}",
+        undo_deleted: "Выдалена: {title}",
+        undo_next: "Наступная дата: {when}",
         until: "да {when}",
         group_overdue: "Пратэрмінаваныя",
         group_today: "Сёння",
@@ -3685,6 +6089,7 @@ var TEXTS = {
         add_countdown: "Дадаць адваротны адлік",
         edit_countdown: "Змяніць адваротны адлік",
         edit_task: "Змяніць задачу",
+        add_task: "Дадаць задачу",
         name: "Назва",
         birthday: "Дзень нараджэння",
         year_known: "Год вядомы",
@@ -3699,7 +6104,9 @@ var TEXTS = {
         days_0: "сёння",
         days: {"one":"дзень","few":"дні","many":"дзён"},
         repeat: "Паўтор",
-        repeat_shown: "{rule} (толькі прагляд)",
+        repeat_end: "Канец паўтору",
+        repeat_until: "Да даты",
+        repeat_count: "Колькасць паўтораў",
         repeat_never: "Ніколі",
         repeat_DAILY: "Штодня",
         repeat_WEEKLY: "Штотыдзень",
@@ -3710,7 +6117,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Кожны {n} месяц","few":"Кожныя {n} месяцы","many":"Кожныя {n} месяцаў"},
         repeat_every_YEARLY: {"one":"Кожны {n} год","few":"Кожныя {n} гады","many":"Кожныя {n} гадоў"},
         repeat_custom: "Асаблівы",
-        notes: "Апісанне",
         delete: "Выдаліць",
         cancel: "Скасаваць",
         save: "Захаваць",
@@ -3718,10 +6124,15 @@ var TEXTS = {
         untitled: "без назвы",
         all_day: "увесь дзень",
         read_only: "{calendar} · толькі чытанне",
-        hide_calendar: "Схаваць каляндар {name}",
+        color: "Колер",
+        calendars_hint: "Націсніце на каляндар, каб змяніць яго, перацягніце, каб змяніць парадак. Парадак вызначае прыярытэт паказу. Змены дзейнічаюць на ўсіх прыладах.",
+        replace_address: "Каляндар больш не будзе спампоўвацца з адраса, а яго падзеі будуць заменены змесцівам файла. Працягнуць?",
+        color_unsupported: "Сервер не падтрымлівае гэты колер. Выберыце іншы колер або абнавіце сервер.",
+        place: "Месца",
         hide_failed: "Не ўдалося схаваць каляндар: {error}",
         close: "Закрыць",
         settings: "Налады",
+        more_settings: "Іншыя налады",
         server: "Сервер",
         server_url: "Адрас сервера",
         server_url_tooltip: "Сервер CheckThat, напрыклад http://server:16384",
@@ -3733,8 +6144,6 @@ var TEXTS = {
         language: "Мова",
         language_system: "Мова сістэмы",
         background: "Фонавыя календары",
-        background_help: "Падзеі фонавых календароў сярод задач (сёння і наступныя 7 дзён)",
-        show_background: "Паказваць фонавыя календары",
         opacity: "Непразрыстасць карткі (%)",
         start_at_login: "Запускаць пры ўваходзе",
         shortcut: "Спалучэнне клавіш для дадавання",
@@ -3745,6 +6154,83 @@ var TEXTS = {
         custom_time: "Іншы час",
         form_label: "{label}:",
         plasma_description: "Адкрытыя задачы з сервера CheckThat",
+        start: "Пачатак",
+        end: "Канец",
+        add: "Дадаць",
+        remove_end: "Прыбраць канец",
+        end_before_start: "Канец раней за пачатак",
+        recognized: "Распазнана:",
+        note: "Нататка",
+        back: "Назад",
+        undo: "Адрабіць",
+        sync: "Сінхранізаваць",
+        syncing: "Сінхранізацыя…",
+        synced: "Сінхранізавана",
+        title_calendar: "Каляндар",
+        nothing_planned: "Нічога не запланавана",
+        done_lower: "выканана",
+        over: "мінула",
+        create_task: "Стварыць як задачу",
+        hide_calendar: "Схаваць каляндар",
+        times_more: {"one":"яшчэ {n} раз","few":"яшчэ {n} разы","many":"яшчэ {n} разоў"},
+        title: "Задачы",
+        visibility: "Бачнасць",
+        tab_named: "Укладка «{name}»",
+        rangeOff: "Не паказваць",
+        rangeShort: "Сёння і заўтра",
+        rangeWeek: "Сёння, заўтра і 7 дзён",
+        rangeMonth: "Сёння і 30 дзён",
+        rangeAll: "Усё",
+        calendars_shown: "Паказана: {n} з {total}",
+        no_calendars: "Няма календароў",
+        connect_calendar: "Падключэнне вонкавага календара",
+        background_intro: "Падзеі са знешніх календароў (.ics) паказваюцца разам з вашымі запісамі і даступныя толькі для прагляду. Календары захоўваюцца на серверы і даступныя на ўсіх прыладах.",
+        add_calendar: "Дадаць каляндар",
+        edit_calendar: "Змяніць каляндар",
+        from_address: "З адраса",
+        from_file: "З файла",
+        calendar_url: "Адрас календара (.ics)",
+        calendar_url_hint: "Таксама падтрымліваюцца спасылкі webcal://. Сервер спампоўвае каляндар адразу, а потым штогадзіну.",
+        pick_file: "Выбраць файл .ics",
+        file_hint: "Падзеі захоўваюцца як ёсць. Пазней у той самы каляндар можна загрузіць навейшы файл.",
+        name_from_calendar: "З календара",
+        color_names: ["Бірузовы","Аранжавы","Ружовы","Блакітны","Зялёны","Чырвоны","Жоўты","Шэры","Сіні","Фіялетавы","Лаймавы","Карычневы","Бардовы","Ласасёвы","Мятны","Лавандавы"],
+        wallpaper_color: "Material You, колер {place} з {total}",
+        sample_event: "Лекцыя па матэматыцы",
+        upload_newer: "Навейшы файл",
+        refresh_now: "Абнавіць зараз",
+        delete_calendars: {"one":"Выдаліць {n} каляндар?","few":"Выдаліць {n} календары?","many":"Выдаліць {n} календароў?"},
+        delete_calendars_hint: "Падзеі будуць выдалены з усіх прылад.",
+        move_up: "Перамясціць вышэй",
+        move_down: "Перамясціць ніжэй",
+        show_calendar: "Паказваць «{name}»",
+        uploaded_file: "Загружаны файл",
+        updated: "абноўлена {ago}",
+        just_now: "толькі што",
+        minutes_ago: "{n} хв таму",
+        hours_ago: "{n} гадз таму",
+        today_lower: "сёння",
+        yesterday_lower: "учора",
+        retry_in_an_hour: "паўтор праз гадзіну",
+        needs_server: "Сервер недаступны. Паўтарыце спробу пасля аднаўлення злучэння.",
+        calendar_error_invalid_url: "Няправільны адрас календара",
+        calendar_error_unreachable: "Адрас не адказвае",
+        calendar_error_http_status: "Адрас адказвае памылкай",
+        calendar_error_not_ical: "Гэта не каляндар .ics",
+        calendar_error_too_large: "Каляндар перавышае дазволены памер",
+        calendar_error_too_many_events: "Каляндар перавышае дазволеную колькасць падзей",
+        calendar_error_invalid_name: "Увядзіце назву",
+        calendar_error_name_taken: "Каляндар з такой назвай ужо ёсць",
+        calendar_error_other: "Не ўдалося выканаць аперацыю",
+        after_interval: "",
+        every_DAILY: {"one":"Кожны","few":"Кожныя","many":"Кожныя"},
+        unit_DAILY: {"one":"дзень","few":"дні","many":"дзён"},
+        every_WEEKLY: {"one":"Кожны","few":"Кожныя","many":"Кожныя"},
+        unit_WEEKLY: {"one":"тыдзень","few":"тыдні","many":"тыдняў"},
+        every_MONTHLY: {"one":"Кожны","few":"Кожныя","many":"Кожныя"},
+        unit_MONTHLY: {"one":"месяц","few":"месяцы","many":"месяцаў"},
+        every_YEARLY: {"one":"Кожны","few":"Кожныя","many":"Кожныя"},
+        unit_YEARLY: {"one":"год","few":"гады","many":"гадоў"},
         weekdays: ["пн","аў","ср","чц","пт","сб","нд"],
         weekdays_long: ["панядзелак","аўторак","серада","чацвер","пятніца","субота","нядзеля"],
         months: ["студзень","люты","сакавік","красавік","май","чэрвень","ліпень","жнівень","верасень","кастрычнік","лістапад","снежань"],
@@ -3756,27 +6242,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ru",
         ordinal: "be",
-        ordinal_forms: {"few":"{n}-і","other":"{n}-ы"}
+        ordinal_forms: {"few":"{n}-і","other":"{n}-ы"},
+        rec_today: ["сёння","сення","увечары"],
+        rec_tomorrow: ["заўтра","заутра"],
+        rec_after_tomorrow: ["паслязаўтра","паслязаутра"],
+        rec_before: ["у","ў","з","да","на"]
     },
     ca: {
-        title: "Tasques",
         add_placeholder: "Afegeix una tasca…",
+        add_on: ["Afegeix per a dilluns, {d} {monthOf}…","Afegeix per a dimarts, {d} {monthOf}…","Afegeix per a dimecres, {d} {monthOf}…","Afegeix per a dijous, {d} {monthOf}…","Afegeix per a divendres, {d} {monthOf}…","Afegeix per a dissabte, {d} {monthOf}…","Afegeix per a diumenge, {d} {monthOf}…"],
         date: "Data",
         time: "Hora",
         reminder: "Recordatori",
-        reminder_needs_date: "Recordatori – primer trieu una data",
         needs_date: "primer trieu una data",
-        refresh: "Actualitza",
-        more: "Més opcions",
-        updated: "Actualitza · actualitzat a les {time}",
         today: "Avui",
         tomorrow: "Demà",
-        next_monday: "Dilluns vinent",
         no_date: "Sense data",
         no_time: "Sense hora",
         other_time: "Una altra hora",
         ok: "D’acord",
-        clear: "Esborra",
         add_hint: "Retorn afegeix la tasca · Esc cancel·la",
         yesterday: "Ahir",
         empty: "No hi ha tasques obertes",
@@ -3789,6 +6273,9 @@ var TEXTS = {
         not_configured_help: "Introduïu l’adreça del servidor i el testimoni d’accés a la configuració del giny.",
         configure: "Configura…",
         mark_done: "Marca com a feta",
+        undo_done: "Completat: {title}",
+        undo_deleted: "Suprimit: {title}",
+        undo_next: "Data següent: {when}",
         until: "fins a {when}",
         group_overdue: "Endarrerides",
         group_today: "Avui",
@@ -3810,6 +6297,7 @@ var TEXTS = {
         add_countdown: "Afegeix un compte enrere",
         edit_countdown: "Edita el compte enrere",
         edit_task: "Edita la tasca",
+        add_task: "Afegeix una tasca",
         name: "Títol",
         birthday: "Aniversari",
         year_known: "Any conegut",
@@ -3824,7 +6312,9 @@ var TEXTS = {
         days_0: "avui",
         days: {"one":"dia","other":"dies"},
         repeat: "Repetició",
-        repeat_shown: "{rule} (només es mostra)",
+        repeat_end: "Final de la repetició",
+        repeat_until: "Fins a una data",
+        repeat_count: "Nombre de repeticions",
         repeat_never: "Mai",
         repeat_DAILY: "Cada dia",
         repeat_WEEKLY: "Cada setmana",
@@ -3835,7 +6325,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Cada {n} mes","other":"Cada {n} mesos"},
         repeat_every_YEARLY: {"one":"Cada {n} any","other":"Cada {n} anys"},
         repeat_custom: "Personalitzada",
-        notes: "Descripció",
         delete: "Suprimeix",
         cancel: "Cancel·la",
         save: "Desa",
@@ -3843,10 +6332,15 @@ var TEXTS = {
         untitled: "sense títol",
         all_day: "tot el dia",
         read_only: "{calendar} · només de lectura",
-        hide_calendar: "Amaga el calendari {name}",
+        color: "Color",
+        calendars_hint: "Feu clic en un calendari per editar-lo, arrossegueu-lo per canviar l’ordre. L’ordre determina la prioritat de visualització. Els canvis s’apliquen a tots els dispositius.",
+        replace_address: "El calendari deixarà de baixar-se de l’adreça i els seus esdeveniments se substituiran pel contingut del fitxer. Voleu continuar?",
+        color_unsupported: "El servidor no admet aquest color. Seleccioneu un altre color o actualitzeu el servidor.",
+        place: "Lloc",
         hide_failed: "No s’ha pogut amagar el calendari: {error}",
         close: "Tanca",
         settings: "Configuració",
+        more_settings: "Més opcions de configuració",
         server: "Servidor",
         server_url: "Adreça del servidor",
         server_url_tooltip: "El servidor de CheckThat, p. ex. http://server:16384",
@@ -3858,8 +6352,6 @@ var TEXTS = {
         language: "Llengua",
         language_system: "Llengua del sistema",
         background: "Calendaris de fons",
-        background_help: "Esdeveniments dels calendaris de fons entre les tasques (avui i els propers 7 dies)",
-        show_background: "Mostra els calendaris de fons",
         opacity: "Opacitat de la targeta (%)",
         start_at_login: "Inicia en iniciar la sessió",
         shortcut: "Drecera per afegir",
@@ -3870,6 +6362,83 @@ var TEXTS = {
         custom_time: "Una altra hora",
         form_label: "{label}:",
         plasma_description: "Tasques obertes del servidor CheckThat",
+        start: "Inici",
+        end: "Final",
+        add: "Afegeix",
+        remove_end: "Treu el final",
+        end_before_start: "El final és anterior a l’inici",
+        recognized: "Reconegut:",
+        note: "Nota",
+        back: "Enrere",
+        undo: "Desfés",
+        sync: "Sincronitza",
+        syncing: "S’està sincronitzant…",
+        synced: "Sincronitzat",
+        title_calendar: "Calendari",
+        nothing_planned: "Res previst",
+        done_lower: "feta",
+        over: "acabat",
+        create_task: "Crea com a tasca",
+        hide_calendar: "Amaga el calendari",
+        times_more: "{n} cops més",
+        title: "Tasques",
+        visibility: "Visibilitat",
+        tab_named: "Pestanya «{name}»",
+        rangeOff: "No mostris",
+        rangeShort: "Avui i demà",
+        rangeWeek: "Avui, demà i 7 dies",
+        rangeMonth: "Avui i 30 dies",
+        rangeAll: "Tot",
+        calendars_shown: "Es mostren: {n} de {total}",
+        no_calendars: "Cap calendari",
+        connect_calendar: "Connecteu un calendari extern",
+        background_intro: "Els esdeveniments de calendaris externs (.ics) es mostren amb els vostres elements i són només de lectura. Els calendaris es desen al servidor i estan disponibles a tots els dispositius.",
+        add_calendar: "Afegeix un calendari",
+        edit_calendar: "Edita el calendari",
+        from_address: "Des d’una adreça",
+        from_file: "Des d’un fitxer",
+        calendar_url: "Adreça del calendari (.ics)",
+        calendar_url_hint: "També s’admeten enllaços webcal://. El servidor baixa el calendari immediatament i després cada hora.",
+        pick_file: "Trieu un fitxer .ics",
+        file_hint: "Els esdeveniments es desen tal com són. Més endavant es pot pujar un fitxer més recent al mateix calendari.",
+        name_from_calendar: "Del calendari",
+        color_names: ["Turquesa","Taronja","Rosa","Blau clar","Verd","Vermell","Groc","Gris","Blau","Violeta","Llima","Marró","Bordeus","Salmó","Menta","Lavanda"],
+        wallpaper_color: "Material You, color {place} de {total}",
+        sample_event: "Classe de matemàtiques",
+        upload_newer: "Fitxer més recent",
+        refresh_now: "Actualitza ara",
+        delete_calendars: {"one":"Voleu suprimir {n} calendari?","other":"Voleu suprimir {n} calendaris?"},
+        delete_calendars_hint: "Els esdeveniments se suprimiran de tots els dispositius.",
+        move_up: "Mou amunt",
+        move_down: "Mou avall",
+        show_calendar: "Mostra {name}",
+        uploaded_file: "Fitxer pujat",
+        updated: "actualitzat {ago}",
+        just_now: "ara mateix",
+        minutes_ago: "fa {n} min",
+        hours_ago: "fa {n} h",
+        today_lower: "avui",
+        yesterday_lower: "ahir",
+        retry_in_an_hour: "es tornarà a provar d’aquí a una hora",
+        needs_server: "Servidor no disponible. Torneu-ho a provar quan es restableixi la connexió.",
+        calendar_error_invalid_url: "Adreça de calendari no vàlida",
+        calendar_error_unreachable: "L’adreça no respon",
+        calendar_error_http_status: "L’adreça respon amb un error",
+        calendar_error_not_ical: "No és un calendari .ics",
+        calendar_error_too_large: "El calendari supera la mida permesa",
+        calendar_error_too_many_events: "El calendari supera el nombre d’esdeveniments permès",
+        calendar_error_invalid_name: "Introduïu un nom",
+        calendar_error_name_taken: "Ja hi ha un calendari amb aquest nom",
+        calendar_error_other: "L’operació ha fallat",
+        after_interval: "",
+        every_DAILY: "Cada",
+        unit_DAILY: {"one":"dia","other":"dies"},
+        every_WEEKLY: "Cada",
+        unit_WEEKLY: {"one":"setmana","other":"setmanes"},
+        every_MONTHLY: "Cada",
+        unit_MONTHLY: {"one":"mes","other":"mesos"},
+        every_YEARLY: "Cada",
+        unit_YEARLY: {"one":"any","other":"anys"},
         weekdays: ["dl","dt","dc","dj","dv","ds","dg"],
         weekdays_long: ["dilluns","dimarts","dimecres","dijous","divendres","dissabte","diumenge"],
         months: ["gener","febrer","març","abril","maig","juny","juliol","agost","setembre","octubre","novembre","desembre"],
@@ -3881,27 +6450,25 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "ca",
-        ordinal_forms: {"one":"{n}r","two":"{n}n","few":"{n}t","other":"{n}è"}
+        ordinal_forms: {"one":"{n}r","two":"{n}n","few":"{n}t","other":"{n}è"},
+        rec_today: ["avui","aquesta nit","aquest vespre"],
+        rec_tomorrow: ["demà","dema"],
+        rec_after_tomorrow: ["demà passat","dema passat"],
+        rec_before: ["a les","a la","per a les","des de les","fins a les"]
     },
     gl: {
-        title: "Tarefas",
         add_placeholder: "Engadir unha tarefa…",
+        add_on: ["Engadir para o luns, {d} de {monthOf}…","Engadir para o martes, {d} de {monthOf}…","Engadir para o mércores, {d} de {monthOf}…","Engadir para o xoves, {d} de {monthOf}…","Engadir para o venres, {d} de {monthOf}…","Engadir para o sábado, {d} de {monthOf}…","Engadir para o domingo, {d} de {monthOf}…"],
         date: "Data",
         time: "Hora",
         reminder: "Lembrete",
-        reminder_needs_date: "Lembrete – escolle antes unha data",
         needs_date: "escolle antes unha data",
-        refresh: "Actualizar",
-        more: "Máis opcións",
-        updated: "Actualizar · actualizado ás {time}",
         today: "Hoxe",
         tomorrow: "Mañá",
-        next_monday: "O vindeiro luns",
         no_date: "Sen data",
         no_time: "Sen hora",
         other_time: "Outra hora",
         ok: "Aceptar",
-        clear: "Borrar",
         add_hint: "Intro engade a tarefa · Esc cancela",
         yesterday: "Onte",
         empty: "Non hai tarefas abertas",
@@ -3914,6 +6481,9 @@ var TEXTS = {
         not_configured_help: "Introduce o enderezo do servidor e o token de acceso na configuración do widget.",
         configure: "Configurar…",
         mark_done: "Marcar como feita",
+        undo_done: "Completado: {title}",
+        undo_deleted: "Eliminado: {title}",
+        undo_next: "Seguinte data: {when}",
         until: "ata {when}",
         group_overdue: "Atrasadas",
         group_today: "Hoxe",
@@ -3935,6 +6505,7 @@ var TEXTS = {
         add_countdown: "Engadir unha conta atrás",
         edit_countdown: "Editar a conta atrás",
         edit_task: "Editar a tarefa",
+        add_task: "Engadir unha tarefa",
         name: "Título",
         birthday: "Aniversario",
         year_known: "Ano coñecido",
@@ -3949,7 +6520,9 @@ var TEXTS = {
         days_0: "hoxe",
         days: {"one":"día","other":"días"},
         repeat: "Repetición",
-        repeat_shown: "{rule} (só se mostra)",
+        repeat_end: "Fin da repetición",
+        repeat_until: "Nunha data",
+        repeat_count: "Número de repeticións",
         repeat_never: "Nunca",
         repeat_DAILY: "Cada día",
         repeat_WEEKLY: "Cada semana",
@@ -3960,7 +6533,6 @@ var TEXTS = {
         repeat_every_MONTHLY: {"one":"Cada {n} mes","other":"Cada {n} meses"},
         repeat_every_YEARLY: {"one":"Cada {n} ano","other":"Cada {n} anos"},
         repeat_custom: "Personalizada",
-        notes: "Descrición",
         delete: "Eliminar",
         cancel: "Cancelar",
         save: "Gardar",
@@ -3968,10 +6540,15 @@ var TEXTS = {
         untitled: "sen título",
         all_day: "todo o día",
         read_only: "{calendar} · só lectura",
-        hide_calendar: "Ocultar o calendario {name}",
+        color: "Cor",
+        calendars_hint: "Prema nun calendario para editalo e arrástreo para cambiar a orde. A orde determina a prioridade de visualización. Os cambios aplícanse en todos os dispositivos.",
+        replace_address: "O calendario deixará de descargarse do enderezo e os seus eventos substituiranse polo contido do ficheiro. Continuar?",
+        color_unsupported: "O servidor non admite esta cor. Seleccione outra cor ou actualice o servidor.",
+        place: "Lugar",
         hide_failed: "Non se puido ocultar o calendario: {error}",
         close: "Pechar",
         settings: "Configuración",
+        more_settings: "Máis opcións de configuración",
         server: "Servidor",
         server_url: "Enderezo do servidor",
         server_url_tooltip: "O servidor de CheckThat, p. ex. http://server:16384",
@@ -3983,8 +6560,6 @@ var TEXTS = {
         language: "Idioma",
         language_system: "Idioma do sistema",
         background: "Calendarios de fondo",
-        background_help: "Eventos dos calendarios de fondo entre as tarefas (hoxe e os próximos 7 días)",
-        show_background: "Mostrar os calendarios de fondo",
         opacity: "Opacidade da tarxeta (%)",
         start_at_login: "Iniciar ao iniciar sesión",
         shortcut: "Atallo para engadir",
@@ -3995,6 +6570,83 @@ var TEXTS = {
         custom_time: "Outra hora",
         form_label: "{label}:",
         plasma_description: "Tarefas abertas do servidor CheckThat",
+        start: "Inicio",
+        end: "Fin",
+        add: "Engadir",
+        remove_end: "Quitar o fin",
+        end_before_start: "O fin é anterior ao inicio",
+        recognized: "Recoñecido:",
+        note: "Nota",
+        back: "Atrás",
+        undo: "Desfacer",
+        sync: "Sincronizar",
+        syncing: "Sincronizando…",
+        synced: "Sincronizado",
+        title_calendar: "Calendario",
+        nothing_planned: "Nada planificado",
+        done_lower: "feita",
+        over: "rematado",
+        create_task: "Crear como tarefa",
+        hide_calendar: "Ocultar o calendario",
+        times_more: "{n} veces máis",
+        title: "Tarefas",
+        visibility: "Visibilidade",
+        tab_named: "Lapela «{name}»",
+        rangeOff: "Non mostrar",
+        rangeShort: "Hoxe e mañá",
+        rangeWeek: "Hoxe, mañá e 7 días",
+        rangeMonth: "Hoxe e 30 días",
+        rangeAll: "Todo",
+        calendars_shown: "Móstranse: {n} de {total}",
+        no_calendars: "Ningún calendario",
+        connect_calendar: "Conectar un calendario externo",
+        background_intro: "Os eventos de calendarios externos (.ics) móstranse xunto cos demais elementos e son só de lectura. Os calendarios gárdanse no servidor e están dispoñibles en todos os dispositivos.",
+        add_calendar: "Engadir un calendario",
+        edit_calendar: "Editar o calendario",
+        from_address: "Desde un enderezo",
+        from_file: "Desde un ficheiro",
+        calendar_url: "Enderezo do calendario (.ics)",
+        calendar_url_hint: "Tamén se admiten ligazóns webcal://. O servidor descarga o calendario inmediatamente e despois cada hora.",
+        pick_file: "Escoller un ficheiro .ics",
+        file_hint: "Os eventos gárdanse tal como están. Máis adiante pódese subir un ficheiro máis recente ao mesmo calendario.",
+        name_from_calendar: "Do calendario",
+        color_names: ["Turquesa","Laranxa","Rosa","Azul claro","Verde","Vermello","Amarelo","Gris","Azul","Violeta","Lima","Marrón","Bordeos","Salmón","Menta","Lavanda"],
+        wallpaper_color: "Material You, cor {place} de {total}",
+        sample_event: "Clase de matemáticas",
+        upload_newer: "Ficheiro máis recente",
+        refresh_now: "Actualizar agora",
+        delete_calendars: {"one":"Eliminar {n} calendario?","other":"Eliminar {n} calendarios?"},
+        delete_calendars_hint: "Os eventos eliminaranse de todos os dispositivos.",
+        move_up: "Mover arriba",
+        move_down: "Mover abaixo",
+        show_calendar: "Mostrar {name}",
+        uploaded_file: "Ficheiro subido",
+        updated: "actualizado {ago}",
+        just_now: "agora mesmo",
+        minutes_ago: "hai {n} min",
+        hours_ago: "hai {n} h",
+        today_lower: "hoxe",
+        yesterday_lower: "onte",
+        retry_in_an_hour: "novo intento dentro dunha hora",
+        needs_server: "Servidor non dispoñible. Téntao de novo cando se restableza a conexión.",
+        calendar_error_invalid_url: "Enderezo de calendario non válido",
+        calendar_error_unreachable: "O enderezo non responde",
+        calendar_error_http_status: "O enderezo responde cun erro",
+        calendar_error_not_ical: "Non é un calendario .ics",
+        calendar_error_too_large: "O calendario supera o tamaño permitido",
+        calendar_error_too_many_events: "O calendario supera o número de eventos permitido",
+        calendar_error_invalid_name: "Introduce un nome",
+        calendar_error_name_taken: "Xa hai un calendario con este nome",
+        calendar_error_other: "Produciuse un erro na operación",
+        after_interval: "",
+        every_DAILY: "Cada",
+        unit_DAILY: {"one":"día","other":"días"},
+        every_WEEKLY: "Cada",
+        unit_WEEKLY: {"one":"semana","other":"semanas"},
+        every_MONTHLY: "Cada",
+        unit_MONTHLY: {"one":"mes","other":"meses"},
+        every_YEARLY: "Cada",
+        unit_YEARLY: {"one":"ano","other":"anos"},
         weekdays: ["lun","mar","mér","xov","ven","sáb","dom"],
         weekdays_long: ["luns","martes","mércores","xoves","venres","sábado","domingo"],
         months: ["xaneiro","febreiro","marzo","abril","maio","xuño","xullo","agosto","setembro","outubro","novembro","decembro"],
@@ -4006,27 +6658,25 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}.º"}
+        ordinal_forms: {"other":"{n}.º"},
+        rec_today: ["hoxe","esta noite"],
+        rec_tomorrow: ["mañá","mana","maña"],
+        rec_after_tomorrow: ["pasadomañá","pasado mañá","pasado mana"],
+        rec_before: ["ás","á","desde as","ata as","para"]
     },
     tr: {
-        title: "Görevler",
         add_placeholder: "Görev ekle…",
+        add_on: ["Görev ekle: {d} {monthOf} Pazartesi…","Görev ekle: {d} {monthOf} Salı…","Görev ekle: {d} {monthOf} Çarşamba…","Görev ekle: {d} {monthOf} Perşembe…","Görev ekle: {d} {monthOf} Cuma…","Görev ekle: {d} {monthOf} Cumartesi…","Görev ekle: {d} {monthOf} Pazar…"],
         date: "Tarih",
         time: "Saat",
         reminder: "Anımsatıcı",
-        reminder_needs_date: "Anımsatıcı – önce bir tarih seçin",
         needs_date: "önce bir tarih seçin",
-        refresh: "Yenile",
-        more: "Diğer seçenekler",
-        updated: "Yenile · güncellendi: {time}",
         today: "Bugün",
         tomorrow: "Yarın",
-        next_monday: "Gelecek pazartesi",
         no_date: "Tarih yok",
         no_time: "Saat yok",
         other_time: "Başka bir saat",
         ok: "Tamam",
-        clear: "Temizle",
         add_hint: "Enter görevi ekler · Esc iptal eder",
         yesterday: "Dün",
         empty: "Açık görev yok",
@@ -4039,6 +6689,9 @@ var TEXTS = {
         not_configured_help: "Widget ayarlarına sunucu adresini ve erişim belirtecini girin.",
         configure: "Yapılandır…",
         mark_done: "Tamamlandı olarak işaretle",
+        undo_done: "Tamamlandı: {title}",
+        undo_deleted: "Silindi: {title}",
+        undo_next: "Sonraki tarih: {when}",
         until: "bitiş: {when}",
         group_overdue: "Gecikmiş",
         group_today: "Bugün",
@@ -4060,6 +6713,7 @@ var TEXTS = {
         add_countdown: "Geri sayım ekle",
         edit_countdown: "Geri sayımı düzenle",
         edit_task: "Görevi düzenle",
+        add_task: "Görev ekle",
         name: "Başlık",
         birthday: "Doğum günü",
         year_known: "Yıl biliniyor",
@@ -4074,7 +6728,9 @@ var TEXTS = {
         days_0: "bugün",
         days: "gün",
         repeat: "Tekrar",
-        repeat_shown: "{rule} (yalnızca gösteriliyor)",
+        repeat_end: "Tekrarın bitişi",
+        repeat_until: "Belirli bir tarihte",
+        repeat_count: "Tekrar sayısı",
         repeat_never: "Hiçbir zaman",
         repeat_DAILY: "Her gün",
         repeat_WEEKLY: "Her hafta",
@@ -4085,7 +6741,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "{n} ayda bir",
         repeat_every_YEARLY: "{n} yılda bir",
         repeat_custom: "Özel",
-        notes: "Açıklama",
         delete: "Sil",
         cancel: "İptal",
         save: "Kaydet",
@@ -4093,10 +6748,15 @@ var TEXTS = {
         untitled: "başlıksız",
         all_day: "tüm gün",
         read_only: "{calendar} · salt okunur",
-        hide_calendar: "Takvimi gizle: {name}",
+        color: "Renk",
+        calendars_hint: "Düzenlemek için bir takvime tıklayın, sırayı değiştirmek için sürükleyin. Sıra, gösterim önceliğini belirler. Değişiklikler tüm cihazlarda geçerlidir.",
+        replace_address: "Takvim artık adresten indirilmeyecek ve etkinlikleri dosyanın içeriğiyle değiştirilecek. Devam edilsin mi?",
+        color_unsupported: "Sunucu bu rengi desteklemiyor. Başka bir renk seçin veya sunucuyu güncelleyin.",
+        place: "Yer",
         hide_failed: "Takvim gizlenemedi: {error}",
         close: "Kapat",
         settings: "Ayarlar",
+        more_settings: "Diğer ayarlar",
         server: "Sunucu",
         server_url: "Sunucu adresi",
         server_url_tooltip: "CheckThat sunucusu, ör. http://server:16384",
@@ -4108,8 +6768,6 @@ var TEXTS = {
         language: "Dil",
         language_system: "Sistem dili",
         background: "Arka plan takvimleri",
-        background_help: "Görevlerin arasında arka plan takvimlerinin etkinlikleri (bugün ve sonraki 7 gün)",
-        show_background: "Arka plan takvimlerini göster",
         opacity: "Kart opaklığı (%)",
         start_at_login: "Oturum açınca başlat",
         shortcut: "Ekleme kısayolu",
@@ -4120,6 +6778,83 @@ var TEXTS = {
         custom_time: "Başka bir saat",
         form_label: "{label}:",
         plasma_description: "CheckThat sunucusundaki açık görevler",
+        start: "Başlangıç",
+        end: "Bitiş",
+        add: "Ekle",
+        remove_end: "Bitişi kaldır",
+        end_before_start: "Bitiş, başlangıçtan önce",
+        recognized: "Tanındı:",
+        note: "Not",
+        back: "Geri",
+        undo: "Geri al",
+        sync: "Eşitle",
+        syncing: "Eşitleniyor…",
+        synced: "Eşitlendi",
+        title_calendar: "Takvim",
+        nothing_planned: "Planlanmış öğe yok",
+        done_lower: "tamamlandı",
+        over: "bitti",
+        create_task: "Görev olarak oluştur",
+        hide_calendar: "Takvimi gizle",
+        times_more: "{n} kez daha",
+        title: "Görevler",
+        visibility: "Görünürlük",
+        tab_named: "{name} sekmesi",
+        rangeOff: "Gösterme",
+        rangeShort: "Bugün ve yarın",
+        rangeWeek: "Bugün, yarın ve 7 gün",
+        rangeMonth: "Bugün ve 30 gün",
+        rangeAll: "Tümü",
+        calendars_shown: "Gösterilen: {n}/{total}",
+        no_calendars: "Takvim yok",
+        connect_calendar: "Harici takvim bağlama",
+        background_intro: "Harici takvimlerin (.ics) etkinlikleri öğelerinizle birlikte gösterilir ve salt okunurdur. Takvimler sunucuda saklanır ve tüm cihazlarda kullanılabilir.",
+        add_calendar: "Takvim ekle",
+        edit_calendar: "Takvimi düzenle",
+        from_address: "Adresten",
+        from_file: "Dosyadan",
+        calendar_url: "Takvim adresi (.ics)",
+        calendar_url_hint: "webcal:// bağlantıları da desteklenir. Sunucu takvimi hemen, ardından saatte bir indirir.",
+        pick_file: ".ics dosyası seçin",
+        file_hint: "Etkinlikler olduğu gibi saklanır. Aynı takvime daha sonra daha yeni bir dosya yüklenebilir.",
+        name_from_calendar: "Takvimden",
+        color_names: ["Turkuaz","Turuncu","Pembe","Açık mavi","Yeşil","Kırmızı","Sarı","Gri","Mavi","Menekşe","Limon yeşili","Kahverengi","Bordo","Somon","Nane","Lavanta"],
+        wallpaper_color: "Material You, renk {place}/{total}",
+        sample_event: "Matematik dersi",
+        upload_newer: "Daha yeni dosya",
+        refresh_now: "Şimdi yenile",
+        delete_calendars: "{n} takvim silinsin mi?",
+        delete_calendars_hint: "Etkinlikler tüm cihazlardan kaldırılır.",
+        move_up: "Yukarı taşı",
+        move_down: "Aşağı taşı",
+        show_calendar: "Göster: {name}",
+        uploaded_file: "Yüklenen dosya",
+        updated: "güncellendi: {ago}",
+        just_now: "az önce",
+        minutes_ago: "{n} dk önce",
+        hours_ago: "{n} sa önce",
+        today_lower: "bugün",
+        yesterday_lower: "dün",
+        retry_in_an_hour: "bir saat sonra yeniden denenecek",
+        needs_server: "Sunucu kullanılamıyor. Bağlantı yeniden kurulduğunda tekrar deneyin.",
+        calendar_error_invalid_url: "Geçersiz takvim adresi",
+        calendar_error_unreachable: "Adres yanıt vermiyor",
+        calendar_error_http_status: "Adres bir hatayla yanıt veriyor",
+        calendar_error_not_ical: ".ics takvimi değil",
+        calendar_error_too_large: "Takvim izin verilen boyutu aşıyor",
+        calendar_error_too_many_events: "Takvim izin verilen etkinlik sayısını aşıyor",
+        calendar_error_invalid_name: "Bir ad girin",
+        calendar_error_name_taken: "Bu adda bir takvim zaten var",
+        calendar_error_other: "İşlem başarısız oldu",
+        after_interval: "",
+        every_DAILY: "Her",
+        unit_DAILY: "günde bir",
+        every_WEEKLY: "Her",
+        unit_WEEKLY: "haftada bir",
+        every_MONTHLY: "Her",
+        unit_MONTHLY: "ayda bir",
+        every_YEARLY: "Her",
+        unit_YEARLY: "yılda bir",
         weekdays: ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"],
         weekdays_long: ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"],
         months: ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],
@@ -4131,27 +6866,25 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["bugün","bugun","bu akşam","bu aksam"],
+        rec_tomorrow: ["yarın","yarin"],
+        rec_after_tomorrow: ["öbür gün","obur gun","yarından sonra","yarindan sonra"],
+        rec_before: ["saat"]
     },
     ga: {
-        title: "Tascanna",
         add_placeholder: "Cuir tasc leis…",
+        add_on: ["Cuir tasc leis: Dé Luain {d} {monthOf}…","Cuir tasc leis: Dé Máirt {d} {monthOf}…","Cuir tasc leis: Dé Céadaoin {d} {monthOf}…","Cuir tasc leis: Déardaoin {d} {monthOf}…","Cuir tasc leis: Dé hAoine {d} {monthOf}…","Cuir tasc leis: Dé Sathairn {d} {monthOf}…","Cuir tasc leis: Dé Domhnaigh {d} {monthOf}…"],
         date: "Dáta",
         time: "Am",
         reminder: "Meabhrúchán",
-        reminder_needs_date: "Meabhrúchán – roghnaigh dáta ar dtús",
         needs_date: "roghnaigh dáta ar dtús",
-        refresh: "Athnuaigh",
-        more: "Tuilleadh roghanna",
-        updated: "Athnuaigh · nuashonraithe ag {time}",
         today: "Inniu",
         tomorrow: "Amárach",
-        next_monday: "Dé Luain seo chugainn",
         no_date: "Gan dáta",
         no_time: "Gan am",
         other_time: "Am eile",
         ok: "OK",
-        clear: "Glan",
         add_hint: "Cuireann Enter an tasc leis · Cealaíonn Esc",
         yesterday: "Inné",
         empty: "Níl aon tasc oscailte",
@@ -4164,6 +6897,9 @@ var TEXTS = {
         not_configured_help: "Cuir seoladh an fhreastalaí agus an comhartha rochtana isteach i socruithe na giuirléide.",
         configure: "Cumraigh…",
         mark_done: "Marcáil mar déanta",
+        undo_done: "Críochnaithe: {title}",
+        undo_deleted: "Scriosta: {title}",
+        undo_next: "An chéad dáta eile: {when}",
         until: "go dtí {when}",
         group_overdue: "Thar téarma",
         group_today: "Inniu",
@@ -4185,6 +6921,7 @@ var TEXTS = {
         add_countdown: "Cuir comhaireamh síos leis",
         edit_countdown: "Cuir an comhaireamh síos in eagar",
         edit_task: "Cuir an tasc in eagar",
+        add_task: "Cuir tasc leis",
         name: "Teideal",
         birthday: "Breithlá",
         year_known: "Bliain ar eolas",
@@ -4199,7 +6936,9 @@ var TEXTS = {
         days_0: "inniu",
         days: "lá",
         repeat: "Athdhéanamh",
-        repeat_shown: "{rule} (le taispeáint amháin)",
+        repeat_end: "Deireadh an athdhéanta",
+        repeat_until: "Ar dháta",
+        repeat_count: "Líon na n-athdhéanamh",
         repeat_never: "Riamh",
         repeat_DAILY: "Gach lá",
         repeat_WEEKLY: "Gach seachtain",
@@ -4210,7 +6949,6 @@ var TEXTS = {
         repeat_every_MONTHLY: "Gach {n} mí",
         repeat_every_YEARLY: "Gach {n} bliain",
         repeat_custom: "Saincheaptha",
-        notes: "Cur síos",
         delete: "Scrios",
         cancel: "Cealaigh",
         save: "Sábháil",
@@ -4218,10 +6956,15 @@ var TEXTS = {
         untitled: "gan teideal",
         all_day: "an lá ar fad",
         read_only: "{calendar} · inléite amháin",
-        hide_calendar: "Folaigh an féilire {name}",
+        color: "Dath",
+        calendars_hint: "Cliceáil ar fhéilire chun é a chur in eagar, tarraing é chun an t-ord a athrú. Socraíonn an t-ord an tosaíocht taispeána. Tá feidhm ag na hathruithe ar gach gléas.",
+        replace_address: "Ní íoslódálfar an féilire óna sheoladh a thuilleadh agus cuirfear ábhar an chomhaid in ionad a imeachtaí. Lean ar aghaidh?",
+        color_unsupported: "Ní thacaíonn an freastalaí leis an dath seo. Roghnaigh dath eile nó nuashonraigh an freastalaí.",
+        place: "Áit",
         hide_failed: "Níorbh fhéidir an féilire a fholú: {error}",
         close: "Dún",
         settings: "Socruithe",
+        more_settings: "Tuilleadh socruithe",
         server: "Freastalaí",
         server_url: "Seoladh an fhreastalaí",
         server_url_tooltip: "Freastalaí CheckThat, m.sh. http://server:16384",
@@ -4233,8 +6976,6 @@ var TEXTS = {
         language: "Teanga",
         language_system: "Teanga an chórais",
         background: "Féilirí cúlra",
-        background_help: "Imeachtaí na bhféilirí cúlra i measc na dtascanna (inniu agus na 7 lá seo chugainn)",
-        show_background: "Taispeáin na féilirí cúlra",
         opacity: "Teimhneacht an chárta (%)",
         start_at_login: "Tosaigh nuair a shínítear isteach",
         shortcut: "Aicearra le cur leis",
@@ -4245,6 +6986,83 @@ var TEXTS = {
         custom_time: "Am eile",
         form_label: "{label}:",
         plasma_description: "Tascanna oscailte ón bhfreastalaí CheckThat",
+        start: "Tús",
+        end: "Deireadh",
+        add: "Cuir leis",
+        remove_end: "Bain an deireadh",
+        end_before_start: "Tá an deireadh roimh an tús",
+        recognized: "Aitheanta:",
+        note: "Nóta",
+        back: "Siar",
+        undo: "Cealaigh",
+        sync: "Sioncronaigh",
+        syncing: "Á shioncronú…",
+        synced: "Sioncronaithe",
+        title_calendar: "Féilire",
+        nothing_planned: "Níl aon mhír beartaithe",
+        done_lower: "déanta",
+        over: "thart",
+        create_task: "Cruthaigh mar thasc",
+        hide_calendar: "Folaigh an féilire",
+        times_more: "{n} uair eile",
+        title: "Tascanna",
+        visibility: "Infheictheacht",
+        tab_named: "Cluaisín „{name}“",
+        rangeOff: "Ná taispeáin",
+        rangeShort: "Inniu agus amárach",
+        rangeWeek: "Inniu, amárach agus 7 lá",
+        rangeMonth: "Inniu agus 30 lá",
+        rangeAll: "Gach rud",
+        calendars_shown: "Ar taispeáint: {n} as {total}",
+        no_calendars: "Níl aon fhéilire ann",
+        connect_calendar: "Ceangail féilire seachtrach",
+        background_intro: "Taispeántar imeachtaí ó fhéilirí seachtracha (.ics) in éineacht le do mhíreanna agus tá siad inléite amháin. Stóráiltear na féilirí ar an bhfreastalaí agus tá siad ar fáil ar gach gléas.",
+        add_calendar: "Cuir féilire leis",
+        edit_calendar: "Cuir an féilire in eagar",
+        from_address: "Ó sheoladh",
+        from_file: "Ó chomhad",
+        calendar_url: "Seoladh an fhéilire (.ics)",
+        calendar_url_hint: "Tacaítear le naisc webcal:// freisin. Íoslódálann an freastalaí an féilire láithreach agus ansin gach uair an chloig.",
+        pick_file: "Roghnaigh comhad .ics",
+        file_hint: "Coinnítear na himeachtaí mar atá. Is féidir comhad níos nuaí a uaslódáil chuig an bhféilire céanna níos déanaí.",
+        name_from_calendar: "Ón bhféilire",
+        color_names: ["Turcaid","Oráiste","Bándearg","Bánghorm","Glas","Dearg","Buí","Liath","Gorm","Corcairghorm","Líoma","Donn","Burgúnach","Bradánach","Miontas","Labhandar"],
+        wallpaper_color: "Material You, dath {place} as {total}",
+        sample_event: "Léacht matamaitice",
+        upload_newer: "Comhad níos nuaí",
+        refresh_now: "Athnuaigh anois",
+        delete_calendars: "Scrios {n} féilire?",
+        delete_calendars_hint: "Bainfear na himeachtaí de gach gléas.",
+        move_up: "Bog suas",
+        move_down: "Bog síos",
+        show_calendar: "Taispeáin {name}",
+        uploaded_file: "Comhad uaslódáilte",
+        updated: "nuashonraithe {ago}",
+        just_now: "díreach anois",
+        minutes_ago: "{n} nóim. ó shin",
+        hours_ago: "{n} uair ó shin",
+        today_lower: "inniu",
+        yesterday_lower: "inné",
+        retry_in_an_hour: "triailfear arís i gceann uaire",
+        needs_server: "Níl an freastalaí ar fáil. Bain triail eile as nuair a bheidh an ceangal ar ais.",
+        calendar_error_invalid_url: "Seoladh féilire neamhbhailí",
+        calendar_error_unreachable: "Níl an seoladh ag freagairt",
+        calendar_error_http_status: "Freagraíonn an seoladh le hearráid",
+        calendar_error_not_ical: "Ní féilire .ics é",
+        calendar_error_too_large: "Sáraíonn an féilire an méid ceadaithe",
+        calendar_error_too_many_events: "Sáraíonn an féilire líon ceadaithe na n-imeachtaí",
+        calendar_error_invalid_name: "Cuir ainm isteach",
+        calendar_error_name_taken: "Tá féilire leis an ainm seo ann cheana",
+        calendar_error_other: "Theip ar an oibríocht",
+        after_interval: "",
+        every_DAILY: "Gach",
+        unit_DAILY: "lá",
+        every_WEEKLY: "Gach",
+        unit_WEEKLY: "seachtain",
+        every_MONTHLY: "Gach",
+        unit_MONTHLY: "mí",
+        every_YEARLY: "Gach",
+        unit_YEARLY: "bliain",
         weekdays: ["Luan","Máirt","Céad","Déar","Aoine","Sath","Domh"],
         weekdays_long: ["Dé Luain","Dé Máirt","Dé Céadaoin","Déardaoin","Dé hAoine","Dé Sathairn","Dé Domhnaigh"],
         months: ["Eanáir","Feabhra","Márta","Aibreán","Bealtaine","Meitheamh","Iúil","Lúnasa","Meán Fómhair","Deireadh Fómhair","Samhain","Nollaig"],
@@ -4256,7 +7074,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ga",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}ú"}
+        ordinal_forms: {"other":"{n}ú"},
+        rec_today: ["inniu","anocht"],
+        rec_tomorrow: ["amárach","amarach"],
+        rec_after_tomorrow: ["arú amárach","aru amarach"],
+        rec_before: ["ag","ar","ó","go dtí"]
     }
 };
 // ── end of the generated texts ──
@@ -4515,17 +7337,40 @@ function isOpen(item) {
     return !item.done_at && !item.deleted_at;
 }
 
+// ── visibility: how far ahead the lists and the calendar show ──
+
+// Tasks: today and tomorrow, 7 days, 30 days, all; background calendars also "none"
+var RANGES = ["short", "week", "month", "all"];
+
+function ranges(background) {
+    return background ? ["none"].concat(RANGES) : RANGES.slice();
+}
+
+function rangeText(range, lang) {
+    return t(lang, { none: "rangeOff", short: "rangeShort", week: "rangeWeek", month: "rangeMonth" }[range] || "rangeAll");
+}
+
+// The last day a range shows; null: no limit
+function rangeEnd(range, now) {
+    var days = { short: 1, week: 7, month: 30 }[range];
+    return days ? addDays(midnight(now), days) : null;
+}
+
 // The rows of the list, in order: [{taskId, title, date, tone, note, group, stripe}]
 // (stripe: the colour of a background event's calendar, "" for the user's own items; place: the calendar's
 // position in the user's order, 0 for own items)
-function openTasks(items, now, lang) {
+// range: overdue ones always show, those without a date only in "all"
+function openTasks(items, now, lang, range) {
     var rows = [];
+    var last = rangeEnd(range, now);
     for (var id in items) {
         var item = items[id];
         if (!isOpen(item))
             continue;
-        var label = shortLabel(item, now, lang);
         var when = whenOf(item, now);
+        if (last && (!when || midnight(when) > last))
+            continue;
+        var label = shortLabel(item, now, lang);
         rows.push({
             taskId: item.id,
             title: item.title,
@@ -4552,9 +7397,10 @@ function sortRows(rows) {
 }
 
 // The list: the open items and, when shown, the background events still to come
-function listRows(items, calendars, events, now, lang, showBackground) {
-    var rows = openTasks(items, now, lang);
-    return showBackground ? sortRows(rows.concat(backgroundRows(calendars, events, now, lang))) : rows;
+// taskRange, backgroundRange: one of ranges()
+function listRows(items, calendars, events, now, lang, taskRange, backgroundRange) {
+    var rows = openTasks(items, now, lang, taskRange);
+    return backgroundRange === "none" ? rows : sortRows(rows.concat(backgroundRows(calendars, events, now, lang, backgroundRange)));
 }
 
 // For the tooltip: 'Prošlé 1 · Dnes 2'
@@ -4599,16 +7445,6 @@ function groupCounts(rows) {
 
 // ── the quick-add field ────────────────────────────────────────
 
-function quickDays(today) {
-    var nextMonday = addDays(today, 7 - (today.getDay() + 6) % 7);
-    return [
-        { key: "today", day: isoDay(today) },
-        { key: "tomorrow", day: isoDay(addDays(today, 1)) },
-        { key: "next_monday", day: isoDay(nextMonday) },
-        { key: "no_date", day: "" }
-    ];
-}
-
 function commonTimes() {
     return COMMON_TIMES.slice();
 }
@@ -4619,6 +7455,13 @@ function reminderOptions(hasTime) {
 
 function validReminder(key, hasTime) {
     return reminderOptions(hasTime).indexOf(key) >= 0;
+}
+
+// The choices for a form that opened as `first`: its reminder from TickTick ('other') is one of them
+// while the item keeps the kind of time it came with
+function reminderChoices(form, first) {
+    var keys = reminderOptions(form.minutes >= 0);
+    return first.reminder === "other" && (first.minutes >= 0) === (form.minutes >= 0) ? keys.concat(["other"]) : keys;
 }
 
 function reminderLabel(key, lang) {
@@ -4659,8 +7502,30 @@ function dayForClock(minutes, now) {
     return isoDay(minutes > nowMinutes ? now : addDays(now, 1));
 }
 
-// The new item's fields: title, start, all_day, tz, reminders
-function buildFields(title, day, minutes, reminder, zone) {
+// The new item's fields: title, start, all_day, tz, reminders. With `more` (the form) also
+// what only the form has: end, rrule, notes
+function buildFields(title, day, minutes, reminder, zone, more) {
+    var fields = startFields(title, day, minutes, reminder, zone);
+    if (!more)
+        return fields;
+    fields.end = null;
+    if (day && more.endDay) {
+        // Never before the start
+        var end = endBeforeStart(day, minutes, more.endDay, more.endMinutes) ? { day: day, minutes: minutes }
+            : { day: more.endDay, minutes: more.endMinutes };
+        fields.end = minutes < 0 ? end.day : pointIso(end.day, Math.max(0, end.minutes));
+    }
+    fields.rrule = day && more.rrule ? ruleFrom(more.rrule, day) : null;
+    fields.notes = String(more.notes || "").trim();
+    return fields;
+}
+
+function pointIso(day, minutes) {
+    var date = parseDay(day);
+    return localIso(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60));
+}
+
+function startFields(title, day, minutes, reminder, zone) {
     var fields = { title: String(title).trim(), start: null, all_day: false, tz: zone || systemZone(), reminders: [] };
     if (!day)
         return fields;
@@ -4672,12 +7537,160 @@ function buildFields(title, day, minutes, reminder, zone) {
                 fields.reminders = [{ kind: "day", days_before: DAY_REMINDERS[i][1], at: "09:00" }];
         return fields;
     }
-    var date = parseDay(day);
-    fields.start = localIso(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60));
+    fields.start = pointIso(day, minutes);
     for (var j = 0; j < TIMED_REMINDERS.length; j++)
         if (TIMED_REMINDERS[j][0] === reminder && TIMED_REMINDERS[j][1] !== null)
             fields.reminders = [{ kind: "before", minutes: TIMED_REMINDERS[j][1] }];
     return fields;
+}
+
+// ── the day and time in the text, the same rules as android/…/logic/Recognize.kt ──
+//
+// Today, tomorrow and the day after tomorrow in the widget's language and in English
+// (shared/i18n/*.json → recognize), a time or a range of times in any language. No lookbehind
+// and no \p{L} here: Plasma's JavaScript is not the newest.
+
+function isLetterOrDigit(c) {
+    return c !== "" && (/[0-9]/.test(c) || c.toLowerCase() !== c.toUpperCase());
+}
+
+// Lower case letter by letter, so that places in it are places in the text ('İ' would become two)
+function lowered(text) {
+    return text.split("").map(function (c) {
+        var low = c.toLowerCase();
+        return low.length === 1 ? low : low.charAt(0);
+    }).join("");
+}
+
+function recognizeWords(lang, key) {
+    var all = t(lang, key).concat(t("en", key)).map(function (word) { return lowered(word); });
+    return all.filter(function (word, i) { return all.indexOf(word) === i; });
+}
+
+// What `pattern` finds where the character before is fine by `allowed`, as with a lookbehind
+function findTokens(low, pattern, allowed, make) {
+    var found = [];
+    var match;
+    pattern.lastIndex = 0;
+    while ((match = pattern.exec(low)) !== null) {
+        var from = match.index;
+        var to = from + match[0].length;
+        if (isLetterOrDigit(low.charAt(to)) && match[0].slice(-1) === ".")
+            to--;  // '9 a.m.' right before a letter: without the last dot
+        var token = allowed(low.charAt(from - 1)) ? make(match, low.charAt(to)) : null;
+        if (!token) {
+            pattern.lastIndex = from + 1;
+            continue;
+        }
+        token.from = from;
+        token.to = to;
+        found.push(token);
+    }
+    return found;
+}
+
+// {title, day, minutes, endDay, endMinutes}: day "" when nothing was recognised, minutes -1
+// without a time, endDay "" without an end. What was recognised is left out of the title.
+// onDay: the day of a time that stands alone (the day open in the calendar); else the next time it comes
+function recognize(text, now, lang, onDay) {
+    text = String(text);
+    var low = lowered(text);
+    var tokens = [];
+    var add = function (token) {
+        if (!tokens.some(function (other) { return other.from < token.to && token.from < other.to; }))
+            tokens.push(token);
+    };
+
+    // The words, the longest first: 'day after tomorrow' before 'tomorrow'
+    var words = [];
+    [["rec_today", 0], ["rec_tomorrow", 1], ["rec_after_tomorrow", 2]].forEach(function (kind) {
+        recognizeWords(lang, kind[0]).forEach(function (word) { words.push({ word: word, days: kind[1] }); });
+    });
+    words.sort(function (a, b) { return b.word.length - a.word.length || a.days - b.days; });
+    for (var i = 0; i < low.length; i++) {
+        if (i > 0 && isLetterOrDigit(low.charAt(i - 1)))
+            continue;
+        for (var j = 0; j < words.length; j++) {
+            var end = i + words[j].word.length;
+            if (low.substring(i, end) === words[j].word && !isLetterOrDigit(low.charAt(end))) {
+                add({ from: i, to: end, days: words[j].days });
+                i = end - 1;
+                break;
+            }
+        }
+    }
+
+    var notInNumber = function (c) { return !/[0-9.:]/.test(c); };
+    // '9am', '2:30 pm', '2.30 p.m.'
+    findTokens(low, /(1[0-2]|0?[1-9])(?:[.:]([0-5]\d))?\s?([ap])\.?m\.?/g, notInNumber, function (m, next) {
+        return isLetterOrDigit(next) ? null
+            : { minutes: (Number(m[1]) % 12 + (m[3] === "p" ? 12 : 0)) * 60 + Number(m[2] || 0) };
+    }).forEach(add);
+    // '13:30', '13.30'
+    findTokens(low, /([01]?\d|2[0-3])[.:]([0-5]\d)/g, notInNumber, function (m, next) {
+        return notInNumber(next) ? { minutes: Number(m[1]) * 60 + Number(m[2]) } : null;
+    }).forEach(add);
+    // '14h', '14 h', '14h30'
+    findTokens(low, /([01]?\d|2[0-3])\s?h([0-5]\d)?/g, function (c) { return notInNumber(c) && !isLetterOrDigit(c); }, function (m, next) {
+        return isLetterOrDigit(next) ? null : { minutes: Number(m[1]) * 60 + Number(m[2] || 0) };
+    }).forEach(add);
+    tokens.sort(function (a, b) { return a.from - b.from; });
+
+    // The first day word; the first time, and the end when a dash leads from it to the next one
+    var days = -1, minutes = -1, endMinutes = -1;
+    var used = [];
+    tokens.forEach(function (token, k) {
+        if (token.days !== undefined) {
+            if (days < 0) {
+                days = token.days;
+                used.push(token);
+            }
+            return;
+        }
+        if (minutes < 0) {
+            minutes = token.minutes;
+            used.push(token);
+            return;
+        }
+        var before = tokens[k - 1];
+        if (endMinutes < 0 && before === used[used.length - 1] && before.minutes !== undefined
+                && /^\s*[–—→-]\s*$/.test(low.substring(before.to, token.from))) {
+            endMinutes = token.minutes;
+            used.push({ from: before.to, to: token.from }, token);
+        }
+    });
+
+    var result = { title: withoutTokens(text, low, used, lang), day: "", minutes: minutes, endDay: "", endMinutes: endMinutes };
+    if (days >= 0)
+        result.day = isoDay(addDays(now, days));
+    else if (minutes >= 0)
+        result.day = onDay || dayForClock(minutes, now);
+    // An end before the start is the next morning (a night shift)
+    if (endMinutes >= 0)
+        result.endDay = endMinutes < minutes ? isoDay(addDays(parseDay(result.day), 1)) : result.day;
+    return result;
+}
+
+function withoutTokens(text, low, used, lang) {
+    var kept = text.split("");
+    var before = recognizeWords(lang, "rec_before").sort(function (a, b) { return b.length - a.length; });
+    var remove = function (from, to) {
+        for (var i = from; i < to; i++)
+            kept[i] = " ";
+    };
+    used.forEach(function (token) {
+        remove(token.from, token.to);
+        // 'v', 've', 'at', 'um', 'à'… right before what was recognised go with it
+        var left = low.substring(0, token.from).replace(/\s+$/, "");
+        if (left.length === token.from)
+            return;
+        for (var i = 0; i < before.length; i++) {
+            var from = left.length - before[i].length;
+            if (from >= 0 && left.substring(from) === before[i] && !(from > 0 && isLetterOrDigit(left.charAt(from - 1))))
+                return remove(from, left.length);
+        }
+    });
+    return kept.join("").replace(/\s+/g, " ").trim().replace(/^[-–—→,·:]+|[-–—→,·:]+$/g, "").trim();
 }
 
 // ── the local copy and the outbox ──────────────────────────────
@@ -4713,6 +7726,14 @@ function doneVersion(item, now) {
     }
     done.done_at = done.updated_at = stampAfter(item.updated_at, now);
     return done;
+}
+
+// Not done after all: the tick of an item in the calendar taken off
+function reopenedVersion(item, now) {
+    var open = copyOf(item);
+    open.done_at = null;
+    open.updated_at = stampAfter(item.updated_at, now);
+    return open;
 }
 
 // ── repeating items (iCalendar RRULE), the same rules as android/…/logic/Repeat.kt ──
@@ -4875,6 +7896,130 @@ function nextOccurrence(item) {
     return { start: shift(m.start), end: m.end ? shift(m.end) : null, rrule: rrule };
 }
 
+// The moments of an item (moments()) moved to start on another day, at the same time and as long as before
+function shiftedTo(m, day) {
+    var from = midnight(m.start);
+    var shift = function (date) {
+        var d = addDays(day, dayDiff(date, from));
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
+    };
+    return { allDay: m.allDay, start: shift(m.start), end: m.end ? shift(m.end) : null };
+}
+
+// The days a rule repeats on up to `last`: the start's first (always, as in iCalendar)
+function repeatDays(rule, start, last) {
+    var days = start <= last ? [start] : [];
+    for (var k = 0, misses = 0; days.length > 0 && misses < 5000 && k < 50000; k++) {
+        var next = periodDays(rule, start, k).filter(function (d) { return d > start; });
+        misses = next.length === 0 ? misses + 1 : 0;
+        for (var i = 0; i < next.length; i++) {
+            if (next[i] > last || (rule.until && next[i] > rule.until) || (rule.count !== null && days.length >= rule.count))
+                return days;
+            days.push(next[i]);
+        }
+    }
+    return days;
+}
+
+// ── the repeat in the form ─────────────────────────────────────
+
+// What the form shows for a rule: choice ("never", "DAILY", "WEEKLY", "MONTHLY", "YEARLY", "custom"),
+// freq, interval and weekdays (0 = Monday) of a custom one, and its end: until (a day), count, or neither
+function repeatForm(rrule) {
+    var form = { choice: rrule ? "custom" : "never", freq: "WEEKLY", interval: 1, weekdays: [], until: "", count: 0 };
+    var rule = parseRule(rrule);
+    if (!rule)
+        return form;
+    form.freq = rule.freq;
+    form.interval = rule.interval;
+    form.weekdays = rule.byDay.filter(function (b) { return b.nth === 0; }).map(function (b) { return b.wd; })
+        .sort(function (a, b) { return a - b; });
+    form.until = rule.until ? isoDay(rule.until) : "";
+    form.count = rule.count || 0;
+    var rest = ruleParts(rrule).filter(function (p) {
+        return p[0] !== "FREQ" && p[0] !== "WKST" && p[0] !== "UNTIL" && p[0] !== "COUNT" && !(p[0] === "INTERVAL" && p[1] === "1");
+    });
+    if (rest.length === 0)
+        form.choice = rule.freq;
+    return form;
+}
+
+function simpleRule(choice) {
+    return ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].indexOf(choice) >= 0 ? "FREQ=" + choice : null;
+}
+
+// Every `interval` days, weeks, months or years; weeks on the weekdays (0 = Monday)
+function customRule(freq, interval, weekdays) {
+    var days = freq === "WEEKLY" ? weekdays.slice().sort(function (a, b) { return a - b; }) : [];
+    return "FREQ=" + freq + (interval > 1 ? ";INTERVAL=" + interval : "")
+        + (days.length > 0 ? ";BYDAY=" + days.map(function (wd) { return DAY_CODES[wd]; }).join(",") : "");
+}
+
+// The rule ending on a day ("2026-11-30"), after `count` occurrences, or never ("" and 0);
+// the rest of it stays, also what the form doesn't know
+function withRuleEnd(rrule, until, count) {
+    if (!rrule)
+        return null;
+    var parts = ruleParts(rrule).filter(function (p) { return p[0] !== "UNTIL" && p[0] !== "COUNT"; });
+    if (until)
+        parts.push(["UNTIL", until.split("-").join("")]);
+    else if (count > 0)
+        parts.push(["COUNT", String(count)]);
+    return parts.map(function (p) { return p.join("="); }).join(";");
+}
+
+// The rule for an item that starts on `day`: it doesn't end before that
+function ruleFrom(rrule, day) {
+    var until = repeatForm(rrule).until;
+    return until !== "" && until < day ? withRuleEnd(rrule, day, 0) : rrule;
+}
+
+// What the repeat panel shows for the rule of an item that starts on `day`: repeatForm's fields, only a
+// week with picked days is 'weekly' here. kept: a custom rule as it came, until its details are changed
+function repeatPanel(rrule, day) {
+    var panel = repeatForm(rrule);
+    var rule = parseRule(rrule);
+    panel.kept = "";
+    if (panel.choice === "custom") {
+        var onlyDays = rule && rule.freq === "WEEKLY" && rule.interval === 1 && panel.weekdays.length === rule.byDay.length
+            && ruleParts(rrule).every(function (p) { return ["FREQ", "INTERVAL", "BYDAY", "WKST", "UNTIL", "COUNT"].indexOf(p[0]) >= 0; });
+        if (onlyDays)
+            panel.choice = "WEEKLY";
+        else
+            panel.kept = withRuleEnd(rrule, "", 0);
+    }
+    if (panel.weekdays.length === 0)
+        panel.weekdays = [weekdayOf(parseDay(day))];
+    return panel;
+}
+
+function panelWith(panel, changes) {
+    var next = formWith(panel, changes);
+    if (changes.freq !== undefined || changes.interval !== undefined || changes.weekdays !== undefined)
+        next.kept = "";
+    return next;
+}
+
+// A weekday picked or left out; one always stays
+function panelWithWeekday(panel, weekday) {
+    var others = panel.weekdays.filter(function (wd) { return wd !== weekday; });
+    if (others.length === panel.weekdays.length)
+        others = others.concat([weekday]).sort(function (a, b) { return a - b; });
+    return others.length === 0 ? panel : panelWith(panel, { weekdays: others });
+}
+
+// The rule the panel stands for, "" for none
+function panelRule(panel, day) {
+    var rule = simpleRule(panel.choice);
+    if (panel.choice === "never")
+        return "";
+    if (panel.choice === "custom")
+        rule = panel.kept || customRule(panel.freq, panel.interval, panel.weekdays);
+    else if (panel.choice === "WEEKLY" && !(panel.weekdays.length === 1 && panel.weekdays[0] === weekdayOf(parseDay(day))))
+        rule = customRule("WEEKLY", 1, panel.weekdays);
+    return ruleFrom(withRuleEnd(rule, panel.until, panel.count), day);
+}
+
 // What travels to the server: the item without the server's own counter
 function forServer(item) {
     var copy = {};
@@ -4892,8 +8037,9 @@ function applyLocal(cache, outbox, item, kind) {
 }
 
 // Grows when the local copy must be downloaded again in full, because older
-// versions left something out (before 2, the countdowns were dropped; before 3, the background calendars)
-var DATA_VERSION = 3;
+// versions left something out (before 2, the countdowns were dropped; before 3, the background
+// calendars; before 4, the ticked-off items)
+var DATA_VERSION = 4;
 
 // A copy as saved by any version, in today's shape
 function upgradeCache(cache) {
@@ -4954,21 +8100,13 @@ function mergeInto(target, incoming, outbox) {
     });
 }
 
-// The local copy keeps only what the widget shows: ticked-off and deleted records go
-// once they don't wait to be sent (one opened again elsewhere comes back with the sync)
-function dropClosed(target, outbox, closed) {
+// Deleted records go once they don't wait to be sent; ticked-off items stay, for the
+// history in the calendar
+function dropDeleted(target, outbox) {
     for (var id in target) {
-        if (closed(target[id]) && !outbox.some(function (waiting) { return waiting.id === id; }))
+        if (target[id].deleted_at && !outbox.some(function (waiting) { return waiting.id === id; }))
             delete target[id];
     }
-}
-
-function closedItem(item) {
-    return !!(item.done_at || item.deleted_at);
-}
-
-function closedCountdown(cd) {
-    return !!cd.deleted_at;
 }
 
 // Changes from GET /api/v1/sync into the local copy
@@ -4977,8 +8115,8 @@ function mergeChanges(cache, changes, outbox, countdownOutbox) {
     countdownOutbox = countdownOutbox || [];
     mergeInto(cache.items, changes.items, outbox);
     mergeInto(cache.countdowns, changes.countdowns, countdownOutbox);
-    dropClosed(cache.items, outbox, closedItem);
-    dropClosed(cache.countdowns, countdownOutbox, closedCountdown);
+    dropDeleted(cache.items, outbox);
+    dropDeleted(cache.countdowns, countdownOutbox);
     // The server's own: nothing waits to be sent
     mergeInto(cache.calendars, changes.calendars, []);
     cache.rev = changes.rev;
@@ -5131,14 +8269,68 @@ function deletedVersion(record, now) {
     return gone;
 }
 
-// What the edit window shows for an item: {title, day, minutes, reminder, notes, repeat}
-function itemForm(item, lang) {
-    var form = { title: item.title || "", day: "", minutes: -1, reminder: "none", notes: item.notes || "",
-                 repeat: t(lang, "repeat_shown", { rule: repeatLabel(item.rrule, lang) }) };
+// Taking a change back: the item exactly as it was `before` it, later than what the change made
+// of it (`after`), so it wins on the server too
+function undoneVersion(before, after, now) {
+    var back = copyOf(before);
+    back.updated_at = stampAfter(after.updated_at, now);
+    return back;
+}
+
+function reminderKeys(record) {
+    return (record.reminders || []).map(function (r) {
+        return [r.kind, r.minutes || 0, r.days_before || 0, r.at || ""].join("|");
+    }).join(",");
+}
+
+// It can be taken back while nothing else changed the item since (a deleted one leaves the copy
+// once the server has it). Not by updated_at: the server moves one ahead of its own clock.
+function canUndo(current, after) {
+    if (!current)
+        return !!after.deleted_at;
+    return ["title", "name", "notes", "start", "end", "rrule", "date"].every(function (key) { return (current[key] || "") === (after[key] || ""); })
+        && ["done_at", "deleted_at", "all_day", "year_known"].every(function (key) { return !current[key] === !after[key]; })
+        && reminderKeys(current) === reminderKeys(after);
+}
+
+// The bar after ticking or deleting: 'Dokončeno: Nákup', 'Dokončeno: Porada · Další termín: po 30. 11. 9:00'
+function undoLabel(before, after, now, lang) {
+    var title = before.title || before.name || t(lang, "untitled");
+    if (after.deleted_at)
+        return t(lang, "undo_deleted", { title: title });
+    var label = t(lang, "undo_done", { title: title });
+    var m = after.done_at ? null : moments(after);
+    return m ? label + " · " + t(lang, "undo_next", { when: shortPoint(m.start, now, m.allDay, lang).text }) : label;
+}
+
+// Under 'Synchronizovat': what went wrong or the time of the last sync.
+// state: {configured, busy, offline, error, waiting, lastSync (a Date or null)}
+function syncText(state, now, lang) {
+    if (!state.configured)
+        return t(lang, "not_configured");
+    if (state.busy)
+        return t(lang, "syncing");
+    if (state.offline)
+        return t(lang, "offline") + (state.waiting > 0 ? " · " + t(lang, "waiting", { n: state.waiting }) : "");
+    if (state.error || !state.lastSync)
+        return state.error;
+    return t(lang, "synced") + " " + (dayDiff(state.lastSync, now) === 0 ? "" : shortDate(state.lastSync, lang) + " ") + clockOf(state.lastSync);
+}
+
+// What the form shows for an item: {title, day, minutes, endDay, endMinutes, rrule, reminder, notes}.
+// day "": no date, minutes -1: all day, endDay "": no end.
+// keptMinutes, keptEndMinutes: the times to go back to when 'all day' is switched off again
+function itemForm(item) {
+    var form = { title: item.title || "", day: "", minutes: -1, endDay: "", endMinutes: -1, keptMinutes: -1, keptEndMinutes: -1,
+                 rrule: item.rrule || "", reminder: "none", notes: item.notes || "" };
     var m = moments(item);
     if (m) {
         form.day = isoDay(m.start);
         form.minutes = m.allDay ? -1 : m.start.getHours() * 60 + m.start.getMinutes();
+        if (m.end && (m.allDay ? m.end >= m.start : m.end > m.start)) {
+            form.endDay = isoDay(m.end);
+            form.endMinutes = m.allDay ? -1 : m.end.getHours() * 60 + m.end.getMinutes();
+        }
     }
     var first = firstKnownReminder(item.reminders || [], form.minutes >= 0);
     if (first)
@@ -5146,6 +8338,126 @@ function itemForm(item, lang) {
     else if ((item.reminders || []).length > 0)
         form.reminder = "other";
     return form;
+}
+
+function formWith(form, changes) {
+    var next = copyOf(form);
+    for (var key in changes)
+        next[key] = changes[key];
+    return next;
+}
+
+function endBeforeStart(day, minutes, endDay, endMinutes) {
+    return endDay < day || (endDay === day && minutes >= 0 && endMinutes < minutes);
+}
+
+// The end when the start moves to another day and time: as long after it as before.
+// {endDay, endMinutes}; between all day and a time only the days are kept, and the end is an hour later
+function movedEnd(day, minutes, endDay, endMinutes, newDay, newMinutes) {
+    if (!day || !endDay || !newDay)
+        return { endDay: "", endMinutes: -1 };
+    var days = Math.max(0, dayDiff(parseDay(endDay), parseDay(day)));
+    if (newMinutes < 0)
+        return { endDay: isoDay(addDays(parseDay(newDay), days)), endMinutes: -1 };
+    var length = minutes < 0 ? days * 1440 + 60 : Math.max(0, dayDiff(parseDay(endDay), parseDay(day)) * 1440 + endMinutes - minutes);
+    return pointAfter(newDay, newMinutes + length);
+}
+
+function pointAfter(day, minutes) {
+    return { endDay: isoDay(addDays(parseDay(day), Math.floor(minutes / 1440))), endMinutes: minutes % 1440 };
+}
+
+// The form with another start (day "": no date, minutes -1: all day): the end moves along,
+// a reminder of the other kind goes and the repeat doesn't end before the start
+function formWithStart(form, day, minutes) {
+    if (!day)
+        minutes = -1;
+    var next = formWith(form, movedEnd(form.day, form.minutes, form.endDay, form.endMinutes, day, minutes));
+    next.day = day;
+    next.minutes = minutes;
+    if (!day || ((minutes >= 0) !== (form.minutes >= 0) && !validReminder(form.reminder, minutes >= 0)))
+        next.reminder = "none";
+    next.rrule = day && form.rrule ? ruleFrom(form.rrule, day) : "";
+    return next;
+}
+
+// 'All day' switched on or off; off again gives the times it had, else the next full hour
+function formWithAllDay(form, allDay, now) {
+    if (allDay === form.minutes < 0)
+        return form;
+    if (allDay)
+        return formWith(formWithStart(form, form.day, -1), { keptMinutes: form.minutes, keptEndMinutes: form.endMinutes });
+    var minutes = form.keptMinutes >= 0 ? form.keptMinutes : (now.getHours() + 1) % 24 * 60;
+    var day = form.day || dayForClock(minutes, now);
+    var next = formWithStart(form, day, minutes);
+    if (form.endDay && form.keptEndMinutes >= 0 && !endBeforeStart(day, minutes, form.endDay, form.keptEndMinutes)) {
+        next.endDay = form.endDay;
+        next.endMinutes = form.keptEndMinutes;
+    }
+    return next;
+}
+
+// The end added (an hour after the start, or the same day) or taken away
+function formWithEnd(form, on) {
+    if (!on || !form.day)
+        return formWith(form, { endDay: "", endMinutes: -1 });
+    return formWith(form, form.minutes < 0 ? { endDay: form.day, endMinutes: -1 } : pointAfter(form.day, form.minutes + 60));
+}
+
+// Why the form can't be saved yet: "title", "end" (before the start) or ""
+function formProblem(form) {
+    if (String(form.title).trim() === "")
+        return "title";
+    return form.day && form.endDay && endBeforeStart(form.day, form.minutes, form.endDay, form.endMinutes) ? "end" : "";
+}
+
+// ── a new item: the form follows its text until a date is picked by hand (manual) ──
+
+// day: the date when the text names none ("" for none)
+function newForm(text, day, now, lang) {
+    return formWithText({ title: "", day: day, minutes: -1, endDay: "", endMinutes: -1, keptMinutes: -1, keptEndMinutes: -1,
+                          rrule: "", reminder: "none", notes: "", defaultDay: day, manual: false, plain: false }, text, now, lang);
+}
+
+// The text typed as the title of a new item: the day and time in it move the form's
+function formWithText(form, text, now, lang) {
+    if (text === form.title && text !== "")
+        return form;
+    if (form.manual)
+        return formWith(form, { title: text, plain: false });
+    var found = recognize(text, now, lang, form.defaultDay);
+    var date = found.day ? found : { day: form.defaultDay, minutes: -1, endDay: "", endMinutes: -1 };
+    return formWith(form, {
+        title: text, day: date.day, minutes: date.minutes, endDay: date.endDay, endMinutes: date.endMinutes, keptMinutes: -1, keptEndMinutes: -1,
+        rrule: date.day && form.rrule ? ruleFrom(form.rrule, date.day) : "",
+        reminder: date.day && validReminder(form.reminder, date.minutes >= 0) ? form.reminder : "none"
+    });
+}
+
+// The title without the day and time found in it (the whole text when nothing else is left)
+function typedTitle(text, now, lang) {
+    var found = recognize(text, now, lang);
+    return found.day && found.title ? found.title : String(text).trim();
+}
+
+// What was found in the text: 'Zítra 9:00', 'Dnes 14:00–16:00', 'Zítra 22:00 – po 30. 11. 6:00', or ""
+function recognizedLabel(text, now, lang, onDay) {
+    var found = recognize(text, now, lang, onDay);
+    var label = pickedLabel(found.day, found.minutes, now, lang);
+    if (!found.endDay)
+        return label;
+    return label + (found.endDay === found.day ? "–" + clockText(found.endMinutes)
+        : " – " + pickedLabel(found.endDay, found.endMinutes, now, lang));
+}
+
+// The same in the form of a new item; nothing in a title that wasn't typed (plain, from an event)
+function formRecognized(form, now, lang) {
+    return form.plain ? "" : recognizedLabel(form.title, now, lang, form.defaultDay);
+}
+
+// The new item's fields from its form
+function newFields(form, zone, now, lang) {
+    return buildFields(form.plain ? form.title : typedTitle(form.title, now, lang), form.day, form.minutes, form.reminder, zone, form);
 }
 
 // The reminder the window can show and change: the first one matching a choice in its menu
@@ -5175,27 +8487,44 @@ function repeatLabel(rrule, lang) {
     return rule.interval > 1 ? t(lang, "repeat_every_" + rule.freq, { n: rule.interval }) : t(lang, "repeat_" + rule.freq);
 }
 
-// The item saved from the edit window. Everything the window doesn't show stays
-// as it was (created_at, rrule, tz, the other reminders from TickTick).
+// The same with the weekdays and the end: 'Týdně · po, st · do 30. 11. 2026', 'Měsíčně · ještě 5×'
+function repeatText(rrule, lang) {
+    var rule = parseRule(rrule);
+    var parts = [repeatLabel(rrule, lang)];
+    if (rule && rule.freq === "WEEKLY" && rule.byDay.length > 0)
+        parts.push(repeatForm(rrule).weekdays.map(function (wd) { return t(lang, "weekdays")[wd]; }).join(", "));
+    var end = rule ? repeatEndText(isoOrNone(rule.until), rule.count || 0, lang) : "";
+    return parts.concat(end ? [end] : []).join(" · ");
+}
+
+function isoOrNone(date) {
+    return date ? isoDay(date) : "";
+}
+
+// 'do 30. 11. 2026', 'ještě 5×', or "" for a repeat without an end
+function repeatEndText(until, count, lang) {
+    if (count > 0)
+        return t(lang, "times_more", { n: count });
+    return until ? t(lang, "until", { when: formatDate(t(lang, "fmt_date_year"), parseDay(until), lang) }) : "";
+}
+
+// The item saved from the form. Everything the form doesn't show stays as it was (created_at,
+// tz, the other reminders from TickTick).
 function editedItem(item, form, now) {
     var edited = copyOf(item);
     var before = moments(item);
-    var built = buildFields(form.title, form.day, form.minutes, form.reminder === "other" ? "none" : form.reminder, item.tz);
+    var was = itemForm(item);
+    var built = buildFields(form.title, form.day, form.minutes, form.reminder === "other" ? "none" : form.reminder, item.tz, form);
     edited.title = built.title;
-    edited.notes = String(form.notes || "");
-    var sameMoment = before && built.start !== null && before.allDay === built.all_day
-        && (built.all_day ? item.start === built.start : new Date(item.start).getTime() === new Date(built.start).getTime());
-    if (!sameMoment) {
+    edited.notes = built.notes;
+    edited.rrule = built.rrule;
+    // A moment that didn't change keeps the way it was written (another zone's offset, seconds)
+    if (!before || form.day !== was.day || form.minutes !== was.minutes) {
         edited.start = built.start;
         edited.all_day = built.all_day;
-        edited.end = null;
-        if (before && before.end && built.start !== null && before.allDay === built.all_day) {
-            // The same length as before
-            if (built.all_day)
-                edited.end = isoDay(addDays(parseDay(built.start), dayDiff(before.end, before.start)));
-            else
-                edited.end = localIso(new Date(new Date(built.start).getTime() + (before.end - before.start)));
-        }
+        edited.end = built.end;
+    } else if (form.endDay !== was.endDay || form.endMinutes !== was.endMinutes) {
+        edited.end = built.end;
     }
     // Reminders: only the one the window shows is replaced
     var hadTime = before ? !before.allDay : false;
@@ -5410,10 +8739,10 @@ function shownCalendars(calendars) {
     return shown;
 }
 
-// The rows of the events still to come or under way. Only in the day groups (today,
-// tomorrow, the next 7 days): never overdue, and a timetable mustn't flood 'Later'.
-function backgroundRows(calendars, events, now, lang) {
+// The rows of the events still to come or under way, up to the end of the range; never overdue
+function backgroundRows(calendars, events, now, lang, range) {
     var rows = [];
+    var last = rangeEnd(range, now);
     shownCalendars(calendars).forEach(function (calendar) {
         var list = events[calendar.id] ? events[calendar.id].events || [] : [];
         for (var i = 0; i < list.length; i++) {
@@ -5421,7 +8750,7 @@ function backgroundRows(calendars, events, now, lang) {
             if (isOver(item, now))
                 continue;
             var group = groupOf(item, now);
-            if (group !== "today" && group !== "tomorrow" && group !== "week")
+            if (group === "overdue" || group === "nodate" || last && midnight(whenOf(item, now)) > last)
                 continue;
             var label = shortLabel(item, now, lang);
             rows.push({ taskId: item.id, title: item.title, date: label.text, tone: label.tone, note: "",
@@ -5479,11 +8808,20 @@ function eventDetail(calendars, events, key, lang) {
         color: found.calendar.color || "#8F889B",
         title: item.title,
         label: t(lang, "read_only", { calendar: found.calendar.name || "" }),
-        when: eventWhen(item, lang),
+        when: capitalized(eventWhen(item, lang)),
         location: String(found.event.location || "").trim(),
         repeat: found.event.rrule ? repeatLabel(found.event.rrule, lang) : "",
         notes: String(found.event.notes || "").trim()
     };
+}
+
+// The form of a new task made from an event: the same title and time, nothing else (as draftForEvent in the app)
+function eventForm(calendars, events, key, lang) {
+    var found = findEvent(calendars, events, key);
+    if (!found)
+        return null;
+    var form = itemForm(eventItem(found.calendar.id, found.event, lang));
+    return formWith(form, { rrule: "", notes: "", reminder: "none", defaultDay: form.day, manual: true, plain: true });
 }
 
 // ── the calendar ───────────────────────────────────────────────
@@ -5500,6 +8838,406 @@ function monthDays(year, month) {
     return days;
 }
 
+// The items (open, or ticked off for the history) and the events of the shown calendars that
+// touch the days from `from` to `to` (dates), each occurrence of a repeating item on its own:
+// [{item, m, stripe, place, repeating}]
+// background: how far ahead of `now` the events show, one of ranges(true); what is over stays as history
+function occurrencesBetween(items, calendars, events, from, to, now, lang, background) {
+    var found = [];
+    var ahead = rangeEnd(background, now);
+    // A cheap look at the texts first: a day around, as they may be in another time zone
+    var early = isoDay(addDays(from, -1)), late = isoDay(addDays(to, 1));
+    var within = function (record) {
+        var start = record.start.substring(0, 10);
+        var end = record.end ? record.end.substring(0, 10) : start;
+        return start <= late && (end < start ? start : end) >= early;
+    };
+    var touches = function (m) {
+        return midnight(m.start) <= to && lastDay(m) >= from;
+    };
+    for (var id in items) {
+        var item = items[id];
+        if (!item.start || item.deleted_at)
+            continue;
+        var rule = item.done_at || !item.rrule ? null : parseRule(item.rrule);
+        if (!rule && !within(item))
+            continue;
+        var m = moments(item);
+        if (!rule) {
+            if (touches(m))
+                found.push({ item: item, m: m, stripe: "", place: 0, repeating: false });
+            continue;
+        }
+        repeatDays(rule, midnight(m.start), to).map(function (day) { return shiftedTo(m, day); }).filter(touches)
+            .forEach(function (at) { found.push({ item: item, m: at, stripe: "", place: 0, repeating: true }); });
+    }
+    (background === "none" ? [] : shownCalendars(calendars)).forEach(function (calendar) {
+        (events[calendar.id] ? events[calendar.id].events || [] : []).forEach(function (event) {
+            if (!event.start || !within(event))
+                return;
+            var item = eventItem(calendar.id, event, lang);
+            var m = moments(item);
+            if (touches(m) && (!ahead || midnight(m.start) <= ahead))
+                found.push({ item: item, m: m, stripe: calendar.color || "#8F889B", place: calendar.position || 0, repeating: false });
+        });
+    });
+    return found;
+}
+
+// The last day of the moments; an end before the start counts as none
+function lastDay(m) {
+    return midnight(m.end && m.end > m.start ? m.end : m.start);
+}
+
+function isDim(o, now) {
+    return o.stripe !== "" ? endsAt(o.m) <= now : !!o.item.done_at;
+}
+
+function compared(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
+// What is on each day from `from` to `to` ("2026-11-24"), as daysWith in android/…/logic/Calendar.kt:
+// {"2026-11-24": [{itemId, title, time, until, allDay, part, occurrence, done, dim, stripe}]}
+// part: "whole", or "first", "middle", "last" of an item over more days; occurrence: the day of
+// a repeating item's occurrence, else ""; dim: ticked off, or an event that is over
+function daysWith(items, calendars, events, from, to, now, lang, background) {
+    var first = parseDay(from), last = parseDay(to);
+    var days = {};
+    occurrencesBetween(items, calendars, events, first, last, now, lang, background).forEach(function (o) {
+        var m = o.m;
+        var starts = midnight(m.start), ends = lastDay(m);
+        var single = ends - starts === 0;
+        for (var day = starts < first ? first : starts; day <= ends && day <= last; day = addDays(day, 1)) {
+            var part = single ? "whole" : day - starts === 0 ? "first" : day - ends === 0 ? "last" : "middle";
+            var key = isoDay(day);
+            (days[key] = days[key] || []).push({ order: o, entry: {
+                itemId: o.item.id,
+                title: o.item.title,
+                time: m.allDay ? t(lang, "all_day") : part === "whole" ? clockOf(m.start)
+                    : part === "first" ? clockOf(m.start) + " →" : part === "last" ? "→ " + clockOf(m.end) : "→",
+                until: !m.allDay && single && m.end && m.end > m.start ? clockOf(m.end) : "",
+                allDay: m.allDay,
+                part: part,
+                occurrence: o.repeating ? isoDay(starts) : "",
+                done: !!o.item.done_at,
+                dim: isDim(o, now),
+                stripe: o.stripe
+            } });
+        }
+    });
+    var untimed = function (e) { return e.allDay || e.part === "middle" ? 0 : 1; };
+    for (var key in days)
+        days[key] = days[key].sort(function (a, b) {
+            return untimed(a.entry) - untimed(b.entry) || a.order.m.start - b.order.m.start || a.order.place - b.order.place
+                || compared(a.entry.title.toLowerCase(), b.entry.title.toLowerCase());
+        }).map(function (e) { return e.entry; });
+    return days;
+}
+
+// The bars of the week from `monday`, each in the lowest free row (lane): the user's own items first,
+// then the calendars in the user's order, then longer ones before shorter. from, to: 0 = Monday;
+// openLeft, openRight: it goes on before or after this week
+function weekBars(items, calendars, events, monday, now, lang, background) {
+    var first = parseDay(monday), last = addDays(first, 6);
+    var bars = occurrencesBetween(items, calendars, events, first, last, now, lang, background).map(function (o) {
+        var starts = midnight(o.m.start), ends = lastDay(o.m);
+        return { o: o, from: Math.max(0, dayDiff(starts, first)), to: Math.min(6, dayDiff(ends, first)),
+                 openLeft: starts < first, openRight: ends > last };
+    });
+    bars.sort(function (a, b) {
+        return (a.o.stripe !== "" ? 1 : 0) - (b.o.stripe !== "" ? 1 : 0) || a.o.place - b.o.place
+            || (b.to - b.from) - (a.to - a.from) || a.from - b.from
+            || (a.o.m.allDay ? 0 : 1) - (b.o.m.allDay ? 0 : 1) || a.o.m.start - b.o.m.start
+            || compared(a.o.item.title.toLowerCase(), b.o.item.title.toLowerCase());
+    });
+    var taken = [];
+    return bars.map(function (bar) {
+        var lane = 0;
+        var isFree = function (row) {
+            for (var c = bar.from; c <= bar.to; c++)
+                if (row[c])
+                    return false;
+            return true;
+        };
+        while (taken[lane] && !isFree(taken[lane]))
+            lane++;
+        taken[lane] = taken[lane] || [];
+        for (var c = bar.from; c <= bar.to; c++)
+            taken[lane][c] = true;
+        return { itemId: bar.o.item.id, title: bar.o.item.title, from: bar.from, to: bar.to, lane: lane,
+                 openLeft: bar.openLeft, openRight: bar.openRight, done: !!bar.o.item.done_at, dim: isDim(bar.o, now),
+                 stripe: bar.o.stripe };
+    });
+}
+
+// What of a week's bars fits in `rows` rows: {shown, more: [{count, own}] for each day}. A day with
+// more than that has '+N' in the last row, so a bar there that touches such a day is hidden on all
+// its days and counted on each of them. own: some of the hidden are the user's own
+function fitWeek(bars, rows) {
+    var over = [0, 1, 2, 3, 4, 5, 6].map(function (day) {
+        return bars.some(function (b) { return b.lane >= rows && b.from <= day && day <= b.to; });
+    });
+    var hides = function (b) {
+        return b.lane >= rows || (b.lane === rows - 1 && over.slice(b.from, b.to + 1).indexOf(true) >= 0);
+    };
+    return {
+        shown: bars.filter(function (b) { return !hides(b); }),
+        more: over.map(function (_, day) {
+            var here = bars.filter(function (b) { return hides(b) && b.from <= day && day <= b.to; });
+            return { count: here.length, own: here.some(function (b) { return b.stripe === ""; }) };
+        })
+    };
+}
+
+// The text on a calendar's colour, dark or white, whichever has the higher contrast (WCAG; as darkTextOn in the app)
+function textOn(color) {
+    var luminance = function (hex) {
+        var parts = [1, 3, 5].map(function (i) {
+            var c = parseInt(hex.substr(i, 2), 16) / 255;
+            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+    };
+    var fill = luminance(color) + 0.05;
+    return fill / (luminance("#101014") + 0.05) >= 1.05 / fill ? "#101014" : "#FFFFFF";
+}
+
+// Too small for titles: the colours of up to three dots under each day ("" for the user's own items)
+function weekDots(bars) {
+    return [0, 1, 2, 3, 4, 5, 6].map(function (day) {
+        var colors = [];
+        bars.forEach(function (b) {
+            if (b.from <= day && day <= b.to && colors.length < 3 && colors.indexOf(b.stripe) < 0)
+                colors.push(b.stripe);
+        });
+        return colors;
+    });
+}
+
+// The Mondays of the weeks of a month: ["2026-11-30", …]
+function monthWeeks(year, month) {
+    var weeks = [];
+    var last = new Date(year, month, 0);
+    for (var day = parseDay(monthDays(year, month)[0].day); day <= last; day = addDays(day, 7))
+        weeks.push(isoDay(day));
+    return weeks;
+}
+
+// The rows of an open day, the ticked-off ones last: [{taskId, title, note, date, tone, stripe, done, dim, canTick}]
+// canTick: of a repeating item only its next occurrence, or a tick to take off
+function dayRows(items, calendars, events, day, now, lang, background) {
+    var rows = (daysWith(items, calendars, events, day, day, now, lang, background)[day] || []).map(function (e) {
+        var item = items[e.itemId], found = e.stripe !== "" ? findEvent(calendars, events, e.itemId) : null;
+        var event = e.stripe !== "";
+        return {
+            taskId: e.itemId,
+            title: e.title,
+            note: event ? [found ? found.calendar.name || "" : "", e.dim ? t(lang, "over") : ""].filter(String).join(" · ")
+                : e.done ? "" : String(item.notes || "").split("\n")[0].trim(),
+            date: e.done ? t(lang, "done_lower") : e.until ? e.time + "–" + e.until : e.time,
+            tone: !event && !e.done && parseDay(day) < midnight(now) ? "overdue" : "",
+            stripe: e.stripe,
+            done: e.done,
+            dim: e.dim,
+            canTick: !event && (e.done || e.occurrence === "" || e.occurrence === isoDay(moments(item).start))
+        };
+    });
+    return rows.filter(function (r) { return !r.done; }).concat(rows.filter(function (r) { return r.done; }));
+}
+
+// 'Úterý 5. ledna', 'Pondělí 24. listopadu · dnes'
+function dayTitle(day, now, lang) {
+    return capitalized(longDate(parseDay(day), lang)) + (day === isoDay(now) ? " · " + t(lang, "days_0") : "");
+}
+
+// The add field of an open day: 'Přidat na úterý 5. ledna…'
+function addOnText(day, lang) {
+    var date = parseDay(day);
+    return formatDate(t(lang, "add_on")[(date.getDay() + 6) % 7], date, lang);
+}
+
 function monthTitle(year, month, lang) {
     return capitalized(formatDate(t(lang, "fmt_month_title"), new Date(year, month - 1, 1), lang));
+}
+
+// ── managing the background calendars ──────────────────────────────
+// They live on the server and change only with a connection. A calendar's form:
+// {id ("" for a new one), fromFile, url, name, color, palette, fileName}
+
+// The fixed colours (calendarColors in server/calendars.go), named in color_names
+var CALENDAR_COLORS = ["#2FA39A", "#E08A3C", "#C26ACF", "#5BB8E8", "#6DAE4F", "#D9605A", "#C9A43A", "#8F889B",
+    "#5C7FD6", "#9A7BE0", "#A5B93B", "#A9795A", "#B04A6E", "#E89A86", "#6CCBA0", "#B5A2E6"];
+var MAX_CALENDAR_SIZE = 5 * 1024 * 1024;
+
+// In the user's order
+function managedCalendars(calendars) {
+    return Object.keys(calendars).map(function (id) { return calendars[id]; })
+        .filter(function (calendar) { return !calendar.deleted_at; })
+        .sort(function (a, b) {
+            return (a.position || 0) - (b.position || 0) || compared(a.created_at || "", b.created_at || "") || compared(a.id, b.id);
+        });
+}
+
+// 'Zobrazeno 3 ze 4'
+function calendarsShown(calendars, lang) {
+    var list = managedCalendars(calendars);
+    var shown = list.filter(function (calendar) { return !calendar.hidden; }).length;
+    return list.length === 0 ? t(lang, "no_calendars") : t(lang, "calendars_shown", { n: shown, total: list.length }, shown);
+}
+
+// 'právě teď', 'před 5 min', 'před 2 h', 'dnes 6:00', '28. 11.' (as in the app)
+function agoText(at, now, lang) {
+    var minutes = Math.floor((now.getTime() - at.getTime()) / 60000);
+    var diff = dayDiff(now, at);
+    if (minutes < 1)
+        return t(lang, "just_now");
+    if (minutes < 60)
+        return t(lang, "minutes_ago", { n: minutes });
+    if (minutes < 6 * 60)
+        return t(lang, "hours_ago", { n: Math.floor(minutes / 60) });
+    if (diff === 0 || diff === 1)
+        return t(lang, diff === 0 ? "today_lower" : "yesterday_lower") + " " + clockOf(at);
+    return shortDate(at, lang);
+}
+
+function calendarError(code, lang) {
+    var key = "calendar_error_" + code;
+    return t(lang, TEXTS.en[key] ? key : "calendar_error_other");
+}
+
+// 'Aktualizováno před 12 min', 'Nahraný soubor · 28. 11.', 'Adresa neodpovídá · další pokus za hodinu'
+function calendarState(calendar, now, lang) {
+    var isUrl = calendar.source === "url";
+    if (calendar.error_code)
+        return calendarError(calendar.error_code, lang) + (isUrl ? " · " + t(lang, "retry_in_an_hour") : "");
+    var fetched = calendar.last_fetch_at ? new Date(calendar.last_fetch_at) : null;
+    if (!isUrl)
+        return t(lang, "uploaded_file") + (fetched ? " · " + shortDate(fetched, lang) : "");
+    return fetched ? capitalized(t(lang, "updated", { ago: agoText(fetched, now, lang) })) : "";
+}
+
+function calendarRows(calendars, now, lang) {
+    return managedCalendars(calendars).map(function (calendar) {
+        return { calendarId: calendar.id, name: calendar.name || "", color: calendar.color || "#8F889B",
+                 state: calendarState(calendar, now, lang), failed: !!calendar.error_code, shown: !calendar.hidden };
+    });
+}
+
+// The ids after moving one to another place, or null when nothing moves
+function movedCalendar(calendars, id, to) {
+    var ids = managedCalendars(calendars).map(function (calendar) { return calendar.id; });
+    var from = ids.indexOf(id);
+    if (from < 0 || to < 0 || to >= ids.length || to === from)
+        return null;
+    ids.splice(to, 0, ids.splice(from, 1)[0]);
+    return ids;
+}
+
+// The calendars with positions by the ids
+function withOrder(calendars, ids) {
+    var out = {};
+    Object.keys(calendars).forEach(function (id) {
+        var at = ids.indexOf(id);
+        out[id] = at < 0 ? calendars[id] : formWith(calendars[id], { position: at + 1 });
+    });
+    return out;
+}
+
+// The first fixed colour no calendar has yet (as the server picks one)
+function freeColor(calendars) {
+    var list = managedCalendars(calendars);
+    var used = list.map(function (calendar) { return String(calendar.color).toUpperCase(); });
+    var free = CALENDAR_COLORS.filter(function (color) { return used.indexOf(color) < 0; });
+    return free.length > 0 ? free[0] : CALENDAR_COLORS[list.length % CALENDAR_COLORS.length];
+}
+
+function calendarForm(calendars, id) {
+    var calendar = id ? calendars[id] : null;
+    if (!calendar)
+        return { id: "", fromFile: false, url: "", name: "", color: freeColor(calendars), palette: null, fileName: "" };
+    return { id: calendar.id, fromFile: calendar.source !== "url", url: calendar.url || "", name: calendar.name || "",
+             color: calendar.color || "#8F889B", palette: calendar.palette || null, fileName: "" };
+}
+
+// The colours to pick from: [{color, palette, name}]; a calendar's colour from the phone's wallpaper comes first
+function calendarColors(calendar, lang) {
+    var fixed = CALENDAR_COLORS.map(function (color, i) { return { color: color, palette: null, name: t(lang, "color_names")[i] }; });
+    return calendar && calendar.palette
+        ? [{ color: calendar.color, palette: calendar.palette, name: t(lang, "wallpaper_color", { place: calendar.palette, total: 16 }) }].concat(fixed)
+        : fixed;
+}
+
+function sameColor(choice, form) {
+    return (choice.palette || null) === (form.palette || null) && choice.color.toUpperCase() === form.color.toUpperCase();
+}
+
+function calendarFormReady(form) {
+    return form.id !== "" || (form.fromFile ? form.fileName !== "" : form.url.trim() !== "");
+}
+
+// What to send for a new calendar (a file goes in the body, these in the address)
+function newCalendarFields(form) {
+    var fields = { color: form.color };
+    if (form.name.trim() !== "")
+        fields.name = form.name.trim();
+    if (form.fromFile)
+        fields.filename = form.fileName;
+    else
+        fields.url = form.url.trim();
+    return fields;
+}
+
+// What an edit changed; {} when nothing did
+function calendarChanges(form, calendar) {
+    var fields = {};
+    if (form.name.trim() !== "" && form.name.trim() !== calendar.name)
+        fields.name = form.name.trim();
+    if (!sameColor({ color: calendar.color || "#8F889B", palette: calendar.palette }, form)) {
+        fields.color = form.color;
+        if (form.palette)
+            fields.palette = form.palette;
+    }
+    if (calendar.source === "url" && form.url.trim() !== (calendar.url || ""))
+        fields.url = form.url.trim();
+    return fields;
+}
+
+// A refused change in words, and the field it is about: "source", "name", "color" or ""
+function calendarProblem(problem, lang) {
+    if (problem.status === 0)
+        return { field: "", text: t(lang, "needs_server") };
+    if (problem.code === "invalid_color")
+        return { field: "color", text: t(lang, "color_unsupported") };
+    if (!problem.code)
+        return { field: "", text: t(lang, "error", { error: problem.status + (problem.text ? " " + problem.text : "") }) };
+    return { field: ["invalid_url", "unreachable", "http_status", "not_ical", "too_large", "too_many_events"].indexOf(problem.code) >= 0 ? "source"
+                    : ["invalid_name", "name_taken"].indexOf(problem.code) >= 0 ? "name" : "",
+             text: calendarError(problem.code, lang) };
+}
+
+// The code of the server's answer to a refused change: {"detail": …, "code": "name_taken"}
+function problemCode(text) {
+    try {
+        return JSON.parse(text).code || "";
+    } catch (e) {
+        return "";
+    }
+}
+
+// A text's size in UTF-8
+function byteLength(text) {
+    var size = 0;
+    for (var i = 0; i < text.length; i++) {
+        var unit = text.charCodeAt(i);
+        size += unit < 0x80 ? 1 : unit < 0x800 || unit >= 0xd800 && unit < 0xe000 ? 2 : 3;
+    }
+    return size;
+}
+
+// The name a calendar gets from a file: its X-WR-CALNAME, else the file's name without .ics
+function calendarNameOf(ics, fileName) {
+    var line = ics.replace(/\r?\n[ \t]/g, "").split(/\r?\n/).filter(function (l) { return /^X-WR-CALNAME/i.test(l); })[0] || "";
+    var name = line.slice(line.indexOf(":") + 1).trim().replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\n/g, " ").replace(/\\\\/g, "\\");
+    return line.indexOf(":") >= 0 && name !== "" ? name : fileName.slice(fileName.lastIndexOf("/") + 1).replace(/\.ics$/i, "").trim();
 }

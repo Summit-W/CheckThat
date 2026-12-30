@@ -18,9 +18,11 @@ import Soup from 'gi://Soup?version=3.0';
 import * as Logic from './logic.js';
 
 const TIMEOUT = 15;          // seconds before a request counts as unanswered
+const SLOW_TIMEOUT = 45;     // the same where the server itself downloads a calendar
 const INTERVAL = 60;         // seconds between syncs
 const TICK_DELAY = 300;      // ms a ticked row stays, so the tick can be seen
 const NOTICE_TIME = 10;      // seconds a notice stays
+const UNDO_TIME = 6000;      // ms a ticked or deleted item can be taken back
 
 export function defaultDataDir() {
     return GLib.build_filenamev([GLib.get_user_data_dir(), 'checkthat', 'data']);
@@ -28,10 +30,11 @@ export function defaultDataDir() {
 
 export class Store {
     // dataDir: where the local copies live; now: a clock (the tests pass their own)
-    constructor({dataDir = defaultDataDir(), lang = 'en', showBackground = true, zone = Logic.systemZone()} = {}) {
+    constructor({dataDir = defaultDataDir(), lang = 'en', zone = Logic.systemZone()} = {}) {
         this.dataDir = dataDir;
         this.lang = lang;
-        this.showBackground = showBackground;
+        // How far ahead the tasks, their background events and the calendar's ones show (Logic.ranges)
+        this.ranges = {tasks: 'all', background: 'week', calendar: 'all'};
         this.zone = zone;
         this.serverUrl = '';
         this.token = '';
@@ -46,7 +49,9 @@ export class Store {
         this.offline = false;
         this.error = '';
         this.notice = '';
-        this.lastUpdate = '';
+        this.lastSync = null;      // a Date
+        this.undo = null;          // {kind, before, after, text}: what the bar offers to take back
+        this.onUndo = null;        // the view's, called when that changes
         this.counts = {overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0};
         this.countdownsToday = 0;
         this.rows = [];            // what the task list shows (Logic.visibleRows)
@@ -88,6 +93,12 @@ export class Store {
         return this.error;
     }
 
+    // Under 'Synchronizovat' in the settings
+    get syncText() {
+        return Logic.syncText({configured: this.configured, busy: this.busy, offline: this.offline, error: this.error,
+            waiting: this.waitingCount, lastSync: this.lastSync}, new Date(), this.lang);
+    }
+
     // fn() after anything shown changed; returns an id for disconnect()
     connect(fn) {
         this._listeners.push(fn);
@@ -126,10 +137,8 @@ export class Store {
         this.rebuild(true);
     }
 
-    setShowBackground(show) {
-        if (show === this.showBackground)
-            return;
-        this.showBackground = show;
+    setRanges(ranges) {
+        this.ranges = ranges;
         this.rebuild(true);
     }
 
@@ -187,6 +196,8 @@ export class Store {
         this.collapsed = saved.collapsed || {};
         this.offline = false;
         this.error = '';
+        this.lastSync = null;
+        this._dropUndo();
         this.rebuild(true);
         this.refresh();
     }
@@ -199,16 +210,27 @@ export class Store {
         const now = new Date();
         const countdownList = Logic.countdownRows(this.cache.countdowns, now, this.lang);
         this.countdownsToday = countdownList.filter(row => row.days === 0).length;
-        const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.showBackground);
+        const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.ranges.tasks, this.ranges.background);
         this.counts = Logic.groupCounts(list);
         const rows = Logic.visibleRows(list, this.collapsed);
-        const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.lastUpdate, this.configured]);
+        const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.syncText, this.configured,
+            this.calendarContent?.()]);
         if (!force && signature === this._signature)
             return;
         this._signature = signature;
         this.rows = rows;
         this.countdownList = countdownList;
         this._changed();
+    }
+
+    // The calendar: a week's bars and a day's rows (calendarContent(), from the view, says what
+    // of it is shown, so that rebuild() knows when it changed)
+    weekBars(monday) {
+        return Logic.weekBars(this.cache.items, this.cache.calendars, this.events, monday, new Date(), this.lang, this.ranges.calendar);
+    }
+
+    dayRows(day) {
+        return Logic.dayRows(this.cache.items, this.cache.calendars, this.events, day, new Date(), this.lang, this.ranges.calendar);
     }
 
     toggleGroup(group) {
@@ -247,9 +269,11 @@ export class Store {
     }
 
     deleteItem(id) {
-        if (!this.cache.items[id])
+        const item = this.cache.items[id];
+        if (!item)
             return;
-        this._put(Logic.deletedVersion(this.cache.items[id], new Date()));
+        this._put(Logic.deletedVersion(item, new Date()));
+        this._offerUndo('items', item);
         this.rebuild();
         this.refresh();
     }
@@ -259,11 +283,22 @@ export class Store {
         if (!item)
             return;
         this._put(Logic.doneVersion(item, new Date()));
+        this._offerUndo('items', item);
         // The row goes a moment later, so the tick can be seen
         this._later(TICK_DELAY, () => {
             this.rebuild();
             this.refresh();
         });
+    }
+
+    // The tick of a finished item taken off, in the calendar
+    reopen(id) {
+        if (!this.cache.items[id])
+            return;
+        this._dropUndo();  // (it offered to take back the same tick)
+        this._put(Logic.reopenedVersion(this.cache.items[id], new Date()));
+        this.rebuild();
+        this.refresh();
     }
 
     // From the countdown page; false when it lacks a name or a date
@@ -289,10 +324,47 @@ export class Store {
     }
 
     deleteCountdown(id) {
-        if (!this.cache.countdowns[id])
+        const cd = this.cache.countdowns[id];
+        if (!cd)
             return;
-        this._put(Logic.deletedVersion(this.cache.countdowns[id], new Date()), 'countdowns');
+        this._put(Logic.deletedVersion(cd, new Date()), 'countdowns');
+        this._offerUndo('countdowns', cd);
         this.rebuild();
+        this.refresh();
+    }
+
+    // ── taking a change back ─────────────────────────────────────
+
+    // For six seconds, or until the next change that can be taken back
+    _offerUndo(kind, before) {
+        const after = this.cache[kind][before.id];
+        this._dropUndo();
+        this.undo = {kind, before, after, text: Logic.undoLabel(before, after, new Date(), this.lang)};
+        this._undoSource = this._later(UNDO_TIME, () => {
+            this._undoSource = null;
+            this._dropUndo();
+        });
+        this.onUndo?.();
+    }
+
+    _dropUndo() {
+        this.undo = null;
+        if (this._undoSource)
+            this._remove(this._undoSource);
+        this._undoSource = null;
+        this.onUndo?.();
+    }
+
+    // The record as it was before; not when something else changed it since
+    takeBack() {
+        const undo = this.undo;
+        if (!undo)
+            return;
+        this._dropUndo();
+        const current = this.cache[undo.kind][undo.before.id];
+        if (Logic.canUndo(current, undo.after))
+            this._put(Logic.undoneVersion(undo.before, undo.after, new Date()), undo.kind);
+        this.rebuild(true);
         this.refresh();
     }
 
@@ -303,27 +375,85 @@ export class Store {
         return Logic.eventDetail(this.cache.calendars, this.events, key, this.lang);
     }
 
-    // Hidden everywhere: a setting kept on the server
+    // Hidden everywhere, from an event's detail: the same as its switch turned off
     hideCalendar(id) {
-        if (!this.cache.calendars[id])
-            return;
-        this.request('POST', `/api/v1/calendars/${encodeURIComponent(id)}`, {hidden: true}, calendar => {
-            if (calendar && calendar.id === id)
-                this.cache.calendars[id] = calendar;
-            else
-                this.cache.calendars[id].hidden = true;
+        this.setCalendarShown(id, false, problem => {
+            if (problem)
+                this.notify(Logic.t(this.lang, 'hide_failed', {error: Logic.calendarProblem(problem, this.lang).text}));
+        });
+    }
+
+    // Changes on the server; done(problem) with null when it went well
+    _sendCalendar(method, path, body, done, type) {
+        this.request(method, `/api/v1/calendars${path}`, body, answer => {
+            for (const calendar of answer.calendars ?? [answer]) {
+                if (calendar.deleted_at)
+                    delete this.cache.calendars[calendar.id];
+                else
+                    this.cache.calendars[calendar.id] = calendar;
+            }
             this.save();
             this.rebuild(true);
+            done(null);
+            this.refresh();  // (its events)
         }, problem => {
-            this.notify(Logic.t(this.lang, 'hide_failed', {
-                error: problem.status === 0 ? Logic.t(this.lang, 'offline') : problem.status + (problem.text ? ` ${problem.text}` : ''),
-            }));
+            done(problem);
+            if (problem.status === 0)
+                this.refresh();  // (the server may have taken it all the same)
+        }, {type, slow: true});
+    }
+
+    addCalendar(form, file, done) {
+        const fields = Logic.newCalendarFields(form);
+        if (form.fromFile) {
+            const query = Object.entries(fields).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
+            this._sendCalendar('POST', `?${query}`, file, done, 'text/calendar; charset=utf-8');
+        } else {
+            this._sendCalendar('POST', '', fields, done);
+        }
+    }
+
+    changeCalendar(id, changes, done) {
+        this._sendCalendar('POST', `/${encodeURIComponent(id)}`, changes, done);
+    }
+
+    setCalendarShown(id, shown, done) {
+        this.changeCalendar(id, {hidden: !shown}, done);
+    }
+
+    uploadCalendar(id, file, done) {
+        this._sendCalendar('PUT', `/${encodeURIComponent(id)}/file`, file, done, 'text/calendar; charset=utf-8');
+    }
+
+    refreshCalendar(id, done) {
+        this._sendCalendar('POST', `/${encodeURIComponent(id)}/refresh`, {}, done);
+    }
+
+    deleteCalendar(id, done) {
+        this._sendCalendar('DELETE', `/${encodeURIComponent(id)}`, undefined, done);
+    }
+
+    // Shown at once; back in the old order when the server doesn't take it
+    orderCalendars(ids, done) {
+        const before = Logic.managedCalendars(this.cache.calendars).map(calendar => calendar.id);
+        const order = to => {
+            this.cache.calendars = Logic.withOrder(this.cache.calendars, to);
+            this.save();
+            this.rebuild(true);
+        };
+        order(ids);
+        this._sendCalendar('PUT', '/order', {ids}, problem => {
+            // Not over a newer order
+            if (problem && Logic.managedCalendars(this.cache.calendars).map(calendar => calendar.id).join() === ids.join())
+                order(before);
+            done(problem);
         });
     }
 
     // ── talking to the server ───────────────────────────────────
 
-    request(method, path, body, done, failed) {
+    // type: the body is a file's text of that type; slow: the server may take longer
+    request(method, path, body, done, failed, {type = '', slow = false} = {}) {
         let message = null;
         try {
             GLib.Uri.parse(this.serverUrl, GLib.UriFlags.NONE);
@@ -337,16 +467,23 @@ export class Store {
         }
         message.request_headers.append('Authorization', `Bearer ${this.token}`);
         if (body !== undefined) {
-            const bytes = new TextEncoder().encode(JSON.stringify(body));
-            message.set_request_body_from_bytes('application/json', new GLib.Bytes(bytes));
+            const bytes = new TextEncoder().encode(type ? body : JSON.stringify(body));
+            message.set_request_body_from_bytes(type || 'application/json', new GLib.Bytes(bytes));
         }
         const cancellable = new Gio.Cancellable();
         this._cancellables.add(cancellable);
         const round = this._round;
-        this._session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
+        if (slow)
+            this._slowSession ??= new Soup.Session({timeout: SLOW_TIMEOUT});
+        (slow ? this._slowSession : this._session).send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
             this._cancellables.delete(cancellable);
-            if (this._destroyed || round !== this._round)
+            if (this._destroyed)
                 return;
+            if (round !== this._round) {
+                if (slow)
+                    failed({status: 0, text: ''});  // (a form waits for it)
+                return;
+            }
             let bytes;
             try {
                 bytes = session.send_and_read_finish(result);
@@ -358,7 +495,7 @@ export class Store {
             const data = bytes.get_data();
             const text = data ? new TextDecoder().decode(data) : '';
             if (status >= 300) {
-                failed({status, text: text.trim().slice(0, 200)});
+                failed({status, text: text.trim().slice(0, 200), code: Logic.problemCode(text)});
                 return;
             }
             let value;
@@ -398,7 +535,7 @@ export class Store {
         if (!problem) {
             this.offline = false;
             this.error = '';
-            this.lastUpdate = Logic.clockOf(new Date());
+            this.lastSync = new Date();
         } else if (problem.status === 0) {
             this.offline = true;
         } else {
@@ -418,7 +555,7 @@ export class Store {
         }
     }
 
-    // For the tests: fn() once nothing is on its way
+    // fn() once nothing is on its way
     whenIdle(fn) {
         if (!this.busy)
             fn();
@@ -472,6 +609,7 @@ export class Store {
             cancellable.cancel();
         this._cancellables.clear();
         this._session.abort();
+        this._slowSession?.abort();
         this._listeners = [];
     }
 }

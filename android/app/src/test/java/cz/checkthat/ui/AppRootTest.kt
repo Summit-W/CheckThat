@@ -7,8 +7,10 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -31,6 +33,14 @@ import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.Tx
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -77,10 +87,12 @@ class AppRootTest {
     private fun waitFor(text: String) = compose.waitUntil(5000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     private fun waitForPage() = compose.waitUntil(5000) { compose.onAllNodesWithContentDescription(T.settings).fetchSemanticsNodes().isNotEmpty() }
     private fun tab(name: String) = compose.onNode(hasText(name).and(hasClickAction())).performClick()
+    /** The list of the page (the pages themselves scroll sideways) */
+    private fun list() = compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
     private fun openCalendars() = compose.onNodeWithContentDescription(T.backgroundCalendars).performClick()
 
     @Test fun tabsKeepTheirPlace() {
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(35)
+        list().performScrollToIndex(35)
         compose.waitForIdle()
         compose.onNodeWithText("Úkol 0").assertDoesNotExist()
         tab(T.countdowns)
@@ -100,8 +112,64 @@ class AppRootTest {
         compose.onNodeWithText("Úkol", substring = true).assertDoesNotExist()
     }
 
+    /** The page follows the finger and one header stands over both; past the middle it is the other page's. */
+    @Test fun swipingBetweenThePages() {
+        compose.mainClock.advanceTimeBy(1000)  // (the pages beside are ready)
+        compose.waitForIdle()
+        val settings = compose.onNodeWithContentDescription(T.settings).getUnclippedBoundsInRoot()
+        waitFor(T.offlineLong)
+        val root = compose.onRoot()
+        root.performTouchInput { down(Offset(width * .9f, height * .5f)) }
+        fun to(x: Float, name: String) {
+            root.performTouchInput { moveTo(Offset(width * x, height * .5f)); advanceEventTime(200) }
+            compose.waitForIdle()
+            root.captureRoboImage("build/outputs/roborazzi/prejeti-$name.png")
+        }
+        to(.8f, "0")
+        to(.6f, "1-odjezd")
+        compose.onNodeWithText(T.offlineLong).assertExists()
+        compose.onNodeWithContentDescription(T.backgroundCalendars).assertDoesNotExist()
+        to(.2f, "2-prijezd")
+        compose.onNodeWithText(T.offlineLong).assertDoesNotExist()
+        compose.onAllNodesWithText(T.allDay.lowercase()).assertCountEquals(0)
+        compose.onNodeWithContentDescription(T.backgroundCalendars).assertExists()
+        assertEquals(settings, compose.onNodeWithContentDescription(T.settings).getUnclippedBoundsInRoot())
+        root.performTouchInput { up() }
+        compose.waitForIdle()
+        root.captureRoboImage("build/outputs/roborazzi/prejeti-3-kalendar.png")
+        // On to Countdowns, where the tile goes away
+        root.performTouchInput { down(Offset(width * .9f, height * .5f)); moveTo(Offset(width * .8f, height * .5f)) }
+        to(.55f, "4-bez-dlazdice")
+        to(.1f, "5-odpocty")
+        root.performTouchInput { up() }
+        waitFor(T.noCountdowns)
+        compose.onNodeWithContentDescription(T.backgroundCalendars).assertDoesNotExist()
+        compose.onNodeWithContentDescription(T.newCountdown).assertExists()
+    }
+
+    /** Over an open day the finger does not leave the calendar; Back closes only what is on the screen. */
+    @Test fun openDayStaysPut() {
+        tab(T.calendar)
+        compose.waitForIdle()
+        compose.onAllNodesWithText("15").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(T.close).assertExists()
+        compose.onNodeWithContentDescription(T.backgroundCalendars).assertExists()
+        tab(T.agenda)
+        waitFor("Úkol 0")
+        assertFalse(back.hasEnabledCallbacks())
+        tab(T.calendar)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(T.close).assertExists()
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(T.close).assertDoesNotExist()
+    }
+
     @Test fun openTabGoesBackToTheStart() {
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(35)
+        list().performScrollToIndex(35)
         compose.onNodeWithText("Úkol 0").assertDoesNotExist()
         tab(T.agenda)
         waitFor("Úkol 0")
@@ -111,7 +179,7 @@ class AppRootTest {
         val month = T.months[YearMonth.from(today.with(DayOfWeek.MONDAY).plusDays(3)).monthValue - 1].capitalized()
         tab(T.calendar)
         waitFor(month)
-        val days = compose.onNode(hasScrollToIndexAction())
+        val days = list()
         days.performScrollToIndex(5)
         compose.onAllNodesWithText("15").onFirst().performClick()
         compose.waitForIdle()

@@ -56,6 +56,32 @@ import cz.checkthat.widget.Widgets
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.toOffset
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** What the app was opened for from outside: a new item (also from shared text), an item or a countdown (from a reminder), a tab. */
 sealed interface Request {
@@ -116,7 +142,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val icon: Int) {
+/** The main pages, from left to right */
+internal enum class Tab(val icon: Int) {
     Agenda(R.drawable.ic_agenda),
     Calendar(R.drawable.ic_calendar),
     Countdowns(R.drawable.ic_countdown);
@@ -129,7 +156,7 @@ private enum class Tab(val icon: Int) {
 }
 
 /** The whole screens, in the order one opens from another. */
-private enum class Screen { Setup, Tabs, Calendars, Settings, Server, WidgetLook, AgendaRange }
+private enum class Screen { Setup, Tabs, Calendars, Settings, Server, WidgetLook, Visibility, VisibilityOf }
 
 @Composable
 internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
@@ -137,7 +164,11 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     var screen by rememberSaveable { mutableStateOf(if (repo.isConfigured) Screen.Tabs else Screen.Setup) }
     // Where the lists of the tabs are scrolled to
     val tabs = rememberSaveableStateHolder()
-    var tab by rememberSaveable { mutableStateOf(Tab.Agenda) }
+    val pager = rememberPagerState { Tab.entries.size }
+    val tab = Tab.entries[pager.currentPage]
+    // The one header above them; a page opened before stays in it until it says what is new
+    val tops = remember { mutableStateMapOf<Tab, PageTop>() }
+    val scope = rememberCoroutineScope()
     // Taps on the page that is already open
     val again = remember { Tab.entries.associateWith { MutableSharedFlow<Unit>(extraBufferCapacity = 1) } }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -152,6 +183,7 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     // edits, as the other forms); saved only once confirmed
     var sharedTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var sharedNotes by rememberSaveable { mutableStateOf("") }
+    var visibilityOf by rememberSaveable { mutableStateOf(ShownIn.AppAgenda) }
     val context = LocalContext.current
     if (screen != Screen.Setup) LaunchedEffect(Unit) {
         requests.collect { request ->
@@ -161,9 +193,9 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
                 is Request.New -> { adding = true; addingDay = request.day?.toString() }
                 is Request.Share -> { sharedTitle = request.shared.title; sharedNotes = request.shared.notes }
                 is Request.OpenItem -> editingId = request.id
-                is Request.OpenCountdown -> { tab = Tab.Countdowns; countdownSheet = request.id }
-                is Request.Calendar -> { tab = Tab.Calendar; request.day?.let { calendarDay = it.toString() } }
-                Request.Countdowns -> tab = Tab.Countdowns
+                is Request.OpenCountdown -> { pager.requestScrollToPage(Tab.Countdowns.ordinal); countdownSheet = request.id }
+                is Request.Calendar -> { pager.requestScrollToPage(Tab.Calendar.ordinal); request.day?.let { calendarDay = it.toString() } }
+                Request.Countdowns -> pager.requestScrollToPage(Tab.Countdowns.ordinal)
                 null -> {}
             }
             if (request != null) requests.value = null
@@ -198,23 +230,17 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
             Screen.Setup -> SetupScreen(repo, onDone = { screen = Screen.Tabs })
             Screen.Calendars -> BackgroundCalendarsScreen(repo, onBack = { screen = Screen.Tabs })
             Screen.Settings -> SettingsScreen(repo, onBack = { screen = Screen.Tabs }, onServer = { screen = Screen.Server },
-                onLook = { screen = Screen.WidgetLook }, onAgendaRange = { screen = Screen.AgendaRange })
+                onLook = { screen = Screen.WidgetLook }, onVisibility = { screen = Screen.Visibility })
             Screen.Server -> ServerScreen(repo, onBack = { screen = Screen.Settings })
             Screen.WidgetLook -> WidgetLookScreen(onBack = { screen = Screen.Settings })
-            Screen.AgendaRange -> AgendaRangeScreen(onBack = { screen = Screen.Settings })
+            Screen.Visibility -> VisibilityScreen(repo, onBack = { screen = Screen.Settings }) { visibilityOf = it; screen = Screen.VisibilityOf }
+            Screen.VisibilityOf -> VisibilityOfScreen(repo, visibilityOf, onBack = { screen = Screen.Visibility })
             Screen.Tabs -> Scaffold(
                 containerColor = colors.surface,
                 bottomBar = {
-                    NavigationBar(containerColor = colors.surfaceContainer) {
-                        Tab.entries.forEach { t ->
-                            NavigationBarItem(
-                                selected = tab == t, onClick = { if (tab == t) again.getValue(t).tryEmit(Unit) else tab = t },
-                                modifier = if (tab == t) Modifier.semantics { onClick(if (t == Tab.Calendar) T.goToThisWeek else T.goToStart, null) } else Modifier,
-                                icon = { Icon(painterResource(t.icon), null, Modifier.size(22.dp)) },
-                                label = { Text(t.label, fontSize = 12.sp) },
-                                colors = NavigationBarItemDefaults.colors(indicatorColor = colors.secondaryContainer),
-                            )
-                        }
+                    TabBar(pager) { t ->
+                        if (pager.targetPage == t.ordinal) again.getValue(t).tryEmit(Unit)
+                        else scope.launch { pager.animateScrollToPage(t.ordinal, animationSpec = appearing()) }
                     }
                 },
                 floatingActionButton = {
@@ -231,16 +257,34 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
                     ) { Icon(painterResource(R.drawable.ic_add), if (tab == Tab.Countdowns) T.newCountdown else T.newItem, Modifier.size(26.dp)) }
                 },
             ) { padding ->
-                val modifier = Modifier.padding(padding)
-                AnimatedContent(tab, label = "tab", transitionSpec = { fadeThrough() }) { shown -> tabs.SaveableStateProvider(shown) { when (shown) {
-                    Tab.Agenda -> AgendaScreen(repo, onSettings = openSettings,
-                        onOpen = { editingId = it }, onEvent = showEvent, modifier = modifier, tappedAgain = again.getValue(shown))
-                    Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
-                        onOpen = { editingId = it }, onEvent = showEvent, onCalendars = { screen = Screen.Calendars }, onSettings = openSettings,
-                        modifier = modifier, tappedAgain = again.getValue(shown))
-                    Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, onSettings = openSettings,
-                        modifier = modifier, tappedAgain = again.getValue(shown))
-                } } }
+                // (left in the middle of the way by opening a screen)
+                LaunchedEffect(Unit) { if (pager.currentPageOffsetFraction != 0f) pager.scrollToPage(pager.currentPage) }
+                // The pages beside are made ready once the first one is on the screen, not to slow the start
+                var ready by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { snapshotFlow { tops.isNotEmpty() }.first { it }; delay(500); ready = true }
+                Column(Modifier.padding(padding)) {
+                    SharedHeader(tops, openSettings, pager)
+                    HorizontalPager(
+                        pager, beyondViewportPageCount = if (ready) Tab.entries.size - 1 else 0,
+                        // (over the day's panel a finger moves the panel)
+                        userScrollEnabled = calendarDay == null || pager.settledPage != Tab.Calendar.ordinal,
+                    ) { page ->
+                        val shown = Tab.entries[page]
+                        val header: @Composable (PageTop) -> Unit = { SideEffect { tops[shown] = it } }
+                        val active = pager.settledPage == page
+                        // A screen reader says the name of the page and passes over those beside it
+                        val spoken = if (page == pager.currentPage) Modifier.semantics { paneTitle = shown.label } else Modifier.clearAndSetSemantics {}
+                        Box(spoken) { tabs.SaveableStateProvider(shown) { when (shown) {
+                            Tab.Agenda -> AgendaScreen(repo, header, active,
+                                onOpen = { editingId = it }, onEvent = showEvent, tappedAgain = again.getValue(shown))
+                            Tab.Calendar -> CalendarScreen(repo, calendarDay?.let(LocalDate::parse), onDay = { calendarDay = it?.toString() },
+                                onOpen = { editingId = it }, onEvent = showEvent, onCalendars = { screen = Screen.Calendars }, header = header,
+                                active = active, tappedAgain = again.getValue(shown))
+                            Tab.Countdowns -> CountdownsScreen(repo, onOpen = { countdownSheet = it }, header = header,
+                                tappedAgain = again.getValue(shown))
+                        } } }
+                    }
+                }
             }
         }
     }
@@ -249,3 +293,42 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     editing?.let { item -> NewItemSheet(repo, onClose = { editingId = null; editing = null }, editing = item) }
     countdownSheet?.let { id -> CountdownSheet(repo, id.ifEmpty { null }, onClose = { countdownSheet = null }) }
 }
+
+/** Reads what the pages say on its own: a new title does not build the pages again. */
+@Composable
+private fun SharedHeader(tops: Map<Tab, PageTop>, onSettings: () -> Unit, pager: PagerState) =
+    PageHeader(tops[Tab.entries[pager.currentPage]], onSettings, pager)
+
+/** The bar at the bottom; the highlight moves between the pages together with the finger. */
+@Composable
+private fun TabBar(pager: PagerState, onTap: (Tab) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val centers = remember { mutableStateListOf(*Array(Tab.entries.size) { Offset.Unspecified }) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    NavigationBar(containerColor = colors.surfaceContainer) {
+        Tab.entries.forEach { t ->
+            val open = pager.currentPage == t.ordinal
+            NavigationBarItem(
+                selected = open, onClick = { onTap(t) },
+                // (drawn by the first one, so that it is under all the icons)
+                modifier = (if (t.ordinal > 0) Modifier else Modifier.onGloballyPositioned { origin = it.positionInRoot() }.drawBehind {
+                    val at = pager.currentPage + pager.currentPageOffsetFraction
+                    val left = at.toInt().coerceIn(0, centers.lastIndex)
+                    val from = centers[left]
+                    val to = centers[(left + 1).coerceAtMost(centers.lastIndex)]
+                    if (!from.isSpecified || !to.isSpecified) return@drawBehind
+                    val size = Size(HIGHLIGHT_WIDTH.toPx(), 32.dp.toPx())
+                    drawRoundRect(colors.secondaryContainer, lerp(from, to, at - left) - origin - size.center, size, CornerRadius(size.height / 2))
+                }).then(if (open) Modifier.semantics { onClick(if (t == Tab.Calendar) T.goToThisWeek else T.goToStart, null) } else Modifier),
+                icon = {
+                    Icon(painterResource(t.icon), null, Modifier.size(22.dp).onGloballyPositioned { centers[t.ordinal] = it.positionInRoot() + it.size.center.toOffset() })
+                },
+                label = { Text(t.label, fontSize = 12.sp) },
+                colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent),
+            )
+        }
+    }
+}
+
+/** As wide as Material's own */
+private val HIGHLIGHT_WIDTH = 56.dp

@@ -60,6 +60,7 @@ import cz.checkthat.logic.More
 import cz.checkthat.logic.fitWeek
 import cz.checkthat.logic.notOver
 import cz.checkthat.logic.weekBars
+import cz.checkthat.logic.within
 import cz.checkthat.ui.textOn
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDateTime
@@ -97,7 +98,9 @@ internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
             val week = (0L until 7L).map { monday.plusDays(it) }
             val zone = ZoneId.systemDefault()
             // Only what is still to come: past events and ticked items are left out
-            val bars = weekBars(items, zone, monday, notOver(background, LocalDateTime.now(), zone))
+            val visibility = visibilityFrom(prefs, WidgetKind.Week)
+            val bars = weekBars(items, zone, monday, notOver(background, LocalDateTime.now(), zone).within(visibility.background, today, zone),
+                lastDay = visibility.tasks.lastDay(today))
             GlanceTheme { WeekContent(week, bars, today, WidgetLook.from(prefs, Widgets.sharedLook(context)).colors(systemColors(context))) }
         }
 }

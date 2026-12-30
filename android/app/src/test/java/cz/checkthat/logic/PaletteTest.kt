@@ -51,7 +51,8 @@ class PaletteTest {
             val contrast = ColorUtils.calculateContrast(textOn(fill).toArgb(), fill.toArgb())
             assertTrue("hue $hue, place $place, darker $darker: $contrast", contrast >= 4.3)
         }
-        for (hex in BG_COLORS) assertTrue(hex, darkTextOn(argb(hex)))
+        // Dark on all the fixed ones but burgundy
+        for (hex in BG_COLORS) assertEquals(hex, hex != "#B04A6E", darkTextOn(argb(hex)))
     }
 
     @Test fun newCalendarAvoidsWhatIsThere() {

@@ -13,12 +13,10 @@ KCM.SimpleKCM {
     property alias cfg_token: tokenField.text
     property string cfg_language
     property alias cfg_backgroundOpacity: opacitySlider.value
-    property alias cfg_showBackground: backgroundBox.checked
     property string cfg_serverUrlDefault
     property string cfg_tokenDefault
     property string cfg_languageDefault
     property int cfg_backgroundOpacityDefault
-    property bool cfg_showBackgroundDefault
 
     // The page speaks the widget's language (a newly picked one at once)
     readonly property string lang: Logic.language(cfg_language, Qt.locale().uiLanguages[0] || Qt.locale().name)
@@ -54,12 +52,6 @@ KCM.SimpleKCM {
             model: [Logic.t(lang, "language_system")].concat(Logic.LANGUAGES.map(language => language[1]))
             currentIndex: Math.max(0, languageCodes.indexOf(cfg_language))
             onActivated: index => cfg_language = languageCodes[index]
-        }
-
-        QQC2.CheckBox {
-            id: backgroundBox
-            Kirigami.FormData.label: label("background")
-            text: Logic.t(lang, "show_background")
         }
 
         RowLayout {

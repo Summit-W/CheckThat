@@ -8,7 +8,8 @@ import "../code/look.js" as Look
 // the date on the right, a hairline under it. Plain Text items keep it light.
 // A background event (stripe set) has a stripe in its calendar's colour instead of
 // the checkbox and a slightly dimmer title; a click opens its read-only detail.
-Item {
+// Keyboard: Tab or the arrows walk the rows, Enter opens, Space ticks.
+Pressable {
     id: row
     objectName: "taskRow-" + taskId
 
@@ -21,47 +22,62 @@ Item {
     required property string stripe      // a background event's colour, "" for an item
     readonly property bool event: stripe !== ""
     property string lang: "cs"
-    property bool ticked: false
+    property bool ticking: false          // ticked just now, the item changes a moment later
+    // In the calendar's day also: ticked off already (the tick can be taken off), over, and
+    // whether this occurrence of a repeating item can be ticked (only the next one)
+    property bool done: false
+    property bool dim: false
+    property bool canTick: true
+    readonly property bool ticked: done || ticking
 
     signal completeRequested(string taskId)
+    signal reopenRequested(string taskId)
     signal openRequested(string taskId)
     signal eventRequested(string key)
 
     function tick() {
-        if (ticked || event)
+        if (ticking || event || !canTick)
             return
-        ticked = true
+        if (done) {
+            reopenRequested(taskId)
+            return
+        }
+        ticking = true
         completeRequested(taskId)
+    }
+
+    onDoneChanged: ticking = false
+
+    // (a tick taken back before the item changed)
+    Timer {
+        running: row.ticking
+        interval: 1000
+        onTriggered: row.ticking = false
     }
 
     visible: !placeholder
     implicitHeight: placeholder ? 0 : Math.max(Kirigami.Units.gridUnit * 2.2,
                                               texts.implicitHeight + Kirigami.Units.smallSpacing * 3)
 
-    HoverHandler {
-        id: hover
-        cursorShape: Qt.PointingHandCursor
+    clickable: !placeholder
+    shade: 0.05
+    Accessible.role: Accessible.ListItem
+    Accessible.name: [title, note, date].filter(text => text !== "").join(", ")
+
+    onClicked: {
+        if (row.event)
+            eventRequested(taskId)
+        else if (!ticking)
+            openRequested(taskId)
     }
 
-    // The checkbox ticks, the rest of the row opens the edit window
-    TapHandler {
-        onTapped: (point) => {
-            var inBox = checkArea.mapFromItem(row, point.position)
-            if (row.event)
-                row.eventRequested(row.taskId)
-            else if (checkArea.contains(inBox))
-                row.tick()
-            else if (!row.ticked)
-                row.openRequested(row.taskId)
-        }
+    Keys.priority: Keys.BeforeItem
+    Keys.onSpacePressed: event => {
+        event.accepted = !row.event
+        row.tick()
     }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.bottomMargin: 1
-        radius: Kirigami.Units.smallSpacing * 1.5
-        color: Look.fade(Kirigami.Theme.textColor, hover.hovered ? 0.05 : 0)
-    }
+    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
+    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
 
     // The checkbox, with a hit area larger than the box
     Item {
@@ -72,12 +88,20 @@ Item {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         Accessible.role: row.event ? Accessible.NoRole : Accessible.CheckBox
-        Accessible.name: row.event ? "" : Logic.t(row.lang, "mark_done") + ": " + row.title
+        Accessible.name: row.event ? "" : Logic.t(row.lang, row.done ? "undo" : "mark_done") + ": " + row.title
         Accessible.checked: row.ticked
 
         HoverHandler {
             id: checkHover
+            enabled: row.canTick
             cursorShape: Qt.PointingHandCursor
+        }
+
+        // The box ticks, the rest of the row opens the window
+        TapHandler {
+            enabled: !row.event && row.canTick
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: row.tick()
         }
 
         // A background event: the stripe in its calendar's colour
@@ -89,11 +113,13 @@ Item {
             height: Math.round(Kirigami.Units.gridUnit * 0.95)
             radius: 2
             color: row.event ? row.stripe : "transparent"
+            opacity: row.dim ? 0.4 : 1
         }
 
         Rectangle {
             anchors.centerIn: parent
             visible: !row.event
+            opacity: row.canTick ? 1 : 0.4
             width: Math.round(Kirigami.Units.gridUnit * 0.95)
             height: width
             radius: 3
@@ -130,7 +156,7 @@ Item {
             text: row.title
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: row.ticked ? Look.fade(Kirigami.Theme.textColor, 0.45)
+            color: row.ticked || row.dim ? Look.fade(Kirigami.Theme.textColor, 0.45)
                  : row.event ? Look.fade(Kirigami.Theme.textColor, 0.8) : Kirigami.Theme.textColor
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.08

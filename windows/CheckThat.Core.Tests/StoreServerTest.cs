@@ -96,7 +96,7 @@ public sealed class StoreServerTest : IDisposable
     Store NewStore(string name)
     {
         var store = new Store(R, Path.Combine(dir, name, "data.json"));
-        store.Configure(Url, token, "cs", true);
+        store.Configure(Url, token, "cs");
         stores.Add(store);
         return store;
     }
@@ -128,7 +128,7 @@ public sealed class StoreServerTest : IDisposable
         Assert.Equal("Zítra 14:00", row.Date);
 
         // Edited on one, edited on the other
-        var form = R.ItemForm(b.Cache.Items[id], "cs") with { Title = "Konzultace – B-201", Notes = "vzít výkresy" };
+        var form = R.ItemForm(b.Cache.Items[id]) with { Title = "Konzultace – B-201", Notes = "vzít výkresy" };
         b.EditItem(id, form);
         await b.RefreshAsync();
         await a.RefreshAsync();
@@ -141,7 +141,7 @@ public sealed class StoreServerTest : IDisposable
         Assert.DoesNotContain(a.Rows, r => r.TaskId == id);
         await b.RefreshAsync();
         Assert.DoesNotContain(b.Rows, r => r.TaskId == id);
-        Assert.False(b.Cache.Items.ContainsKey(id));  // the local copy keeps only open items
+        Assert.True(J.Truthy(b.Cache.Items[id]["done_at"]));  // the local copy keeps it for the calendar
 
         // Deleted
         var other = a.Add(R.BuildFields("Smazat", "", -1, "none"));
@@ -161,10 +161,10 @@ public sealed class StoreServerTest : IDisposable
             return;
         var a = NewStore("a");
         var id = a.Add(R.BuildFields("Neodesláno", Today(1), -1, "none"));  // not sent yet
-        a.Configure(Url.ToUpperInvariant() + "/", token, "cs", true);       // the same address written otherwise
+        a.Configure(Url.ToUpperInvariant() + "/", token, "cs");       // the same address written otherwise
         Assert.Single(a.Outbox);
         // Another address (the same server here, reached another way)
-        a.Configure(Url.Replace("127.0.0.1", "localhost"), token, "cs", true);
+        a.Configure(Url.Replace("127.0.0.1", "localhost"), token, "cs");
         Assert.Single(a.Outbox);
         Assert.Equal("Neodesláno", J.Text(a.Cache.Items[id]["title"]));
         await a.RefreshAsync();
@@ -183,7 +183,7 @@ public sealed class StoreServerTest : IDisposable
         var id = a.Add(R.BuildFields("Nákup", Today(1), -1, "none"));
         await a.RefreshAsync();
         // A title longer than the server takes: refused, and the item stays as the server has it
-        a.EditItem(id, R.ItemForm(a.Cache.Items[id], "cs") with { Title = new string('x', 600) });
+        a.EditItem(id, R.ItemForm(a.Cache.Items[id]) with { Title = new string('x', 600) });
         await a.RefreshAsync();
         Assert.Empty(a.Outbox);
         Assert.Equal("Nákup", J.Text(a.Cache.Items[id]["title"]));
@@ -205,7 +205,48 @@ public sealed class StoreServerTest : IDisposable
         Assert.DoesNotContain(a.Rows, r => r.TaskId == id);
         var b = NewStore("b");
         await b.RefreshAsync();
-        Assert.False(b.Cache.Items.ContainsKey(id));  // the series is done: nothing left to show
+        Assert.DoesNotContain(b.Rows, r => r.TaskId == id);  // the series is done: nothing left to show
+    });
+
+    [Fact]
+    public void ATickAndADeleteAreTakenBack() => OneThread.Run(async () =>
+    {
+        if (string.IsNullOrEmpty(Bin))
+            return;
+        var a = NewStore("a");
+        var b = NewStore("b");
+        var fields = R.BuildFields("Každý den", Today(), -1, "none");
+        fields["rrule"] = "FREQ=DAILY;COUNT=5";
+        var id = a.Add(fields);
+        await a.RefreshAsync();
+
+        // Also once the server has it
+        await a.CompleteAsync(id, delayMs: 0);
+        await a.RefreshAsync();
+        Assert.StartsWith("Dokončeno: Každý den · Další termín: ", a.UndoText);
+        a.TakeBack();
+        Assert.Equal("", a.UndoText);
+        Assert.Equal(Today(), J.Text(a.Cache.Items[id]["start"]));
+        await a.RefreshAsync();
+        a.DeleteItem(id);
+        await a.RefreshAsync();
+        Assert.Equal("Smazáno: Každý den", a.UndoText);
+        a.TakeBack();
+        await a.RefreshAsync();
+        await b.RefreshAsync();
+        Assert.Equal(Today(), J.Text(b.Cache.Items[id]["start"]));
+        Assert.Equal("FREQ=DAILY;COUNT=5", J.Text(b.Cache.Items[id]["rrule"]));
+
+        // Changed elsewhere in the meantime: nothing is taken back
+        await a.CompleteAsync(id, delayMs: 0);
+        await a.RefreshAsync();
+        await b.RefreshAsync();
+        b.EditItem(id, R.ItemForm(b.Cache.Items[id]) with { Title = "Jinak" });
+        await b.RefreshAsync();
+        await a.RefreshAsync();
+        a.TakeBack();
+        await a.RefreshAsync();
+        Assert.Equal("Jinak", J.Text(a.Cache.Items[id]["title"]));
     });
 
     [Fact]
@@ -251,7 +292,7 @@ public sealed class StoreServerTest : IDisposable
         // The copy and the outbox survive a restart of the widget
         var again = new Store(R, Path.Combine(dir, "a", "data.json"));
         stores.Add(again);
-        again.Configure(Url, token, "cs", true);
+        again.Configure(Url, token, "cs");
         Assert.Single(again.Outbox);
         Assert.Contains(again.Rows, r => r.TaskId == id);
 
@@ -288,7 +329,7 @@ public sealed class StoreServerTest : IDisposable
             return;
         var store = new Store(R, Path.Combine(dir, "x", "data.json"));
         stores.Add(store);
-        store.Configure(Url, "wrong", "en", true);
+        store.Configure(Url, "wrong", "en");
         await store.RefreshAsync();
         Assert.False(store.Offline);
         Assert.StartsWith("Server error: 401", store.StatusText);
@@ -324,9 +365,9 @@ public sealed class StoreServerTest : IDisposable
         Assert.EndsWith("celý den", detail.When);
 
         // Switched off here only
-        a.Configure(Url, token, "cs", false);
+        a.SetRanges("all", "none", "all");
         Assert.DoesNotContain(a.Rows, r => r.Stripe != "");
-        a.Configure(Url, token, "cs", true);
+        a.SetRanges("all", "week", "all");
 
         // Hidden everywhere
         await a.HideCalendarAsync(detail.CalendarId);
@@ -334,5 +375,32 @@ public sealed class StoreServerTest : IDisposable
         var b = NewStore("b");
         await b.RefreshAsync();
         Assert.DoesNotContain(b.Rows, r => r.Stripe != "");
+    });
+
+    [Fact]
+    public void BackgroundCalendarsAreManaged() => OneThread.Run(async () =>
+    {
+        if (string.IsNullOrEmpty(Bin))
+            return;
+        string Ics(string uid) => $"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:{uid}\r\nDTSTART;VALUE=DATE:{DateTime.Today:yyyyMMdd}\r\nSUMMARY:Zápočet\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        var a = NewStore("a");
+        await a.RefreshAsync();
+        string[] Names() => R.CalendarRows(a.Cache.Calendars, DateTimeOffset.Now, "cs").Select(r => r.Name + " " + r.Shown).ToArray();
+        CalendarForm New(string name) => Rules.CalendarForm(a.Cache.Calendars, "") with { FromFile = true, FileName = "zkoušky & co.ics", Name = name };
+        Assert.Null(await a.AddCalendarAsync(New("První"), Ics("a")));
+        Assert.Equal("name_taken", (await a.AddCalendarAsync(New("První"), Ics("b")))!.Code);
+        Assert.Null(await a.AddCalendarAsync(New(""), Ics("b")));
+        Assert.Equal("not_ical", (await a.AddCalendarAsync(New("X"), "nesmysl"))!.Code);
+        Assert.Equal(["První True", "zkoušky & co True"], Names());
+        var ids = Rules.ManagedCalendars(a.Cache.Calendars).Select(c => J.Text(c["id"])).ToList();
+        Assert.Null(await a.OrderCalendarsAsync([ids[1], ids[0]]));
+        Assert.Null(await a.SetCalendarShownAsync(ids[0], false));
+        Assert.Equal(["zkoušky & co True", "První False"], Names());
+        Assert.Null(await a.DeleteCalendarAsync(ids[1]));
+        await a.RefreshAsync();
+        Assert.Equal(["První False"], Names());
+        var b = NewStore("b");
+        await b.RefreshAsync();
+        Assert.Equal("#E08A3C", Rules.FreeColor(b.Cache.Calendars));
     });
 }

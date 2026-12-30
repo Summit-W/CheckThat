@@ -56,7 +56,7 @@ class SyncButtonTest {
         compose.setContent {
             CheckThatTheme(SampleColors) {
                 Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                    AgendaContent(LocalDate.of(2026, 12, 28), emptyList(), status, {}, {}, onSync = { syncs++ }, onSettings = {})
+                    AgendaContent(LocalDate.of(2026, 12, 28), emptyList(), status, {}, {}, onSync = { syncs++ })
                 }
             }
         }

@@ -95,10 +95,8 @@ test("the fields of a new item", () => {
     assert.equal(L.buildFields("Kapradí", "2026-11-27", -1, "15").reminders.length, 0);
 });
 
-test("quick choices and labels for the field", () => {
+test("labels for the field", () => {
     const thursday = new Date(2026, 10, 26);
-    assert.equal(JSON.stringify(L.quickDays(thursday).map(q => q.day)), JSON.stringify(["2026-11-26", "2026-11-27", "2026-11-30", ""]));
-    assert.equal(L.quickDays(new Date(2026, 10, 30))[2].day, "2026-12-07");
     assert.equal(L.dayLabel("2026-11-27", thursday, "cs"), "Zítra");
     assert.equal(L.dayLabel("2026-12-04", thursday, "cs"), "pá 4. 12.");
     assert.equal(L.reminderLabel("15", "cs"), "15 min předem");
@@ -338,10 +336,12 @@ test("the task window shows an item and saves only what it changed", () => {
         end: "2026-12-18T10:30:00+01:00", all_day: false, tz: "Europe/London", rrule: "FREQ=WEEKLY;INTERVAL=2",
         reminders: [{ kind: "before", minutes: 15 }, { kind: "before", minutes: 120 }],
         created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", deleted_at: null, done_at: null, rev: 40 };
-    const form = plain(L.itemForm(item, "cs"));
-    assert.deepEqual(form, { title: "Zápočet - matematika", day: "2026-12-18", minutes: 540, reminder: "15",
-        notes: "Místnost B005\ndruhý řádek", repeat: "Každý 2. týden (pouze zobrazeno)" });
-    assert.equal(L.itemForm({ ...item, rrule: null }, "en").repeat, "Never (view only)");
+    const form = plain(L.itemForm(item));
+    assert.deepEqual(form, { title: "Zápočet - matematika", day: "2026-12-18", minutes: 540, endDay: "2026-12-18", endMinutes: 630,
+        keptMinutes: -1, keptEndMinutes: -1, rrule: "FREQ=WEEKLY;INTERVAL=2", reminder: "15", notes: "Místnost B005\ndruhý řádek" });
+    assert.equal(L.repeatText(item.rrule, "cs"), "Každý 2. týden");
+    assert.equal(L.repeatText(null, "en"), "Never");
+    assert.equal(L.repeatText("FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261130", "cs"), "Týdně · po, st · do 30. 11. 2026");
     assert.equal(L.repeatLabel("RRULE:FREQ=WEEKLY", "cs"), "Týdně");
 
     // Only the title and the description change: the rest stays as it was
@@ -354,23 +354,23 @@ test("the task window shows an item and saves only what it changed", () => {
     assert.equal(L.forServer(saved).rev, undefined);
 
     // A new time keeps the length; a new reminder replaces only the one shown
-    saved = plain(L.editedItem(item, { ...form, minutes: 14 * 60, reminder: "30" }, NOW));
+    saved = plain(L.editedItem(item, { ...L.formWithStart(form, form.day, 14 * 60), reminder: "30" }, NOW));
     assert.equal(saved.start, "2026-12-18T14:00:00+01:00");
     assert.equal(saved.end, "2026-12-18T15:30:00+01:00");
     assert.deepEqual(saved.reminders, [{ kind: "before", minutes: 30 }, { kind: "before", minutes: 120 }]);
     assert.equal(saved.rrule, item.rrule);
 
     // All day now: reminders that need a time go; without a date none stay
-    saved = plain(L.editedItem(item, { ...form, minutes: -1, reminder: "day1" }, NOW));
-    assert.deepEqual([saved.start, saved.all_day, saved.end], ["2026-12-18", true, null]);
+    saved = plain(L.editedItem(item, { ...L.formWithStart(form, form.day, -1), reminder: "day1" }, NOW));
+    assert.deepEqual([saved.start, saved.all_day, saved.end], ["2026-12-18", true, "2026-12-18"]);
     assert.deepEqual(saved.reminders, [{ kind: "day", days_before: 1, at: "09:00" }]);
-    saved = plain(L.editedItem(item, { ...form, day: "", minutes: -1, reminder: "none" }, NOW));
-    assert.deepEqual([saved.start, saved.reminders], [null, []]);
+    saved = plain(L.editedItem(item, L.formWithStart(form, "", -1), NOW));
+    assert.deepEqual([saved.start, saved.end, saved.rrule, saved.reminders], [null, null, null, []]);
 
     // A reminder the window can't show stays
     const odd = { ...item, reminders: [{ kind: "before", minutes: 7 }] };
-    assert.equal(L.itemForm(odd, "cs").reminder, "other");
-    assert.deepEqual(plain(L.editedItem(odd, { ...L.itemForm(odd, "cs"), title: "Jinak" }, NOW)).reminders, odd.reminders);
+    assert.equal(L.itemForm(odd).reminder, "other");
+    assert.deepEqual(plain(L.editedItem(odd, { ...L.itemForm(odd), title: "Jinak" }, NOW)).reminders, odd.reminders);
 
     const gone = plain(L.deletedVersion(item, NOW));
     assert.equal(gone.deleted_at, "2026-11-24T11:00:00Z");
@@ -404,7 +404,7 @@ const EVENTS = {
 };
 
 test("background events still to come join the day groups with their colour", () => {
-    const rows = plain(L.backgroundRows(CALENDARS, EVENTS, NOW, "cs"));
+    const rows = plain(L.backgroundRows(CALENDARS, EVENTS, NOW, "cs", "week"));
     const brief = rows.map((r) => [r.title, r.group, r.date, r.stripe]).sort((a, b) => a[0].localeCompare(b[0]));
     assert.deepEqual(brief, [
         ["bez názvu", "week", "pá 8:00", TEAL],
@@ -431,7 +431,7 @@ test("the list mixes items and events; the counts are the items only", () => {
         a: { id: "a", title: "Konzultace", start: "2026-11-24T13:30:00+01:00" },
         b: { id: "b", title: "Prošlé", start: "2026-11-22", all_day: true },
     };
-    const rows = plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", true));
+    const rows = plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", "all", "week"));
     assert.deepEqual(rows.filter((r) => r.group === "today").map((r) => [r.title, r.stripe]), [
         ["Svátek", TEAL], ["Běží", TEAL], ["Konzultace", ""], ["Matematika", TEAL],
     ]);
@@ -440,7 +440,7 @@ test("the list mixes items and events; the counts are the items only", () => {
     assert.deepEqual([counts.overdue, counts.today, counts.tomorrow, counts.week], [1, 1, 0, 0]);
     assert.equal(L.summary(counts, "cs"), "Prošlé 1 · Dnes 1");
     // Switched off in the settings: only the items
-    assert.deepEqual(plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", false)).map((r) => r.title), ["Prošlé", "Konzultace"]);
+    assert.deepEqual(plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", "all", "none")).map((r) => r.title), ["Prošlé", "Konzultace"]);
     // A folded group keeps its stand-in, a shown row keeps its stripe
     const shown = plain(L.visibleRows(rows, { today: true }));
     assert.equal(shown.filter((r) => r.group === "today").length, 1);
@@ -470,7 +470,7 @@ test("the read-only detail of an event", () => {
     const key = (cal, uid) => L.eventKey(cal, EVENTS[cal].events.find((e) => e.uid === uid));
     assert.deepEqual(plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Matematika"), "cs")), {
         calendarId: "r", calendarName: "Rozvrh", color: TEAL, title: "Matematika", label: "Rozvrh · pouze pro čtení",
-        when: "úterý 24. listopadu · 14:30–16:00", location: "B005", repeat: "Týdně", notes: "Přednáška",
+        when: "Úterý 24. listopadu · 14:30–16:00", location: "B005", repeat: "Týdně", notes: "Přednáška",
     });
     const en = plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Svátek"), "en"));
     assert.deepEqual([en.label, en.when, en.repeat, en.location], ["Rozvrh · read-only", "Tuesday 24 November · all day", "", ""]);
@@ -481,4 +481,35 @@ test("the read-only detail of an event", () => {
     assert.equal(L.eventWhen(item("2026-11-28T08:00:00+01:00", { end: "2026-11-29T16:00:00+01:00" }), "cs"),
         "sobota 28. listopadu 8:00 → neděle 29. listopadu 16:00");
     assert.equal(L.eventWhen(item("2026-11-28T08:00:00+01:00"), "en"), "Saturday 28 November · 8:00");
+});
+
+test("taking a change back gives the item as it was, later than the change", () => {
+    const item = { id: "u", title: "Týdně", start: "2026-11-24", all_day: true, rrule: "FREQ=WEEKLY;COUNT=3", done_at: null,
+        updated_at: "2026-11-20T10:00:00Z", deleted_at: null, rev: 4 };
+    for (const after of [L.doneVersion(item, NOW), L.deletedVersion(item, NOW), L.doneVersion({ ...item, rrule: null }, NOW)]) {
+        const back = plain(L.undoneVersion(item, after, NOW));
+        assert.deepEqual({ ...back, updated_at: item.updated_at }, item);
+        assert.ok(Date.parse(back.updated_at) > Date.parse(after.updated_at));
+    }
+});
+
+test("ticked-off items stay in the local copy, off the list, and in the calendar", () => {
+    const items = {};
+    for (let i = 0; i < 5000; i++)
+        items["d" + i] = { id: "d" + i, title: "Hotová " + i, start: "2026-11-" + (i % 28 + 1 < 10 ? "0" : "") + (i % 28 + 1), end: null,
+            all_day: true, done_at: "2026-11-24T10:00:00Z", deleted_at: null };
+    const cache = L.mergeChanges(null, { rev: 9, items: Object.values(items), countdowns: [], calendars: [] }, [], []);
+    assert.equal(Object.keys(cache.items).length, 5000);
+    assert.equal(L.openTasks(cache.items, NOW, "cs").length, 0);
+    const day = L.daysWith(cache.items, {}, {}, "2026-11-24", "2026-11-24", NOW, "cs")["2026-11-24"];
+    assert.ok(day.length > 100 && day.every(e => e.done && e.dim));
+});
+
+test("every language's example is recognised", () => {
+    const words = JSON.parse(JSON.stringify(L.TEXTS));
+    for (const code of Object.keys(words)) {
+        const example = JSON.parse(readFileSync(new URL("../../shared/i18n/" + code + ".json", import.meta.url), "utf8")).app.whatAndWhenExample;
+        const found = L.recognize(example, NOW, code);
+        assert.ok(found.day !== "" && found.minutes >= 0, code + ": " + example);
+    }
 });

@@ -57,7 +57,7 @@ class Package(unittest.TestCase):
         self.assertEqual(metadata["uuid"], "checkthat@summit-w")
         self.assertEqual(metadata["version-name"], "9.9.9")
         self.assertIn("46", metadata["shell-version"])
-        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "parts.js", "logic.js",
+        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logic.js",
                      "stylesheet.css", "schemas/org.gnome.shell.extensions.checkthat.gschema.xml"):
             self.assertTrue((self.ext / name).is_file(), name)
         self.assertIn("export {", (self.ext / "logic.js").read_text())
@@ -151,7 +151,7 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         shown = self.run_store("basic")
         self.assertEqual(shown["outbox"], 0, shown)
         self.assertFalse(shown["offline"])
-        self.assertNotEqual(shown["lastUpdate"], "")
+        self.assertIsNotNone(shown["lastSync"])
         titles = [row["title"] for row in shown["rows"]]
         self.assertIn("Z GNOME", titles)
         self.assertNotIn("Na serveru", titles)  # ticked off
@@ -180,6 +180,26 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         self.assertIn("Přejmenováno", items)
         self.assertEqual(items["Přejmenováno"]["notes"], "popisek")
         self.assertIsNotNone(countdowns["Svatba"]["deleted_at"])
+
+    def test_a_tick_and_a_delete_are_taken_back(self):
+        self.put(id="22222222-2222-4222-8222-222222222222", title="Na serveru", start=None)
+        self.put(id="22222222-2222-4222-8222-222222222223", title="Druhá", start=None)
+        shown = self.run_store("undo")
+        self.assertEqual([t for t in shown["texts"] if t], ["Dokončeno: Na serveru", "Smazáno: Druhá"])
+        self.assertEqual(shown["texts"][-1], "")
+        self.assertTrue(shown["sync"].startswith("Synchronizováno "), shown["sync"])
+        items, _ = self.server_items()
+        self.assertIsNone(items["Na serveru"]["done_at"])
+        self.assertIsNone(items["Druhá"]["deleted_at"])
+
+    def test_background_calendars(self):
+        shown = self.run_store("calendars")
+        # Added; the same name refused; named after the file; not a calendar; ordered; hidden; deleted
+        self.assertEqual(shown["seen"], [None, "name", None, "source", None, None, None], shown)
+        self.assertEqual(shown["added"], ["První true", "zkoušky & co true"])
+        self.assertEqual(shown["changed"], ["zkoušky & co true", "První false"])
+        self.assertEqual(shown["left"], ["První false"])
+        self.assertEqual(shown["titles"], [])
 
     def test_works_offline_and_sends_later(self):
         self.stop_server()
@@ -238,12 +258,16 @@ class InGnomeShell(WithServer, unittest.TestCase):
                                      headers={"Authorization": f"Bearer {self.token}",
                                               "Content-Type": f"multipart/form-data; boundary={boundary}"})
         urllib.request.urlopen(req, timeout=5).read()
+        # One to add in the widget
+        self.ics_file = Path(self.tmp.name) / "zkousky.ics"
+        self.ics_file.write_text(ics.replace("BEGIN:VEVENT", "X-WR-CALNAME:Zimní zkoušky\r\nBEGIN:VEVENT").replace("UID:a1", "UID:z1")
+                                 .replace("Physics lecture", "Algebra exam"), newline="")
 
     def test_the_extension_in_gnome_shell(self):
         self.seed()
         scratch = Path(self.tmp.name) / "shell"
         scratch.mkdir()
-        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8",
+        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8", "CHECKTHAT_ICS": str(self.ics_file),
                "TZ": os.environ.get("TZ", "Europe/Prague")}
         shots = os.environ.get("CHECKTHAT_SHOTS")
         if shots:
@@ -272,6 +296,38 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertFalse(seen["pageAfterTick"])
         self.assertTrue(seen["rowOpens"])
         self.assertTrue(seen["escBack"])
+        self.assertTrue(seen["undone"].startswith("Dokončeno: "), seen["undone"])
+        self.assertIn("Buy a present", seen["afterUndo"])
+        self.assertEqual(seen["recognized"], "Zítra 18:00")
+        self.assertTrue(seen["endBeforeStart"])
+        self.assertTrue(seen["escFromRepeat"])
+        self.assertEqual(seen["repeat"], "Týdně")
+        self.assertEqual(seen["taskRange"], ["short", "short", True])
+        self.assertTrue(seen["escToSettings"])
+        self.assertEqual(seen["settings"][-1], "Server · Jazyk · Vzhled")
+        self.assertTrue(seen["settings"][-2].startswith("Synchronizováno "), seen["settings"])
+        # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back
+        self.assertTrue(seen["dayHint"].startswith("Přidat na "), seen["dayHint"])
+        self.assertIn("Do dne 9:00", seen["day"])
+        self.assertTrue(seen["dayTicked"][-1].startswith("Do dne"), seen["dayTicked"])
+        self.assertEqual(seen["dayReopened"], seen["day"])
+        self.assertTrue(seen["monthAfterEsc"])
+        today = date.today()
+        self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
+        # The background calendars: named from the file, first in the order by the keyboard and by the mouse
+        self.assertEqual(seen["calendars"], ["Timetable"])
+        self.assertTrue(seen["fileNamed"])
+        self.assertEqual(seen["calendarsAdded"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsByKey"], ["Zimní zkoušky", "Timetable"])
+        self.assertEqual(seen["calendarsByMouse"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsShown"], ["Timetable true", "Zimní zkoušky false"])
+        self.assertTrue(seen["escToMonth"])
+        self.assertEqual([seen["menuWhilePicking"], seen["menuAfterPicking"]], [False, True])
+        self.assertEqual(seen["asked"]["title"], "Vybrat soubor .ics")
+        self.assertIn("*.ics", seen["asked"]["filters"])
+        self.assertTrue(seen["handleKeepsFocus"])
+        self.assertTrue(seen["escFromQuestion"])
+        self.assertEqual(seen["escToCalendars"], 2)
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")
@@ -283,6 +339,9 @@ class InGnomeShell(WithServer, unittest.TestCase):
         items, _ = self.server_items()
         self.assertIsNotNone(items["Return the library books"]["done_at"])
         self.assertIn("From GNOME Shell", items)
+        self.assertIsNone(items["Buy a present"]["done_at"])
+        rehearsal = items["Rehearsal"]
+        self.assertEqual((rehearsal["start"][11:16], rehearsal["end"][11:16], rehearsal["rrule"]), ("18:00", "20:30", "FREQ=WEEKLY"))
         self.assertIn("From the shortcut", items)
 
 

@@ -84,7 +84,7 @@ move_from_the_corner() {
     if [ ! -s "$FROM_CORNER" ]; then
         moved="$(plasma_script "$IN_THE_CORNER
 var plugin = '$PLUGIN';
-var keys = ['serverUrl', 'token', 'language', 'view', 'showBackground', 'shortcutGiven', 'backgroundOpacity'];
+var keys = ['serverUrl', 'token', 'language', 'view', 'taskRange', 'backgroundRange', 'calendarRange', 'showBackground', 'shortcutGiven', 'backgroundOpacity'];
 var moved = [], taken = [], hosts = [];
 desktops().forEach(function (desktop) {
     desktop.widgets(plugin).forEach(function (host) {

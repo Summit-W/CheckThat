@@ -1,5 +1,7 @@
 package cz.checkthat.logic
 
+import cz.checkthat.data.BgCalendar
+import cz.checkthat.data.BgEvent
 import cz.checkthat.data.CheckThatJson
 import cz.checkthat.data.Countdown
 import cz.checkthat.data.Item
@@ -15,12 +17,20 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import cz.checkthat.data.bgArgb
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
@@ -31,6 +41,8 @@ import java.time.ZoneId
  * are worded for each screen stay out (repeatLabel: the app names the days and the end, the
  * desktop has room for the kind of repeat only).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class, sdk = [35])
 class SharedCasesTest {
     private val fixture = CheckThatJson.parseToJsonElement(File(System.getProperty("checkthat.sharedCases")).readText()).jsonObject
     private val zone = ZoneId.of(fixture["zone"]!!.jsonPrimitive.content)
@@ -60,18 +72,123 @@ class SharedCasesTest {
             nextOccurrence(CheckThatJson.decodeFromJsonElement<Countdown>(countdownJson(a[0])), today)
                 ?.let { str(it.atStartOfDay(zone).toInstant().toString().replace("Z", ".000Z")) } ?: JsonNull
         },
+        "movedEnd" to { a ->
+            if (listOf(0, 2, 4).any { a[it].strOrNull() == "" }) end(null, null)
+            else {
+                val timed = a[5].jsonPrimitive.long() >= 0
+                val at = Draft.movedEnd(day(a[0]), time(a[1]), day(a[2]), time(a[3]), day(a[4])!!, time(a[5]))!!
+                end(at.toLocalDate(), at.toLocalTime().takeIf { timed })
+            }
+        },
+        // The form: the same dates, end and repeat (its reminders are chosen in another way)
+        "formWithStart" to { a ->
+            val draft = draft(a[0])
+            val to = day(a[1])
+            if (to == null || (draft.allDay && time(a[2]) != null)) SKIP
+            else form(draft.withStart(to, time(a[2]) ?: draft.time).let { if (time(a[2]) == null) it.withAllDay(true, noon) else it })
+        },
+        "formWithAllDay" to { a -> form(draft(a[0]).withAllDay(a[1].jsonPrimitive.content == "true", local(a[2]))) },
+        "formWithEnd" to { a -> form(draft(a[0]).withEnd(a[1].jsonPrimitive.content == "true")) },
+        // A new item: the dates follow the text until one is picked by hand
+        "newForm" to { a -> lang(a[3]); dates(Draft(defaultDay = day(a[1])).withText(a[0].strOrNull()!!, local(a[2]))) },
+        "formWithText" to { a ->
+            lang(a[3])
+            val f = a[0].jsonObject
+            val manual = f["manual"]!!.jsonPrimitive.content == "true"
+            dates(draft(f).copy(manual = manual, defaultDay = day(f["defaultDay"]!!)).withText(a[1].strOrNull()!!, local(a[2])))
+        },
+        "typedTitle" to { a -> lang(a[2]); str(Draft().withText(a[0].strOrNull()!!, local(a[1])).title) },
+        "formProblem" to { a ->
+            str(when (draft(a[0]).problem(zone)) { null -> ""; T.endBeforeStart -> "end"; else -> "title" })
+        },
+        "withRuleEnd" to { a ->
+            withRuleEnd(a[0].strOrNull(), day(a[1]), a[2].jsonPrimitive.long().toInt().takeIf { it > 0 }).json()
+        },
+        "customRule" to { a ->
+            str(customRule(Rule.Freq.valueOf(a[0].strOrNull()!!), a[1].jsonPrimitive.long().toInt(),
+                a[2].jsonArray.map { DayOfWeek.of(it.jsonPrimitive.long().toInt() + 1) }.toSet()))
+        },
+        "repeatForm" to { a ->
+            val rrule = a[0].strOrNull()
+            val rule = parseRule(rrule, zone)
+            buildJsonObject {
+                val choice = repeatChoice(rrule)
+                put("choice", str(when (choice) { RepeatChoice.Never -> "never"; RepeatChoice.Custom -> "custom"; else -> choice.name.uppercase() }))
+                put("freq", str(rule?.freq?.name ?: "WEEKLY"))
+                put("interval", JsonPrimitive(rule?.interval ?: 1))
+                put("weekdays", JsonArray(rule?.byDay.orEmpty().filter { it.nth == 0 }.map { it.day.value - 1 }.sorted().map { JsonPrimitive(it) }))
+                put("until", str(rule?.until?.toString().orEmpty()))
+                put("count", JsonPrimitive(rule?.count ?: 0))
+            }
+        },
+        "recognize" to { a ->
+            val r = recognize(a[0].strOrNull()!!, local(a[1]), Tx.of(a[2].strOrNull()!!))
+            buildJsonObject {
+                put("title", str(r.title)); put("day", str(r.startDay?.toString().orEmpty())); put("minutes", minutes(r.startTime))
+                end(r.endDay, r.endTime).forEach { (key, value) -> put(key, value) }
+            }
+        },
+        // The calendar
+        "calendarNameOf" to { a -> str(calendarNameOf(a[0].strOrNull()!!, a[1].strOrNull()!!)) },
+        "textOn" to { a -> str(if (darkTextOn(bgArgb(a[0].strOrNull()!!).toInt())) "#101014" else "#FFFFFF") },
+        "daysWith" to { a ->
+            lang(a[6])
+            val calendars = calendars(a[1])
+            JsonObject(daysWith(itemsOf(a[0]), zone, day(a[3])!!, day(a[4])!!, events(calendars, a[2]), local(a[5])).entries.associate { (day, list) ->
+                day.toString() to JsonArray(list.map { e ->
+                    buildJsonObject {
+                        put("itemId", str(id(e.itemId))); put("title", str(e.title)); put("time", str(e.time)); put("until", str(e.until))
+                        put("allDay", JsonPrimitive(e.allDay)); put("part", str(e.part.name.lowercase())); put("occurrence", str(e.occurrence?.toString().orEmpty()))
+                        put("done", JsonPrimitive(e.done)); put("dim", JsonPrimitive(e.dim)); put("stripe", str(stripe(calendars, e.bg)))
+                    }
+                })
+            })
+        },
+        "rangeText" to { a -> lang(a[1]); str(range(a[0]).text) },
+        "weekBars" to { a ->
+            lang(a[5])
+            val calendars = calendars(a[1])
+            JsonArray(weekBars(itemsOf(a[0]), zone, day(a[3])!!, events(calendars, a[2]).within(range(a.getOrNull(6)), local(a[4]).toLocalDate(), zone), local(a[4])).map { b ->
+                buildJsonObject {
+                    put("itemId", str(id(b.itemId))); put("title", str(b.title)); put("from", JsonPrimitive(b.from)); put("to", JsonPrimitive(b.to))
+                    put("lane", JsonPrimitive(b.lane)); put("openLeft", JsonPrimitive(b.openLeft)); put("openRight", JsonPrimitive(b.openRight))
+                    put("done", JsonPrimitive(b.done)); put("dim", JsonPrimitive(b.dim)); put("stripe", str(stripe(calendars, b.bg)))
+                }
+            })
+        },
+        "fitWeek" to { a ->
+            val bars = a[0].jsonArray.map { it.jsonObject }
+            val fit = fitWeek(bars.map { b ->
+                fun n(key: String) = b[key]!!.jsonPrimitive.long().toInt()
+                Bar(b["itemId"]!!.strOrNull()!!, "", n("from"), n("to"), n("lane"), false, false, false,
+                    bg = if (b["stripe"]!!.strOrNull() == "") null else BgEntry("", "", 0, BgEvent(uid = "", occurrence = "", title = "", start = "")))
+            }, a[1].jsonPrimitive.long().toInt())
+            buildJsonObject {
+                put("shown", JsonArray(fit.shown.map { s -> bars.first { it["lane"]!!.jsonPrimitive.long().toInt() == s.lane && it["from"]!!.jsonPrimitive.long().toInt() == s.from } }))
+                put("more", JsonArray(fit.more.map { m -> buildJsonObject { put("count", JsonPrimitive(m.count)); put("own", JsonPrimitive(m.own)) } }))
+            }
+        },
         "daysWord" to { a -> lang(a[1]); str(T.daysWord(a[0].jsonPrimitive.long())) },
     )
+
+    /** 'none', 'short'…; nothing given: all */
+    private fun range(name: JsonElement?) = name?.strOrNull().let { given -> if (given == "none") null else ShowRange.entries.firstOrNull { it.name.lowercase() == given } ?: ShowRange.All }
+
+    /** A case that has no counterpart here (the app has no way to take a date away, or to give an all-day item a time without withAllDay) */
+    private val SKIP get() = JsonPrimitive("skip")
 
     /** The desktop's own: its labels and forms, and its local copy as one JSON (the app keeps
      *  rows in Room). A function in the cases on neither list fails the test, so a new shared
      *  rule can't be left out unnoticed. */
     private val desktopOnly = setOf(
-        "applyLocal", "brings", "buildFields", "calendarsToFetch", "countdownDayLabel", "countdownFields",
-        "countdownForm", "countdownRows", "countdownsToday", "dayForClock", "deletedVersion", "editedCountdown",
-        "editedItem", "eventDetail", "forServer", "groupCounts", "groupOf", "itemForm", "keptEvents", "listRows",
-        "mergeChanges", "parseClock", "pickedLabel", "quickDays", "reminderLabel", "reminderOptions", "repeatLabel",
-        "restart", "shortLabel", "sinceOf", "summary", "t", "upgradeCache", "uploadBody", "validReminder", "visibleRows",
+        "addOnText", "applyLocal", "brings", "buildFields", "calendarsToFetch", "canUndo", "countdownDayLabel", "countdownFields",
+        "countdownForm", "countdownRows", "countdownsToday", "dayForClock", "dayRows", "dayTitle", "deletedVersion", "editedCountdown",
+        "editedItem", "eventDetail", "eventForm", "formRecognized", "forServer", "groupCounts", "groupOf", "itemForm", "keptEvents", "listRows",
+        "mergeChanges", "monthTitle", "monthWeeks", "newFields", "panelRule", "panelWith", "panelWithWeekday", "parseClock", "pickedLabel", "recognizedLabel",
+        "reminderChoices", "reminderLabel", "reminderOptions", "reopenedVersion", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
+        "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows", "weekDots",
+        "calendarChanges", "calendarColors", "calendarForm", "calendarFormReady", "calendarProblem", "calendarRows", "calendarsShown", "freeColor",
+        "movedCalendar", "newCalendarFields", "problemCode",
     )
 
     @Test fun sameAnswersAsLogicJs() {
@@ -82,14 +199,56 @@ class SharedCasesTest {
             val rule = rules[fn] ?: if (fn in desktopOnly) continue
                 else throw AssertionError("logic-cases.json has $fn: add it to the rules here, or to desktopOnly")
             val args = case.jsonObject["args"]!!.jsonArray
-            val expected = clean(case.jsonObject["result"]!!)
             val got = runCatching { clean(rule(args)) }.getOrElse { JsonPrimitive("threw $it") }
+            if (got == SKIP) continue
+            // Of a form only what both sides have
+            val expected = clean(case.jsonObject["result"]!!).let { e ->
+                if (fn.startsWith("formWith") || fn == "newForm") JsonObject(e.jsonObject.filterKeys { it in (got as? JsonObject).orEmpty() }) else e
+            }
             checked++
             if (got != expected) failures += "$fn$args\n  logic.js: $expected\n  Android:  $got"
         }
         assertTrue("no cases checked", checked > 50)
         assertEquals("${failures.size} of $checked cases differ:\n" + failures.joinToString("\n"), 0, failures.size)
     }
+
+    private val noon = LocalDateTime.of(2026, 11, 24, 12, 0)
+    private fun local(date: JsonElement) = instant(date).atZone(zone).toLocalDateTime()
+    private fun day(e: JsonElement) = e.strOrNull()?.takeIf { it.isNotEmpty() }?.let(LocalDate::parse)
+    private fun time(e: JsonElement) = e.jsonPrimitive.long().toInt().takeIf { it >= 0 }?.let { LocalTime.of(it / 60, it % 60) }
+    private fun minutes(t: LocalTime?) = JsonPrimitive(t?.let { it.hour * 60 + it.minute } ?: -1)
+    private fun end(day: LocalDate?, time: LocalTime?) = buildJsonObject {
+        put("endDay", str(day?.toString().orEmpty())); put("endMinutes", minutes(time.takeIf { day != null }))
+    }
+
+    /** The desktop's form as the app's: all day keeps its times aside. */
+    private fun draft(json: JsonElement): Draft {
+        val f = json.jsonObject
+        val allDay = time(f["minutes"]!!) == null
+        val endDay = day(f["endDay"]!!)
+        return Draft(
+            text = f["title"]!!.strOrNull()!!, day = day(f["day"]!!), allDay = allDay, hasEnd = endDay != null, endDay = endDay,
+            time = time(f[if (allDay) "keptMinutes" else "minutes"]!!), endTime = time(f[if (allDay) "keptEndMinutes" else "endMinutes"]!!),
+            rrule = f["rrule"]!!.strOrNull()?.ifEmpty { null }, manual = true,
+        )
+    }
+
+    private fun form(d: Draft) = JsonObject(dates(d) + ("rrule" to str(d.rrule.orEmpty())))
+
+    private fun dates(d: Draft) = buildJsonObject {
+        put("day", str(d.day?.toString().orEmpty())); put("minutes", minutes(d.time.takeIf { !d.allDay }))
+        end(d.endDay.takeIf { d.hasEnd }, d.endTime.takeIf { !d.allDay }).forEach { (key, value) -> put(key, value) }
+    }
+
+    private fun itemsOf(json: JsonElement) = json.jsonObject.values.map { item(it) }
+    private fun calendars(json: JsonElement) = json.jsonObject.values.map { CheckThatJson.decodeFromJsonElement<BgCalendar>(it) }
+    private fun events(calendars: List<BgCalendar>, json: JsonElement) = bgEntries(calendars, json.jsonObject.mapValues { (_, kept) ->
+        kept.jsonObject["events"]!!.jsonArray.map { CheckThatJson.decodeFromJsonElement<BgEvent>(it) }
+    })
+    private fun stripe(calendars: List<BgCalendar>, bg: BgEntry?) =
+        if (bg == null) "" else calendars.first { it.id == bg.calendarId }.color.ifEmpty { "#8F889B" }
+    /** An event's id as the desktop writes it */
+    private fun id(id: String) = if (id.startsWith("bg\u0000")) id.split("\u0000").let { (bg, cal, uid, occurrence) -> "$bg|$cal|$occurrence|$uid" } else id
 
     private fun lang(code: JsonElement) { Tx.forced = Tx.of(code.strOrNull() ?: "cs") }
     private fun instant(date: JsonElement) = OffsetDateTime.parse(date.jsonObject["\$date"]!!.jsonPrimitive.content).toInstant()

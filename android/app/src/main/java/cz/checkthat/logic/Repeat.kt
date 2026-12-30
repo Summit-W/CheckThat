@@ -144,11 +144,9 @@ private const val MAX_PERIODS = 5000L
 
 /** The days a rule repeats on: [start] first (always, as in iCalendar), then the later ones. */
 fun repeatDays(rule: Rule, start: LocalDate): Sequence<LocalDate> = sequence {
-    var emitted = 0
-    fun allowed(day: LocalDate) = (rule.until == null || day <= rule.until) && (rule.count == null || emitted < rule.count)
-    if (!allowed(start)) return@sequence
     yield(start)
-    emitted++
+    var emitted = 1
+    fun allowed(day: LocalDate) = (rule.until == null || day <= rule.until) && (rule.count == null || emitted < rule.count)
     var k = 0L
     var misses = 0L
     while (k < MAX_PERIODS * 10 && misses < MAX_PERIODS) {
@@ -270,7 +268,7 @@ fun simpleRule(choice: RepeatChoice): String? = when (choice) {
 
 fun repeatChoice(rrule: String?): RepeatChoice {
     if (rrule.isNullOrBlank()) return RepeatChoice.Never
-    val p = parts(rrule).filterNot { it.first == "INTERVAL" && it.second == "1" }.filterNot { it.first == "WKST" }
+    val p = parts(rrule).filterNot { (it.first == "INTERVAL" && it.second == "1") || it.first in setOf("WKST", "UNTIL", "COUNT") }
     val freq = p.singleOrNull()?.takeIf { it.first == "FREQ" }?.second
     return when (freq) {
         "DAILY" -> RepeatChoice.Daily
@@ -289,16 +287,46 @@ fun customRule(freq: Rule.Freq, interval: Int, weekdays: Set<DayOfWeek>): String
         append(";BYDAY=").append(weekdays.sorted().joinToString(",") { dayCode(it) })
 }
 
+/**
+ * The rule ending on the day [until], after [count] occurrences, or never (both null); the rest of it stays,
+ * also what the form doesn't know. Same rule as withRuleEnd in logic.js.
+ */
+fun withRuleEnd(rrule: String?, until: LocalDate? = null, count: Int? = null): String? {
+    if (rrule.isNullOrBlank()) return null
+    val end = when {
+        until != null -> listOf("UNTIL" to until.toString().replace("-", ""))
+        count != null -> listOf("COUNT" to count.toString())
+        else -> emptyList()
+    }
+    return (parts(rrule).filterNot { it.first == "UNTIL" || it.first == "COUNT" } + end).joinToString(";") { (key, value) -> "$key=$value" }
+}
+
+/** [rrule] with the end that [other] has. */
+fun withEndOf(rrule: String?, other: String?): String? =
+    parseRule(other).let { withRuleEnd(rrule, it?.until, it?.count) }
+
+/** The rule for an item that starts on [day]: it doesn't end before that. */
+fun ruleFrom(rrule: String?, day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): String? {
+    val until = parseRule(rrule, zone)?.until
+    return if (until != null && until < day) withRuleEnd(rrule, until = day) else rrule
+}
+
+/** 'Never', 'Wed 30 Dec', '5× more': the end of the repeat in the form. */
+fun repeatEndLabel(rrule: String?): String {
+    val rule = parseRule(rrule)
+    return rule?.count?.let { T.timesMore(it) } ?: rule?.until?.let { T.shortDate(it) } ?: T.never
+}
+
 /** 'Weekly', 'Every 2 weeks · Mon, Wed', 'Monthly · 2nd Mon', 'Custom' (in the system language). */
 fun repeatLabel(rrule: String?): String {
     val choice = repeatChoice(rrule)
-    if (choice != RepeatChoice.Custom) return choice.label
-    val rule = parseRule(rrule) ?: return T.custom
+    val rule = parseRule(rrule) ?: return if (choice == RepeatChoice.Never) choice.label else T.custom
+    val end = listOfNotNull(rule.count?.let { T.timesMore(it) }, rule.until?.let { T.until(T.date(it)) })
+    if (choice != RepeatChoice.Custom) return (listOf(choice.label) + end).joinToString(" · ")
     val n = rule.interval
     val base = T.every(n, rule.freq.ordinal)
     val days = rule.byDay.joinToString(", ") { (nth, day) -> T.nthWeekday(nth, day.value - 1) }
     val monthDays = rule.byMonthDay.joinToString(", ") { T.monthDay(it) }
-    val extra = listOf(days, monthDays).filter { it.isNotEmpty() } +
-        listOfNotNull(rule.count?.let { T.timesMore(it) }, rule.until?.let { T.until(T.date(it)) })
+    val extra = listOf(days, monthDays).filter { it.isNotEmpty() } + end
     return (listOf(base) + extra).joinToString(" · ").capitalized()
 }

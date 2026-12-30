@@ -81,13 +81,23 @@ def change_setting(key, value):
 
 
 TITLES = "return d.store.rows.filter(r => !r.placeholder).map(r => r.title)"
+# Everything under an actor, itself included; and the button (or row) of a page by its name
+WITHIN = "function within(a) { return [a].concat(...a.get_children().map(within)); }"
+
+
+def named(text):
+    text = json.dumps(text)
+    return (f"({WITHIN})(d.view._sub).find(a => a.can_focus && "
+            f"((a.accessible_name || '').startsWith({text}) || a.label === {text}))")
+
+
 FIRST_ROW = "d.view._list.get_children().find(c => c.has_style_class_name('checkthat-row'))"
 
 
 def main():
     seen = {}
     # Loaded, moved to the corner (Cinnamon loads it again there) and synced
-    wait_for("return !!d && d.settings.getValue('placed') && !!d.store.lastUpdate", 90)
+    wait_for("return !!d && d.settings.getValue('placed') && !!d.store.lastSync", 90)
     time.sleep(1.5)
     seen["corner"] = ev("const [w] = d.actor.get_transformed_size(); "
                         "return [Math.round(d.actor.x + w), Math.round(d.actor.y), global.stage.width]")
@@ -133,20 +143,130 @@ def main():
     xdotool("click", "1")
     seen["outsideReleases"] = not ev("return d._modal")
 
-    ev("d.view._openDate(); return true")
+    # The form of a new task with what was typed: an end, then the repeat; Esc goes back to the form
+    ev("d.view._taskAdd.entry.text = 'Rehearsal zítra 18:00'; return true")
+    seen["recognized"] = ev("return d.view._recognized.text")
+    click("d.view._taskAdd.calendar")
     time.sleep(0.8)
-    shot("4-date")
-    ev("d.view.back(); return true")
+    click(named("Konec"))
+    time.sleep(0.3)
+    shot("4-form")
+    click(named("Opakování"))
+    time.sleep(0.8)
+    click(named("Týdně"))
+    time.sleep(0.3)
+    shot("4-repeat")
+    xdotool("key", "Escape")
+    time.sleep(0.5)
+    seen["escFromRepeat"] = ev(f"return !!({named('Opakování: Nikdy')})")
+    click(named("Opakování"))
+    time.sleep(0.8)
+    click(named("Týdně"))
+    click(named("OK"))
+    time.sleep(0.8)
+    click(named("Uložit"))
+    wait_for("return d.store.outbox.length === 0 && d.store.rows.some(r => r.title === 'Rehearsal')", 20)
+
+    # Deleted, and taken back
+    ev("d.store.deleteItem(d.store.rows.find(r => r.title === 'Buy a present').taskId); return true")
+    time.sleep(0.5)
+    seen["undo"] = ev("return d.view._undo.visible && d.view._undo.checkthatText.text")
+    shot("6-undo")
+    click("d.view._undo.checkthatButton")
+    time.sleep(0.8)
+    seen["afterUndo"] = ev(TITLES)
     event = ev("return d.store.rows.find(r => r.stripe)?.taskId ?? null")
     if event:
         ev(f"d.view._openEvent({json.dumps(event)}); return true")
         time.sleep(0.8)
         shot("5-event")
         ev("d.view.back(); return true")
-    ev("d.view._toggleMore(); return true")
+        time.sleep(0.5)  # (the page slides away over the gear)
+    click("d.view._gear")
+    time.sleep(0.8)
+    seen["settings"] = ev(f"return ({WITHIN})(d.view._sub).filter(a => a.has_style_class_name && a.has_style_class_name('checkthat-small')).map(a => a.text)")
+    shot("6-settings")
+    # Visibility: picked at once, kept in the settings, Esc back to the settings
+    click(named("Viditelnost"))
+    time.sleep(0.8)
+    click(named("Úkoly: Všechny"))
+    time.sleep(0.3)
+    shot("12-visibility")
+    click(named("Dnes a zítra"))
     time.sleep(0.4)
-    shot("6-more")
-    ev("d.view._toggleMore(); return true")
+    seen["taskRange"] = ev(f"return [d.settings.getValue('task-range'), d.store.ranges.tasks, !!({named('Úkoly: Dnes a zítra')})]")
+    ev("d.view.settings.set_string('task-range', 'all'); d.view._readRanges(); return true")
+    xdotool("key", "Escape")
+    time.sleep(0.8)
+    seen["escToSettings"] = ev(f"return !!({named('Viditelnost')})")
+    ev("d.view.back(); return true")
+
+    # The calendar: a day, what is typed in it belongs to it, a tick taken off, Esc back to the month
+    ev("d.view.settings.set_string('view', 'calendar'); return true")
+    time.sleep(0.8)
+    shot("9-month")
+    click("d.view._month._cursorDay")
+    time.sleep(0.8)
+    seen["dayHint"] = ev("return d.view.dayAdd.entry.hint_text")
+    ev("d.view.dayAdd.entry.text = 'Do dne 9:00'; d.view.dayAdd.entry.clutter_text.emit('activate'); return true")
+    time.sleep(0.8)
+    DAY = "d.store.dayRows(d.view._day).map(r => r.title + ' ' + r.date)"
+    seen["day"] = ev(f"return {DAY}")
+    click(named("Označit jako hotové: Do dne"))
+    time.sleep(1)
+    seen["dayTicked"] = ev(f"return {DAY}")
+    shot("9-day")
+    click(named("Vrátit zpět: Do dne"))
+    time.sleep(1)
+    seen["dayReopened"] = ev(f"return {DAY}")
+    xdotool("key", "Escape")
+    time.sleep(0.6)
+    seen["monthAfterEsc"] = ev("return !d.view._sub && d.view._month._cursorDay.has_key_focus()")
+    xdotool("key", "Page_Down")
+    time.sleep(0.4)
+    seen["nextMonth"] = ev("return [d.view._month.year, d.view._month.month]")
+    ev("d.store.deleteItem(Object.values(d.store.cache.items).find(i => i.title === 'Do dne').id); return true")
+
+    # The background calendars: one added from a file, put first with the keyboard and with the mouse
+    portal = (Path(__file__).parent.parent / "gnome-shell/probe@checkthat-tests/portal.js").read_text().replace("export ", "")
+    portal = "\n".join(line for line in portal.splitlines() if not line.startswith("//"))
+    ev(f"{portal}\nfakePortal(imports.gi.GLib, imports.gi.Gio, {json.dumps(os.environ['CHECKTHAT_ICS'])}); return true")
+    ROWS = f"({WITHIN})(d.view._sub).filter(a => a.checkthatKey)"
+    NAMES = f"return {ROWS}.map(a => a.accessible_name.split(',')[0])"
+    click("d.view._month.calendars")
+    time.sleep(0.8)
+    seen["calendars"] = ev(NAMES)
+    click(named("Přidat kalendář"))
+    time.sleep(0.8)
+    shot("11-address")
+    click(named("Ze souboru"))
+    click(named("Vybrat soubor .ics"))
+    time.sleep(1.5)
+    seen["fileNamed"] = ev(f"return !!({named('zkousky.ics')})")
+    shot("11-file")
+    click(named("Přidat"))
+    time.sleep(1.5)
+    seen["calendarsAdded"] = ev(NAMES)
+    shot("11-calendars")
+    ev(f"{ROWS}[1].checkthatHandle.grab_key_focus(); return true")
+    time.sleep(0.3)
+    xdotool("key", "Up")
+    time.sleep(1)
+    seen["calendarsByKey"] = ev(NAMES)
+    x, y, w, h = ev(f"const a = {ROWS}[1].checkthatHandle; return [...a.get_transformed_position(), ...a.get_transformed_size()]")
+    xdotool("mousemove", "--sync", str(int(x + w / 2)), str(int(y + h / 2)))
+    xdotool("mousedown", "1")
+    for step in range(1, 6):
+        xdotool("mousemove", "--sync", str(int(x + w / 2)), str(int(y + h / 2 - 9 * step)))
+    xdotool("mouseup", "1")
+    time.sleep(1)
+    seen["calendarsByMouse"] = ev(NAMES)
+    click(f"{ROWS}[1].checkthatSwitch")
+    time.sleep(1)
+    seen["calendarsShown"] = ev("return Object.values(d.store.cache.calendars).map(c => `${c.name} ${!c.hidden}`).sort()")
+    xdotool("key", "Escape")
+    time.sleep(0.6)
+    seen["escToMonth"] = ev("return !d.view._sub")
 
     ev("d.view.settings.set_string('view', 'countdowns'); return true")
     time.sleep(0.5)
@@ -202,7 +322,7 @@ def main():
     # A light theme: a light card
     subprocess.run(["gsettings", "set", "org.cinnamon.theme", "name", "Mint-Y-Aqua"], check=True)
     time.sleep(1)  # Cinnamon loads the desklet again
-    wait_for("return d._card.has_style_class_name('checkthat-light') && !!d.store.lastUpdate", 20)
+    wait_for("return d._card.has_style_class_name('checkthat-light') && !!d.store.lastSync", 20)
     seen["light"] = True
     time.sleep(0.5)
     shot("9-light")

@@ -24,6 +24,9 @@ sealed class DesktopWindow : Window
     const int MarginDip = 12;
 
     readonly IntPtr hwnd;
+
+    public IntPtr Handle => hwnd;
+
     readonly Native.SubclassProc subclass;     // kept alive: Windows calls it
     readonly Native.WinEventProc foreground;   // kept alive too
     readonly IntPtr hook;
@@ -131,6 +134,9 @@ sealed class DesktopWindow : Window
             Native.SetForegroundWindow(previous);
     }
 
+    /// <summary>Where it is, while its own system window (choosing a file) is in front.</summary>
+    public bool Holding { get; set; }
+
     double Scale => Math.Max(1, Native.GetDpiForWindow(hwnd)) / 96.0;
 
     void PlaceInCorner()
@@ -163,7 +169,7 @@ sealed class DesktopWindow : Window
 
     void ForegroundChanged(IntPtr hook, uint eventType, IntPtr window, int idObject, int idChild, uint thread, uint time)
     {
-        if (window == hwnd || window == IntPtr.Zero)
+        if (window == hwnd || window == IntPtr.Zero || Holding)
             return;
         var name = Native.ClassName(window);
         if (name is "Progman" or "WorkerW")

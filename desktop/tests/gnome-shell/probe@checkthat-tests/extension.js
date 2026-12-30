@@ -9,6 +9,8 @@ import Shell from 'gi://Shell';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {fakePortal} from './portal.js';
+
 const SHOTS = GLib.getenv('CHECKTHAT_SHOTS') || '';
 const wait = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
     resolve();
@@ -64,6 +66,29 @@ async function click(actor) {
     await wait(100);
 }
 
+// Pressed in the middle of an actor, moved down by dy in small steps, let go
+async function drag(actor, dy) {
+    const [x, y] = actor.get_transformed_position();
+    const [w, h] = actor.get_transformed_size();
+    const pointer = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+    const now = () => GLib.get_monotonic_time();
+    pointer.notify_absolute_motion(now(), x + w / 2, y + h / 2);
+    await wait(100);
+    pointer.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+    for (let i = 1; i <= 8; i++) {
+        await wait(40);
+        pointer.notify_absolute_motion(now(), x + w / 2, y + h / 2 + dy * i / 8);
+    }
+    await wait(100);
+    pointer.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+    await wait(100);
+}
+
+// Everything under an actor, itself included
+const within = actor => [actor, ...actor.get_children().flatMap(within)];
+// The button (or row) of a page by what a screen reader says or by its label
+const named = (view, text) => within(view._sub).find(a => a.can_focus && ((a.accessible_name ?? '').startsWith(text) || a.label === text));
+
 const titles = indicator => indicator.store.rows.filter(r => !r.placeholder).map(r => r.title);
 
 async function run() {
@@ -74,7 +99,7 @@ async function run() {
     }
     if (!indicator)
         throw new Error('no CheckThat icon in the top bar');
-    for (let i = 0; i < 40 && !indicator.store.lastUpdate; i++)
+    for (let i = 0; i < 40 && !indicator.store.lastSync; i++)
         await wait(250);
     const view = indicator.view;
     const seen = {
@@ -112,10 +137,57 @@ async function run() {
     view.back();
     await wait(500);
 
-    // The date page, then Esc: back to the list, the menu stays open
-    view._openDate();
+    indicator._settings.set_string('language', 'cs');
+    await wait(400);
+    // A tick taken back
+    const present = indicator.store.rows.find(r => r.title === 'Buy a present');
+    indicator.store.complete(present.taskId);
+    await wait(1000);
+    seen.undone = indicator.store.undo?.text ?? '';
+    await shot('2-undo', indicator);
+    await click(view._undo.checkthatButton);
     await wait(700);
-    await shot('2-date', indicator);
+    seen.afterUndo = titles(indicator);
+
+    // The form of a new task, with what was typed: an end, a repeat, then Esc goes back
+    // from the repeat to the form, and from the form to the list
+    view._taskAdd.entry.text = 'Rehearsal zítra 18:00';
+    seen.recognized = view._recognized.text;
+    await click(view._taskAdd.calendar);
+    await wait(700);
+    await shot('2-form', indicator);
+    await click(named(view, 'Konec'));
+    const endTime = within(view._sub).filter(a => a.label === '19:00' && a.can_focus).at(-1);
+    await click(endTime);
+    await wait(200);
+    await click(named(view, '9:00'));
+    await wait(200);
+    seen.endBeforeStart = within(view._sub).some(a => a.visible && a.text === 'Konec je před začátkem');
+    await click(within(view._sub).filter(a => a.label === '9:00' && a.can_focus).at(-1));
+    await wait(200);
+    const other = within(view._sub).find(a => a.hint_text?.endsWith('…'));
+    other.text = '20:30';
+    other.clutter_text.emit('activate');
+    await wait(200);
+    await click(named(view, 'Opakování'));
+    await wait(500);
+    await click(named(view, 'Týdně'));
+    await wait(200);
+    await shot('2-repeat', indicator);
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escFromRepeat = !!named(view, 'Opakování: Nikdy');
+    await click(named(view, 'Opakování'));
+    await wait(500);
+    await click(named(view, 'Týdně'));
+    await click(named(view, 'OK'));
+    await wait(500);
+    seen.repeat = named(view, 'Opakování')?.accessible_name.split(': ')[1] ?? '';
+    await click(named(view, 'Uložit'));
+    await wait(1200);
+
+    view._openForm('', view._typedForm());
+    await wait(700);
     press(Clutter.KEY_Escape);
     await wait(700);
     seen.escBack = !view._sub && indicator.menu.isOpen;
@@ -136,11 +208,106 @@ async function run() {
         await wait(500);
     }
 
-    view._toggleMore();
+    await click(view._gear);
+    await wait(500);
+    seen.settings = within(view._sub).filter(a => a.has_style_class_name?.('checkthat-small')).map(a => a.text);
+    await shot('5-settings', indicator);
+    // Visibility: picked at once, kept in the settings, Esc back to the settings
+    await click(named(view, 'Viditelnost'));
+    await wait(500);
+    await click(named(view, 'Úkoly: Všechny'));
+    await wait(200);
+    await shot('12-visibility', indicator);
+    await click(named(view, 'Dnes a zítra'));
+    await wait(300);
+    seen.taskRange = [indicator._settings.get_string('task-range'), indicator.store.ranges.tasks, !!named(view, 'Úkoly: Dnes a zítra')];
+    indicator._settings.set_string('task-range', 'all');
+    view._readRanges();
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escToSettings = !!named(view, 'Viditelnost');
+    view.back();
     await wait(400);
-    await shot('5-more', indicator);
-    view._toggleMore();
-    await wait(400);
+
+    // The calendar: a day, what is typed in it belongs to it, a tick taken off, Esc back to the month
+    indicator._settings.set_string('view', 'calendar');
+    await wait(500);
+    await shot('9-month', indicator);
+    const dayRows = () => indicator.store.dayRows(view._day).map(r => `${r.title} ${r.date}`);
+    await click(view._month._cursorDay);
+    await wait(500);
+    seen.dayHint = view.dayAdd.entry.hint_text;
+    view.dayAdd.entry.text = 'Do dne 9:00';
+    view.dayAdd.entry.clutter_text.emit('activate');
+    await wait(500);
+    seen.day = dayRows();
+    await click(named(view, 'Označit jako hotové: Do dne'));
+    await wait(800);
+    seen.dayTicked = dayRows();
+    await shot('9-day', indicator);
+    await click(named(view, 'Vrátit zpět: Do dne'));
+    await wait(800);
+    seen.dayReopened = dayRows();
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.monthAfterEsc = !view._sub && view._month._cursorDay.has_key_focus();
+    press(Clutter.KEY_Page_Down);
+    await wait(300);
+    seen.nextMonth = [view._month.year, view._month.month];
+    indicator.store.deleteItem(Object.values(indicator.store.cache.items).find(i => i.title === 'Do dne').id);
+
+    // The background calendars, from the month: one added from a file (the menu closes for the
+    // system's window and comes back with the form), put first with the keyboard and with the mouse
+    const names = () => within(view._sub).filter(a => a.checkthatKey).map(a => a.accessible_name.split(',')[0]);
+    const asked = fakePortal(GLib, Gio, GLib.getenv('CHECKTHAT_ICS'));
+    await wait(300);
+    await click(view._month.calendars);
+    await wait(500);
+    seen.calendars = names();
+    await click(named(view, 'Přidat kalendář'));
+    await wait(500);
+    await shot('11-address', indicator);
+    await click(named(view, 'Ze souboru'));
+    await click(named(view, 'Vybrat soubor .ics'));
+    await wait(100);
+    seen.menuWhilePicking = indicator.menu.isOpen;
+    await wait(1200);
+    seen.menuAfterPicking = indicator.menu.isOpen;
+    seen.asked = asked;
+    seen.fileNamed = !!named(view, 'zkousky.ics');
+    await shot('11-file', indicator);
+    await click(named(view, 'Přidat'));
+    await wait(1200);
+    seen.calendarsAdded = names();
+    await shot('11-calendars', indicator);
+    const second = () => within(view._sub).filter(a => a.checkthatKey)[1];
+    second().checkthatHandle.grab_key_focus();
+    press(Clutter.KEY_Up);
+    await wait(900);
+    seen.calendarsByKey = names();
+    seen.handleKeepsFocus = within(view._sub).filter(a => a.checkthatKey)[0].checkthatHandle.has_key_focus();
+    await drag(second().checkthatHandle, -45);
+    await wait(900);
+    seen.calendarsByMouse = names();
+    await click(within(view._sub).filter(a => a.checkthatKey)[1].checkthatSwitch);
+    await wait(900);
+    seen.calendarsShown = Object.values(indicator.store.cache.calendars).map(c => `${c.name} ${!c.hidden}`).sort();
+    await click(second());
+    await wait(500);
+    await click(named(view, 'Smazat'));
+    await wait(200);
+    await shot('11-delete', indicator);
+    press(Clutter.KEY_Escape);
+    await wait(300);
+    seen.escFromQuestion = !!named(view, 'Nahrát novější soubor');
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escToCalendars = names().length;
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escToMonth = !view._sub && indicator.menu.isOpen;
+    indicator._settings.set_string('view', 'tasks');
+    await wait(300);
 
     // Folding a group away
     await click(view._list.get_children()[0]);

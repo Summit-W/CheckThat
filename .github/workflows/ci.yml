@@ -369,7 +369,7 @@ jobs:
           # What it looks like (Windows Server, no acrylic): its window into the artifact, even
           # though it sits under the runner's console
           # (in Windows PowerShell, whose .NET Framework has System.Drawing at hand)
-          powershell.exe -NoProfile -Command {
+          $shot = {
           param($id, $file)
           Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
           using System; using System.Drawing; using System.Runtime.InteropServices;
@@ -383,7 +383,7 @@ jobs:
               public struct Rect { public int Left, Top, Right, Bottom; }
               public static string Take(int pid, string file) {
                   IntPtr found = IntPtr.Zero;
-                  EnumWindows((h, d) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { found = h; return false; } return true; }, IntPtr.Zero);
+                  EnumWindows((h, d) => { uint p; GetWindowThreadProcessId(h, out p); Rect s; GetWindowRect(h, out s); if (p == pid && IsWindowVisible(h) && s.Bottom - s.Top > 300) { found = h; return false; } return true; }, IntPtr.Zero);
                   if (found == IntPtr.Zero) return "no window";
                   Rect r; GetWindowRect(found, out r);
                   using (var bitmap = new Bitmap(r.Right - r.Left, r.Bottom - r.Top)) {
@@ -395,7 +395,89 @@ jobs:
           }
           '@
           [Shot]::Take($id, $file)
-          } -args $widget.Id, "$PWD\dist\screen.png"
+          }
+          function Shot($name) { powershell.exe -NoProfile -Command $shot -args $widget.Id, "$PWD\dist\$name.png" }
+          Shot 'screen'
+          # A person's way through the settings, a new task with a repeat, and undo, by the
+          # names a screen reader gets (UI Automation)
+          $act = {
+          param($id, $steps)
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $of = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $id)
+          function Find($name, $pattern) {
+            foreach ($try in 1..20) {
+              foreach ($e in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $of)) {
+                foreach ($x in $e.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
+                  if ($x.Current.Name -like $name -and $x.Current.IsEnabled -and $(if ($pattern) { $pattern -in $x.GetSupportedPatterns() } else { $x.GetSupportedPatterns().Count })) { return $x }
+                }
+              }
+              Start-Sleep -Milliseconds 250
+            }
+            throw "nothing to $what is called '$name'"
+          }
+          foreach ($step in $steps) {
+            $what, $name, $value = $step -split '\|'
+            $x = Find $name $(switch ($what) {
+              'press' { [System.Windows.Automation.InvokePattern]::Pattern }
+              'tick' { [System.Windows.Automation.TogglePattern]::Pattern }
+              'pick' { [System.Windows.Automation.SelectionItemPattern]::Pattern }
+              'type' { [System.Windows.Automation.ValuePattern]::Pattern }
+              { $_ -in 'open', 'close' } { [System.Windows.Automation.ExpandCollapsePattern]::Pattern }
+            })
+            switch ($what) {
+              'press' { $x.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+              'tick' { $x.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+              'pick' { $x.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+              'type' { $x.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($value) }
+              'open' { $x.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
+              'close' { $x.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() }
+              'see' { "sees: $($x.Current.Name)" }
+            }
+            Start-Sleep -Milliseconds 700
+          }
+          }
+          function Act { powershell.exe -NoProfile -Command $act -args $widget.Id, $args; if ($LASTEXITCODE -ne 0) { throw "the widget: $args" } }
+          Act 'press|Settings' 'see|Sync: Synced *'
+          Shot 'settings'
+          # Visibility: picked at once and kept
+          Act 'press|Visibility: *' 'open|Tasks: Tasks' 'pick|Today and tomorrow' 'close|Tasks: Tasks'
+          Shot 'visibility'
+          $range = (Get-Content -Raw "$home_\settings.json" | ConvertFrom-Json).task_range
+          if ($range -ne 'short') { throw "the range of tasks was not kept: '$range'" }
+          Act 'open|Tasks: Tasks' 'pick|All' 'close|Tasks: Tasks' 'press|Back' 'see|Visibility: *'
+          Act 'press|Back' 'type|Add a task?|Rehearsal tomorrow 18:00' 'press|Add a task' 'press|End: Add'
+          Shot 'form'
+          Act 'press|Repeat: Never' 'pick|Weekly'
+          Shot 'repeat'
+          Act 'press|OK' 'see|Repeat: Weekly' 'press|Save'
+          Start-Sleep 2
+          $rehearsal = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.items.Values | Where-Object title -eq 'Rehearsal'
+          if ($rehearsal.rrule -ne 'FREQ=WEEKLY' -or -not $rehearsal.end) { throw "the new task: $($rehearsal | ConvertTo-Json)" }
+          Act 'tick|Mark as done: Weekend shopping' 'see|Undo'
+          Shot 'undo'
+          Act 'press|Undo' 'see|Mark as done: Weekend shopping'
+          # The calendar: the month, a day with what is typed in it, a tick taken off, and a task from an event
+          $culture = [Globalization.CultureInfo]::GetCultureInfo('en-GB')
+          $open = "press|* $((Get-Date).ToString('d MMMM', $culture)) ? today"
+          Act 'press|Calendar' "$open"
+          Shot 'day'
+          Act 'type|Add a task for *|Laundry 18:30' 'press|Add a task' 'press|Save' 'tick|Mark as done: Laundry' 'tick|Undo: Laundry' 'see|Mark as done: Laundry' 'press|Close'
+          Shot 'month'
+          # The background calendars: a refused address leaves the form filled in, deleting asks first, one is hidden
+          Act 'press|Background calendars' 'see|Timetable, *'
+          Shot 'calendars'
+          Act 'press|Add calendar' 'type|Calendar address*|nonsense' 'press|Add' 'see|Calendar address*' 'tick|From a file' 'see|Choose an .ics file'
+          Shot 'calendar-form'
+          Act 'press|Back' 'press|Timetable, *' 'press|Delete' 'see|Cancel'
+          Shot 'calendar-delete'
+          Act 'press|Cancel' 'press|Back' 'tick|*Timetable*' 'press|Back' 'press|Calendar'
+          Start-Sleep 2
+          $hidden = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.calendars.Values | Where-Object name -eq 'Timetable'
+          if (-not $hidden.hidden) { throw "the calendar was not hidden: $($hidden | ConvertTo-Json)" }
+          $laundry = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.items.Values | Where-Object title -eq 'Laundry'
+          if ($laundry.done_at -or "$($laundry.start)" -notmatch '18:30') { throw "the task of a day: $($laundry | ConvertTo-Json)" }
+          if (Test-Path "$home_\crash.log") { Get-Content "$home_\crash.log"; throw 'crash.log' }
           Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
 
       - uses: actions/upload-artifact@v7
@@ -404,7 +486,7 @@ jobs:
           name: windows
           path: |
             dist/checkthat-windows.zip
-            dist/screen.png
+            dist/*.png
           if-no-files-found: ignore
 
   android:

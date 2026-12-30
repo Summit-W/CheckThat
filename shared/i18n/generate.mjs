@@ -140,11 +140,37 @@ const q = (s) => JSON.stringify(s);
 // Plasma's .pragma library, GJS and Node all read plain JSON as a JavaScript value
 const pickers = [...languages].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
+const APP_TEXTS = [
+    ["start", "start"], ["end", "end"], ["add", "add"], ["remove_end", "removeEnd"], ["end_before_start", "endBeforeStart"],
+    ["recognized", "recognized"], ["note", "note"], ["back", "back"], ["undo", "undo"], ["sync", "sync"], ["syncing", "syncing"],
+    ["synced", "synced"], ["title_calendar", "calendar"], ["nothing_planned", "nothingPlanned"], ["done_lower", "doneLower"],
+    ["over", "over"], ["create_task", "createTask"], ["hide_calendar", "hideCalendar"], ["times_more", "timesMore"],
+    ["title", "tasks"], ["visibility", "visibility"], ["tab_named", "tabNamed"],
+    ...["Off", "Short", "Week", "Month", "All"].map((range) => ["range" + range, "range" + range]),
+    // managing the background calendars
+    ["calendars_shown", "calendarsShown"], ["no_calendars", "noCalendars"], ["connect_calendar", "connectCalendar"],
+    ["background_intro", "backgroundIntro"], ["add_calendar", "addCalendar"], ["edit_calendar", "editCalendar"],
+    ["from_address", "fromAddress"], ["from_file", "fromFile"], ["calendar_url", "calendarUrl"], ["calendar_url_hint", "calendarUrlHint"],
+    ["pick_file", "pickFile"], ["file_hint", "fileHint"], ["name_from_calendar", "nameFromCalendar"], ["color_names", "colorNames"],
+    ["wallpaper_color", "wallpaperColor"], ["sample_event", "sampleEvent"], ["upload_newer", "uploadNewer"], ["refresh_now", "refreshNow"],
+    ["delete_calendars", "deleteCalendars"], ["delete_calendars_hint", "deleteCalendarsHint"], ["move_up", "moveUp"], ["move_down", "moveDown"],
+    ["show_calendar", "showCalendar"], ["uploaded_file", "uploadedFile"], ["updated", "updated"], ["just_now", "justNow"],
+    ["minutes_ago", "minutesAgo"], ["hours_ago", "hoursAgo"], ["today_lower", "todayLower"], ["yesterday_lower", "yesterdayLower"],
+    ["retry_in_an_hour", "retryInAnHour"], ["needs_server", "needsServer"],
+    ...["invalid_url", "unreachable", "http_status", "not_ical", "too_large", "too_many_events", "invalid_name", "name_taken", "other"]
+        .map((code) => [`calendar_error_${code}`, `calendarError_${code}`]),
+    ["after_interval", "afterInterval"],
+    ...[["DAILY", "Day"], ["WEEKLY", "Week"], ["MONTHLY", "Month"], ["YEARLY", "Year"]]
+        .flatMap(([freq, unit]) => [[`every_${freq}`, `everyWord${unit}`], [`unit_${freq}`, `unit${unit}`]]),
+];
+
 // The widget's texts: its own keys and the date words, the same for the desktops and Windows
 function widgetTexts(lang) {
     const l = lang.locale;
     return {
         ...lang.widget,
+        // One text for the app and the widgets
+        ...Object.fromEntries(APP_TEXTS.map(([key, name]) => [key, lang.app[name]])),
         weekdays: l.weekdaysShort,
         weekdays_long: l.weekdays,
         months: l.months,
@@ -157,6 +183,10 @@ function widgetTexts(lang) {
         plural: l.plural,
         ordinal: l.ordinal,
         ordinal_forms: l.ordinalForms,
+        rec_today: lang.recognize.today,
+        rec_tomorrow: lang.recognize.tomorrow,
+        rec_after_tomorrow: lang.recognize.afterTomorrow,
+        rec_before: lang.recognize.before,
     };
 }
 
@@ -296,6 +326,10 @@ function widgetTexts(lang) {
             server: lang.widget.server,
             securityTitle: lang.widget.security_title,
             securityText: lang.widget.security_text,
+            repeat: lang.widget.repeat,
+            repeatEnd: lang.widget.repeat_end,
+            repeatUntil: lang.widget.repeat_until,
+            repeatCount: lang.widget.repeat_count,
             "locale.plural": l.plural,
             "locale.ordinal": l.ordinal,
             "locale.ordinalForms": l.ordinalForms,

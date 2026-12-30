@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import cz.checkthat.data.BgCalendar
 import cz.checkthat.data.BgEvent
 import cz.checkthat.data.Item
+import cz.checkthat.logic.ShowRange
 import cz.checkthat.logic.T
+import cz.checkthat.logic.Visibility
 import cz.checkthat.logic.bgEntries
 import cz.checkthat.logic.colorAt
 import cz.checkthat.data.Reminder
@@ -33,7 +35,6 @@ import cz.checkthat.logic.countdownRows
 import java.time.YearMonth
 import cz.checkthat.widget.WidgetLookContent
 import cz.checkthat.widget.WidgetLooks
-import cz.checkthat.widget.WidgetRange
 import cz.checkthat.widget.WidgetSettings
 import cz.checkthat.logic.StateLine
 import cz.checkthat.logic.Tx
@@ -151,7 +152,7 @@ class ScreenshotTest(private val lang: String) {
         shot("velke-pismo-polozka", fontScale = 1.3f) { NewItemContent(Draft.of(item, zone), onDraft = {}, onCancel = {}, onSave = {}, now = { now }) }
         shot("velke-pismo-odpocet", fontScale = 1.3f) { CountdownForm(countdown(tr("Petr", "Peter"), "2005-12-28"), onSave = {}, onDelete = {}, onCancel = {}) }
         shot("velke-pismo-odpocty", fontScale = 1.3f) { Countdowns() }
-        shot("velke-pismo-widget", fontScale = 1.3f) { WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {}) }
+        shot("velke-pismo-widget", fontScale = 1.3f) { WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), Visibility(ShowRange.Week, ShowRange.Week), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onTasks = {}, onBackground = {}, onDone = {}) }
     }
 
     @Test fun agenda() = shot("agenda") { Agenda() }
@@ -165,10 +166,10 @@ class ScreenshotTest(private val lang: String) {
             shot("paleta-$name-kalendar", scheme) { Calendar() }
             shot("paleta-$name-odpocty", scheme) { Countdowns() }
             shot("paleta-$name-widget", scheme) {
-                WidgetSettings(WidgetKind.Countdowns, WidgetLook(opacity = 40), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {}, system = palette)
+                WidgetSettings(WidgetKind.Countdowns, WidgetLook(opacity = 40), Visibility(ShowRange.Week, ShowRange.Week), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onTasks = {}, onBackground = {}, onDone = {}, system = palette)
             }
             shot("paleta-$name-widget-tydne", scheme) {
-                WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {}, system = palette)
+                WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), Visibility(ShowRange.Week, ShowRange.Week), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onTasks = {}, onBackground = {}, onDone = {}, system = palette)
             }
         }
     }
@@ -178,7 +179,7 @@ class ScreenshotTest(private val lang: String) {
             today = now.toLocalDate(),
             sections = agenda(items, now, zone, background = background),
             status = SyncStatus(SyncStatus.State.Ok, lastSync = Instant.EPOCH),
-            onToggle = {}, onOpen = {}, onSync = {}, onSettings = {},
+            onToggle = {}, onOpen = {}, onSync = {},
         )
     }
 
@@ -198,11 +199,11 @@ class ScreenshotTest(private val lang: String) {
     }
 
     @Test fun widgetSettings() = shot("nastaveni-widgetu") {
-        WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {})
+        WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), Visibility(ShowRange.Week, ShowRange.Week), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onTasks = {}, onBackground = {}, onDone = {})
     }
 
     @Test fun widgetSettingsOfItsOwn() = shot("nastaveni-widgetu-vlastni") {
-        WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), false, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onRanges = {}, onDone = {})
+        WidgetSettings(WidgetKind.Week, WidgetLook(opacity = 40, darkText = true), Visibility(ShowRange.Week, ShowRange.Week), false, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onTasks = {}, onBackground = {}, onDone = {})
     }
 
     @Test fun widgetLook() = shot("vzhled-widgetu") { WidgetLookContent(WidgetLooks(true, WidgetLook(opacity = 20)), emptyList(), {}, {}, {}, {}) }
@@ -210,7 +211,7 @@ class ScreenshotTest(private val lang: String) {
 
     @Test fun editItem() = shot("upravit-polozku") {
         val item = item(tr("Konzultace – projekt", "Consultation – project"), "2026-11-24T13:30:00+01:00", notes = tr("Místnost B005", "Room B005"))
-            .copy(rrule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU", reminders = listOf(Reminder.before(15)))
+            .copy(rrule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=10", reminders = listOf(Reminder.before(15)))
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
             NewItemContent(Draft.of(item, zone), onDraft = {}, onCancel = {}, onSave = {}, onDelete = {}, now = { now })
         }
@@ -289,8 +290,8 @@ class ScreenshotTest(private val lang: String) {
     // ── Settings and the first run ───────────────────────────
 
     private val allowed = ReminderAccess(notifications = true, exactAlarms = true, background = true)
-    private fun settings(access: ReminderAccess, server: StateLine, looks: WidgetLooks = WidgetLooks(true, WidgetLook(opacity = 20)), agendas: List<WidgetLook> = listOf(WidgetLook())) =
-        SettingsState("0.18.0", server, "0.18.0", looks, agendas, true, access, T.languageSystem("English"))
+    private fun settings(access: ReminderAccess, server: StateLine, looks: WidgetLooks = WidgetLooks(true, WidgetLook(opacity = 20))) =
+        SettingsState("0.18.0", server, "0.18.0", looks, true, access, T.languageSystem("English"))
 
     @Test fun settings() = shot("nastaveni") {
         SettingsContent(settings(allowed.copy(background = false), StateLine(T.connected, "${T.synced} · ${T.minutesAgo(2)}")), {}) {}
@@ -298,7 +299,17 @@ class ScreenshotTest(private val lang: String) {
 
     @Test fun settingsWithProblems() = shot("nastaveni-problemy") {
         SettingsContent(settings(ReminderAccess(false, false, false), StateLine(T.offlineLong, "${T.serverHint} ${T.pending(2)}.", bad = true),
-            WidgetLooks(false, WidgetLook()), listOf(WidgetLook(), WidgetLook(range = WidgetRange.All))), {}) {}
+            WidgetLooks(false, WidgetLook())), {}) {}
+    }
+
+    @Test fun visibility() = shot("viditelnost") {
+        val week = Visibility(ShowRange.Week, ShowRange.Week)
+        VisibilityContent(VisibilityState(Visibility(ShowRange.All, ShowRange.Week), ShowRange.All, listOf(week, week.copy(background = null)),
+            listOf(Visibility(ShowRange.All, ShowRange.Month))), {}) {}
+    }
+
+    @Test fun visibilityOfAWidget() = shot("viditelnost-widget") {
+        VisibilityOfContent(ShownIn.AgendaWidget, listOf(Visibility(ShowRange.Week, ShowRange.Week)), {}, {}) {}
     }
 
     @Composable private fun Server(token: String?, copies: StateLine, error: String = "") =

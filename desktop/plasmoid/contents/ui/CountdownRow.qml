@@ -6,7 +6,7 @@ import "../code/look.js" as Look
 // One countdown: a round icon (a cake for birthdays, fireworks for the rest, in
 // the Android app's colours), the name with '28. 12. · bude 21' under it, and
 // the days left on the right.
-Item {
+Pressable {
     id: row
 
     required property string countdownId
@@ -20,21 +20,12 @@ Item {
 
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 2.8, texts.implicitHeight + Kirigami.Units.smallSpacing * 3)
 
-    HoverHandler {
-        id: hover
-        cursorShape: Qt.PointingHandCursor
-    }
-
-    TapHandler {
-        onTapped: row.openRequested(row.countdownId)
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.bottomMargin: 1
-        radius: Kirigami.Units.smallSpacing * 1.5
-        color: Look.fade(Kirigami.Theme.textColor, hover.hovered ? 0.05 : 0)
-    }
+    shade: 0.05
+    Accessible.role: Accessible.ListItem
+    Accessible.name: [name, sub, days + " " + word].join(", ")
+    onClicked: openRequested(countdownId)
+    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
+    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
 
     Rectangle {
         id: badge

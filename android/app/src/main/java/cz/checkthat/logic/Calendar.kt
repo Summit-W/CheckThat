@@ -95,10 +95,11 @@ data class Bar(
 /**
  * The bars of the week from [monday], each in the lowest free row: the user's own items first (so background
  * events never push them out of sight), then the calendars in the user's order, then longer ones before shorter.
+ * [lastDay] leaves out own items that start after it.
  */
 fun weekBars(
     items: List<Item>, zone: ZoneId, monday: LocalDate,
-    background: List<BgEntry> = emptyList(), now: java.time.LocalDateTime? = null,
+    background: List<BgEntry> = emptyList(), now: java.time.LocalDateTime? = null, lastDay: LocalDate? = null,
 ): List<Bar> {
     val sunday = monday.plusDays(6)
     val events = background.associateBy { it.id }
@@ -112,6 +113,7 @@ fun weekBars(
         val first = m.start.toLocalDate()
         val last = (m.end ?: m.start).toLocalDate().let { if (it < first) first else it }
         if (last < monday || first > sunday) return@mapNotNull null
+        if (lastDay != null && first > lastDay && occ.id !in events) return@mapNotNull null
         Span(occ, java.time.temporal.ChronoUnit.DAYS.between(monday, maxOf(first, monday)).toInt(),
             java.time.temporal.ChronoUnit.DAYS.between(monday, minOf(last, sunday)).toInt(), (first < monday), (last > sunday), m)
     }.sortedWith(compareBy<Span>({ if (events.containsKey(it.item.id)) 1 else 0 }, { events[it.item.id]?.position ?: 0 }, { -(it.to - it.from) }, { it.from }, { if (it.m.allDay) 0 else 1 }, { it.m.start }, { it.item.title.lowercase() }))

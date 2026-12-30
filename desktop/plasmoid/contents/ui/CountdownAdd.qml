@@ -52,6 +52,7 @@ Rectangle {
         clip: true
         maximumLength: 200
         selectByMouse: true
+        activeFocusOnTab: true
         color: Kirigami.Theme.textColor
         selectionColor: Kirigami.Theme.highlightColor
         selectedTextColor: Kirigami.Theme.highlightedTextColor
@@ -78,7 +79,7 @@ Rectangle {
         }
     }
 
-    Item {
+    IconPressable {
         id: calendarButton
         objectName: "countdownCalendarButton"
         anchors {
@@ -86,33 +87,8 @@ Rectangle {
             rightMargin: Kirigami.Units.smallSpacing
             verticalCenter: parent.verticalCenter
         }
-        width: Kirigami.Units.gridUnit * 1.6
-        height: width
-        Accessible.role: Accessible.Button
-        Accessible.name: Logic.t(bar.lang, "date")
-
-        HoverHandler {
-            id: calendarHover
-            cursorShape: Qt.PointingHandCursor
-        }
-
-        TapHandler {
-            onTapped: bar.open()
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Kirigami.Units.smallSpacing
-            color: Look.fade(Kirigami.Theme.textColor, calendarHover.hovered ? 0.1 : 0)
-        }
-
-        Kirigami.Icon {
-            anchors.centerIn: parent
-            width: Kirigami.Units.iconSizes.small
-            height: width
-            source: "view-calendar"
-            isMask: true
-            color: Look.fade(Kirigami.Theme.textColor, 0.65)
-        }
+        icon: "view-calendar"
+        name: Logic.t(bar.lang, "date")
+        onClicked: bar.open()
     }
 }

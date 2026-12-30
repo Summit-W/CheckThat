@@ -5,6 +5,7 @@ Item {
     property Component fullRepresentation
     property Component compactRepresentation
     property bool expanded: false
+    property bool hideOnWindowDeactivate: true
     property string toolTipMainText
     property string toolTipSubText
     property real switchWidth

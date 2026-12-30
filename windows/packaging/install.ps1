@@ -102,11 +102,14 @@ Get-ChildItem -Directory $versions | Where-Object { $_.Name -ne $version } | For
 $exe = Join-Path $target 'CheckThat.exe'
 Say "+ widget $version"
 
-# ── settings (the language, calendars, view and shortcut as they were) ───
-$settings = [ordered]@{ server = $Server; token = $Token; language = ''; show_background = $true; view = 'tasks' }
+# ── settings (the language, visibility, view and shortcut as they were) ───
+$settings = [ordered]@{ server = $Server; token = $Token; language = ''; view = 'tasks' }
 if ($saved) {
     if ($saved.language) { $settings.language = $saved.language }
-    if ($null -ne $saved.show_background) { $settings.show_background = [bool]$saved.show_background }
+    # (show_background: up to 0.18, the widget reads it as the ranges)
+    foreach ($key in 'task_range', 'background_range', 'calendar_range', 'show_background') {
+        if ($null -ne $saved.$key) { $settings[$key] = $saved.$key }
+    }
     if ($saved.view) { $settings.view = $saved.view }
     if ($null -ne $saved.shortcut) { $settings['shortcut'] = $saved.shortcut }  # '' is none
 }

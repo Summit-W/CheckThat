@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,7 +32,7 @@ class Package(unittest.TestCase):
             metadata = json.loads((folder / "metadata.json").read_text())
             self.assertEqual(metadata["uuid"], "checkthat@summit-w")
             self.assertEqual(metadata["version"], "9.9.9")
-            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "parts.js", "logic.js", "stylesheet.css",
+            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logic.js", "stylesheet.css",
                          "settings-schema.json", "icons/checkthat-birthday-symbolic.svg"):
                 self.assertTrue((folder / name).is_file(), name)
             # Cinnamon's loader: no ES modules left, its require() instead
@@ -68,7 +69,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         gnome.InGnomeShell.seed(self)
         scratch = Path(self.tmp.name) / "cinnamon"
         scratch.mkdir()
-        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8",
+        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8", "CHECKTHAT_ICS": str(self.ics_file),
                "TZ": os.environ.get("TZ", "Europe/Prague")}
         env.pop("DISPLAY", None)
         shots = os.environ.get("CHECKTHAT_SHOTS")
@@ -81,7 +82,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         if shots:
             (Path(shots) / "cinnamon.log").write_text(log + result.stderr)
         problems = [line for line in log.splitlines()
-                    if "PROBE ERROR" in line or "Bail out" in line or ("checkthat" in line.lower() and "error" in line.lower())]
+                    if "PROBE ERROR" in line or "JS ERROR" in line or "Bail out" in line or ("checkthat" in line.lower() and "error" in line.lower())]
         self.assertEqual(problems, [], log[-5000:] + result.stderr[-2000:])
         found = [line.split("PROBE RESULT ", 1)[1] for line in log.splitlines() if "PROBE RESULT " in line]
         self.assertTrue(found, log[-5000:] + result.stderr[-2000:])
@@ -104,6 +105,30 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["escBack"])
         self.assertTrue(seen["escReleases2"])
         self.assertTrue(seen["outsideReleases"])
+        self.assertEqual(seen["recognized"], "Zítra 18:00")
+        self.assertTrue(seen["escFromRepeat"])
+        self.assertEqual(seen["undo"], "Smazáno: Buy a present")
+        self.assertIn("Buy a present", seen["afterUndo"])
+        self.assertTrue(seen["settings"][-2].startswith("Synchronizováno "), seen["settings"])
+        self.assertEqual(seen["taskRange"], ["short", "short", True])
+        self.assertTrue(seen["escToSettings"])
+        self.assertEqual(seen["settings"][-1], "Server · Jazyk · Vzhled")
+        # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back
+        self.assertTrue(seen["dayHint"].startswith("Přidat na "), seen["dayHint"])
+        self.assertIn("Do dne 9:00", seen["day"])
+        self.assertTrue(seen["dayTicked"][-1].startswith("Do dne"), seen["dayTicked"])
+        self.assertEqual(seen["dayReopened"], seen["day"])
+        self.assertTrue(seen["monthAfterEsc"])
+        today = date.today()
+        self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
+        # The background calendars: named from the file, first in the order by the keyboard and by the mouse
+        self.assertEqual(seen["calendars"], ["Timetable"])
+        self.assertTrue(seen["fileNamed"])
+        self.assertEqual(seen["calendarsAdded"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsByKey"], ["Zimní zkoušky", "Timetable"])
+        self.assertEqual(seen["calendarsByMouse"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsShown"], ["Timetable true", "Zimní zkoušky false"])
+        self.assertTrue(seen["escToMonth"])
         self.assertFalse(seen["shortcutTaken"])
         self.assertTrue(seen["shortcutRaises"])
         self.assertTrue(seen["shortcutFocus"])
@@ -117,6 +142,9 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         items, _ = self.server_items()
         self.assertIsNotNone(items["Return the library books"]["done_at"])
         self.assertIn("From Cinnamon", items)
+        self.assertEqual(items["Rehearsal"]["rrule"], "FREQ=WEEKLY")
+        self.assertEqual((items["Rehearsal"]["start"][11:16], items["Rehearsal"]["end"][11:16]), ("18:00", "19:00"))
+        self.assertIsNone(items["Buy a present"]["deleted_at"])
 
 
 if __name__ == "__main__":

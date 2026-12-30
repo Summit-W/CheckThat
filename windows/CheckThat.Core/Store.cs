@@ -32,13 +32,16 @@ public sealed class Store : IDisposable
         this.clock = clock ?? (() => DateTimeOffset.Now);
         http = handler != null ? new HttpClient(handler) : new HttpClient();
         // Gives up on a request the server doesn't answer within 15 s
-        http.Timeout = TimeSpan.FromSeconds(15);
+        http.Timeout = Timeout.InfiniteTimeSpan;  // (each request has its own)
     }
 
     public string ServerUrl { get; private set; } = "";
     public string Token { get; private set; } = "";
     public string Lang { get; private set; } = "cs";
-    public bool ShowBackground { get; private set; } = true;
+    // How far ahead the tasks, their background events and the calendar's ones show (Rules.Ranges)
+    public string TaskRange { get; private set; } = "all";
+    public string BackgroundRange { get; private set; } = "week";
+    public string CalendarRange { get; private set; } = "all";
     public bool Configured => ServerUrl != "" && Token != "";
 
     public Cache Cache { get; private set; } = new();
@@ -52,7 +55,13 @@ public sealed class Store : IDisposable
     public bool Offline { get; private set; }
     public string Error { get; private set; } = "";
     public string Notice { get; private set; } = "";
-    public string LastUpdate { get; private set; } = "";
+    public DateTimeOffset? LastSync { get; private set; }
+
+    /// <summary>The bar after ticking or deleting ("Dokončeno: Nákup"), "" when there is nothing to take back.</summary>
+    public string UndoText { get; private set; } = "";
+    const int UndoTimeMs = 6000;
+    (string Kind, JsonObject Before, JsonObject After) undo;
+    int undoRound;
 
     // What the list shows, rebuilt after every change and once a minute
     public List<Row> Rows { get; private set; } = [];
@@ -63,6 +72,8 @@ public sealed class Store : IDisposable
     /// <summary>The badge: overdue and today's tasks, and today's countdowns.</summary>
     public int DueCount => Counts["overdue"] + Counts["today"] + CountdownsToday;
     public string Summary => Rules.Summary(Counts, Lang);
+    /// <summary>Under 'Synchronizovat' in the settings.</summary>
+    public string SyncText => rules.SyncText(Configured, Busy, Offline, Error, WaitingCount, LastSync, clock(), Lang);
     public int WaitingCount => Outbox.Count + CountdownOutbox.Count;
 
     public string StatusText => Notice != "" ? Notice
@@ -75,14 +86,13 @@ public sealed class Store : IDisposable
     // ── settings ────────────────────────────────────────────────
 
     /// <summary>Takes the settings; another server address loads its own copy.</summary>
-    public void Configure(string serverUrl, string token, string lang, bool showBackground)
+    public void Configure(string serverUrl, string token, string lang)
     {
         serverUrl = (serverUrl ?? "").Trim();
         var serverChanged = SameServer(serverUrl) != SameServer(ServerUrl);
         ServerUrl = serverUrl;
         Token = (token ?? "").Trim();
         Lang = lang;
-        ShowBackground = showBackground;
         if (serverChanged)
             Reload();
         else
@@ -115,6 +125,8 @@ public sealed class Store : IDisposable
         Collapsed = (saved?["collapsed"] as JsonObject)?.ToDictionary(p => p.Key, p => J.Truthy(p.Value)) ?? new();
         Offline = false;
         Error = "";
+        LastSync = null;
+        DropUndo();
         Rebuild();
     }
 
@@ -168,11 +180,22 @@ public sealed class Store : IDisposable
         var now = clock();
         CountdownRows = rules.CountdownRows(Cache.Countdowns, now, Lang);
         CountdownsToday = CountdownRows.Count(r => r.Days == 0);
-        var list = rules.ListRows(Cache.Items, Cache.Calendars, Events, now, Lang, ShowBackground);
+        var list = rules.ListRows(Cache.Items, Cache.Calendars, Events, now, Lang, TaskRange, BackgroundRange);
         Counts = Rules.GroupCounts(list);
         Rows = Rules.VisibleRows(list, Collapsed);
         Changed?.Invoke();
     }
+
+    // The calendar: a week's bars and a day's rows
+    public void SetRanges(string tasks, string background, string calendar)
+    {
+        (TaskRange, BackgroundRange, CalendarRange) = (tasks, background, calendar);
+        Rebuild();
+    }
+
+    public List<WeekBar> WeekBars(string monday) => rules.WeekBars(Cache.Items, Cache.Calendars, Events, monday, clock(), Lang, CalendarRange);
+
+    public List<DayRow> DayRows(string day) => rules.DayRows(Cache.Items, Cache.Calendars, Events, day, clock(), Lang, CalendarRange);
 
     public void ToggleGroup(string group)
     {
@@ -210,8 +233,11 @@ public sealed class Store : IDisposable
 
     public void DeleteItem(string id)
     {
-        if (Cache.Items.TryGetValue(id, out var item))
-            PutItem(Rules.DeletedVersion(item, clock()));
+        if (!Cache.Items.TryGetValue(id, out var item))
+            return;
+        var deleted = Rules.DeletedVersion(item, clock());
+        OfferUndo("items", item, deleted);
+        PutItem(deleted);
     }
 
     /// <summary>Ticked off: the row goes a moment later, so the tick can be seen.</summary>
@@ -219,13 +245,24 @@ public sealed class Store : IDisposable
     {
         if (!Cache.Items.TryGetValue(id, out var item))
             return;
-        Outbox = Rules.ApplyLocal(Cache, Outbox, rules.DoneVersion(item, clock()));
+        var done = rules.DoneVersion(item, clock());
+        Outbox = Rules.ApplyLocal(Cache, Outbox, done);
         Save();
+        OfferUndo("items", item, done);
         Notice = "";
         if (delayMs > 0)
             await Task.Delay(delayMs);
         Rebuild();
         await RefreshAsync();
+    }
+
+    /// <summary>The tick of a finished item taken off, in the calendar.</summary>
+    public void Reopen(string id)
+    {
+        if (!Cache.Items.TryGetValue(id, out var item))
+            return;
+        DropUndo();  // (it offered to take back the same tick)
+        PutItem(Rules.ReopenedVersion(item, clock()));
     }
 
     void PutCountdown(JsonObject cd)
@@ -260,31 +297,91 @@ public sealed class Store : IDisposable
 
     public void DeleteCountdown(string id)
     {
-        if (Cache.Countdowns.TryGetValue(id, out var cd))
-            PutCountdown(Rules.DeletedVersion(cd, clock()));
+        if (!Cache.Countdowns.TryGetValue(id, out var cd))
+            return;
+        var deleted = Rules.DeletedVersion(cd, clock());
+        OfferUndo("countdowns", cd, deleted);
+        PutCountdown(deleted);
+    }
+
+    // ── taking a change back ────────────────────────────────────
+
+    // For six seconds, or until the next change that can be taken back
+    void OfferUndo(string kind, JsonObject before, JsonObject after)
+    {
+        undo = (kind, J.CopyOf(before), after);
+        UndoText = rules.UndoLabel(before, after, clock(), Lang);
+        undoRound++;
+        Changed?.Invoke();
+        _ = ClearUndoAsync(undoRound);
+    }
+
+    async Task ClearUndoAsync(int round)
+    {
+        await Task.Delay(UndoTimeMs);
+        try
+        {
+            if (round == undoRound)
+                DropUndo();
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine("CheckThat: " + e);
+        }
+    }
+
+    void DropUndo()
+    {
+        undoRound++;
+        if (UndoText == "")
+            return;
+        UndoText = "";
+        Changed?.Invoke();
+    }
+
+    /// <summary>The record as it was before; not when something else changed it since.</summary>
+    public void TakeBack()
+    {
+        if (UndoText == "")
+            return;
+        var (kind, before, after) = undo;
+        DropUndo();
+        var current = (kind == "items" ? Cache.Items : Cache.Countdowns).GetValueOrDefault(J.Text(before["id"]));
+        if (!Rules.CanUndo(current, after))
+            return;
+        var back = Rules.UndoneVersion(before, after, clock());
+        if (kind == "items")
+            PutItem(back);
+        else
+            PutCountdown(back);
     }
 
     // ── talking to the server ───────────────────────────────────
 
     /// <summary>A failed request: Status 0 when the server couldn't be reached.</summary>
-    public sealed class Problem(int status, string text) : Exception(status + " " + text)
+    public sealed class Problem(int status, string text, string code = "") : Exception(status + " " + text)
     {
+        public string Code { get; } = code;
         public int Status { get; } = status;
         public string Text { get; } = text;
     }
 
-    async Task<JsonNode?> RequestAsync(HttpMethod method, string path, JsonNode? body = null)
+    // file: sent as it is, instead of body; slow: the server itself may be downloading a calendar
+    async Task<JsonNode?> RequestAsync(HttpMethod method, string path, JsonNode? body = null, string? file = null, bool slow = false)
     {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(slow ? 45 : 15));
         using var request = new HttpRequestMessage(method, ServerUrl.TrimEnd('/') + path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
-        if (body != null)
+        if (file != null)
+            request.Content = new StringContent(file, Encoding.UTF8, "text/calendar");
+        else if (body != null)
             request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         HttpResponseMessage response;
         string text;
         try
         {
-            response = await http.SendAsync(request);
-            text = await response.Content.ReadAsStringAsync();
+            response = await http.SendAsync(request, patience.Token);
+            text = await response.Content.ReadAsStringAsync(patience.Token);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
         {
@@ -296,7 +393,7 @@ public sealed class Store : IDisposable
             if (status >= 300)
             {
                 text = text.Trim();
-                throw new Problem(status, text.Length > 200 ? text[..200] : text);
+                throw new Problem(status, text.Length > 200 ? text[..200] : text, Rules.ProblemCode(text));
             }
             try
             {
@@ -360,6 +457,7 @@ public sealed class Store : IDisposable
             Busy = false;
             running = null;
         }
+        Changed?.Invoke();  // (no longer syncing: the settings show it)
     }
 
     async Task PullAsync()
@@ -380,7 +478,7 @@ public sealed class Store : IDisposable
         Cache = Rules.MergeChanges(Cache, changes, Outbox, CountdownOutbox);
         Offline = false;
         Error = "";
-        LastUpdate = rules.Local(clock()).ToString("H:mm", CultureInfo.InvariantCulture);
+        LastSync = clock();
         var kept = Rules.KeptEvents(Cache.Calendars, Events);
         if (kept.Count != Events.Count)
         {
@@ -422,26 +520,84 @@ public sealed class Store : IDisposable
 
     public EventDetail? EventDetail(string key) => rules.EventDetail(Cache.Calendars, Events, key, Lang);
 
-    /// <summary>Hidden everywhere: a setting kept on the server.</summary>
+    /// <summary>Hidden everywhere, from an event's detail: the same as its switch turned off.</summary>
     public async Task HideCalendarAsync(string id)
     {
         if (!Cache.Calendars.ContainsKey(id))
             return;
+        if (await SetCalendarShownAsync(id, false) is { } problem)
+            ShowNotice(Texts.T(Lang, "hide_failed", "error", Rules.CalendarProblem(problem.Status, problem.Text, problem.Code, Lang).Text));
+    }
+
+    // Changes on the server; null when it went well
+    async Task<Problem?> SendCalendarAsync(HttpMethod method, string path, JsonNode? body = null, string? file = null)
+    {
+        var url = ServerUrl;
+        JsonNode? answer;
         try
         {
-            var calendar = await RequestAsync(HttpMethod.Post, "/api/v1/calendars/" + Uri.EscapeDataString(id), new JsonObject { ["hidden"] = true });
-            if (calendar is JsonObject o && J.Str(o["id"]) == id)
-                Cache.Calendars[id] = (JsonObject)o.DeepClone();
-            else
-                Cache.Calendars[id]["hidden"] = true;
-            Save();
-            Rebuild();
+            answer = await RequestAsync(method, "/api/v1/calendars" + path, body, file, slow: true);
         }
         catch (Problem problem)
         {
-            ShowNotice(Texts.T(Lang, "hide_failed", "error", problem.Status == 0 ? Texts.T(Lang, "offline")
-                : problem.Status + (problem.Text != "" ? " " + problem.Text : "")));
+            if (problem.Status == 0)
+                _ = RefreshAsync();  // (the server may have taken it all the same)
+            return problem;
         }
+        if (url != ServerUrl)
+            return null;  // (another server meanwhile: not for its copy)
+        foreach (var calendar in answer?["calendars"] is JsonArray all ? J.Objects(all) : answer is JsonObject one ? [one] : [])
+        {
+            var id = J.Text(calendar["id"]);
+            if (J.Truthy(calendar["deleted_at"]))
+                Cache.Calendars.Remove(id);
+            else
+                Cache.Calendars[id] = J.CopyOf(calendar);
+        }
+        Save();
+        Rebuild();
+        _ = RefreshAsync();  // (its events)
+        return null;
+    }
+
+    static string CalendarPath(string id) => "/" + Uri.EscapeDataString(id);
+
+    public Task<Problem?> AddCalendarAsync(CalendarForm form, string file)
+    {
+        var fields = Rules.NewCalendarFields(form);
+        return form.FromFile
+            ? SendCalendarAsync(HttpMethod.Post, "?" + string.Join("&", fields.Select(f => f.Key + "=" + Uri.EscapeDataString(J.Text(f.Value)))), file: file)
+            : SendCalendarAsync(HttpMethod.Post, "", fields);
+    }
+
+    public Task<Problem?> ChangeCalendarAsync(string id, JsonObject changes) => SendCalendarAsync(HttpMethod.Post, CalendarPath(id), changes);
+
+    public Task<Problem?> SetCalendarShownAsync(string id, bool shown) => ChangeCalendarAsync(id, new JsonObject { ["hidden"] = !shown });
+
+    public Task<Problem?> UploadCalendarAsync(string id, string file) => SendCalendarAsync(HttpMethod.Put, CalendarPath(id) + "/file", file: file);
+
+    public Task<Problem?> RefreshCalendarAsync(string id) => SendCalendarAsync(HttpMethod.Post, CalendarPath(id) + "/refresh", new JsonObject());
+
+    public Task<Problem?> DeleteCalendarAsync(string id) => SendCalendarAsync(HttpMethod.Delete, CalendarPath(id));
+
+    /// <summary>Shown at once; back in the old order when the server doesn't take it.</summary>
+    public async Task<Problem?> OrderCalendarsAsync(List<string> ids)
+    {
+        List<string> Now() => Rules.ManagedCalendars(Cache.Calendars).Select(c => J.Text(c["id"])).ToList();
+        var before = Now();
+        void Order(List<string> to)
+        {
+            foreach (var (id, calendar) in Cache.Calendars)
+                if (to.IndexOf(id) is >= 0 and var at)
+                    calendar["position"] = at + 1;
+            Save();
+            Rebuild();
+        }
+        Order(ids);
+        var problem = await SendCalendarAsync(HttpMethod.Put, "/order", new JsonObject { ["ids"] = new JsonArray(ids.Select(id => (JsonNode)id).ToArray()) });
+        if (problem != null && Now().SequenceEqual(ids))  // (not over a newer order)
+            Order(before);
+        return problem;
     }
 
     void Fail(Problem problem)

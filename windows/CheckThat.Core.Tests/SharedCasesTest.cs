@@ -17,8 +17,9 @@ public class SharedCasesTest
     static TimeZoneInfo Zone(string name) => TimeZoneInfo.FindSystemTimeZoneById(name);
 
     // What only the Linux widgets do: Windows types the time and the countdown's date with its
-    // own pickers (TimePicker, CalendarDatePicker), so it has no rule for them
-    static readonly HashSet<string> DesktopOnly = ["parseClock", "countdownDayLabel"];
+    // own pickers (TimePicker, CalendarDatePicker), so it has no rule for them; panelWith is a
+    // plain copy with changes in C#
+    static readonly HashSet<string> DesktopOnly = ["parseClock", "countdownDayLabel", "panelWith"];
 
     public static IEnumerable<object[]> Cases() =>
         Enumerable.Range(0, Fixture["cases"]!.AsArray().Count)
@@ -63,8 +64,62 @@ public class SharedCasesTest
 
     static ItemForm ItemFormOf(JsonNode? a) => new()
     {
-        Title = J.Text(a!["title"]), Day = J.Text(a["day"]), Minutes = Int(a["minutes"]), Reminder = J.Text(a["reminder"]), Notes = J.Text(a["notes"])
+        Title = J.Text(a!["title"]), Day = J.Text(a["day"]), Minutes = Int(a["minutes"]), Reminder = J.Text(a["reminder"]), Notes = J.Text(a["notes"]),
+        EndDay = J.Text(a["endDay"]), EndMinutes = Or(a["endMinutes"]), KeptMinutes = Or(a["keptMinutes"]), KeptEndMinutes = Or(a["keptEndMinutes"]),
+        Rrule = J.Text(a["rrule"]), DefaultDay = J.Text(a["defaultDay"]), Manual = Bool(a["manual"]), Plain = Bool(a["plain"])
     };
+
+    static CalendarForm CalendarFormOf(JsonNode? a) => new()
+    {
+        Id = J.Text(a!["id"]), FromFile = Bool(a["fromFile"]), Url = J.Text(a["url"]), Name = J.Text(a["name"]), Color = J.Text(a["color"]),
+        Palette = (int)J.Long(a["palette"]), FileName = J.Text(a["fileName"])
+    };
+
+    static JsonObject CalendarNode(CalendarForm f) => new()
+    {
+        ["id"] = f.Id, ["fromFile"] = f.FromFile, ["url"] = f.Url, ["name"] = f.Name, ["color"] = f.Color,
+        ["palette"] = f.Palette > 0 ? f.Palette : null, ["fileName"] = f.FileName
+    };
+
+    static int Or(JsonNode? a) => a == null ? -1 : Int(a);
+
+    static JsonObject FormNode(ItemForm f) => new()
+    {
+        ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["endDay"] = f.EndDay, ["endMinutes"] = f.EndMinutes,
+        ["keptMinutes"] = f.KeptMinutes, ["keptEndMinutes"] = f.KeptEndMinutes, ["rrule"] = f.Rrule, ["reminder"] = f.Reminder, ["notes"] = f.Notes
+    };
+
+    static JsonObject NewFormNode(ItemForm f)
+    {
+        var node = FormNode(f);
+        node["defaultDay"] = f.DefaultDay;
+        node["manual"] = f.Manual;
+        node["plain"] = f.Plain;
+        return node;
+    }
+
+    static RepeatForm PanelOf(JsonNode? a) => new()
+    {
+        Choice = J.Text(a!["choice"]), Freq = J.Text(a["freq"]), Interval = Int(a["interval"]), Weekdays = a["weekdays"]!.AsArray().Select(Int).ToList(),
+        Until = J.Text(a["until"]), Count = Int(a["count"]), Kept = J.Text(a["kept"])
+    };
+
+    static JsonObject PanelNode(RepeatForm f) => new()
+    {
+        ["choice"] = f.Choice, ["freq"] = f.Freq, ["interval"] = f.Interval,
+        ["weekdays"] = Arr(f.Weekdays, d => d), ["until"] = f.Until, ["count"] = f.Count, ["kept"] = f.Kept
+    };
+
+    static JsonNode End((string EndDay, int EndMinutes) e) => new JsonObject { ["endDay"] = e.EndDay, ["endMinutes"] = e.EndMinutes };
+
+    static JsonNode BarNode(WeekBar b) => new JsonObject
+    {
+        ["itemId"] = b.ItemId, ["title"] = b.Title, ["from"] = b.From, ["to"] = b.To, ["lane"] = b.Lane, ["openLeft"] = b.OpenLeft,
+        ["openRight"] = b.OpenRight, ["done"] = b.Done, ["dim"] = b.Dim, ["stripe"] = b.Stripe
+    };
+
+    static WeekBar BarOf(JsonNode? b) => new(J.Text(b!["itemId"]), J.Text(b["title"]), Int(b["from"]), Int(b["to"]), Int(b["lane"]),
+        Bool(b["openLeft"]), Bool(b["openRight"]), Bool(b["done"]), Bool(b["dim"]), J.Text(b["stripe"]));
 
     static CountdownForm CountdownFormOf(JsonNode? a) => new()
     {
@@ -99,7 +154,8 @@ public class SharedCasesTest
             case "shortLabel": return Label(R.ShortLabel(Obj(a[0]), Now(a[1]), Str(a[2])));
             case "groupOf": return R.GroupOf(Obj(a[0]), Now(a[1]));
             case "listRows":
-                return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Bool(a[5])), ListRow);
+                return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Str(a[5]), Str(a[6])), ListRow);
+            case "rangeText": return Rules.RangeText(Str(a[0]), Str(a[1]));
             case "visibleRows":
                 return Arr(Rules.VisibleRows(a[0]!.AsArray().Select(RowOf),
                     a[1]!.AsObject().ToDictionary(p => p.Key, p => Bool(p.Value))), VisibleRow);
@@ -129,22 +185,88 @@ public class SharedCasesTest
             case "repeatLabel": return R.RepeatLabel(a[0]?.GetValue<string>(), Str(a[1]));
             case "reminderLabel": return Rules.ReminderLabel(Str(a[0]), Str(a[1]));
             case "pickedLabel": return R.PickedLabel(Str(a[0]), Int(a[1]), Now(a[2]), Str(a[3]));
-            case "itemForm":
+            case "itemForm": return FormNode(R.ItemForm(Obj(a[0])));
+            case "newForm": return NewFormNode(R.NewForm(Str(a[0]), Str(a[1]), Now(a[2]), Str(a[3])));
+            case "formWithText": return NewFormNode(R.FormWithText(ItemFormOf(a[0]), Str(a[1]), Now(a[2]), Str(a[3])));
+            case "typedTitle": return R.TypedTitle(Str(a[0]), Now(a[1]), Str(a[2]));
+            case "recognizedLabel": return R.RecognizedLabel(Str(a[0]), Now(a[1]), Str(a[2]), a.Count > 3 ? Str(a[3]) : "");
+            case "newFields": return R.NewFields(ItemFormOf(a[0]), Str(a[1]), Now(a[2]), Str(a[3]));
+            case "reminderChoices": return Arr(Rules.ReminderChoices(ItemFormOf(a[0]), ItemFormOf(a[1])), k => k);
+            case "repeatText": return R.RepeatText(a[0]?.GetValue<string>(), Str(a[1]));
+            case "repeatPanel": return PanelNode(R.RepeatPanel(a[0]?.GetValue<string>(), Str(a[1])));
+            case "panelWithWeekday": return PanelNode(Rules.PanelWithWeekday(PanelOf(a[0]), Int(a[1])));
+            case "panelRule": return R.PanelRule(PanelOf(a[0]), Str(a[1]));
+            case "canUndo": return Rules.CanUndo(a[0] as JsonObject, Obj(a[1]));
+            case "undoLabel": return R.UndoLabel(Obj(a[0]), Obj(a[1]), Now(a[2]), Str(a[3]));
+            case "syncText":
+                return R.SyncText(Bool(a[0]!["configured"]), Bool(a[0]!["busy"]), Bool(a[0]!["offline"]), J.Text(a[0]!["error"]), Int(a[0]!["waiting"]),
+                    a[0]!["lastSync"] is { } last ? Now(last) : null, Now(a[1]), Str(a[2]));
+            case "formWithStart": return FormNode(R.FormWithStart(ItemFormOf(a[0]), Str(a[1]), Int(a[2])));
+            case "formWithAllDay": return FormNode(R.FormWithAllDay(ItemFormOf(a[0]), Bool(a[1]), Now(a[2])));
+            case "formWithEnd": return FormNode(Rules.FormWithEnd(ItemFormOf(a[0]), Bool(a[1])));
+            case "formProblem": return Rules.FormProblem(ItemFormOf(a[0]));
+            case "movedEnd": return End(Rules.MovedEnd(Str(a[0]), Int(a[1]), Str(a[2]), Int(a[3]), Str(a[4]), Int(a[5])));
+            case "repeatForm":
             {
-                var f = R.ItemForm(Obj(a[0]), Str(a[1]));
+                var node = PanelNode(R.RepeatForm(a[0]?.GetValue<string>()));
+                node.Remove("kept");
+                return node;
+            }
+            case "customRule": return Rules.CustomRule(Str(a[0]), Int(a[1]), a[2]!.AsArray().Select(Int));
+            case "withRuleEnd": return Rules.WithRuleEnd(a[0]?.GetValue<string>(), Str(a[1]), Int(a[2]));
+            case "recognize":
+            {
+                var f = R.Recognize(Str(a[0]), Now(a[1]), Str(a[2]));
                 return new JsonObject
                 {
-                    ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["reminder"] = f.Reminder, ["notes"] = f.Notes, ["repeat"] = f.Repeat
+                    ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["endDay"] = f.EndDay, ["endMinutes"] = f.EndMinutes
+                };
+            }
+            case "undoneVersion": return Rules.UndoneVersion(Obj(a[0]), Obj(a[1]), Now(a[2]));
+            case "daysWith":
+            {
+                var o = new JsonObject();
+                foreach (var (day, list) in R.DaysWith(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Str(a[4]), Now(a[5]), Str(a[6])))
+                    o[day] = Arr(list, e => new JsonObject
+                    {
+                        ["itemId"] = e.ItemId, ["title"] = e.Title, ["time"] = e.Time, ["until"] = e.Until, ["allDay"] = e.AllDay, ["part"] = e.Part,
+                        ["occurrence"] = e.Occurrence, ["done"] = e.Done, ["dim"] = e.Dim, ["stripe"] = e.Stripe
+                    });
+                return o;
+            }
+            case "weekBars":
+                return Arr(R.WeekBars(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5]), a.Count > 6 ? Str(a[6]) : "all"), BarNode);
+            case "weekDots": return Arr(Rules.WeekDots(a[0]!.AsArray().Select(BarOf).ToList()), day => Arr(day, c => c));
+            case "textOn": return Rules.TextOn(Str(a[0]));
+            case "monthWeeks": return Arr(Rules.MonthWeeks(Int(a[0]), Int(a[1])), d => d);
+            case "monthTitle": return Rules.MonthTitle(Int(a[0]), Int(a[1]), Str(a[2]));
+            case "addOnText": return Rules.AddOnText(Str(a[0]), Str(a[1]));
+            case "dayTitle": return R.DayTitle(Str(a[0]), Now(a[1]), Str(a[2]));
+            case "eventForm": return R.EventForm(Map(a[0]), Events(a[1]), Str(a[2]), Str(a[3])) is { } made ? NewFormNode(made) : null;
+            case "formRecognized": return R.FormRecognized(ItemFormOf(a[0]), Now(a[1]), Str(a[2]));
+            case "reopenedVersion": return Rules.ReopenedVersion(Obj(a[0]), Now(a[1]));
+            case "dayRows":
+                return Arr(R.DayRows(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5])), r => new JsonObject
+                {
+                    ["taskId"] = r.TaskId, ["title"] = r.Title, ["note"] = r.Note, ["date"] = r.Date, ["tone"] = r.Tone, ["stripe"] = r.Stripe,
+                    ["done"] = r.Done, ["dim"] = r.Dim, ["canTick"] = r.CanTick
+                });
+            case "fitWeek":
+            {
+                var (shown, more) = Rules.FitWeek(a[0]!.AsArray().Select(BarOf).ToList(), Int(a[1]));
+                return new JsonObject
+                {
+                    ["shown"] = Arr(shown, BarNode), ["more"] = Arr(more, m => new JsonObject { ["count"] = m.Count, ["own"] = m.Own })
                 };
             }
             case "t":
                 return Texts.T(Str(a[0]), Str(a[1]), a[2]!.AsObject().ToDictionary(p => p.Key, p => (object)J.Text(p.Value)));
             case "daysWord": return Rules.DaysWord(Int(a[0]), Str(a[1]));
-            case "quickDays": return Arr(R.QuickDays(Now(a[0])), d => new JsonObject { ["key"] = d.Key, ["day"] = d.Day });
             case "dayForClock": return R.DayForClock(Int(a[0]), Now(a[1]));
             case "reminderOptions": return Arr(Rules.ReminderOptions(Bool(a[0])), k => k);
             case "validReminder": return Rules.ValidReminder(Str(a[0]), Bool(a[1]));
-            case "buildFields": return R.BuildFields(Str(a[0]), Str(a[1]), Int(a[2]), Str(a[3]), a[4]?.GetValue<string>());
+            case "buildFields": return R.BuildFields(Str(a[0]), Str(a[1]), Int(a[2]), Str(a[3]), a[4]?.GetValue<string>(),
+                a.Count > 5 ? ItemFormOf(a[5]) : null);
             case "doneVersion": return R.DoneVersion(Obj(a[0]), Now(a[1]));
             case "nextOccurrence": return R.NextOccurrence(Obj(a[0]));
             case "editedItem": return R.EditedItem(Obj(a[0]), ItemFormOf(a[1]), Now(a[2]));
@@ -177,6 +299,30 @@ public class SharedCasesTest
                 return Arr(Rules.CalendarsToFetch(Map(a[0]), Events(a[1])), id => id);
             case "keptEvents":
                 return new JsonArray(Rules.KeptEvents(Map(a[0]), Events(a[1])).Keys.Select(k => (JsonNode)k).ToArray());
+            case "calendarsShown": return Rules.CalendarsShown(Map(a[0]), Str(a[1]));
+            case "calendarRows":
+                return Arr(R.CalendarRows(Map(a[0]), Now(a[1]), Str(a[2])), r => new JsonObject
+                {
+                    ["calendarId"] = r.CalendarId, ["name"] = r.Name, ["color"] = r.Color, ["state"] = r.State, ["failed"] = r.Failed, ["shown"] = r.Shown
+                });
+            case "movedCalendar": return Rules.MovedCalendar(Map(a[0]), Str(a[1]), Int(a[2])) is { } ids ? Arr(ids, id => id) : null;
+            case "freeColor": return Rules.FreeColor(Map(a[0]));
+            case "calendarForm": return CalendarNode(Rules.CalendarForm(Map(a[0]), Str(a[1])));
+            case "calendarColors":
+                return Arr(Rules.CalendarColors(a[0] as JsonObject, Str(a[1])), c => new JsonObject
+                {
+                    ["color"] = c.Color, ["palette"] = c.Palette > 0 ? c.Palette : null, ["name"] = c.Name
+                });
+            case "calendarFormReady": return Rules.CalendarFormReady(CalendarFormOf(a[0]));
+            case "newCalendarFields": return Rules.NewCalendarFields(CalendarFormOf(a[0]));
+            case "calendarChanges": return Rules.CalendarChanges(CalendarFormOf(a[0]), Obj(a[1]));
+            case "calendarProblem":
+            {
+                var (field, text) = Rules.CalendarProblem(Int(a[0]!["status"]), J.Text(a[0]!["text"]), J.Text(a[0]!["code"]), Str(a[1]));
+                return new JsonObject { ["field"] = field, ["text"] = text };
+            }
+            case "problemCode": return Rules.ProblemCode(Str(a[0]));
+            case "calendarNameOf": return Rules.CalendarNameOf(Str(a[0]), Str(a[1]));
             default:
                 throw new InvalidOperationException("no C# counterpart for " + fn);
         }

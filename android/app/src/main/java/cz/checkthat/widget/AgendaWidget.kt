@@ -57,6 +57,7 @@ import cz.checkthat.R
 import cz.checkthat.data.Item
 import cz.checkthat.logic.Row as AgendaRow
 import cz.checkthat.logic.Section
+import cz.checkthat.logic.ShowRange
 import cz.checkthat.logic.agenda
 import cz.checkthat.repo
 import cz.checkthat.sync.SyncWorker
@@ -83,12 +84,13 @@ internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
                 background = repo.backgroundEntries()
             }
             val look = WidgetLook.from(currentState(), Widgets.sharedLook(context))
+            val visibility = visibilityFrom(currentState(), WidgetKind.Agenda)
             val now = LocalDateTime.now()
             val shown = withTicks(items, WidgetTicks.current(context))
             // Past events are left out by agenda(); ticked items go once their tick can no longer be taken back
             val today = now.toLocalDate()
-            val sections = agenda(shown, now, ZoneId.systemDefault(), look.range.lastDay(today),
-                if (look.backgroundRange == null) emptyList() else background, look.backgroundRange?.lastDay(today))
+            val sections = agenda(shown, now, ZoneId.systemDefault(), visibility.tasks.lastDay(today),
+                if (visibility.background == null) emptyList() else background, visibility.background?.lastDay(today))
             AgendaContent(sections, look.colors(systemColors(context)), configured)
         }
 }
@@ -226,5 +228,5 @@ private fun ItemRow(row: AgendaRow, look: WidgetColors, context: Context) {
 }
 
 /** Kept for previews and tests: the widget's rows for some items. */
-fun widgetSections(items: List<Item>, look: WidgetLook, now: LocalDateTime = LocalDateTime.now()) =
-    agenda(items, now, ZoneId.systemDefault(), look.range.lastDay(now.toLocalDate()))
+fun widgetSections(items: List<Item>, range: ShowRange, now: LocalDateTime = LocalDateTime.now()) =
+    agenda(items, now, ZoneId.systemDefault(), range.lastDay(now.toLocalDate()))

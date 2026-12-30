@@ -45,7 +45,7 @@ test("a sync that brings nothing saves nothing", () => {
     assert.deepEqual(s.requests.map(r => r.method + " " + r.path), ["GET /api/v1/sync?since=5"]);
 });
 
-test("changes are saved; ticked-off and deleted records leave the local copy", () => {
+test("changes are saved; deleted records leave the local copy, ticked-off ones stay", () => {
     const s = store((method) => method === "GET" ? { rev: 9, data_id: "aaaa", calendars: [],
         items: [item("a"), item("b", { done_at: "2026-11-24T11:00:00Z" })],
         countdowns: [{ id: "c", name: "C", date: "2026-12-24", deleted_at: "2026-11-24T11:00:00Z" }] } : {},
@@ -53,7 +53,7 @@ test("changes are saved; ticked-off and deleted records leave the local copy", (
     L.syncWith(s);
     assert.equal(s.result, null);
     assert.deepEqual(s.persisted, ["cache"]);
-    assert.deepEqual(Object.keys(s.cache.items), ["a"]);
+    assert.deepEqual(Object.keys(s.cache.items), ["a", "b"]);
     assert.deepEqual(Object.keys(s.cache.countdowns), []);
     assert.equal(s.cache.rev, 9);
 });
@@ -102,7 +102,7 @@ test("refused records: one by one, the refused one dropped, a notice only when t
 test("a refused edit of an item the server has: the server's version comes back (only a new one is dropped)", () => {
     const stored = item("old", { rev: 4 });
     // renamed in the task window
-    const changed = L.editedItem(stored, { ...L.itemForm(stored, "cs"), title: "Změněný" }, new Date(2026, 10, 24, 12, 0));
+    const changed = L.editedItem(stored, { ...L.itemForm(stored), title: "Změněný" }, new Date(2026, 10, 24, 12, 0));
     const outbox = L.applyLocal({ items: {} }, [], changed);
     const asked = [];
     const s = store((method, path) => {

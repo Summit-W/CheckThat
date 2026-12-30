@@ -141,7 +141,7 @@ class SpacingTest {
     @Test fun agendaRows() {
         show {
             AgendaContent(now.toLocalDate(), agenda(items, now, zone, background = background),
-                SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
+                SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {})
         }
         check("task", press("agenda", row("Zubař")))
         // (its stripe is in the middle of where the 20 dp box would be)
@@ -176,7 +176,7 @@ class SpacingTest {
         val names = listOf(T.agenda, "Listopad", T.countdowns)
         val lines = listOf(T.longDate(now.toLocalDate()).capitalized(), "2026", T.nextCountdown("Pavel", 62))
         show { when (page) {
-            0 -> AgendaContent(now.toLocalDate(), emptyList(), SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {}, onSettings = {})
+            0 -> AgendaContent(now.toLocalDate(), emptyList(), SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {})
             1 -> CalendarContent(items, background, zone, now, null, onDay = {}, onOpen = {}, onToggle = {})
             else -> CountdownsContent(listOf(CountdownRow(id = "p", name = "Pavel", sub = "28. 2.", widgetName = "Pavel", days = 62, birthday = true)), onOpen = {})
         } }

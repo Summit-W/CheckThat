@@ -326,6 +326,10 @@ interface Texts {
     /** The custom repeat dialog: 'Každý' + '2' + '.' + 'týden' / 'Every' + '2' + '' + 'weeks' */
     fun everyWord(n: Int, unit: Int): String
     val afterInterval: String
+    /** The end of the repeat: never, on a date, or after a number of occurrences */
+    val repeatEnd: String
+    val repeatUntil: String
+    val repeatCount: String
     fun unitWord(n: Int, unit: Int): String
     /** '2. po' / '2nd Mon', -1 = last; weekday 0 = Monday */
     fun nthWeekday(nth: Int, weekday: Int): String
@@ -365,11 +369,17 @@ interface Texts {
     val darkText: String
     val darkTextHint: String
     val showTasks: String
-    val showBackground: String
     val rangeOff: String
     val rangeShort: String
     val rangeWeek: String
+    val rangeMonth: String
     val rangeAll: String
+    val visibility: String
+    val appAndWidgets: String
+    val inApp: String
+    val display: String
+    val visibilityHint: String
+    val tasks: String
     val sampleItems: List<String>
     val sampleCountdowns: List<String>
     val widgetAgendaDescription: String
@@ -387,7 +397,8 @@ interface Texts {
     val editCalendar: String
     val subscription: String
     val uploadedFile: String
-    val uploadedFileChoice: String
+    val fromAddress: String
+    val fromFile: String
     val calendarUrl: String
     val calendarUrlHint: String
     val pickFile: String
@@ -424,7 +435,7 @@ interface Texts {
     val over: String
     val createTask: String
     val createTaskHint: String
-    fun hideCalendar(name: String): String
+    val hideCalendar: String
     val untitled: String
     val doneLower: String
     val close: String
@@ -722,6 +733,9 @@ class TableTexts(override val code: String) : Texts {
         if (n == 1) list("repeatOnce")[unit] else f("every" + unitKeys[unit], "n" to n)
     override fun everyWord(n: Int, unit: Int) = f("everyWord" + unitKeys[unit], count = n.toLong())
     override val afterInterval = s("afterInterval")
+    override val repeatEnd = s("repeatEnd")
+    override val repeatUntil = s("repeatUntil")
+    override val repeatCount = s("repeatCount")
     override fun unitWord(n: Int, unit: Int) = f("unit" + unitKeys[unit], count = n.toLong())
     override fun nthWeekday(nth: Int, weekday: Int) = when {
         nth == -1 -> perWeekday("lastWeekday", weekday).replace("{weekday}", weekdaysShort[weekday])
@@ -763,11 +777,17 @@ class TableTexts(override val code: String) : Texts {
     override val darkText = s("darkText")
     override val darkTextHint = s("darkTextHint")
     override val showTasks = s("showTasks")
-    override val showBackground = s("showBackground")
     override val rangeOff = s("rangeOff")
     override val rangeShort = s("rangeShort")
     override val rangeWeek = s("rangeWeek")
+    override val rangeMonth = s("rangeMonth")
     override val rangeAll = s("rangeAll")
+    override val visibility = s("visibility")
+    override val appAndWidgets = s("appAndWidgets")
+    override val inApp = s("inApp")
+    override val display = s("display")
+    override val visibilityHint = s("visibilityHint")
+    override val tasks = s("tasks")
     override val sampleItems = list("sampleItems")
     override val sampleCountdowns = list("sampleCountdowns")
     override val widgetAgendaDescription = s("widgetAgendaDescription")
@@ -784,7 +804,8 @@ class TableTexts(override val code: String) : Texts {
     override val editCalendar = s("editCalendar")
     override val subscription = s("subscription")
     override val uploadedFile = s("uploadedFile")
-    override val uploadedFileChoice = s("uploadedFileChoice")
+    override val fromAddress = s("fromAddress")
+    override val fromFile = s("fromFile")
     override val calendarUrl = s("calendarUrl")
     override val calendarUrlHint = s("calendarUrlHint")
     override val pickFile = s("pickFile")
@@ -820,7 +841,7 @@ class TableTexts(override val code: String) : Texts {
     override val over = s("over")
     override val createTask = s("createTask")
     override val createTaskHint = s("createTaskHint")
-    override fun hideCalendar(name: String) = f("hideCalendar", "name" to name)
+    override val hideCalendar = s("hideCalendar")
     override val untitled = s("untitled")
     override val doneLower = s("doneLower")
     override val close = s("close")

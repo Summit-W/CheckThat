@@ -1,8 +1,16 @@
 # CheckThat · Windows widget
 
-A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). Events of your background calendars show for today and the next 7 days with a stripe in the calendar's colour; a click shows the detail with a link that hides the whole calendar.
+A widget for Windows 11 and 10 that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../desktop/README.md), [GNOME](../desktop/gnome/README.md) and [Cinnamon](../desktop/cinnamon/README.md).
 
-It is a native WinUI 3 program: the blurred desktop behind it (acrylic) on Windows 11, Windows' own date and time pickers, menus and dialogs, your accent colour, light or dark as Windows is, Segoe UI Variable. It sits in the top-right corner of the main screen, under your windows, not on the taskbar or in Alt+Tab, and comes back above the desktop when you show the desktop (Win+D). After a change of monitor, resolution or scale it moves back into the corner. It works offline: changes wait and go up when the server is reachable again.
+Three tabs show what the app shows:
+
+- **Tasks** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
+- **Calendar** – a month with the titles of your tasks and of the background calendars' events, or dots where the widget is too small for them; a click on a day opens it.
+- **Countdowns** – birthdays and other yearly dates with the days left; they can be added, edited and deleted too.
+
+Reminders ring on the phone only. Without a connection to the server the widget keeps showing the stored tasks, and adding, ticking off, editing and deleting still work: the changes wait and are sent once the server is back.
+
+It is a native WinUI 3 program: the blurred desktop behind it (acrylic) on Windows 11, Windows' own date and time pickers, menus and dialogs, your accent colour, light or dark as Windows is, Segoe UI Variable. It sits in the top-right corner of the main screen, under your windows, not on the taskbar or in Alt+Tab, and comes back above the desktop when you show the desktop (Win+D). After a change of monitor, resolution or scale it moves back into the corner.
 
 ## Requirements
 
@@ -32,26 +40,43 @@ irm http://<server>:<port>/windows/install | iex
 
 The installer downloads the widget from your server into `%LOCALAPPDATA%\CheckThat` (a 67 MB download, 160 MB unpacked), saves the server address and token, starts it after you sign in, adds it to the Start menu and to *Settings → Apps*, and starts it. The installer speaks English; the first install says it can take a few minutes. The widget follows your Windows language (34 European languages, English for any other); another can be picked in its settings.
 
-## Updates
-
-Automatic. Once an hour the widget asks your server whether it has another version; if so, it downloads it and switches to it on its own (the widget disappears for a second). If the download fails, the old version stays; if the new one crashes within its first minute, the old one starts again and that version isn't tried again. No GitHub access is needed: new versions come with server updates.
-
 ## Controls
 
 | | |
 |---|---|
-| **Tasks** / **Countdowns** | switches the view (remembered) |
-| **Add a task…** and Enter | new task; Esc discards it |
+| **Tasks** / **Calendar** / **Countdowns** | switches the tab (remembered) |
+| **Add a task…** and Enter | a new task; a recognized day and time show in the field, Esc discards the text |
+| calendar icon in the field | the whole form with the text typed so far |
 | **Win+Ctrl+T** (anywhere) | the widget comes above the windows with the cursor in the add field; Enter or Esc puts it back |
-| calendar icon in the field | Today / Tomorrow / Next Monday / No date, a calendar, the time and the reminder (Cancel / OK); the choice shows in the field in your accent colour |
 | check box | the task is done (on the phone too); a repeating one moves on to its next date |
-| a row | edit: title, date, time, reminder, notes; Delete |
+| a row | the same form for editing, with **Delete** |
+| **Undo** at the bottom | for six seconds after ticking off or deleting |
 | group heading | folds / unfolds the group |
-| a row with a coloured stripe | detail of a background calendar's event |
-| **Add a countdown…** and Enter | name, date, birthday, known year, reminders |
-| ⋯ | refresh now (otherwise every minute), settings, quit |
+| in the calendar | ‹ ›, the wheel or Page Up / Page Down change the month, its name goes back to today; a click on a day (or the arrow keys and Enter) opens it |
+| an open day | what is on it, done tasks last, and a field that adds to that day; tasks can be ticked, unticked and edited (of a repeating one only the next date can be ticked) |
+| a row with a coloured stripe | detail of a background calendar's event, with **Hide calendar** and **Create as a task** |
+| **Add a countdown…** and Enter | a new countdown; its form has the date, birthday, known year and reminders |
+| the gear | the settings, see below |
+| Tab, Enter, Space, Esc | walk through everything, open, tick off, close the topmost page |
 
-In the settings: server address, token, language, background calendars on or off, starting after sign-in, the add shortcut (typed like `Win+Ctrl+T`, empty for none; one another program already uses is refused). Start the widget again from the Start menu (*CheckThat*).
+## Background calendars
+
+Someone else's calendars (.ics) – a timetable, shifts, holidays – show their events in the Calendar and between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only, an event that is over leaves the tasks. **Hide calendar** in an event's detail hides the whole calendar on all devices.
+
+Add, edit, order, hide and delete them under the gear → **Background calendars**, or with the calendar with a link above the month: from an address (`https://` or `webcal://`), which the server refreshes every hour, or from an .ics file. This needs a connection to the server.
+
+## Settings
+
+The gear opens them inside the widget:
+
+- **Visibility** – how far ahead tasks and background calendars show, for each tab: today and tomorrow, 7 days, 30 days or all; background calendars can be left out. It applies to this computer only.
+- **Background calendars** – see above.
+- **Sync** – syncs now and shows when it last did; otherwise every minute.
+- **More settings** – server address, token, language (the system's or any of the 34), starting after sign-in and the add shortcut (typed like `Win+Ctrl+T`, empty for none; one another program already uses is refused).
+- **Quit** – closes the widget; start it again from the Start menu (*CheckThat*).
+## Updates
+
+Automatic. Once an hour the widget asks your server whether it has another version; if so, it downloads it and switches to it on its own (the widget disappears for a second). If the download fails, the old version stays; if the new one crashes within its first minute, the old one starts again and that version isn't tried again. No GitHub access is needed: new versions come with server updates.
 
 ## Uninstall
 
@@ -59,7 +84,7 @@ In the settings: server address, token, language, background calendars on or off
 
 ## Memory and size
 
-The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma. Measured in CI (Windows Server, no graphics card) a while after the start: about 57 MB of memory of its own – roughly what Task Manager shows – and a working set of about 140 MB, most of it the Windows and .NET libraries other programs share. The CI measures it on every change (the *Start the widget* step of the *Windows widget* job). The download is about 67 MB (160 MB unpacked). It is not in the server image: the server fetches it from the GitHub release once and keeps it.
+The program brings its own .NET runtime and Windows App SDK, so it takes more than the Plasma widget, which lives inside Plasma. Measured in CI (Windows Server, no graphics card) a while after the start: about 58 MB of memory of its own – roughly what Task Manager shows – and a working set of about 140 MB, most of it the Windows and .NET libraries other programs share. The CI measures it on every change (the *Start the widget* step of the *Windows widget* job). The download is about 67 MB (160 MB unpacked). It is not in the server image: the server fetches it from the GitHub release once and keeps it.
 
 ## How it is built
 
