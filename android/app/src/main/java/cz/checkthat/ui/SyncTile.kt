@@ -117,7 +117,7 @@ private fun syncLabel(status: SyncStatus): String {
     return if (status.state == SyncStatus.State.Offline && status.pending > 0) "$text · ${T.pending(status.pending)}" else text
 }
 
-/** The round tile: two arrows, a tick inside after a sync, crossed out without a connection; a number or '!' in the corner. */
+/** In the round tile: two arrows, a tick inside after a sync, crossed out without a connection; a number or '!' in the corner. */
 @Composable
 fun SyncButton(state: SyncTileState, status: SyncStatus, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -135,7 +135,7 @@ fun SyncButton(state: SyncTileState, status: SyncStatus, onClick: () -> Unit) {
     val label = syncLabel(status)
     Box(Modifier.size(44.dp)) {
         Box(
-            Modifier.fillMaxSize().clip(CircleShape).background(colors.surfaceContainerHigh)
+            Modifier.fillMaxSize().clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = T.sync, onClick = onClick)
                 .semantics { contentDescription = label }
         )

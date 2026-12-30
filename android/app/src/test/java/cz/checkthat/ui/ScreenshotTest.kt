@@ -179,7 +179,7 @@ class ScreenshotTest(private val lang: String) {
             today = now.toLocalDate(),
             sections = agenda(items, now, zone, background = background),
             status = SyncStatus(SyncStatus.State.Ok, lastSync = Instant.EPOCH),
-            onToggle = {}, onOpen = {}, onSync = {}, onSettings = {},
+            onToggle = {}, onOpen = {}, onSync = {},
         )
     }
 

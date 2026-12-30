@@ -75,7 +75,7 @@ import java.time.ZoneOffset
 
 @Composable
 fun CountdownsScreen(
-    repo: Repo, onOpen: (String) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier, tappedAgain: Flow<Unit> = emptyFlow(),
+    repo: Repo, onOpen: (String) -> Unit, header: @Composable (PageTop) -> Unit, modifier: Modifier = Modifier, tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val version by repo.version.collectAsState()
     var loaded by remember { mutableStateOf<List<Countdown>?>(null) }
@@ -84,7 +84,7 @@ fun CountdownsScreen(
         rows = loaded?.let { countdownRows(it, LocalDate.now()) },
         onOpen = onOpen,
         modifier = modifier,
-        onSettings = onSettings,
+        header = header,
         tappedAgain = tappedAgain,
     )
 }
@@ -95,14 +95,14 @@ fun CountdownsContent(
     rows: List<CountdownRow>?,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onSettings: () -> Unit = {},
+    header: @Composable (PageTop) -> Unit = { PageHeader(it, {}) },
     tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxSize()) {
         // (the first one still ahead; today's is on top of the list)
         val next = rows?.firstOrNull { it.days > 0 }
-        PageHeader(T.countdowns, { HeaderLine(next?.let { T.nextCountdown(it.name, it.days) }.orEmpty()) }) { SettingsTile(onSettings) }
+        header(PageTop(T.countdowns) { HeaderLine(next?.let { T.nextCountdown(it.name, it.days) }.orEmpty()) })
         val list = rememberLazyListState()
         OnTappedAgain(tappedAgain) { list.glideTo(0, 12) }
         ListOrEmpty(rows, T.noCountdowns) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {

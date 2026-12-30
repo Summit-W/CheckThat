@@ -4,23 +4,11 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev · viditelnost úkolů a podkladových kalendářů všude. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev · viditelnost úkolů a podkladových kalendářů všude · Android: přejíždění mezi stránkami. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
 Každá etapa = jedna větev a jeden PR.
-
-### AG · Aplikace: přejíždění mezi stránkami
-
-Cíl: mezi Agendou, Kalendářem a Odpočty se přejíždí prstem doleva a doprava, plynule a bez poskakování.
-
-1. `HorizontalPager` místo `AnimatedContent(tab, …)`; obsah sleduje prst, po puštění doběhne nebo se vrátí. Klepnutí ve spodní liště použije stejný pohyb.
-2. **Stojí na místě**: tlačítko +, spodní lišta a dlaždice Nastavení. Záhlaví je proto jedno společné nad stránkami, ne v každé zvlášť (`PageHeader`).
-3. **Záhlaví během přejezdu** se řídí polohou prstu: nadpis a podtitulek stojí, první polovinu se dosavadní vytrácí, druhou se objevuje nový. Druhá dlaždice zůstává na místě a vymění se v ní jen ikona (synchronizace ↔ podkladové kalendáře); cestou na Odpočty dlaždice plynule zmizí. Dvě stejné ikony se nikdy nepotkají.
-4. Zvýraznění ve spodní liště se posouvá spolu s prstem.
-5. Každá stránka si drží pozici posunu a rozbalení. Opětovné klepnutí na otevřenou stránku dál vrací na začátek, resp. na dnešek.
-6. **Střety gest**: svislý posun kalendáře, tažení pro řazení, výběr více položek, otevřený panel dne nebo list (přejíždění vypnuté) a systémové gesto Zpět od okraje.
-7. S vypnutými animacemi v systému se stránka přepne hned. Čtečka ohlásí novou stránku a neviditelná tlačítka přeskočí. Ověřit plynulost na telefonu v release sestavení; vedlejší stránky nesmí zpomalit start.
 
 ### AH · Oprava všech návodů
 

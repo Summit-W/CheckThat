@@ -61,7 +61,9 @@ import java.time.ZoneId
 @Composable
 fun AgendaScreen(
     repo: Repo,
-    onSettings: () -> Unit,
+    header: @Composable (PageTop) -> Unit,
+    /** The page is the one on the screen */
+    active: Boolean,
     onOpen: (String) -> Unit,
     onEvent: (BgEntry) -> Unit,
     modifier: Modifier = Modifier,
@@ -92,6 +94,7 @@ fun AgendaScreen(
         repo.scope.launch { repo.sync() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ticked.clear() }
+    LaunchedEffect(active) { if (!active) ticked.clear() }
 
     AgendaContent(
         today = now.toLocalDate(),
@@ -124,7 +127,7 @@ fun AgendaScreen(
         },
         // (finished even when the screen is left)
         onSync = { repo.scope.launch { repo.sync() } },
-        onSettings = onSettings,
+        header = header,
         tappedAgain = tappedAgain,
         modifier = modifier,
     )
@@ -139,18 +142,15 @@ fun AgendaContent(
     onToggle: (AgendaRow) -> Unit,
     onOpen: (AgendaRow) -> Unit,
     onSync: () -> Unit,
-    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    header: @Composable (PageTop) -> Unit = { PageHeader(it, {}) },
     tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val colors = MaterialTheme.colorScheme
     val tile = rememberSyncTile(status)
     val scope = rememberCoroutineScope()
     Column(modifier.fillMaxSize()) {
-        PageHeader(T.agenda, { DateOrProblem(tile, T.longDate(today).capitalized()) }) {
-            SyncButton(tile, status) { scope.launch { tile.tap(onSync) } }
-            SettingsTile(onSettings)
-        }
+        header(PageTop(T.agenda, { SyncButton(tile, status) { scope.launch { tile.tap(onSync) } } }) { DateOrProblem(tile, T.longDate(today).capitalized()) })
         val list = rememberLazyListState()
         OnTappedAgain(tappedAgain) { list.glideTo(0, 12) }
         ListOrEmpty(sections, T.nothingPlanned) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {

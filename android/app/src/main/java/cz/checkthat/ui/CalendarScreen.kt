@@ -123,7 +123,9 @@ fun CalendarScreen(
     onOpen: (String) -> Unit,
     onEvent: (BgEntry) -> Unit,
     onCalendars: () -> Unit,
-    onSettings: () -> Unit,
+    header: @Composable (PageTop) -> Unit,
+    /** The page is the one on the screen */
+    active: Boolean,
     modifier: Modifier = Modifier,
     tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
@@ -149,7 +151,8 @@ fun CalendarScreen(
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = LocalDateTime.now() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ticked.clear() }
-    BackHandler(enabled = selected != null) { onDay(null) }
+    LaunchedEffect(active) { if (!active) ticked.clear() }
+    BackHandler(enabled = active && selected != null) { onDay(null) }
     val shown = remember(background, range, now.toLocalDate()) { background.within(range, now.toLocalDate(), zone) }
     CalendarContent(
         items = withTicks(items, ticked.values), background = shown, zone = zone, now = now, selected = selected,
@@ -178,7 +181,7 @@ fun CalendarScreen(
         },
         modifier = modifier,
         onCalendars = onCalendars,
-        onSettings = onSettings,
+        header = header,
         tappedAgain = tappedAgain,
     )
 }
@@ -206,7 +209,7 @@ fun CalendarContent(
     modifier: Modifier = Modifier,
     state: LazyListState? = null,
     onCalendars: () -> Unit = {},
-    onSettings: () -> Unit = {},
+    header: @Composable (PageTop) -> Unit = { PageHeader(it, {}) },
     tappedAgain: Flow<Unit> = emptyFlow(),
 ) {
     val colors = MaterialTheme.colorScheme
@@ -238,12 +241,9 @@ fun CalendarContent(
     }
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader(T.months[month.monthValue - 1].capitalized(), {
+            header(PageTop(T.months[month.monthValue - 1].capitalized(), { TileIcon(R.drawable.ic_calendar_link, T.backgroundCalendars, onCalendars) }) {
                 AnimatedContent(month.year, label = "year", transitionSpec = { crossfade() }) { HeaderLine(it.toString(), Modifier.fillMaxWidth()) }
-            }) {
-                HeaderTile(R.drawable.ic_calendar_link, T.backgroundCalendars, onCalendars)
-                SettingsTile(onSettings)
-            }
+            })
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                 T.weekdaysShort.forEach {
                     Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 13.sp, color = colors.onSurfaceVariant)
