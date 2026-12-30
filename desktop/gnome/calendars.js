@@ -10,7 +10,7 @@ import St from 'gi://St';
 import * as Logic from './logic.js';
 import {page} from './pages.js';
 import {
-    Look, button, entry, hbox, icon, label, para, primaryButton, rowButton, spacer, switchButton, vbox,
+    Look, button, entry, hbox, label, para, primaryButton, rowButton, spacer, switchButton, vbox,
 } from './parts.js';
 
 const COLUMNS = 8;  // colours in a row
@@ -94,8 +94,8 @@ function readFile(file, end) {
 
 // ── the list ─────────────────────────────────────────────────
 
-// store; onOpen(id): a calendar, or '' for a new one
-export function calendarsPage(lang, store, onOpen, onBack) {
+// store; dragIcon(): the handle's picture; onOpen(id): a calendar, or '' for a new one
+export function calendarsPage(lang, store, dragIcon, onOpen, onBack) {
     const p = page(lang, Logic.t(lang, 'background'), onBack);
     const sub = label('', {style_class: 'checkthat-dim checkthat-small checkthat-hint'});
     p.body.add_child(sub);
@@ -131,7 +131,7 @@ export function calendarsPage(lang, store, onOpen, onBack) {
         const line = hbox({style_class: 'checkthat-row-line', x_expand: true});
         const handle = new St.Bin({
             style_class: 'checkthat-handle', reactive: true, can_focus: true, track_hover: true, y_align: Clutter.ActorAlign.CENTER,
-            child: icon('list-drag-handle-symbolic', 16, {fallback_icon_name: 'open-menu-symbolic'}),
+            child: dragIcon(),
             accessible_name: `${row.name}: ${Logic.t(lang, 'move_up')} (↑), ${Logic.t(lang, 'move_down')} (↓)`,
         });
         line.add_child(handle);

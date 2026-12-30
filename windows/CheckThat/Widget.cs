@@ -134,6 +134,25 @@ sealed class Widget
 
     // ── the windows inside the widget (one at a time) ─────────────
 
+    /// <summary>The system's window to choose an .ics file, over the widget; null when nothing was chosen.</summary>
+    public async Task<Windows.Storage.StorageFile?> PickCalendarFileAsync()
+    {
+        if (dialogOpen)
+            return null;
+        dialogOpen = true;
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, window.Handle);
+            picker.FileTypeFilter.Add(".ics");
+            return await picker.PickSingleFileAsync();
+        }
+        finally
+        {
+            dialogOpen = false;
+        }
+    }
+
     async Task WithDialog(Func<XamlRoot, Task> show)
     {
         if (dialogOpen || root.XamlRoot == null)

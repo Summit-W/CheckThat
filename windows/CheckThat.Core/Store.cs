@@ -32,7 +32,7 @@ public sealed class Store : IDisposable
         this.clock = clock ?? (() => DateTimeOffset.Now);
         http = handler != null ? new HttpClient(handler) : new HttpClient();
         // Gives up on a request the server doesn't answer within 15 s
-        http.Timeout = TimeSpan.FromSeconds(15);
+        http.Timeout = Timeout.InfiniteTimeSpan;  // (each request has its own)
     }
 
     public string ServerUrl { get; private set; } = "";
@@ -353,24 +353,29 @@ public sealed class Store : IDisposable
     // ── talking to the server ───────────────────────────────────
 
     /// <summary>A failed request: Status 0 when the server couldn't be reached.</summary>
-    public sealed class Problem(int status, string text) : Exception(status + " " + text)
+    public sealed class Problem(int status, string text, string code = "") : Exception(status + " " + text)
     {
+        public string Code { get; } = code;
         public int Status { get; } = status;
         public string Text { get; } = text;
     }
 
-    async Task<JsonNode?> RequestAsync(HttpMethod method, string path, JsonNode? body = null)
+    // file: sent as it is, instead of body; slow: the server itself may be downloading a calendar
+    async Task<JsonNode?> RequestAsync(HttpMethod method, string path, JsonNode? body = null, string? file = null, bool slow = false)
     {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(slow ? 45 : 15));
         using var request = new HttpRequestMessage(method, ServerUrl.TrimEnd('/') + path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
-        if (body != null)
+        if (file != null)
+            request.Content = new StringContent(file, Encoding.UTF8, "text/calendar");
+        else if (body != null)
             request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         HttpResponseMessage response;
         string text;
         try
         {
-            response = await http.SendAsync(request);
-            text = await response.Content.ReadAsStringAsync();
+            response = await http.SendAsync(request, patience.Token);
+            text = await response.Content.ReadAsStringAsync(patience.Token);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
         {
@@ -382,7 +387,7 @@ public sealed class Store : IDisposable
             if (status >= 300)
             {
                 text = text.Trim();
-                throw new Problem(status, text.Length > 200 ? text[..200] : text);
+                throw new Problem(status, text.Length > 200 ? text[..200] : text, Rules.ProblemCode(text));
             }
             try
             {
@@ -509,26 +514,79 @@ public sealed class Store : IDisposable
 
     public EventDetail? EventDetail(string key) => rules.EventDetail(Cache.Calendars, Events, key, Lang);
 
-    /// <summary>Hidden everywhere: a setting kept on the server.</summary>
+    /// <summary>Hidden everywhere, from an event's detail: the same as its switch turned off.</summary>
     public async Task HideCalendarAsync(string id)
     {
-        if (!Cache.Calendars.ContainsKey(id))
-            return;
+        if (await SetCalendarShownAsync(id, false) is { } problem)
+            ShowNotice(Texts.T(Lang, "hide_failed", "error", Rules.CalendarProblem(problem.Status, problem.Text, problem.Code, Lang).Text));
+    }
+
+    // Changes on the server; null when it went well
+    async Task<Problem?> SendCalendarAsync(HttpMethod method, string path, JsonNode? body = null, string? file = null)
+    {
+        var url = ServerUrl;
+        JsonNode? answer;
         try
         {
-            var calendar = await RequestAsync(HttpMethod.Post, "/api/v1/calendars/" + Uri.EscapeDataString(id), new JsonObject { ["hidden"] = true });
-            if (calendar is JsonObject o && J.Str(o["id"]) == id)
-                Cache.Calendars[id] = (JsonObject)o.DeepClone();
-            else
-                Cache.Calendars[id]["hidden"] = true;
-            Save();
-            Rebuild();
+            answer = await RequestAsync(method, "/api/v1/calendars" + path, body, file, slow: true);
         }
         catch (Problem problem)
         {
-            ShowNotice(Texts.T(Lang, "hide_failed", "error", problem.Status == 0 ? Texts.T(Lang, "offline")
-                : problem.Status + (problem.Text != "" ? " " + problem.Text : "")));
+            return problem;
         }
+        if (url != ServerUrl)
+            return null;  // (another server meanwhile: not for its copy)
+        foreach (var calendar in answer?["calendars"] is JsonArray all ? J.Objects(all) : answer is JsonObject one ? [one] : [])
+        {
+            var id = J.Text(calendar["id"]);
+            if (J.Truthy(calendar["deleted_at"]))
+                Cache.Calendars.Remove(id);
+            else
+                Cache.Calendars[id] = J.CopyOf(calendar);
+        }
+        Save();
+        Rebuild();
+        _ = RefreshAsync();  // (its events)
+        return null;
+    }
+
+    static string CalendarPath(string id) => "/" + Uri.EscapeDataString(id);
+
+    public Task<Problem?> AddCalendarAsync(CalendarForm form, string file)
+    {
+        var fields = Rules.NewCalendarFields(form);
+        return form.FromFile
+            ? SendCalendarAsync(HttpMethod.Post, "?" + string.Join("&", fields.Select(f => f.Key + "=" + Uri.EscapeDataString(J.Text(f.Value)))), file: file)
+            : SendCalendarAsync(HttpMethod.Post, "", fields);
+    }
+
+    public Task<Problem?> ChangeCalendarAsync(string id, JsonObject changes) => SendCalendarAsync(HttpMethod.Post, CalendarPath(id), changes);
+
+    public Task<Problem?> SetCalendarShownAsync(string id, bool shown) => ChangeCalendarAsync(id, new JsonObject { ["hidden"] = !shown });
+
+    public Task<Problem?> UploadCalendarAsync(string id, string file) => SendCalendarAsync(HttpMethod.Put, CalendarPath(id) + "/file", file: file);
+
+    public Task<Problem?> RefreshCalendarAsync(string id) => SendCalendarAsync(HttpMethod.Post, CalendarPath(id) + "/refresh", new JsonObject());
+
+    public Task<Problem?> DeleteCalendarAsync(string id) => SendCalendarAsync(HttpMethod.Delete, CalendarPath(id));
+
+    /// <summary>Shown at once; back in the old order when the server doesn't take it.</summary>
+    public async Task<Problem?> OrderCalendarsAsync(List<string> ids)
+    {
+        var before = Rules.ManagedCalendars(Cache.Calendars).Select(c => J.Text(c["id"])).ToList();
+        void Order(List<string> to)
+        {
+            foreach (var (id, calendar) in Cache.Calendars)
+                if (to.IndexOf(id) is >= 0 and var at)
+                    calendar["position"] = at + 1;
+            Save();
+            Rebuild();
+        }
+        Order(ids);
+        var problem = await SendCalendarAsync(HttpMethod.Put, "/order", new JsonObject { ["ids"] = new JsonArray(ids.Select(id => (JsonNode)id).ToArray()) });
+        if (problem != null)
+            Order(before);
+        return problem;
     }
 
     void Fail(Problem problem)

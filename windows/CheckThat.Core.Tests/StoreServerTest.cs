@@ -376,4 +376,31 @@ public sealed class StoreServerTest : IDisposable
         await b.RefreshAsync();
         Assert.DoesNotContain(b.Rows, r => r.Stripe != "");
     });
+
+    [Fact]
+    public void BackgroundCalendarsAreManaged() => OneThread.Run(async () =>
+    {
+        if (string.IsNullOrEmpty(Bin))
+            return;
+        string Ics(string uid) => $"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:{uid}\r\nDTSTART;VALUE=DATE:{DateTime.Today:yyyyMMdd}\r\nSUMMARY:Zápočet\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        var a = NewStore("a");
+        await a.RefreshAsync();
+        string[] Names() => R.CalendarRows(a.Cache.Calendars, DateTimeOffset.Now, "cs").Select(r => r.Name + " " + r.Shown).ToArray();
+        CalendarForm New(string name) => Rules.CalendarForm(a.Cache.Calendars, "") with { FromFile = true, FileName = "zkoušky & co.ics", Name = name };
+        Assert.Null(await a.AddCalendarAsync(New("První"), Ics("a")));
+        Assert.Equal("name_taken", (await a.AddCalendarAsync(New("První"), Ics("b")))!.Code);
+        Assert.Null(await a.AddCalendarAsync(New(""), Ics("b")));
+        Assert.Equal("not_ical", (await a.AddCalendarAsync(New("X"), "nesmysl"))!.Code);
+        Assert.Equal(["První True", "zkoušky & co True"], Names());
+        var ids = Rules.ManagedCalendars(a.Cache.Calendars).Select(c => J.Text(c["id"])).ToList();
+        Assert.Null(await a.OrderCalendarsAsync([ids[1], ids[0]]));
+        Assert.Null(await a.SetCalendarShownAsync(ids[0], false));
+        Assert.Equal(["zkoušky & co True", "První False"], Names());
+        Assert.Null(await a.DeleteCalendarAsync(ids[1]));
+        await a.RefreshAsync();
+        Assert.Equal(["První False"], Names());
+        var b = NewStore("b");
+        await b.RefreshAsync();
+        Assert.Equal("#E08A3C", Rules.FreeColor(b.Cache.Calendars));
+    });
 }

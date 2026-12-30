@@ -24,6 +24,9 @@ sealed class DesktopWindow : Window
     const int MarginDip = 12;
 
     readonly IntPtr hwnd;
+
+    public IntPtr Handle => hwnd;
+
     readonly Native.SubclassProc subclass;     // kept alive: Windows calls it
     readonly Native.WinEventProc foreground;   // kept alive too
     readonly IntPtr hook;

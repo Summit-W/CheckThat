@@ -227,7 +227,7 @@ def main():
     time.sleep(0.8)
     shot("11-address")
     click(named("Ze souboru"))
-    click(named("Vybrat soubor"))
+    click(named("Vybrat soubor .ics"))
     time.sleep(1.5)
     seen["fileNamed"] = ev(f"return !!({named('zkousky.ics')})")
     shot("11-file")

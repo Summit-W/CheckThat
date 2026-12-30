@@ -39,6 +39,9 @@ sealed class WidgetView : Grid
     readonly StackPanel settings;
     readonly Button back;
     readonly Ui.SettingRow sync;
+    readonly Ui.SettingRow calendarsRow;
+    CalendarsView? calendars;
+    UIElement behindCalendars;
     readonly Border undo;
     readonly TextBlock undoText = Ui.Text("", 13);
     string signature = "";
@@ -55,6 +58,7 @@ sealed class WidgetView : Grid
         store = widget.Store;
         rules = widget.Rules;
         lang = store.Lang;
+        behindCalendars = main;
         Padding = new Thickness(12, 10, 12, 8);
         main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -110,7 +114,7 @@ sealed class WidgetView : Grid
         main.Children.Add(countdownAdd);
 
         // ── the calendar ──
-        month = new MonthView(store, rules, OpenDay);
+        month = new MonthView(store, rules, OpenDay, () => ShowCalendars(true));
         SetRow(month, 1);
         SetRowSpan(month, 2);
         main.Children.Add(month);
@@ -182,6 +186,9 @@ sealed class WidgetView : Grid
         head.Children.Add(back);
         head.Children.Add(Ui.Text(Texts.T(lang, "settings"), 20, Ui.Primary, FontWeights.SemiBold));
         settings.Children.Add(head);
+        calendarsRow = new Ui.SettingRow(Texts.T(lang, "background"), Ui.CalendarLinkIcon(16)) { IsEnabled = store.Configured };
+        calendarsRow.Click += (_, _) => ShowCalendars(true);
+        settings.Children.Add(calendarsRow);
         sync = new Ui.SettingRow(Texts.T(lang, "sync"), Ui.Icon(Ui.GlyphRefresh), arrow: false) { IsEnabled = store.Configured };
         sync.Click += async (_, _) =>
         {
@@ -226,6 +233,7 @@ sealed class WidgetView : Grid
             CloseDay();
             Refresh();
         }
+        ShowCalendars(false);
         ShowSettings(false);
         taskAdd.Focus();
     }
@@ -238,8 +246,31 @@ sealed class WidgetView : Grid
         (shown ? back : gear).Focus(FocusState.Programmatic);
     }
 
+    // The background calendars, opened from the settings or from the month; back to where from
+    void ShowCalendars(bool shown)
+    {
+        if (shown == (calendars != null))
+            return;
+        if (shown)
+        {
+            behindCalendars = settings.Visibility == Visibility.Visible ? settings : main;
+            behindCalendars.Visibility = Visibility.Collapsed;
+            calendars = new CalendarsView(widget, () => ShowCalendars(false));
+            Children.Add(calendars);
+            return;
+        }
+        Children.Remove(calendars);
+        calendars = null;
+        behindCalendars.Visibility = Visibility.Visible;
+        if (behindCalendars == settings)
+            calendarsRow.Focus(FocusState.Programmatic);
+        else
+            month.FocusDay();
+    }
+
     void ShowSync()
     {
+        calendarsRow.Sub = Rules.CalendarsShown(store.Cache.Calendars, lang);
         sync.Sub = store.SyncText;
         sync.SubBrush = store.Error != "" && !store.Offline ? Ui.Critical : Ui.Tertiary;
     }

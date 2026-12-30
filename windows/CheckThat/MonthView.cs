@@ -32,7 +32,8 @@ sealed class MonthView : Grid
     int turned;
     string signature = "";
 
-    public MonthView(Store store, Rules rules, Action<string> open)
+    /// <param name="calendars">Opens the background calendars.</param>
+    public MonthView(Store store, Rules rules, Action<string> open, Action calendars)
     {
         this.store = store;
         this.rules = rules;
@@ -49,6 +50,7 @@ sealed class MonthView : Grid
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         // Back to the current month
         title = new Button
         {
@@ -60,13 +62,17 @@ sealed class MonthView : Grid
         };
         title.Click += (_, _) => Show(Today());
         head.Children.Add(title);
+        var link = Ui.IconButton(Ui.CalendarLinkIcon(18), Texts.T(lang, "background"));
+        link.Click += (_, _) => calendars();
+        SetColumn(link, 1);
+        head.Children.Add(link);
         previous = Ui.IconButton(Ui.Icon(Ui.GlyphChevronLeft, 12), "");
         previous.Click += (_, _) => Shift(-1);
-        SetColumn(previous, 1);
+        SetColumn(previous, 2);
         head.Children.Add(previous);
         next = Ui.IconButton(Ui.Icon(Ui.GlyphChevronRight, 12), "");
         next.Click += (_, _) => Shift(1);
-        SetColumn(next, 2);
+        SetColumn(next, 3);
         head.Children.Add(next);
         Children.Add(head);
 

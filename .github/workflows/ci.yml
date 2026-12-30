@@ -455,6 +455,17 @@ jobs:
           Shot 'day'
           Act 'type|Add a task for *|Laundry 18:30' 'press|Add a task' 'press|Save' 'tick|Mark as done: Laundry' 'tick|Undo: Laundry' 'see|Mark as done: Laundry' 'press|Close'
           Shot 'month'
+          # The background calendars: a refused address leaves the form filled in, deleting asks first, one is hidden
+          Act 'press|Background calendars' 'see|Timetable, *'
+          Shot 'calendars'
+          Act 'press|Add calendar' 'type|Calendar address*|nonsense' 'press|Add' 'see|Calendar address*' 'tick|From a file' 'see|Choose an .ics file'
+          Shot 'calendar-form'
+          Act 'press|Back' 'press|Timetable, *' 'press|Delete' 'see|Cancel'
+          Shot 'calendar-delete'
+          Act 'press|Cancel' 'press|Back' 'tick|*Timetable*' 'press|Back' 'press|Calendar'
+          Start-Sleep 2
+          $hidden = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.calendars.Values | Where-Object name -eq 'Timetable'
+          if (-not $hidden.hidden) { throw "the calendar was not hidden: $($hidden | ConvertTo-Json)" }
           $laundry = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.items.Values | Where-Object title -eq 'Laundry'
           if ($laundry.done_at -or "$($laundry.start)" -notmatch '18:30') { throw "the task of a day: $($laundry | ConvertTo-Json)" }
           if (Test-Path "$home_\crash.log") { Get-Content "$home_\crash.log"; throw 'crash.log' }

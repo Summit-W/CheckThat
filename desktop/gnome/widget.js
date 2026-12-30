@@ -569,7 +569,7 @@ export class View {
     // The background calendars; back(): to the settings, or to the month
     _openCalendars(back, side = 1) {
         const again = () => this._openCalendars(back, -1);
-        const built = calendarsPage(this.lang, this.store, id => {
+        const built = calendarsPage(this.lang, this.store, () => fileIcon(this.dir, 'checkthat-drag-symbolic'), id => {
             const form = calendarPage(this.lang, this.store, id, done => this._pickFile(done), again);
             this._push(form, form.back);
         }, back);

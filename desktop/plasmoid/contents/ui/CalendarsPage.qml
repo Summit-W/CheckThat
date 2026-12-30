@@ -151,7 +151,7 @@ FocusScope {
                             id: handle
                             objectName: "calendarHandle"
                             implicitWidth: Kirigami.Units.gridUnit * 1.2
-                            icon: "handle-sort"
+                            icon: Qt.resolvedUrl("../icons/checkthat-drag.svg")
                             name: row.name + ": " + Logic.t(page.lang, "move_up") + " (↑), " + Logic.t(page.lang, "move_down") + " (↓)"
                             Keys.onUpPressed: page.moveTo(row.calendarId, row.index - 1)
                             Keys.onDownPressed: page.moveTo(row.calendarId, row.index + 1)

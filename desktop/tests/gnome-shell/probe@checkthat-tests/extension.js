@@ -254,7 +254,7 @@ async function run() {
     await wait(500);
     await shot('11-address', indicator);
     await click(named(view, 'Ze souboru'));
-    await click(named(view, 'Vybrat soubor'));
+    await click(named(view, 'Vybrat soubor .ics'));
     await wait(100);
     seen.menuWhilePicking = indicator.menu.isOpen;
     await wait(1200);
