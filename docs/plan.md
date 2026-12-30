@@ -4,13 +4,13 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
 Každá etapa = jedna větev a jeden PR.
 
-### Společné pro etapy AC–AF: widgety na počítači
+### Společné pro etapy AD–AF: widgety na počítači
 
 Schválený návrh: [design/desktop/widgety.html](design/desktop/widgety.html) (Plasma), [design/android/viditelnost-a-prejizdeni.html](design/android/viditelnost-a-prejizdeni.html) (telefon). Pořadí etap dodržet.
 
@@ -21,21 +21,6 @@ Schválený návrh: [design/desktop/widgety.html](design/desktop/widgety.html) (
 - Úkoly fungují i bez připojení (fronta změn jako dnes). Podkladové kalendáře se mění jen s připojením, jinak se zobrazí `needsServer`.
 - Vše musí jít ovládat klávesnicí (Tab, Enter, Esc zavře jen nejvyšší panel), prvky mají popisky pro čtečky, texty se vejdou i v `de`, `el`, `fi` v nejmenší velikosti widgetu.
 - Zkoušet lokálně ve skutečném prostředí. Co na počítači není k dispozici, ověřit testem v CI a v PR to výslovně uvést.
-
-### AC · Widgety na počítači: úkoly jako v aplikaci a ikona Nastavení
-
-1. **Přidání**: rozpoznané datum a čas se ukáže štítkem v poli už při psaní, Enter uloží. Tlačítko vpravo v poli otevře celý formulář s předvyplněným názvem i datem. Ručně zvolené datum má přednost před textem. Totéž platí pro okno zkratky.
-2. **Formulář** (nový i úprava): Název, Celý den, Začátek, Konec (Přidat konec / odebrat), Opakování (vlastní panel), Připomínka, Poznámka, Smazat a Uložit; u nového Zrušit a Uložit. Datum a čas vybírá ovládací prvek daného prostředí. Zavření bez uložení nic nezmění.
-3. **Vrácení**: po odškrtnutí a po smazání se dole na 6 s ukáže lišta s názvem a tlačítkem **Vrátit zpět**; u opakované i další termín. Další akce lištu nahradí. Lišta nesmí překrývat tlačítka otevřeného panelu.
-4. **Nastavení místo ⋯**: vpravo nahoře je ve všech widgetech ozubené kolo (stejný tvar a význam jako v aplikaci, `ic_settings`), popisek „Nastavení“. Otevře stránku Nastavení uvnitř widgetu, šipka zpět vrací na předchozí obsah. Řádky v tomto pořadí:
-   - Viditelnost (až s etapou AF),
-   - Podkladové kalendáře (až s etapou AE), pod názvem „Zobrazeno 3 ze 4“,
-   - Synchronizovat, pod názvem skutečný čas poslední synchronizace nebo důvod chyby,
-   - Další nastavení (server, jazyk, vzhled, zkratka): otevře dosavadní nativní okno nastavení,
-   - jen Windows: Ukončit, oddělené na konci.
-
-   Nabídka ⋯ se ruší. „Obnovit“ a „Synchronizovat“ sjednotit na „Synchronizovat“. Stejně sjednotit „Vrátit“ a „Vrátit zpět“, pokud jde o tutéž akci.
-5. Upravit rozhodnutí „Desktop umí přidat a upravit název… opakování jen zobrazuje“.
 
 ### AD · Widgety na počítači: záložka Kalendář
 
@@ -96,7 +81,7 @@ Cíl: mezi Agendou, Kalendářem a Odpočty se přejíždí prstem doleva a dopr
 
 ### AH · Oprava všech návodů
 
-Dělat jako poslední, po AA–AG. Každé tvrzení ověřit proti skutečné aplikaci, ne proti starší verzi návodu.
+Dělat jako poslední, po AD–AG. Každé tvrzení ověřit proti skutečné aplikaci, ne proti starší verzi návodu.
 
 1. Projít všechny: `README.md`, `android/README.md`, `desktop/README.md`, `desktop/gnome/README.md`, `desktop/cinnamon/README.md`, `windows/README.md`, `deploy/README.md`, `server/*dist/README.md`, `shared/README.md`, `shared/sync.md`, `CONTRIBUTING.md`, `docs/architektura.md` a texty průvodce v aplikaci. Každý příkaz spustit, každou cestu v nabídkách proklikat, každý odkaz otevřít.
 2. **Už známá chyba**: `android/README.md` → Adding items slibuje rozpoznání dnů v týdnu a dat („Meeting on Wednesday“, „Trip Sat 8:00 – Sun 16:00“, „Holidays 27.–31. 12.“, „by Friday“). Rozpozná se jen dnes, zítra, pozítří, čas a rozmezí časů. Příklady nahradit skutečnými a napsat, že ostatní se vybírá ve formuláři. Příklady ověřit testem nad `Recognize.kt`.
@@ -108,7 +93,7 @@ Dělat jako poslední, po AA–AG. Každé tvrzení ověřit proti skutečné ap
 ## Menší věci
 
 - [ ] F-Droid: po přijetí receptu (`docs/fdroid/cz.checkthat.yml`) do fdroiddata doplnit odkaz na F-Droid do README a `android/README.md` vedle Obtainia; v receptu případně `commit:` na celý hash.
-- [ ] Windows: ikona v oznamovací oblasti s počtem (zatím jen ⋯ → Ukončit).
+- [ ] Windows: ikona v oznamovací oblasti s počtem (zatím jen Nastavení → Ukončit).
 - [ ] GNOME: případně zveřejnit na extensions.gnome.org; vyzkoušet na GNOME 47+.
 - [ ] Okamžité změny (SSE) místo synchronizace každou minutu, jen pokud by minuta vadila.
 

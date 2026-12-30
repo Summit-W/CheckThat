@@ -2,7 +2,7 @@
 
 An extension for GNOME Shell 46 and newer that shows your open tasks and countdowns from a CheckThat server. An icon in the top bar (a tick in a box) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the list in a menu of the top bar.
 
-The menu has a Tasks / Countdowns switch and a ⋯ button (refresh, settings), an "Add a task…" field with a calendar for the day, time and reminder, and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done. Clicking a row opens it for editing (title, date, time, reminder, notes; Delete). Editing, the date of a new task, countdowns and the detail of a background calendar's event slide in as a page inside the same menu, not as separate windows. Esc goes back to the list, and from the list it closes the menu.
+The menu has a Tasks / Countdowns switch and a gear for the settings, an "Add a task…" field that recognizes a day and time in the text ("Dentist tomorrow 9:00"), and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done; for six seconds Undo at the bottom takes it back, as it does a deletion. Clicking a row, or the calendar in the add field, opens the whole form: name, all day, start, end, repeat, reminder, note. The form, the settings (Sync, More settings), countdowns and the detail of a background calendar's event slide in as a page inside the same menu, not as separate windows. Esc goes back to the list, and from the list it closes the menu.
 
 It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 and newer; on 46 it is Adwaita blue) and the Shell's own switches.
 
@@ -22,7 +22,7 @@ It installs the extension with `gnome-extensions install`, stores the server add
 
 ## Settings
 
-Under ⋯ → Configure… (or in the Extensions app): server address, token, language (the system's or any of the 34) whether background calendars are shown and the add shortcut (Super+Ctrl+T: the menu opens with the cursor in the add field; click the row and press new keys, one GNOME already uses is refused). Changes apply at once.
+Under the gear → More settings (or in the Extensions app): server address, token, language (the system's or any of the 34) whether background calendars are shown and the add shortcut (Super+Ctrl+T: the menu opens with the cursor in the add field; click the row and press new keys, one GNOME already uses is refused). Changes apply at once.
 
 ## Updates
 

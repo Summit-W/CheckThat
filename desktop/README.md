@@ -4,7 +4,7 @@ For GNOME Shell there is an extension and for Cinnamon a desklet with the same f
 
 A widget for Plasma 6 (a plasmoid) that shows your open tasks and countdowns from a CheckThat server. You can check tasks off, add, edit (click a row: title, date, time, reminder, notes) and delete them; countdowns (birthdays and other yearly dates) can be added, edited and deleted too – their reminders ring on the phone only.
 
-At the top is a bold heading with a Tasks / Countdowns switch and a ⋯ menu, then an "Add a task…" field with a calendar, then rows with a check box on the left and the date on the right, grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). On the desktop it sits on its own rounded, translucent card (the transparency is adjustable) and takes its colours and font from your Plasma theme. In a panel it is an icon with the number of overdue and today's tasks and today's countdowns, which opens the list.
+At the top is a bold heading with a Tasks / Countdowns switch and a gear for the settings, then an "Add a task…" field with a calendar, then rows with a check box on the left and the date on the right, grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). On the desktop it sits on its own rounded, translucent card (the transparency is adjustable) and takes its colours and font from your Plasma theme. In a panel it is an icon with the number of overdue and today's tasks and today's countdowns, which opens the list.
 
 Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail (time, place, repeat, description) with a link that hides the whole calendar on all devices. An event that is over disappears; they never count in the panel icon. The widget's settings can switch them off.
 
@@ -35,7 +35,7 @@ The widget starts in the top-right corner of the main screen. From there it is a
 
 Up to version 0.18 the card sat in a corner of the screen outside the desktop. The first update after that puts an ordinary widget of the same size there, once, with all settings and any changes still waiting to be sent.
 
-In the settings (⋯ → Configure…) you can set the server address and token, language, background calendars and transparency. To add the widget to a panel, use "Add Widgets…" and search for CheckThat.
+In the settings (the gear → More settings) you can set the server address and token, language, background calendars and transparency. To add the widget to a panel, use "Add Widgets…" and search for CheckThat.
 
 ## Updates
 
@@ -46,16 +46,18 @@ Automatic. Once an hour the computer asks your server whether it has a newer ver
 | | |
 |---|---|
 | **Tasks** / **Countdowns** | switches the view (remembered) |
-| **Add a task…** and Enter | new item |
-| calendar icon | day, time and reminder for the new item (Cancel / OK); the choice shows in the field in blue |
+| **Add a task…** and Enter | new task; a day and time in the text ("Dentist tomorrow 9:00") are recognized and show in the field |
+| calendar icon in the field | the whole form with the text typed so far: name, all day, start, end, repeat, reminder, note |
 | Esc | discards the item you are typing |
-| **Meta+Ctrl+T** (anywhere) | the add field with the cursor in it: a small window on the active screen, above all others; for a widget in a panel its popup. Enter adds the item and closes it, Esc closes it. Change it under ⋯ → Configure… → Keyboard Shortcuts |
+| **Meta+Ctrl+T** (anywhere) | the add field with the cursor in it: a small window on the active screen, above all others; for a widget in a panel its popup. Enter adds the item and closes it, Esc closes it. Change it under the gear → More settings → Keyboard Shortcuts |
 | check box | the item is done (on the phone too) |
-| a row | edit: title, date, time, reminder, notes; Delete |
+| a row | the same form for editing, with Delete |
+| **Undo** at the bottom | for six seconds after ticking off or deleting |
 | **Add a countdown…** | name, then the calendar icon: date, birthday, known year, reminders |
 | group heading | folds / unfolds the group |
 | a row with a coloured stripe | detail of a background calendar's event |
-| ⋯ | refresh now (otherwise every minute), settings |
+| the gear | settings inside the widget: Sync (with the time of the last one; otherwise every minute) and More settings, Plasma's own window |
+| Tab, Enter, Space, Esc | walk through everything, open, tick off, close the topmost window |
 
 Without a connection to the server the widget keeps showing the stored tasks. Adding, checking off, editing and deleting still work: the changes wait and are sent once the server is back.
 

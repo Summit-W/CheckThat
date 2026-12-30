@@ -2,7 +2,7 @@
 
 A desklet for Cinnamon 6 and newer (Linux Mint 21.3, 22 and later) that shows your open tasks and countdowns from a CheckThat server on a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere.
 
-The card has a Tasks / Countdowns switch and a ⋯ button (refresh, settings), an "Add a task…" field with a calendar for the day, time and reminder, and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done. Clicking a row opens it for editing (title, date, time, reminder, notes; Delete). Editing, the date of a new task, countdowns and the detail of a background calendar's event slide in as a page inside the card. While you type into the card it has the keyboard; Esc goes back to the list and from the list gives the keyboard back, as does a click outside the card.
+The card has a Tasks / Countdowns switch and a gear for the settings, an "Add a task…" field that recognizes a day and time in the text ("Dentist tomorrow 9:00"), and the rows grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date (click a group to fold it). Tick a box and the task is done; for six seconds Undo at the bottom takes it back, as it does a deletion. Clicking a row, or the calendar in the add field, opens the whole form: name, all day, start, end, repeat, reminder, note. The form, the settings (Sync, More settings), countdowns and the detail of a background calendar's event slide in as a page inside the card. While you type into the card it has the keyboard; Esc goes back to the list and from the list gives the keyboard back, as does a click outside the card.
 
 It follows your Cinnamon theme: a light or dark card, and the colour of Linux Mint's theme variants (Mint-Y-Aqua, …-Blue, …; Mint green otherwise). The card's opacity is adjustable.
 
@@ -22,7 +22,7 @@ It installs the desklet, gives it the server address and token, puts it on the d
 
 ## Settings
 
-Under ⋯ → Configure… (or right-click the card → Configure…): server address, token, language (the system's or any of the 34), the card's opacity, whether background calendars are shown and the add shortcut (Super+Ctrl+T: the card comes above the windows with the cursor in the add field, Enter or Esc puts it back; one Cinnamon already uses shows a warning there). Changes apply at once; after a change of language the settings window itself switches at the next login.
+Under the gear → More settings (or right-click the card → Configure…): server address, token, language (the system's or any of the 34), the card's opacity, whether background calendars are shown and the add shortcut (Super+Ctrl+T: the card comes above the windows with the cursor in the add field, Enter or Esc puts it back; one Cinnamon already uses shows a warning there). Changes apply at once; after a change of language the settings window itself switches at the next login.
 
 ## Updates
 
