@@ -21,6 +21,7 @@ export function fakePortal(GLib, Gio, path) {
             });
         },
     });
+    globalThis.checkthatPortal = object;  // (collected, it would be gone from the bus)
     object.export(Gio.DBus.session, '/org/freedesktop/portal/desktop');
     Gio.bus_own_name_on_connection(Gio.DBus.session, 'org.freedesktop.portal.Desktop', Gio.BusNameOwnerFlags.REPLACE, null, null);
     return asked;
