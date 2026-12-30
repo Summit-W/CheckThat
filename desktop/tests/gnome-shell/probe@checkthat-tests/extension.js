@@ -125,7 +125,7 @@ async function run() {
     await wait(1000);
     seen.undone = indicator.store.undo?.text ?? '';
     await shot('2-undo', indicator);
-    await click(view._undoButton);
+    await click(view._undo.checkthatButton);
     await wait(700);
     seen.afterUndo = titles(indicator);
 
@@ -194,6 +194,35 @@ async function run() {
     await shot('5-settings', indicator);
     view.back();
     await wait(400);
+
+    // The calendar: a day, what is typed in it belongs to it, a tick taken off, Esc back to the month
+    indicator._settings.set_string('view', 'calendar');
+    await wait(500);
+    await shot('9-month', indicator);
+    const dayRows = () => indicator.store.dayRows(view._day).map(r => `${r.title} ${r.date}`);
+    await click(view._month._cursorDay);
+    await wait(500);
+    seen.dayHint = view.dayAdd.entry.hint_text;
+    view.dayAdd.entry.text = 'Do dne 9:00';
+    view.dayAdd.entry.clutter_text.emit('activate');
+    await wait(500);
+    seen.day = dayRows();
+    await click(named(view, 'Označit jako hotové: Do dne'));
+    await wait(800);
+    seen.dayTicked = dayRows();
+    await shot('9-day', indicator);
+    await click(named(view, 'Vrátit zpět: Do dne'));
+    await wait(800);
+    seen.dayReopened = dayRows();
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.monthAfterEsc = !view._sub && view._month._cursorDay.has_key_focus();
+    press(Clutter.KEY_Page_Down);
+    await wait(300);
+    seen.nextMonth = [view._month.year, view._month.month];
+    indicator.store.deleteItem(Object.values(indicator.store.cache.items).find(i => i.title === 'Do dne').id);
+    indicator._settings.set_string('view', 'tasks');
+    await wait(300);
 
     // Folding a group away
     await click(view._list.get_children()[0]);

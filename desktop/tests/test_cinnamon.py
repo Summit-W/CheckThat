@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,7 +32,7 @@ class Package(unittest.TestCase):
             metadata = json.loads((folder / "metadata.json").read_text())
             self.assertEqual(metadata["uuid"], "checkthat@summit-w")
             self.assertEqual(metadata["version"], "9.9.9")
-            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "parts.js", "logic.js", "stylesheet.css",
+            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "parts.js", "logic.js", "stylesheet.css",
                          "settings-schema.json", "icons/checkthat-birthday-symbolic.svg"):
                 self.assertTrue((folder / name).is_file(), name)
             # Cinnamon's loader: no ES modules left, its require() instead
@@ -110,6 +111,14 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertIn("Buy a present", seen["afterUndo"])
         self.assertTrue(seen["settings"][0].startswith("Synchronizováno "), seen["settings"])
         self.assertEqual(seen["settings"][1], "Server · Jazyk · Vzhled")
+        # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back
+        self.assertTrue(seen["dayHint"].startswith("Přidat na "), seen["dayHint"])
+        self.assertIn("Do dne 9:00", seen["day"])
+        self.assertTrue(seen["dayTicked"][-1].startswith("Do dne"), seen["dayTicked"])
+        self.assertEqual(seen["dayReopened"], seen["day"])
+        self.assertTrue(seen["monthAfterEsc"])
+        today = date.today()
+        self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
         self.assertFalse(seen["shortcutTaken"])
         self.assertTrue(seen["shortcutRaises"])
         self.assertTrue(seen["shortcutFocus"])

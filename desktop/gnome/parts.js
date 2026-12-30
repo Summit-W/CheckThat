@@ -159,20 +159,39 @@ export function rowButton(child, onClick, styleClass = 'checkthat-row') {
     return b;
 }
 
+// A day of the month: its number at the top, the rest of the field reacts too
+export function dayButton(child, onClick) {
+    child.set_x_align(Clutter.ActorAlign.CENTER);
+    child.set_y_align(Clutter.ActorAlign.START);
+    child.y_expand = true;
+    const b = new St.Button({style_class: 'checkthat-cal-day', child, x_expand: true, y_expand: true, can_focus: true});
+    b.set_x_align(Clutter.ActorAlign.FILL);
+    b.set_y_align(Clutter.ActorAlign.FILL);
+    if (CINNAMON_BIN)
+        b.y_align = St.Align.START;
+    b.connect('clicked', () => onClick());
+    return b;
+}
+
 // Small round-cornered choices that wrap onto more lines
-export function chips(options, onPick) {
+export function wrapping(children) {
     const flow = new St.Widget({
         layout_manager: new Clutter.FlowLayout({column_spacing: 6, row_spacing: 6, homogeneous: false, snap_to_grid: false}),
         x_expand: true, style_class: 'checkthat-chips',
     });
-    for (const option of options) {
+    for (const child of children)
+        flow.add_child(child);
+    return flow;
+}
+
+export function chips(options, onPick) {
+    return wrapping(options.map(option => {
         const chip = new St.Button({label: option.label, style_class: 'checkthat-chip', can_focus: true});
         if (option.selected)
             chip.style = `background-color: ${Look.accent}; color: #ffffff;`;
         chip.connect('clicked', () => onPick(option.value));
-        flow.add_child(chip);
-    }
-    return flow;
+        return chip;
+    }));
 }
 
 // A one-line field; onActivate on Enter

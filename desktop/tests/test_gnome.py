@@ -57,7 +57,7 @@ class Package(unittest.TestCase):
         self.assertEqual(metadata["uuid"], "checkthat@summit-w")
         self.assertEqual(metadata["version-name"], "9.9.9")
         self.assertIn("46", metadata["shell-version"])
-        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "parts.js", "logic.js",
+        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "parts.js", "logic.js",
                      "stylesheet.css", "schemas/org.gnome.shell.extensions.checkthat.gschema.xml"):
             self.assertTrue((self.ext / name).is_file(), name)
         self.assertIn("export {", (self.ext / "logic.js").read_text())
@@ -291,6 +291,14 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(seen["repeat"], "Týdně")
         self.assertEqual(seen["settings"][1], "Server · Jazyk · Vzhled")
         self.assertTrue(seen["settings"][0].startswith("Synchronizováno "), seen["settings"])
+        # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back
+        self.assertTrue(seen["dayHint"].startswith("Přidat na "), seen["dayHint"])
+        self.assertIn("Do dne 9:00", seen["day"])
+        self.assertTrue(seen["dayTicked"][-1].startswith("Do dne"), seen["dayTicked"])
+        self.assertEqual(seen["dayReopened"], seen["day"])
+        self.assertTrue(seen["monthAfterEsc"])
+        today = date.today()
+        self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")

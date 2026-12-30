@@ -99,7 +99,24 @@
 .checkthat-event-title { font-size: 1.15em; font-weight: bold; }
 .checkthat-event-line { spacing: 10px; padding: 4px; }
 
-/* the month */
+/* the Calendar tab */
+.checkthat-calendar { spacing: 2px; }
+.checkthat-cal-title { font-weight: bold; font-size: 1.1em; padding: 4px 8px; border-radius: 9px; color: inherit; }
+.checkthat-cal-title:hover, .checkthat-cal-title:focus { background-color: rgba(127, 127, 127, 0.16); }
+.checkthat-cal-name { font-size: 0.8em; font-weight: bold; padding: 2px 0; }
+.checkthat-cal-week { height: 84px; border-top: 1px solid rgba(127, 127, 127, 0.25); }
+.checkthat-cal-day { border-radius: 6px; padding: 2px 0 0; color: inherit; border: 2px solid transparent; }
+.checkthat-cal-day:hover { background-color: rgba(127, 127, 127, 0.12); }
+.checkthat-cal-day:focus { background-color: rgba(127, 127, 127, 0.12); border-color: rgba(127, 127, 127, 0.7); }
+.checkthat-cal-number { width: 22px; height: 20px; padding-top: 2px; border-radius: 11px; text-align: center; font-size: 0.9em; }
+.checkthat-cal-bars { padding-top: 29px; }
+.checkthat-cal-bar { height: 15px; font-size: 0.75em; padding: 0 3px; }
+.checkthat-cal-more { text-align: center; }
+.checkthat-day-list { spacing: 2px; }
+.checkthat-dot { width: 10px; height: 10px; border-radius: 5px; }
+.checkthat-event-label { width: 96px; }
+
+/* a month to pick a day from */
 .checkthat-month { spacing: 2px; padding: 4px 0; }
 .checkthat-month-head { spacing: 4px; padding-bottom: 2px; }
 .checkthat-month-title { font-weight: bold; }

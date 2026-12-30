@@ -213,13 +213,24 @@ export class Store {
         const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.showBackground);
         this.counts = Logic.groupCounts(list);
         const rows = Logic.visibleRows(list, this.collapsed);
-        const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.syncText, this.configured]);
+        const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.syncText, this.configured,
+            this.calendarContent?.()]);
         if (!force && signature === this._signature)
             return;
         this._signature = signature;
         this.rows = rows;
         this.countdownList = countdownList;
         this._changed();
+    }
+
+    // The calendar: a week's bars and a day's rows (calendarContent(), from the view, says what
+    // of it is shown, so that rebuild() knows when it changed)
+    weekBars(monday) {
+        return Logic.weekBars(this.cache.items, this.showBackground ? this.cache.calendars : {}, this.events, monday, new Date(), this.lang);
+    }
+
+    dayRows(day) {
+        return Logic.dayRows(this.cache.items, this.showBackground ? this.cache.calendars : {}, this.events, day, new Date(), this.lang);
     }
 
     toggleGroup(group) {
@@ -278,6 +289,15 @@ export class Store {
             this.rebuild();
             this.refresh();
         });
+    }
+
+    // The tick of a finished item taken off, in the calendar
+    reopen(id) {
+        if (!this.cache.items[id])
+            return;
+        this._put(Logic.reopenedVersion(this.cache.items[id], new Date()));
+        this.rebuild();
+        this.refresh();
     }
 
     // From the countdown page; false when it lacks a name or a date

@@ -1,5 +1,5 @@
-// The pages that slide in over the list: the form of a task with its repeat, a countdown,
-// the read-only detail of a background calendar's event, and the settings. Each is built
+// The pages that slide in over the list: the form of a task with its repeat, a countdown, a day
+// of the calendar, the read-only detail of a background calendar's event, and the settings. Each is built
 // when it opens and gone when it closes, so they cost nothing the rest of the time.
 
 import Clutter from 'gi://Clutter';
@@ -8,7 +8,7 @@ import St from 'gi://St';
 import * as Logic from './logic.js';
 import {
     FoldRow, Look, MomentRow, MonthGrid, ScrollView, button, chips, entry, hbox, icon, iconButton, label, numberEntry, para,
-    primaryButton, reminderChooser, rowButton, spacer, switchRow, vbox,
+    primaryButton, reminderChooser, rowButton, spacer, switchRow, vbox, wrapping,
 } from './parts.js';
 
 function page(lang, title, onBack) {
@@ -353,34 +353,47 @@ export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
     return {actor: p.actor, focus: name};
 }
 
-// A background calendar's event: read-only, with a link that hides its whole calendar
-export function eventPage(lang, detail, onHide, onBack) {
-    const p = page(lang, detail.label, onBack);
-    const head = hbox({x_expand: true, style_class: 'checkthat-event-head'});
-    head.add_child(new St.Widget({style_class: 'checkthat-stripe-big', style: `background-color: ${detail.color};`}));
-    head.add_child(para(detail.title, {style_class: 'checkthat-event-title', x_expand: true}));
-    p.body.add_child(head);
-    const line = (iconName, text, dim = false) => {
+// A background calendar's event, read-only: when, where, how it repeats, its description; below,
+// hiding its whole calendar and a new task with its title and time
+export function eventPage(lang, detail, onHide, onTask, onBack) {
+    const p = page(lang, detail.title, onBack);
+    const from = hbox({x_expand: true, style_class: 'checkthat-event-line'});
+    from.add_child(new St.Widget({style_class: 'checkthat-dot', style: `background-color: ${detail.color};`, y_align: Clutter.ActorAlign.CENTER}));
+    from.add_child(label(detail.label, {x_expand: true, style_class: 'checkthat-dim'}));
+    p.body.add_child(from);
+    const line = (name, text) => {
         if (!text)
             return;
         const row = hbox({x_expand: true, style_class: 'checkthat-event-line'});
-        row.add_child(new St.Icon({icon_name: iconName, icon_size: 16, style_class: 'checkthat-setting-icon', y_align: Clutter.ActorAlign.START}));
-        row.add_child(para(text, {x_expand: true, style_class: dim ? 'checkthat-dim' : ''}));
+        row.add_child(label(Logic.t(lang, name), {style_class: 'checkthat-event-label checkthat-dim', y_align: Clutter.ActorAlign.START}));
+        row.add_child(para(text, {x_expand: true}));
         p.body.add_child(row);
     };
-    line('x-office-calendar-symbolic', detail.when);
-    line('mark-location-symbolic', detail.location);
-    line('media-playlist-repeat-symbolic', detail.repeat);
-    line('document-edit-symbolic', detail.notes, true);
-
-    const hide = new St.Button({
-        label: Logic.t(lang, 'hide_calendar', {name: detail.calendarName}), style_class: 'checkthat-link', can_focus: true,
-    });
-    hide.set_x_align(Clutter.ActorAlign.START);
-    hide.style = `color: ${Look.accent};`;
-    hide.connect('clicked', () => onHide(detail.calendarId));
-    p.buttons.add_child(hide);
-    p.buttons.add_child(spacer());
-    p.buttons.add_child(button(Logic.t(lang, 'close'), onBack));
+    line('time', detail.when);
+    line('place', detail.location);
+    line('repeat', detail.repeat);
+    line('note', detail.notes);
+    // (on more lines where a language's texts don't fit side by side)
+    p.buttons.add_child(wrapping([
+        button(Logic.t(lang, 'hide_calendar'), () => onHide(detail.calendarId)),
+        primaryButton(Logic.t(lang, 'create_task'), onTask),
+    ]));
     return {actor: p.actor};
+}
+
+// An open day of the calendar: its name, the field that adds to it, and what is on it
+// fill(list): puts the rows into the list; undo: the bar to take a change back
+export function dayPage(lang, title, field, fill, undo, onBack) {
+    const p = page(lang, title, onBack);
+    p.actor.insert_child_at_index(field.box, 1);
+    const area = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+    const scroll = p.body.get_parent();
+    const rows = vbox({style_class: 'checkthat-day-list', x_expand: true});
+    p.body.add_child(rows);
+    p.actor.remove_child(scroll);
+    area.add_child(scroll);
+    area.add_child(undo);
+    p.actor.insert_child_at_index(area, 2);
+    fill(rows, scroll);
+    return {actor: p.actor, focus: field.entry, update: () => fill(rows, scroll)};
 }
