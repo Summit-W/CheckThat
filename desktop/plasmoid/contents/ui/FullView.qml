@@ -26,6 +26,17 @@ Item {
     // The settings, in place of the lists
     property bool settingsShown: false
 
+    // The background calendars, opened from the settings or from the month; back to where from
+    property bool calendarsShown: false
+    // (a panel's popup must not close over the system's window for files)
+    readonly property bool picking: calendarsShown && calendarsPage.picking
+
+    function closeCalendars() {
+        calendarsShown = false
+        if (!settingsShown && calendarLoader.item)
+            calendarLoader.item.focusDays()
+    }
+
     function closeSettings() {
         settingsShown = false
         settingsButton.forceActiveFocus()
@@ -40,6 +51,7 @@ Item {
         if (page !== "tasks")
             showPage("tasks")
         settingsShown = false
+        calendarsShown = false
         openDay = ""
         summoned = true
         taskAdd.textField.forceActiveFocus()
@@ -111,15 +123,26 @@ Item {
     SettingsPage {
         anchors.fill: parent
         anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
-        visible: view.settingsShown
+        visible: view.settingsShown && !view.calendarsShown
         store: view.store
         lang: view.lang
         onClosed: view.closeSettings()
         onConfigureRequested: configureAction.trigger()
+        onCalendarsRequested: view.calendarsShown = true
+    }
+
+    CalendarsPage {
+        id: calendarsPage
+        anchors.fill: parent
+        anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
+        shown: view.calendarsShown
+        store: view.store
+        lang: view.lang
+        onClosed: view.closeCalendars()
     }
 
     ColumnLayout {
-        visible: !view.settingsShown
+        visible: !view.settingsShown && !view.calendarsShown
         anchors.fill: parent
         anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing * 2
@@ -298,6 +321,7 @@ Item {
                 sourceComponent: CalendarPage {
                     store: view.store
                     lang: view.lang
+                    onCalendarsRequested: view.calendarsShown = true
                     onDayRequested: day => {
                         view.openDay = day
                         dayPanel.takeFocus()

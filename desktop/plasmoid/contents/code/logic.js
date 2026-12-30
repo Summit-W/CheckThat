@@ -8938,6 +8938,16 @@ function movedCalendar(calendars, id, to) {
     return ids;
 }
 
+// The calendars with positions by the ids
+function withOrder(calendars, ids) {
+    var out = {};
+    Object.keys(calendars).forEach(function (id) {
+        var at = ids.indexOf(id);
+        out[id] = at < 0 ? calendars[id] : formWith(calendars[id], { position: at + 1 });
+    });
+    return out;
+}
+
 // The first fixed colour no calendar has yet (as the server picks one)
 function freeColor(calendars) {
     var list = managedCalendars(calendars);
@@ -9017,6 +9027,16 @@ function problemCode(text) {
     } catch (e) {
         return "";
     }
+}
+
+// A text's size in UTF-8
+function byteLength(text) {
+    var size = 0;
+    for (var i = 0; i < text.length; i++) {
+        var unit = text.charCodeAt(i);
+        size += unit < 0x80 ? 1 : unit < 0x800 || unit >= 0xd800 && unit < 0xe000 ? 2 : 3;
+    }
+    return size;
 }
 
 // The name a calendar gets from a file: its X-WR-CALNAME, else the file's name without .ics

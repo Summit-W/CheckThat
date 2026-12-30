@@ -310,9 +310,10 @@ Item {
 
     // ── talking to the server ────────────────────────────────
 
-    function request(method, path, body, done, failed) {
+    // options: {type, timeout} for a file, and for what the server downloads itself
+    function request(method, path, body, done, failed, options) {
         var xhr = new XMLHttpRequest()
-        var entry = { xhr: xhr, started: Date.now(), finished: false }
+        var entry = { xhr: xhr, started: Date.now(), timeout: options && options.timeout || 15000, finished: false }
         var mine = round
         entry.finish = function (ok, value) {
             if (entry.finished || mine !== round)
@@ -335,7 +336,8 @@ Item {
             if (xhr.status === 0)
                 return entry.finish(false, { status: 0, text: "" })
             if (xhr.status >= 300)
-                return entry.finish(false, { status: xhr.status, text: String(xhr.responseText).trim().slice(0, 200) })
+                return entry.finish(false, { status: xhr.status, text: String(xhr.responseText).trim().slice(0, 200),
+                                             code: Logic.problemCode(xhr.responseText) })
             var value
             try {
                 value = JSON.parse(xhr.responseText)
@@ -350,12 +352,12 @@ Item {
         if (body === undefined) {
             xhr.send()
         } else {
-            xhr.setRequestHeader("Content-Type", "application/json")
-            xhr.send(JSON.stringify(body))
+            xhr.setRequestHeader("Content-Type", options && options.type || "application/json")
+            xhr.send(options && options.type ? body : JSON.stringify(body))
         }
     }
 
-    // Gives up on a request the server doesn't answer within 15 s
+    // Gives up on a request the server doesn't answer in time
     Timer {
         interval: 1000
         repeat: true
@@ -363,7 +365,7 @@ Item {
         onTriggered: {
             var now = Date.now()
             store.inFlight.forEach(function (entry) {
-                if (now - entry.started > 15000) {
+                if (now - entry.started > entry.timeout) {
                     entry.xhr.abort()
                     entry.finish(false, { status: 0, text: "" })
                 }
@@ -419,21 +421,75 @@ Item {
         return Logic.eventDetail(cache.calendars, events, key, lang)
     }
 
-    // Hidden everywhere: a setting kept on the server
+    // Hidden everywhere, from an event's detail: the same as its switch turned off
     function hideCalendar(id) {
-        if (!cache.calendars[id])
-            return
-        request("POST", "/api/v1/calendars/" + encodeURIComponent(id), { hidden: true }, function (calendar) {
-            if (calendar && calendar.id === id)
-                cache.calendars[id] = calendar
-            else
-                cache.calendars[id].hidden = true
-            save("cache", cache)
-            shownSignature = ""
-            rebuild()
-        }, function (problem) {
-            notify(Logic.t(lang, "hide_failed", { error: problem.status === 0 ? Logic.t(lang, "offline")
-                                                  : problem.status + (problem.text ? " " + problem.text : "") }))
+        setCalendarShown(id, false, function (problem) {
+            if (problem)
+                notify(Logic.t(lang, "hide_failed", { error: Logic.calendarProblem(problem, lang).text }))
+        })
+    }
+
+    // Changes on the server; done(problem) with null when it went well
+    function sendCalendar(method, path, body, done, options) {
+        request(method, "/api/v1/calendars" + path, body, function (answer) {
+            (answer.calendars || [answer]).forEach(function (calendar) {
+                if (calendar.deleted_at)
+                    delete cache.calendars[calendar.id]
+                else
+                    cache.calendars[calendar.id] = calendar
+            })
+            calendarsChanged()
+            done(null)
+            refresh()  // (its events)
+        }, done, options || { timeout: 45000 })
+    }
+
+    function calendarsChanged() {
+        save("cache", cache)
+        shownSignature = ""
+        rebuild()
+    }
+
+    readonly property var icsFile: ({ type: "text/calendar; charset=utf-8", timeout: 45000 })
+
+    function addCalendar(form, file, done) {
+        var fields = Logic.newCalendarFields(form)
+        if (!form.fromFile)
+            return sendCalendar("POST", "", fields, done)
+        sendCalendar("POST", "?" + Object.keys(fields).map(key => key + "=" + encodeURIComponent(fields[key])).join("&"), file, done, icsFile)
+    }
+
+    function changeCalendar(id, changes, done) {
+        sendCalendar("POST", "/" + encodeURIComponent(id), changes, done)
+    }
+
+    function setCalendarShown(id, shown, done) {
+        changeCalendar(id, { hidden: !shown }, done)
+    }
+
+    function uploadCalendar(id, file, done) {
+        sendCalendar("PUT", "/" + encodeURIComponent(id) + "/file", file, done, icsFile)
+    }
+
+    function refreshCalendar(id, done) {
+        sendCalendar("POST", "/" + encodeURIComponent(id) + "/refresh", {}, done)
+    }
+
+    function deleteCalendar(id, done) {
+        sendCalendar("DELETE", "/" + encodeURIComponent(id), undefined, done)
+    }
+
+    // Shown at once; back in the old order when the server doesn't take it
+    function orderCalendars(ids, done) {
+        var before = Logic.managedCalendars(cache.calendars).map(calendar => calendar.id)
+        cache.calendars = Logic.withOrder(cache.calendars, ids)
+        calendarsChanged()
+        sendCalendar("PUT", "/order", { ids: ids }, function (problem) {
+            if (problem) {
+                cache.calendars = Logic.withOrder(cache.calendars, before)
+                calendarsChanged()
+            }
+            done(problem)
         })
     }
 

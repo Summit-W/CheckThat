@@ -25,6 +25,15 @@ PlasmoidItem {
         showBackground: Plasmoid.configuration.showBackground !== false
     }
 
+    // The system's window to choose a file must not close a panel's popup; where it did anyway,
+    // the popup comes back with the form as it was
+    readonly property bool picking: fullRepresentationItem !== null && fullRepresentationItem.picking
+    hideOnWindowDeactivate: !picking
+    onPickingChanged: {
+        if (!picking && !onDesktop)
+            expanded = true
+    }
+
     switchWidth: Kirigami.Units.gridUnit * 12
     switchHeight: Kirigami.Units.gridUnit * 12
     toolTipMainText: "CheckThat"

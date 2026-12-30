@@ -31,6 +31,7 @@ ColumnLayout {
     readonly property bool titles: lanes >= 2 && grid.width / 7 >= Kirigami.Units.gridUnit * 2.2
 
     signal dayRequested(string day)
+    signal calendarsRequested()
 
     spacing: 0
 
@@ -95,6 +96,14 @@ ColumnLayout {
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
                 font.weight: Font.Bold
             }
+        }
+
+        IconPressable {
+            objectName: "monthCalendars"
+            icon: Qt.resolvedUrl("../icons/checkthat-calendar-link.svg")
+            iconSize: Kirigami.Units.iconSizes.smallMedium
+            name: Logic.t(page.lang, "background")
+            onClicked: page.calendarsRequested()
         }
 
         IconPressable {

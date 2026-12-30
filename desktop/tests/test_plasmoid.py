@@ -673,6 +673,12 @@ class PlasmoidAgainstServer(unittest.TestCase):
                 return found
         return None
 
+    def items_named(self, item, name):
+        found = [item] if item.objectName() == name else []
+        for child in item.childItems():
+            found += self.items_named(child, name)
+        return found
+
     def test_a_click_on_a_row_opens_it_and_the_box_ticks_it(self):
         self.push({"id": "a", "title": "A"})
         widget = self.widget()
@@ -804,6 +810,99 @@ class PlasmoidAgainstServer(unittest.TestCase):
         hidden = hidden.get("calendars", hidden) if isinstance(hidden, dict) else hidden
         self.assertTrue(next(c for c in hidden if c["id"] == calendar["id"])["hidden"])
         self.assertNoWarnings(widget)
+
+    # ── managing the background calendars ──
+
+    def server_calendars(self):
+        answer = self.call_api("GET", "/api/v1/calendars")
+        return [c for c in answer["calendars"] if not c.get("deleted_at")]
+
+    def press(self, widget, name):
+        QMetaObject.invokeMethod(self.item_named(widget.window.contentItem(), name), "clicked")
+        widget.process(0.05)
+
+    def calendar_row(self, widget, name):
+        rows = [r for r in self.items_named(widget.window.contentItem(), "calendarRow") if r.property("name") == name]
+        return rows[0] if rows else None
+
+    def open_calendars(self, widget):
+        QMetaObject.invokeMethod(widget.find("settingsButton"), "clicked")
+        widget.process(0.05)
+        QMetaObject.invokeMethod(widget.find("calendarsRow"), "clicked")
+        self.assertTrue(widget.wait(lambda: widget.find("calendarsPage").property("shown")))
+
+    def test_background_calendars_are_added_edited_ordered_and_deleted(self):
+        widget = self.widget()
+        self.open_calendars(widget)
+        # From a file: its name fills in, and nothing is sent before Add
+        self.press(widget, "addCalendar")
+        form = widget.find("calendarForm")
+        self.press(widget, "fromFile")
+        self.assertFalse(widget.find("saveCalendar").property("enabled"))
+        widget.call(form, "picked", "zimni-rozvrh.ics", self.calendar_ics())
+        self.assertEqual(widget.find("calendarName").property("text"), "zimni-rozvrh")
+        self.assertEqual(widget.find("pickFile").property("text"), "zimni-rozvrh.ics")
+        self.assertEqual(self.server_calendars(), [])
+        self.press(widget, "saveCalendar")
+        self.assertTrue(widget.wait(lambda: not form.property("shown")))
+        self.assertTrue(widget.wait(lambda: self.calendar_row(widget, "zimni-rozvrh") is not None))
+        self.assertTrue(widget.wait(lambda: "Den otevřených dveří" in self.titles(widget)))
+        # A refused address stays filled in, the reason is at the field
+        self.press(widget, "addCalendar")
+        self.press(widget, "fromAddress")
+        widget.find("calendarUrl").setProperty("text", "nesmysl")
+        self.press(widget, "saveCalendar")
+        self.assertTrue(widget.wait(lambda: widget.find("sourceNote").property("problem") != ""))
+        self.assertTrue(form.property("shown"))
+        self.assertEqual(widget.find("calendarUrl").property("text"), "nesmysl")
+        # A file over the limit isn't sent at all
+        self.press(widget, "fromFile")
+        widget.call(form, "picked", "velky.ics", "x" * (5 * 1024 * 1024 + 1))
+        self.assertEqual(widget.find("sourceNote").property("text"), "Kalendář překračuje povolenou velikost")
+        self.assertEqual(len(self.server_calendars()), 1)
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        widget.process(0.05)
+        self.assertFalse(form.property("shown"))
+        # The order
+        second = self.add_calendar("Hokej", self.calendar_ics().replace("@test", "@other"))
+        widget.call(widget.store, "refresh")
+        self.assertTrue(widget.wait(lambda: self.calendar_row(widget, "Hokej") is not None))
+        widget.call(widget.find("calendarsPage"), "moveTo", second["id"], 0)
+        self.assertTrue(widget.wait(lambda: [c["name"] for c in sorted(self.server_calendars(), key=lambda c: c["position"])]
+                                    == ["Hokej", "zimni-rozvrh"]))
+        # A new name and colour
+        QMetaObject.invokeMethod(self.calendar_row(widget, "Hokej"), "clicked")
+        widget.process(0.05)
+        widget.find("calendarName").setProperty("text", "zimni-rozvrh")
+        self.press(widget, "saveCalendar")
+        self.assertTrue(widget.wait(lambda: widget.get(form, "problem")["field"] == "name"))
+        widget.find("calendarName").setProperty("text", "Lední hokej")
+        widget.call(widget.find("calendarColors"), "pick", 8)
+        self.press(widget, "saveCalendar")
+        self.assertTrue(widget.wait(lambda: not form.property("shown")))
+        changed = next(c for c in self.server_calendars() if c["id"] == second["id"])
+        self.assertEqual((changed["name"], changed["color"].upper()), ("Lední hokej", "#5C7FD6"))
+        # Deleting asks first
+        self.assertTrue(widget.wait(lambda: self.calendar_row(widget, "Lední hokej") is not None))
+        QMetaObject.invokeMethod(self.calendar_row(widget, "Lední hokej"), "clicked")
+        widget.process(0.05)
+        self.press(widget, "deleteCalendar")
+        self.assertEqual(len(self.server_calendars()), 2)
+        self.press(widget, "confirmYes")
+        self.assertTrue(widget.wait(lambda: len(self.server_calendars()) == 1))
+        self.assertTrue(widget.wait(lambda: self.calendar_row(widget, "Lední hokej") is None))
+        self.assertNoWarnings(widget)
+
+    def test_background_calendars_need_the_server(self):
+        self.add_calendar("Rozvrh", self.calendar_ics())
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: "Den otevřených dveří" in self.titles(widget)))
+        self.open_calendars(widget)
+        self.stop_server()
+        switch = self.item_named(self.calendar_row(widget, "Rozvrh"), "calendarSwitch")
+        self.click_item(widget, switch)
+        self.assertTrue(widget.wait(lambda: widget.find("calendarsProblem").property("text") != ""))
+        self.assertTrue(switch.property("checked"))
 
     # ── the calendar ────────────────────────────────────────
 

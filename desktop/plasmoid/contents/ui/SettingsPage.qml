@@ -15,6 +15,7 @@ FocusScope {
 
     signal closed()
     signal configureRequested()
+    signal calendarsRequested()
 
     Keys.onEscapePressed: closed()
     onVisibleChanged: {
@@ -26,28 +27,20 @@ FocusScope {
         anchors.fill: parent
         spacing: Kirigami.Units.smallSpacing
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
+        PageHeader {
+            lang: page.lang
+            title: Logic.t(page.lang, "settings")
+            onBack: page.closed()
+        }
 
-            IconPressable {
-                objectName: "settingsBack"
-                icon: "go-previous"
-                name: Logic.t(page.lang, "back")
-                onClicked: page.closed()
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: Logic.t(page.lang, "settings")
-                color: Kirigami.Theme.textColor
-                elide: Text.ElideRight
-                font.family: Kirigami.Theme.defaultFont.family
-                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
-                font.weight: Font.Bold
-                Accessible.role: Accessible.Heading
-                Accessible.name: text
-            }
+        SettingRow {
+            id: calendarsRow
+            objectName: "calendarsRow"
+            icon: Qt.resolvedUrl("../icons/checkthat-calendar-link.svg")
+            label: Logic.t(page.lang, "background")
+            sub: page.visible ? Logic.calendarsShown(page.store.cache.calendars, page.lang, page.store.revision) : ""
+            enabled: page.store.configured
+            onClicked: page.calendarsRequested()
         }
 
         SettingRow {
