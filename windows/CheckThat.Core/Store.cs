@@ -285,15 +285,27 @@ public sealed class Store : IDisposable
     // ── taking a change back ────────────────────────────────────
 
     // For six seconds, or until the next change that can be taken back
-    async void OfferUndo(string kind, JsonObject before, JsonObject after)
+    void OfferUndo(string kind, JsonObject before, JsonObject after)
     {
         undo = (kind, J.CopyOf(before), after);
         UndoText = rules.UndoLabel(before, after, clock(), Lang);
-        var round = ++undoRound;
+        undoRound++;
         Changed?.Invoke();
+        _ = ClearUndoAsync(undoRound);
+    }
+
+    async Task ClearUndoAsync(int round)
+    {
         await Task.Delay(UndoTimeMs);
-        if (round == undoRound)
-            DropUndo();
+        try
+        {
+            if (round == undoRound)
+                DropUndo();
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine("CheckThat: " + e);
+        }
     }
 
     void DropUndo()
@@ -418,6 +430,7 @@ public sealed class Store : IDisposable
             Busy = false;
             running = null;
         }
+        Changed?.Invoke();  // (no longer syncing: the settings show it)
     }
 
     async Task PullAsync()

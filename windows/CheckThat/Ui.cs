@@ -126,6 +126,7 @@ static class Ui
     {
         readonly TextBlock value = Text("", 14, Secondary);
         readonly TextBlock sub = Text("", 12, Tertiary);
+        readonly StackPanel texts = new() { VerticalAlignment = VerticalAlignment.Center };
         readonly string label;
 
         public SettingRow(string label, UIElement? icon = null, bool arrow = true)
@@ -143,7 +144,6 @@ static class Ui
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             if (icon != null)
                 grid.Children.Add(icon);
-            var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             texts.Children.Add(Text(label));
             sub.TextWrapping = TextWrapping.Wrap;
             sub.Visibility = Visibility.Collapsed;
@@ -179,7 +179,7 @@ static class Ui
             {
                 sub.Text = value;
                 sub.Visibility = value != "" ? Visibility.Visible : Visibility.Collapsed;
-                Grid.SetColumnSpan((FrameworkElement)sub.Parent, 2);
+                Grid.SetColumnSpan(texts, 2);  // (sub.Parent is null until the row is in a window)
                 SetName();
             }
         }

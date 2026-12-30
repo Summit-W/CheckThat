@@ -181,6 +181,7 @@ def main():
         time.sleep(0.8)
         shot("5-event")
         ev("d.view.back(); return true")
+        time.sleep(0.5)  # (the page slides away over the gear)
     click("d.view._gear")
     time.sleep(0.8)
     seen["settings"] = ev(f"return ({WITHIN})(d.view._sub).filter(a => a.has_style_class_name && a.has_style_class_name('checkthat-small')).map(a => a.text)")

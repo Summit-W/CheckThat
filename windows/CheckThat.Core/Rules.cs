@@ -1028,7 +1028,11 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     public static bool CanUndo(JsonObject? current, JsonObject after) =>
         current == null ? J.Truthy(after["deleted_at"])
         : new[] { "title", "name", "notes", "start", "end", "rrule", "date" }.All(key => J.Text(current[key]) == J.Text(after[key]))
-            && J.Truthy(current["done_at"]) == J.Truthy(after["done_at"]) && J.Truthy(current["deleted_at"]) == J.Truthy(after["deleted_at"]);
+            && new[] { "done_at", "deleted_at", "all_day", "year_known" }.All(key => J.Truthy(current[key]) == J.Truthy(after[key]))
+            && ReminderKeys(current) == ReminderKeys(after);
+
+    static string ReminderKeys(JsonObject record) => string.Join(",", J.Objects(record["reminders"])
+        .Select(r => string.Join("|", J.Text(r["kind"]), J.Text(r["minutes"]), J.Text(r["days_before"]), J.Text(r["at"]))));
 
     /// <summary>The bar after ticking or deleting: 'Dokončeno: Nákup', 'Dokončeno: Porada · Další termín: po 30. 11. 9:00'.</summary>
     public string UndoLabel(JsonObject before, JsonObject after, DateTimeOffset now, string lang)

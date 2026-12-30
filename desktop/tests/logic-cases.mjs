@@ -336,6 +336,8 @@ function cases() {
     add("canUndo", { ...ITEMS.b, updated_at: "2026-11-24T10:00:00Z" }, ITEMS.b);
     add("canUndo", { ...ITEMS.b, title: "Jinak" }, ITEMS.b);
     add("canUndo", { ...ITEMS.b, done_at: "2026-11-24T10:00:00Z" }, ITEMS.b);
+    add("canUndo", { ...ITEMS.b, reminders: [{ kind: "before", minutes: 45 }] }, ITEMS.b);
+    add("canUndo", { ...ITEMS.b, reminders: [{ minutes: 45, kind: "before" }] }, { ...ITEMS.b, reminders: [{ kind: "before", minutes: 45 }] });
     add("canUndo", null, ITEMS.b);
     add("canUndo", null, ITEMS.i);
     add("undoneVersion", ITEMS.b, { ...ITEMS.b, done_at: "2026-11-24T11:00:00Z", updated_at: "2026-11-24T11:00:00Z" }, NOW);

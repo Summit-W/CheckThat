@@ -117,6 +117,8 @@ async function run() {
     view.back();
     await wait(500);
 
+    indicator._settings.set_string('language', 'cs');
+    await wait(400);
     // A tick taken back
     const present = indicator.store.rows.find(r => r.title === 'Buy a present');
     indicator.store.complete(present.taskId);

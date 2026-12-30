@@ -6306,13 +6306,20 @@ function undoneVersion(before, after, now) {
     return back;
 }
 
+function reminderKeys(record) {
+    return (record.reminders || []).map(function (r) {
+        return [r.kind, r.minutes || 0, r.days_before || 0, r.at || ""].join("|");
+    }).join(",");
+}
+
 // It can be taken back while nothing else changed the item since (a deleted one leaves the copy
 // once the server has it). Not by updated_at: the server moves one ahead of its own clock.
 function canUndo(current, after) {
     if (!current)
         return !!after.deleted_at;
     return ["title", "name", "notes", "start", "end", "rrule", "date"].every(function (key) { return (current[key] || "") === (after[key] || ""); })
-        && !current.done_at === !after.done_at && !current.deleted_at === !after.deleted_at;
+        && ["done_at", "deleted_at", "all_day", "year_known"].every(function (key) { return !current[key] === !after[key]; })
+        && reminderKeys(current) === reminderKeys(after);
 }
 
 // The bar after ticking or deleting: 'Dokončeno: Nákup', 'Dokončeno: Porada · Další termín: po 30. 11. 9:00'
