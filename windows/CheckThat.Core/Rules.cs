@@ -141,10 +141,23 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
 
     static readonly Regex IsoDayPattern = new("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
 
-    static DateTime? TryDay(string text) => IsoDayPattern.IsMatch(text) ? ParseDay(text) : null;
+    static DateTime? TryDay(string text) => IsoDayPattern.IsMatch(text) ? InRange(() => ParseDay(text)) : null;
 
     DateTime? TryMoment(string text) =>
-        DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var moment) ? Local(moment) : null;
+        DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var moment) ? InRange(() => Local(moment)) : null;
+
+    // Null for a date outside the years .NET knows (1–9999)
+    static DateTime? InRange(Func<DateTime> date)
+    {
+        try
+        {
+            return date();
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
 
     // The moment an item is filed under: its start, or its end once it has begun
     DateTime? WhenOf(JsonObject item, DateTime now)
@@ -587,12 +600,12 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             .Select(p => { var i = p.IndexOf('='); return (p[..i].ToUpperInvariant(), p[(i + 1)..]); }).ToList();
     }
 
-    // JavaScript's parseInt: the leading number, or null
+    // JavaScript's parseInt: the leading number (a huge one as the largest int), or null
     static int? ParseInt(string text)
     {
         var match = Regex.Match(text, @"^\s*([+-]?[0-9]+)");
-        return match.Success && int.TryParse(match.Groups[1].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n)
-            ? n : null;
+        return match.Success && double.TryParse(match.Groups[1].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n)
+            ? (int)Math.Clamp(n, -int.MaxValue, int.MaxValue) : null;
     }
 
     // Null for rules that can't be repeated here (then ticking closes the item)
@@ -613,10 +626,13 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         if (Regex.IsMatch(u, "^[0-9]{8}"))
         {
             int N(int from, int length) => int.Parse(u.Substring(from, length), CultureInfo.InvariantCulture);
-            until = new DateTime(N(0, 4), 1, 1).AddMonths(N(4, 2) - 1).AddDays(N(6, 2) - 1);
-            if (Regex.IsMatch(u, "^[0-9]{8}T[0-9]{6}Z$"))
-                until = Local(new DateTimeOffset(N(0, 4), 1, 1, 0, 0, 0, TimeSpan.Zero)
-                    .AddMonths(N(4, 2) - 1).AddDays(N(6, 2) - 1).AddHours(N(9, 2)).AddMinutes(N(11, 2))).Date;
+            var utc = Regex.IsMatch(u, "^[0-9]{8}T[0-9]{6}Z$");
+            until = InRange(() => utc
+                ? Local(new DateTimeOffset(N(0, 4), 1, 1, 0, 0, 0, TimeSpan.Zero)
+                    .AddMonths(N(4, 2) - 1).AddDays(N(6, 2) - 1).AddHours(N(9, 2)).AddMinutes(N(11, 2))).Date
+                : new DateTime(N(0, 4), 1, 1).AddMonths(N(4, 2) - 1).AddDays(N(6, 2) - 1));
+            if (until == null && N(0, 4) == 0)  // (the year 0 is over; one past 9999 never comes)
+                until = DateTime.MinValue;
         }
         var byDay = v.GetValueOrDefault("BYDAY", "").Split(',').Select(c =>
         {
@@ -724,6 +740,13 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return days;
     }
 
+    // The k-th period is past the years .NET can count with
+    static bool OutOfYears(Rule rule, DateTime start, int k)
+    {
+        var days = rule.Freq switch { "DAILY" => 1, "WEEKLY" => 7, "MONTHLY" => 31, _ => 366 };
+        return start.Year + (double)k * rule.Interval * days / 365 > 9000;
+    }
+
     // The first occurrence after the start, or null
     static DateTime? NextRepeatDay(Rule rule, DateTime start)
     {
@@ -731,7 +754,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             return null;
         for (int k = 0, misses = 0; misses < 5000; k++)
         {
-            if (start.Year + (long)k * rule.Interval > 9000)
+            if (OutOfYears(rule, start, k))
                 return null;
             var days = PeriodDays(rule, start, k).Where(d => d > start).ToList();
             if (days.Count == 0)
@@ -786,7 +809,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         days.Add(start);
         for (int k = 0, misses = 0; misses < 5000 && k < 50000; k++)
         {
-            if (start.Year + (long)k * rule.Interval > 9000)
+            if (OutOfYears(rule, start, k))
                 return days;
             var next = PeriodDays(rule, start, k).Where(d => d > start).ToList();
             misses = next.Count == 0 ? misses + 1 : 0;
@@ -1114,7 +1137,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         var before = MomentsOf(item);
         var was = ItemForm(item, "en");
         var (endDay, endMinutes) = form.EndDay != null ? (form.EndDay, form.EndMinutes)
-            : was.Minutes < 0 == form.Minutes < 0 ? MovedEnd(was.Day, was.Minutes, was.EndDay!, was.EndMinutes, form.Day, form.Minutes) : ("", -1);
+            : MovedEnd(was.Day, was.Minutes, was.EndDay!, was.EndMinutes, form.Day, form.Minutes);
         var built = BuildFields(form.Title, form.Day, form.Minutes, form.Reminder == "other" ? "none" : form.Reminder, J.Str(item["tz"]),
             form with { EndDay = endDay, EndMinutes = endMinutes, Rrule = form.Rrule ?? J.Str(item["rrule"]) });
         var builtStart = J.Str(built["start"]);

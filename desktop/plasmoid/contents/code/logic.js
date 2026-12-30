@@ -5748,8 +5748,7 @@ function editedItem(item, form, now) {
     var was = itemForm(item, "en");
     var end = form;
     if (form.endDay === undefined)
-        end = (was.minutes < 0) === (form.minutes < 0)
-            ? movedEnd(was.day, was.minutes, was.endDay, was.endMinutes, form.day, form.minutes) : { endDay: "", endMinutes: -1 };
+        end = movedEnd(was.day, was.minutes, was.endDay, was.endMinutes, form.day, form.minutes);
     var built = buildFields(form.title, form.day, form.minutes, form.reminder === "other" ? "none" : form.reminder, item.tz,
         { endDay: end.endDay, endMinutes: end.endMinutes, rrule: form.rrule === undefined ? item.rrule : form.rrule, notes: form.notes });
     edited.title = built.title;

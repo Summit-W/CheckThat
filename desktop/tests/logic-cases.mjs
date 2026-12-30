@@ -303,6 +303,8 @@ function cases() {
     add("daysWith", month, CALENDARS, EVENTS, "2026-10-26", "2026-12-06", NOW, "cs");
     add("daysWith", month, CALENDARS, EVENTS, "2026-11-24", "2026-11-24", NOW, "cs");
     add("daysWith", {}, {}, {}, "2026-11-24", "2026-11-24", NOW, "cs");
+    // Every day for twenty years
+    add("daysWith", { o: item("o", "Dávno", "2006-01-01", { all_day: true, rrule: "FREQ=DAILY" }) }, {}, {}, "2026-11-23", "2026-11-25", NOW, "cs");
     const L = loadLogic();
     for (const monday of ["2026-10-26", "2026-11-16", "2026-11-23", "2026-11-30"]) {
         add("weekBars", month, CALENDARS, EVENTS, monday, NOW, "cs");
