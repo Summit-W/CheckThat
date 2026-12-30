@@ -1,0 +1,5 @@
+• Swiping between Agenda, Calendar and Countdowns
+• Visibility of tasks and background calendars set for each list, in the app and in its widgets
+• 16 colours for background calendars
+• The same rules for the task form and undo as in the desktop widgets
+• Guides revised
