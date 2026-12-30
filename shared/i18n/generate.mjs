@@ -144,7 +144,20 @@ const APP_TEXTS = [
     ["start", "start"], ["end", "end"], ["add", "add"], ["remove_end", "removeEnd"], ["end_before_start", "endBeforeStart"],
     ["recognized", "recognized"], ["note", "note"], ["back", "back"], ["undo", "undo"], ["sync", "sync"], ["syncing", "syncing"],
     ["synced", "synced"], ["title_calendar", "calendar"], ["nothing_planned", "nothingPlanned"], ["done_lower", "doneLower"],
-    ["over", "over"], ["create_task", "createTask"], ["hide_calendar", "hideCalendar"], ["times_more", "timesMore"], ["after_interval", "afterInterval"],
+    ["over", "over"], ["create_task", "createTask"], ["hide_calendar", "hideCalendar"], ["times_more", "timesMore"],
+    // managing the background calendars
+    ["calendars_shown", "calendarsShown"], ["no_calendars", "noCalendars"], ["connect_calendar", "connectCalendar"],
+    ["background_intro", "backgroundIntro"], ["add_calendar", "addCalendar"], ["edit_calendar", "editCalendar"],
+    ["from_address", "fromAddress"], ["from_file", "fromFile"], ["calendar_url", "calendarUrl"], ["calendar_url_hint", "calendarUrlHint"],
+    ["pick_file", "pickFile"], ["file_hint", "fileHint"], ["name_from_calendar", "nameFromCalendar"], ["color_names", "colorNames"],
+    ["wallpaper_color", "wallpaperColor"], ["sample_event", "sampleEvent"], ["upload_newer", "uploadNewer"], ["refresh_now", "refreshNow"],
+    ["delete_calendars", "deleteCalendars"], ["delete_calendars_hint", "deleteCalendarsHint"], ["move_up", "moveUp"], ["move_down", "moveDown"],
+    ["show_calendar", "showCalendar"], ["uploaded_file", "uploadedFile"], ["updated", "updated"], ["just_now", "justNow"],
+    ["minutes_ago", "minutesAgo"], ["hours_ago", "hoursAgo"], ["today_lower", "todayLower"], ["yesterday_lower", "yesterdayLower"],
+    ["retry_in_an_hour", "retryInAnHour"], ["needs_server", "needsServer"],
+    ...["invalid_url", "unreachable", "http_status", "not_ical", "too_large", "too_many_events", "invalid_name", "name_taken", "other"]
+        .map((code) => [`calendar_error_${code}`, `calendarError_${code}`]),
+    ["after_interval", "afterInterval"],
     ...[["DAILY", "Day"], ["WEEKLY", "Week"], ["MONTHLY", "Month"], ["YEARLY", "Year"]]
         .flatMap(([freq, unit]) => [[`every_${freq}`, `everyWord${unit}`], [`unit_${freq}`, `unit${unit}`]]),
 ];

@@ -69,6 +69,18 @@ public class SharedCasesTest
         Rrule = J.Text(a["rrule"]), DefaultDay = J.Text(a["defaultDay"]), Manual = Bool(a["manual"]), Plain = Bool(a["plain"])
     };
 
+    static CalendarForm CalendarFormOf(JsonNode? a) => new()
+    {
+        Id = J.Text(a!["id"]), FromFile = Bool(a["fromFile"]), Url = J.Text(a["url"]), Name = J.Text(a["name"]), Color = J.Text(a["color"]),
+        Palette = (int)J.Long(a["palette"]), FileName = J.Text(a["fileName"])
+    };
+
+    static JsonObject CalendarNode(CalendarForm f) => new()
+    {
+        ["id"] = f.Id, ["fromFile"] = f.FromFile, ["url"] = f.Url, ["name"] = f.Name, ["color"] = f.Color,
+        ["palette"] = f.Palette > 0 ? f.Palette : null, ["fileName"] = f.FileName
+    };
+
     static int Or(JsonNode? a) => a == null ? -1 : Int(a);
 
     static JsonObject FormNode(ItemForm f) => new()
@@ -286,6 +298,30 @@ public class SharedCasesTest
                 return Arr(Rules.CalendarsToFetch(Map(a[0]), Events(a[1])), id => id);
             case "keptEvents":
                 return new JsonArray(Rules.KeptEvents(Map(a[0]), Events(a[1])).Keys.Select(k => (JsonNode)k).ToArray());
+            case "calendarsShown": return Rules.CalendarsShown(Map(a[0]), Str(a[1]));
+            case "calendarRows":
+                return Arr(R.CalendarRows(Map(a[0]), Now(a[1]), Str(a[2])), r => new JsonObject
+                {
+                    ["calendarId"] = r.CalendarId, ["name"] = r.Name, ["color"] = r.Color, ["state"] = r.State, ["failed"] = r.Failed, ["shown"] = r.Shown
+                });
+            case "movedCalendar": return Rules.MovedCalendar(Map(a[0]), Str(a[1]), Int(a[2])) is { } ids ? Arr(ids, id => id) : null;
+            case "freeColor": return Rules.FreeColor(Map(a[0]));
+            case "calendarForm": return CalendarNode(Rules.CalendarForm(Map(a[0]), Str(a[1])));
+            case "calendarColors":
+                return Arr(Rules.CalendarColors(a[0] as JsonObject, Str(a[1])), c => new JsonObject
+                {
+                    ["color"] = c.Color, ["palette"] = c.Palette > 0 ? c.Palette : null, ["name"] = c.Name
+                });
+            case "calendarFormReady": return Rules.CalendarFormReady(CalendarFormOf(a[0]));
+            case "newCalendarFields": return Rules.NewCalendarFields(CalendarFormOf(a[0]));
+            case "calendarChanges": return Rules.CalendarChanges(CalendarFormOf(a[0]), Obj(a[1]));
+            case "calendarProblem":
+            {
+                var (field, text) = Rules.CalendarProblem(Int(a[0]!["status"]), J.Text(a[0]!["text"]), J.Text(a[0]!["code"]), Str(a[1]));
+                return new JsonObject { ["field"] = field, ["text"] = text };
+            }
+            case "problemCode": return Rules.ProblemCode(Str(a[0]));
+            case "calendarNameOf": return Rules.CalendarNameOf(Str(a[0]), Str(a[1]));
             default:
                 throw new InvalidOperationException("no C# counterpart for " + fn);
         }

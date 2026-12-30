@@ -510,7 +510,7 @@ fun CalendarFormContent(
         }
         if (editing == null) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) {
-                listOf(false to T.subscription, true to T.uploadedFileChoice).forEachIndexed { i, (file, label) ->
+                listOf(false to T.fromAddress, true to T.fromFile).forEachIndexed { i, (file, label) ->
                     SegmentedButton(
                         selected = form.fromFile == file,
                         onClick = { onForm(form.copy(fromFile = file, sourceError = "")) },
@@ -549,8 +549,8 @@ fun CalendarFormContent(
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(T.fixedColors, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 14.sp, color = colors.onSurfaceVariant)
-            ColorRow(BG_COLORS.mapIndexed { i, hex ->
-                ColorChoice(hex, T.colorNames[i], form.palette == null && hex.equals(form.color, ignoreCase = true)) {
+            for (row in BG_COLORS.zip(T.colorNames).chunked(BG_COLORS.size / 2)) ColorRow(row.map { (hex, name) ->
+                ColorChoice(hex, name, form.palette == null && hex.equals(form.color, ignoreCase = true)) {
                     onForm(form.copy(color = hex, palette = null))
                 }
             })

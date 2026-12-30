@@ -15,7 +15,7 @@ namespace CheckThat.Core;
 /// Dates are local times (DateTime of kind Unspecified) in the computer's time zone, like
 /// a JavaScript Date read with getHours(); the moment "now" comes in as a DateTimeOffset.
 /// </summary>
-public sealed class Rules(TimeZoneInfo zone, string zoneName)
+public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
 {
     public static Rules ForThisComputer() => new(TimeZoneInfo.Local, SystemZoneName());
 

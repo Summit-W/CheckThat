@@ -32,7 +32,8 @@ import (
 )
 
 // The fixed colour set, in this order. Blue stays with the user's own items.
-var calendarColors = []string{"#2FA39A", "#E08A3C", "#C26ACF", "#5BB8E8", "#6DAE4F", "#D9605A", "#C9A43A", "#8F889B"}
+var calendarColors = []string{"#2FA39A", "#E08A3C", "#C26ACF", "#5BB8E8", "#6DAE4F", "#D9605A", "#C9A43A", "#8F889B",
+	"#5C7FD6", "#9A7BE0", "#A5B93B", "#A9795A", "#B04A6E", "#E89A86", "#6CCBA0", "#B5A2E6"}
 
 var colorNames = map[string]string{
 	"teal": "#2FA39A", "turquoise": "#2FA39A", "tyrkysova": "#2FA39A", "tyrkysová": "#2FA39A",
@@ -43,6 +44,14 @@ var colorNames = map[string]string{
 	"red": "#D9605A", "cervena": "#D9605A", "červená": "#D9605A",
 	"yellow": "#C9A43A", "zluta": "#C9A43A", "žlutá": "#C9A43A",
 	"grey": "#8F889B", "gray": "#8F889B", "seda": "#8F889B", "šedá": "#8F889B",
+	"blue": "#5C7FD6", "modra": "#5C7FD6", "modrá": "#5C7FD6",
+	"violet": "#9A7BE0", "fialova": "#9A7BE0", "fialová": "#9A7BE0",
+	"lime": "#A5B93B", "limetkova": "#A5B93B", "limetková": "#A5B93B",
+	"brown": "#A9795A", "hneda": "#A9795A", "hnědá": "#A9795A",
+	"burgundy": "#B04A6E", "vinova": "#B04A6E", "vínová": "#B04A6E",
+	"salmon": "#E89A86", "lososova": "#E89A86", "lososová": "#E89A86",
+	"mint": "#6CCBA0", "matova": "#6CCBA0", "mátová": "#6CCBA0",
+	"lavender": "#B5A2E6", "levandulova": "#B5A2E6", "levandulová": "#B5A2E6",
 }
 
 const (

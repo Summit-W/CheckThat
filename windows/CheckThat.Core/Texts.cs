@@ -105,6 +105,9 @@ public static partial class Texts
         return text;
     }
 
+    /// <summary>Whether there is such a text at all.</summary>
+    public static bool Has(string key) => Strings["en"].ContainsKey(key);
+
     public static string T(string lang, string key, string name, object value) =>
         T(lang, key, new Dictionary<string, object> { [name] = value });
 

@@ -467,6 +467,48 @@ function cases() {
     add("calendarsToFetch", CALENDARS, { cal1: { events_rev: 5 }, cal2: { events_rev: 1 } });
     add("calendarsToFetch", CALENDARS, {});
     add("keptEvents", CALENDARS, { cal1: { events_rev: 5 }, cal3: { events_rev: 1 }, gone: { events_rev: 1 } });
+
+    // Managing them
+    const url = { id: "u", name: "Hokej", color: "#e08a3c", source: "url", url: "https://example.com/hokej.ics", hidden: false, position: 2,
+                  palette: null, last_fetch_at: "2026-11-24T09:48:00Z", error_code: null, deleted_at: null };
+    const MANAGED = {
+        u: url,
+        f: { ...url, id: "f", name: "Svátky", color: "#2FA39A", source: "file", url: null, hidden: true, position: 3, last_fetch_at: "2026-11-10T08:00:00Z" },
+        w: { ...url, id: "w", name: "Rozvrh", color: "#7FA0C8", palette: 5, position: 1, error_code: "unreachable" },
+        gone: { ...url, id: "gone", position: 0, deleted_at: "2026-11-01T00:00:00Z" }
+    };
+    for (const lang of ["cs", "en", "pl"]) {
+        add("calendarRows", MANAGED, NOW, lang);
+        add("calendarsShown", MANAGED, lang);
+        add("calendarsShown", {}, lang);
+        add("calendarColors", MANAGED.w, lang);
+    }
+    for (const at of ["2026-11-24T10:59:40Z", "2026-11-24T06:00:00Z", "2026-11-24T01:00:00Z", "2026-11-23T10:00:00Z", "2026-11-20T10:00:00Z", null])
+        add("calendarRows", { u: { ...url, last_fetch_at: at } }, NOW, "cs");
+    add("calendarRows", { u: { ...url, error_code: "something_new" } }, NOW, "en");
+    add("movedCalendar", MANAGED, "f", 0);
+    add("movedCalendar", MANAGED, "w", 1);
+    add("movedCalendar", MANAGED, "w", -1);
+    add("movedCalendar", MANAGED, "w", 0);
+    add("freeColor", MANAGED);
+    add("freeColor", {});
+    for (const id of ["", "u", "f", "w"])
+        add("calendarForm", MANAGED, id);
+    add("calendarColors", null, "de");
+    const typed = { id: "", fromFile: false, url: " https://example.com/a.ics ", name: " Rozvrh ", color: "#5C7FD6", palette: null, fileName: "" };
+    for (const form of [typed, { ...typed, url: " " }, { ...typed, fromFile: true }, { ...typed, fromFile: true, fileName: "a.ics", name: "" }]) {
+        add("calendarFormReady", form);
+        add("newCalendarFields", form);
+    }
+    const edited = { id: "w", fromFile: false, url: url.url, name: "Rozvrh", color: "#7fa0c8", palette: 5, fileName: "" };
+    for (const change of [{}, { name: " " }, { name: "Škola" }, { color: "#E08A3C", palette: null }, { url: "https://example.com/novy.ics" }])
+        add("calendarChanges", { ...edited, ...change }, MANAGED.w);
+    for (const [status, code] of [[0, ""], [422, "invalid_color"], [409, "name_taken"], [422, "not_ical"], [404, "not_found"], [500, ""]])
+        add("calendarProblem", { status, text: status === 500 ? "oops" : "", code }, "cs");
+    add("problemCode", '{"detail":"x","code":"name_taken"}');
+    add("problemCode", "<html>");
+    add("calendarNameOf", "BEGIN:VCALENDAR\r\nX-WR-CALNAME;VALUE=TEXT:Rozvrh\\, zimní\r\n  semestr\r\nEND:VCALENDAR\r\n", "a.ics");
+    add("calendarNameOf", "BEGIN:VCALENDAR\nEND:VCALENDAR\n", "Státní svátky.ICS");
     return list;
 }
 

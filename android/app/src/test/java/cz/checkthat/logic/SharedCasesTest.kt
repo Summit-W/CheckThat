@@ -129,6 +129,7 @@ class SharedCasesTest {
             }
         },
         // The calendar
+        "calendarNameOf" to { a -> str(calendarNameOf(a[0].strOrNull()!!, a[1].strOrNull()!!)) },
         "textOn" to { a -> str(if (darkTextOn(bgArgb(a[0].strOrNull()!!).toInt())) "#101014" else "#FFFFFF") },
         "daysWith" to { a ->
             lang(a[6])
@@ -182,6 +183,8 @@ class SharedCasesTest {
         "mergeChanges", "monthTitle", "monthWeeks", "newFields", "panelRule", "panelWith", "panelWithWeekday", "parseClock", "pickedLabel", "recognizedLabel",
         "reminderChoices", "reminderLabel", "reminderOptions", "reopenedVersion", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
         "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows", "weekDots",
+        "calendarChanges", "calendarColors", "calendarForm", "calendarFormReady", "calendarProblem", "calendarRows", "calendarsShown", "freeColor",
+        "movedCalendar", "newCalendarFields", "problemCode",
     )
 
     @Test fun sameAnswersAsLogicJs() {

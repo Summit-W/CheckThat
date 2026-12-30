@@ -391,7 +391,8 @@ interface Texts {
     val editCalendar: String
     val subscription: String
     val uploadedFile: String
-    val uploadedFileChoice: String
+    val fromAddress: String
+    val fromFile: String
     val calendarUrl: String
     val calendarUrlHint: String
     val pickFile: String
@@ -791,7 +792,8 @@ class TableTexts(override val code: String) : Texts {
     override val editCalendar = s("editCalendar")
     override val subscription = s("subscription")
     override val uploadedFile = s("uploadedFile")
-    override val uploadedFileChoice = s("uploadedFileChoice")
+    override val fromAddress = s("fromAddress")
+    override val fromFile = s("fromFile")
     override val calendarUrl = s("calendarUrl")
     override val calendarUrlHint = s("calendarUrlHint")
     override val pickFile = s("pickFile")

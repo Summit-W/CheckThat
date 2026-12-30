@@ -45,7 +45,7 @@ class LanguagesTest {
             }
             assertEquals(7, t.weekdays.size)
             assertEquals(12, t.monthsShort.size)
-            assertEquals(8, t.colorNames.size)
+            assertEquals(16, t.colorNames.size)
         }
     }
 
