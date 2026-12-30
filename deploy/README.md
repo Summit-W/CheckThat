@@ -75,7 +75,7 @@ docker exec checkthat checkthat token revoke phone
 docker exec checkthat checkthat token delete phone    # gone from the list, the name is free again
 ```
 
-Then connect the [Android app](../android/README.md), the [Plasma widget](../desktop/README.md) and the [Windows widget](../windows/README.md). For the widgets, `token create` prints the whole install command.
+Then connect the [Android app](../android/README.md) and the widget for [KDE Plasma](../desktop/README.md), [GNOME](../desktop/gnome/README.md), [Cinnamon](../desktop/cinnamon/README.md) or [Windows](../windows/README.md). For the widgets, `token create` prints the whole install command.
 
 The Windows widget (~67 MB) is not inside the image. The first time a Windows computer asks for it, the server downloads it from the GitHub release of its own version, checks it against the checksum built into the server, and keeps it in `/data/windows/`. A server without internet access can be given the file by hand: put `checkthat-windows.zip` from the release into `/data/windows/<version>/`.
 
@@ -85,7 +85,7 @@ The Windows widget (~67 MB) is not inside the image. The first time a Windows co
 docker compose pull && docker compose up -d
 ```
 
-[Watchtower](https://github.com/containrrr/watchtower) or similar tools work too. The API only ever grows, so devices on an older version keep syncing.
+Tools that update containers by themselves work too. The API only ever grows, so devices on an older version keep syncing.
 
 ## Overview
 
@@ -94,7 +94,7 @@ docker exec checkthat checkthat status
 ```
 
 ```
-CheckThat 0.7.0
+CheckThat 0.18.0
 
   Items       42 (18 open)
   Countdowns  13

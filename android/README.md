@@ -15,9 +15,9 @@ Agenda, calendar and countdowns on your phone, with three home-screen widgets an
 
 The first start guides you through the setup in three steps:
 
-1. **Starting the server** – the details of the container to copy, and the commands for a computer without Docker so far. Skip it with **The server is already running**.
+1. **Starting the server** – the details of the container to copy, and the commands for Docker. Skip it with **The server is already running**.
 2. **Address and security** – how the phone reaches your server, e.g. `http://192.168.1.5:16384`, `http://my-server:16384` over a VPN, or `https://tasks.example.com` behind a [reverse proxy](../deploy/README.md#2-make-it-reachable). If you type just a name or an IP, `http://` and port 16384 are added.
-3. **Verifying access** – the token for the phone, created on the server:
+3. **Access verification** – the token for the phone, created on the server:
    ```bash
    docker exec checkthat checkthat token create phone
    ```
@@ -26,13 +26,17 @@ At the end the app offers what reminders need: notifications and running in the 
 
 ## Settings
 
-The gear at the top of every page opens them: the state of the server and of the copies of its data, the look of the widgets, adding one, permissions for reminders, default reminders of countdowns, language and version. The server's address and the token are changed there under **Server**.
+The gear at the top of every page opens them: the state of the server and of the copies of its data, task visibility, the look of the widgets, adding one, permissions for reminders, default reminders of countdowns, language and version. The server's address and the token are changed there under the server's state.
+
+**Task visibility** sets how far ahead tasks and background calendars show: today and tomorrow, 7 days, 30 days or all; background calendars can be left out. The Agenda and the Calendar in the app and the Agenda and Week widgets have their own setting. Overdue tasks always show, tasks without a date only with all. The widget on a computer has its own.
 
 ## In the app
 
-- **Agenda** – everything ahead, by day; tick an item off (undo is offered for a moment), tap it to edit or delete it.
+Swipe left and right or use the bottom bar to move between the three pages. Tapping the open page again goes back to its start, in the calendar to this week.
+
+- **Agenda** – what's ahead, by day; tick an item off (it stays crossed out until you leave the page, and another tap on the box takes the tick back), tap it to edit or delete it.
 - **Calendar** – scrolls week by week; tap a day for its list, including faded history.
-- **Countdowns** – sorted by the days left; new ones get reminders 3 days before and on the day at 9:00.
+- **Countdowns** – sorted by the days left; new ones get reminders 3 days before and on the day at 9:00, which can be changed in the settings.
 - **Reminders** – a notification with **Done**, **In 10 min** and **In 1 h**; tapping it opens the item. Reminders missed while the phone was off (up to 6 hours back) show when it starts again.
 
 ## Widgets
@@ -45,25 +49,21 @@ Long-press the home screen → **Widgets** → **CheckThat**:
 | **Countdowns** | birthdays and other dates, with the days left |
 | **Week** | seven days side by side; ‹ › move by a week, the calendar icon (or the month name) jumps back to this week, a day opens it in the calendar |
 
-In the app, swipe left and right or use the bottom bar to move between Agenda, Calendar and Countdowns. Tapping the open page again goes back to its start, in the calendar to this week.
-
-How far ahead tasks and background calendars show is set for the app and for the widgets in **Settings → Task visibility**: today and tomorrow, 7 days, 30 days or all.
-
-All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and the range for Agenda). All widgets share one look, also set in **Settings → Appearance**; turn off **Same appearance for all widgets** to set each on its own.
+All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and task visibility for Agenda and Week). All widgets share one look, also set in **Settings → Widget appearance**; turn off **Same appearance for all widgets** to set each on its own.
 
 ## Adding items
 
-Type naturally, and the date and time are taken from the text:
+The words today, tomorrow and the day after tomorrow, a time and a range of times are taken from the text, in the app's language and in English:
 
 | You type | You get |
 |---|---|
 | `Dentist tomorrow 9:00` | tomorrow at 9:00 |
-| `Meeting on Wednesday 14:00–15:30` | next Wednesday, 14:00 to 15:30 |
-| `Trip Sat 8:00 – Sun 16:00` | a weekend event with times |
-| `Holidays 27.–31. 12.` | an all-day event over five days |
-| `Submit the report by Friday` | all day, on Friday |
+| `Meeting tomorrow 14:00–15:30` | tomorrow, 14:00 to 15:30 |
+| `Trip the day after tomorrow 8am – 4pm` | in two days, 8:00 to 16:00 |
+| `Submit the report today` | all day, today |
+| `Call 18:00` | today at 18:00, or tomorrow when it is already past |
 
-You can always adjust the date, time, reminder and repeat by hand before saving.
+Weekdays and dates such as "Friday" or "27. 12." stay in the title. Those, an end on another day, the reminder and the repeat are picked in the form before saving.
 
 ## Sharing into CheckThat
 
@@ -83,6 +83,7 @@ See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for building and testing. A map of t
 |---|---|
 | `logic/Share.kt` | title and note from shared text |
 | `logic/Recognize.kt` | today, tomorrow, the day after tomorrow and times from text |
+| `logic/Visibility.kt` | how far ahead each list shows tasks and background calendars |
 | `logic/Agenda.kt` | groups by day and month, time labels, occurrences of repeating items |
 | `logic/Repeat.kt` | repeats (RRULE): occurrences; checking one off moves to the next – same as the desktop (`logic.js`) |
 | `logic/Calendar.kt`, `logic/Countdowns.kt` | what is on which day (calendar, Week widget); countdowns, ages and their reminders |

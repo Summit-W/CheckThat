@@ -42,7 +42,7 @@ The GNOME tests (`desktop/tests/test_gnome.py`) skip what they can't run here: t
 
 The Plasma test (`desktop/tests/test_plasma.py`) loads the widget in real Plasma (`plasmawindowed` off screen) and needs `plasmawindowed` (Fedora: `plasma-workspace`) and `dbus-run-session`; CI's "Plasma widget in real Plasma" job runs it in a Fedora container.
 
-The Cinnamon test (`desktop/tests/test_cinnamon.py`) runs the desklet inside Cinnamon on a virtual screen and needs `cinnamon`, `xvfb`, `xdotool` and `dbus-x11` (Ubuntu 24.04 has Cinnamon 6.0; CI's "Cinnamon desklet" job installs them). `CHECKTHAT_SHOTS` keeps its screenshots of the card too.
+The Cinnamon test (`desktop/tests/test_cinnamon.py`) runs the desklet inside Cinnamon on a virtual screen and needs `cinnamon`, `xvfb`, `xdotool`, `dbus-x11`, `adwaita-icon-theme` and `librsvg2-common` (Ubuntu 24.04 has Cinnamon 6.0; CI's "Cinnamon desklet" job installs them). `CHECKTHAT_SHOTS` keeps its screenshots of the card too.
 
 **Android** (JDK 21, Android SDK platform 37.2):
 

@@ -10,22 +10,22 @@ CheckThat keeps tasks, events and birthday countdowns on a server you run yourse
   <img src="docs/screenshots/android-countdowns.png" width="240" alt="Android app: countdowns">
 </p>
 <p>
-  <img src="docs/screenshots/plasma.png" width="190" alt="KDE Plasma widget">
-  <img src="docs/screenshots/gnome.png" width="195" alt="GNOME Shell extension">
-  <img src="docs/screenshots/cinnamon.png" width="191" alt="Cinnamon desklet">
-  <img src="docs/screenshots/windows.png" width="172" alt="Windows widget">
+  <img src="docs/screenshots/plasma.png" width="195" alt="KDE Plasma widget">
+  <img src="docs/screenshots/gnome.png" width="200" alt="GNOME Shell extension">
+  <img src="docs/screenshots/cinnamon.png" width="236" alt="Cinnamon desklet">
+  <img src="docs/screenshots/windows.png" width="204" alt="Windows widget">
 </p>
 
 <sub>The Android app, and the widgets for KDE Plasma, GNOME, Cinnamon and Windows.</sub>
 
 ## Features
 
-- **Tasks and events with dates:** all-day, timed, or spanning several days ("Sat 8:00 → Sun 16:00"), with notes, reminders and repeats.
+- **Tasks and events with dates:** all-day, timed, or spanning several days (from Saturday 8:00 to Sunday 16:00), with notes, reminders and repeats.
 - **Countdowns:** birthdays (with the age) and other yearly dates, with reminders.
 - **Background calendars:** subscribe to other .ics calendars – a timetable, shifts, holidays – and see them beside your items in their own colour, read-only.
 - **Android app:** agenda, a calendar that scrolls week by week, and countdowns; type "Dentist tomorrow 9:00" and the date is picked up from the text; reminders work offline; three home-screen widgets (Agenda, Countdowns, Week).
-- **KDE Plasma 6 widget:** your open tasks on the desktop or in a panel; add, check off and edit tasks and countdowns.
-- **GNOME extension:** the same in GNOME Shell 46+, an icon with the count in the top bar that opens the list.
+- **KDE Plasma 6 widget:** your tasks, a month calendar and countdowns on the desktop or in a panel; add, tick off and edit them, and manage the background calendars.
+- **GNOME extension:** the same in GNOME Shell 46+, an icon with the count in the top bar that opens it.
 - **Cinnamon desklet:** the same on a card on the Cinnamon 6+ desktop (Linux Mint).
 - **Windows widget:** the same on Windows 11 and 10, a native WinUI 3 card in the corner of the desktop.
 - **Works offline everywhere:** changes wait on the device and sync when the server is reachable again.

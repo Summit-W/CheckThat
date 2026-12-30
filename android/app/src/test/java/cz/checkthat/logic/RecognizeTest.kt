@@ -83,4 +83,20 @@ class RecognizeTest {
         assert(patterns.size >= 4)
         for ((name, pattern) in patterns) assertFalse("$name: $pattern", pattern.contains("[:"))
     }
+
+    /** The examples in android/README.md → Adding items give what it says. */
+    @Test fun examplesInTheGuide() {
+        val today = now.toLocalDate()
+        val expected = mapOf(
+            "Dentist tomorrow 9:00" to Recognized("Dentist", today.plusDays(1), at(9)),
+            "Meeting tomorrow 14:00–15:30" to Recognized("Meeting", today.plusDays(1), at(14), today.plusDays(1), at(15, 30)),
+            "Trip the day after tomorrow 8am – 4pm" to Recognized("Trip", today.plusDays(2), at(8), today.plusDays(2), at(16)),
+            "Submit the report today" to Recognized("Submit the report", today),
+            "Call 18:00" to Recognized("Call", if (now.toLocalTime() < at(18)) today else today.plusDays(1), at(18)),
+        )
+        val guide = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { it.resolve("android/README.md") }.first { it.exists() }
+        val examples = Regex("^\\| `([^`]+)` \\|", RegexOption.MULTILINE).findAll(guide.readText().substringAfter("## Adding items").substringBefore("\n## ")).map { it.groupValues[1] }.toList()
+        assertEquals(expected.keys.toList(), examples)
+        for ((text, result) in expected) assertEquals(text, result, r(text, Tx.of("en")))
+    }
 }
