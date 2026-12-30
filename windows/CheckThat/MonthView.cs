@@ -89,7 +89,8 @@ sealed class MonthView : Grid
         PointerWheelChanged += (_, e) =>
         {
             e.Handled = true;
-            turned += e.GetCurrentPoint(this).Properties.MouseWheelDelta;
+            var delta = e.GetCurrentPoint(this).Properties.MouseWheelDelta;
+            turned = Math.Sign(delta) == Math.Sign(turned) ? turned + delta : delta;
             if (Math.Abs(turned) < 120)
                 return;
             Shift(turned > 0 ? -1 : 1);
@@ -127,7 +128,9 @@ sealed class MonthView : Grid
         return grid;
     }
 
-    public void FocusDay() => cursorDay?.Focus(FocusState.Keyboard);
+    /// <summary>(a moment later: a month only now shown has no days until it is laid out)</summary>
+    public void FocusDay() => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+        () => cursorDay?.Focus(FocusState.Keyboard));
 
     void SetMonth(string day) => (year, month) = (Rules.ParseDay(day).Year, Rules.ParseDay(day).Month);
 

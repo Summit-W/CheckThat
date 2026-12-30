@@ -48,6 +48,13 @@ Pressable {
 
     onDoneChanged: ticking = false
 
+    // (a tick taken back before the item changed)
+    Timer {
+        running: row.ticking
+        interval: 1000
+        onTriggered: row.ticking = false
+    }
+
     visible: !placeholder
     implicitHeight: placeholder ? 0 : Math.max(Kirigami.Units.gridUnit * 2.2,
                                               texts.implicitHeight + Kirigami.Units.smallSpacing * 3)

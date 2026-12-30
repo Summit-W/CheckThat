@@ -28,8 +28,10 @@ FocusScope {
 
     visible: sheet.y < height
     onDayChanged: {
-        if (day !== "")
-            shownDay = day
+        if (day === "" || day === shownDay)
+            return
+        shownDay = day
+        add.reset()  // (what was typed belonged to the other day)
     }
     onVisibleChanged: {
         if (!visible)

@@ -253,8 +253,10 @@ public sealed class Store : IDisposable
     /// <summary>The tick of a finished item taken off, in the calendar.</summary>
     public void Reopen(string id)
     {
-        if (Cache.Items.TryGetValue(id, out var item))
-            PutItem(Rules.ReopenedVersion(item, clock()));
+        if (!Cache.Items.TryGetValue(id, out var item))
+            return;
+        DropUndo();  // (it offered to take back the same tick)
+        PutItem(Rules.ReopenedVersion(item, clock()));
     }
 
     void PutCountdown(JsonObject cd)

@@ -114,7 +114,7 @@ export function taskPage(lang, isNew, form, first, on) {
             if (focused)
                 row.actor.grab_key_focus();
         }
-        const found = isNew ? Logic.recognizedLabel(form.title, new Date(), lang) : '';
+        const found = isNew ? Logic.formRecognized(form, new Date(), lang) : '';
         recognized.text = `${Logic.t(lang, 'recognized')} ${found}`;
         recognized.visible = found !== '';
         start.setValue(form.day, form.minutes);

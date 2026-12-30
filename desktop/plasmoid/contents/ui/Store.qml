@@ -262,8 +262,10 @@ Item {
 
     // The tick of a finished item taken off, in the calendar
     function reopen(id) {
-        if (cache.items[id])
-            putItem(Logic.reopenedVersion(cache.items[id], new Date()))
+        if (!cache.items[id])
+            return
+        undo = null  // (it offered to take back the same tick)
+        putItem(Logic.reopenedVersion(cache.items[id], new Date()))
     }
 
     Timer {

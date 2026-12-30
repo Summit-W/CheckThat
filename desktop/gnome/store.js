@@ -295,6 +295,7 @@ export class Store {
     reopen(id) {
         if (!this.cache.items[id])
             return;
+        this._dropUndo();  // (it offered to take back the same tick)
         this._put(Logic.reopenedVersion(this.cache.items[id], new Date()));
         this.rebuild();
         this.refresh();
