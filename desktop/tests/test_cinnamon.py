@@ -82,7 +82,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         if shots:
             (Path(shots) / "cinnamon.log").write_text(log + result.stderr)
         problems = [line for line in log.splitlines()
-                    if "PROBE ERROR" in line or "Bail out" in line or ("checkthat" in line.lower() and "error" in line.lower())]
+                    if "PROBE ERROR" in line or "JS ERROR" in line or "Bail out" in line or ("checkthat" in line.lower() and "error" in line.lower())]
         self.assertEqual(problems, [], log[-5000:] + result.stderr[-2000:])
         found = [line.split("PROBE RESULT ", 1)[1] for line in log.splitlines() if "PROBE RESULT " in line]
         self.assertTrue(found, log[-5000:] + result.stderr[-2000:])

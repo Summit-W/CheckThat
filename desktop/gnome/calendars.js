@@ -167,7 +167,7 @@ export function calendarsPage(lang, store, dragIcon, onOpen, onBack) {
 
     // Dragged by the handle, the row takes the place under the pointer; the order is sent on release
     function drag(handle, row, id) {
-        let grab = null;
+        let grab = null, device = null;
         const finish = drop => {
             if (dragged !== row)
                 return;
@@ -175,7 +175,7 @@ export function calendarsPage(lang, store, dragIcon, onOpen, onBack) {
             if (grab)
                 grab.dismiss();
             else
-                Clutter.ungrab_pointer();
+                device.ungrab();
             grab = null;
             row.opacity = 255;
             if (drop)
@@ -192,7 +192,7 @@ export function calendarsPage(lang, store, dragIcon, onOpen, onBack) {
             if (global.stage.grab)
                 grab = global.stage.grab(handle);
             else
-                Clutter.grab_pointer(handle);
+                (device = event.get_device()).grab(handle);
             return Clutter.EVENT_STOP;
         });
         handle.connect('motion-event', (actor, event) => {
