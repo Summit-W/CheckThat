@@ -17,8 +17,9 @@ public class SharedCasesTest
     static TimeZoneInfo Zone(string name) => TimeZoneInfo.FindSystemTimeZoneById(name);
 
     // What only the Linux widgets do: Windows types the time and the countdown's date with its
-    // own pickers (TimePicker, CalendarDatePicker), so it has no rule for them
-    static readonly HashSet<string> DesktopOnly = ["parseClock", "countdownDayLabel"];
+    // own pickers (TimePicker, CalendarDatePicker), so it has no rule for them; panelWith is a
+    // plain copy with changes in C#
+    static readonly HashSet<string> DesktopOnly = ["parseClock", "countdownDayLabel", "panelWith"];
 
     public static IEnumerable<object[]> Cases() =>
         Enumerable.Range(0, Fixture["cases"]!.AsArray().Count)
@@ -64,8 +65,8 @@ public class SharedCasesTest
     static ItemForm ItemFormOf(JsonNode? a) => new()
     {
         Title = J.Text(a!["title"]), Day = J.Text(a["day"]), Minutes = Int(a["minutes"]), Reminder = J.Text(a["reminder"]), Notes = J.Text(a["notes"]),
-        EndDay = J.Str(a["endDay"]), EndMinutes = Or(a["endMinutes"]), KeptMinutes = Or(a["keptMinutes"]), KeptEndMinutes = Or(a["keptEndMinutes"]),
-        Rrule = J.Str(a["rrule"])
+        EndDay = J.Text(a["endDay"]), EndMinutes = Or(a["endMinutes"]), KeptMinutes = Or(a["keptMinutes"]), KeptEndMinutes = Or(a["keptEndMinutes"]),
+        Rrule = J.Text(a["rrule"]), DefaultDay = J.Text(a["defaultDay"]), Manual = Bool(a["manual"])
     };
 
     static int Or(JsonNode? a) => a == null ? -1 : Int(a);
@@ -74,6 +75,26 @@ public class SharedCasesTest
     {
         ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["endDay"] = f.EndDay, ["endMinutes"] = f.EndMinutes,
         ["keptMinutes"] = f.KeptMinutes, ["keptEndMinutes"] = f.KeptEndMinutes, ["rrule"] = f.Rrule, ["reminder"] = f.Reminder, ["notes"] = f.Notes
+    };
+
+    static JsonObject NewFormNode(ItemForm f)
+    {
+        var node = FormNode(f);
+        node["defaultDay"] = f.DefaultDay;
+        node["manual"] = f.Manual;
+        return node;
+    }
+
+    static RepeatForm PanelOf(JsonNode? a) => new()
+    {
+        Choice = J.Text(a!["choice"]), Freq = J.Text(a["freq"]), Interval = Int(a["interval"]), Weekdays = a["weekdays"]!.AsArray().Select(Int).ToList(),
+        Until = J.Text(a["until"]), Count = Int(a["count"]), Kept = J.Text(a["kept"])
+    };
+
+    static JsonObject PanelNode(RepeatForm f) => new()
+    {
+        ["choice"] = f.Choice, ["freq"] = f.Freq, ["interval"] = f.Interval,
+        ["weekdays"] = Arr(f.Weekdays, d => d), ["until"] = f.Until, ["count"] = f.Count, ["kept"] = f.Kept
     };
 
     static JsonNode End((string EndDay, int EndMinutes) e) => new JsonObject { ["endDay"] = e.EndDay, ["endMinutes"] = e.EndMinutes };
@@ -150,13 +171,22 @@ public class SharedCasesTest
             case "repeatLabel": return R.RepeatLabel(a[0]?.GetValue<string>(), Str(a[1]));
             case "reminderLabel": return Rules.ReminderLabel(Str(a[0]), Str(a[1]));
             case "pickedLabel": return R.PickedLabel(Str(a[0]), Int(a[1]), Now(a[2]), Str(a[3]));
-            case "itemForm":
-            {
-                var f = R.ItemForm(Obj(a[0]), Str(a[1]));
-                var node = FormNode(f);
-                node["repeat"] = f.Repeat;
-                return node;
-            }
+            case "itemForm": return FormNode(R.ItemForm(Obj(a[0])));
+            case "newForm": return NewFormNode(R.NewForm(Str(a[0]), Str(a[1]), Now(a[2]), Str(a[3])));
+            case "formWithText": return NewFormNode(R.FormWithText(ItemFormOf(a[0]), Str(a[1]), Now(a[2]), Str(a[3])));
+            case "typedTitle": return R.TypedTitle(Str(a[0]), Now(a[1]), Str(a[2]));
+            case "recognizedLabel": return R.RecognizedLabel(Str(a[0]), Now(a[1]), Str(a[2]));
+            case "newFields": return R.NewFields(ItemFormOf(a[0]), Str(a[1]), Now(a[2]), Str(a[3]));
+            case "reminderChoices": return Arr(Rules.ReminderChoices(ItemFormOf(a[0]), ItemFormOf(a[1])), k => k);
+            case "repeatText": return R.RepeatText(a[0]?.GetValue<string>(), Str(a[1]));
+            case "repeatPanel": return PanelNode(R.RepeatPanel(a[0]?.GetValue<string>(), Str(a[1])));
+            case "panelWithWeekday": return PanelNode(Rules.PanelWithWeekday(PanelOf(a[0]), Int(a[1])));
+            case "panelRule": return R.PanelRule(PanelOf(a[0]), Str(a[1]));
+            case "canUndo": return Rules.CanUndo(a[0] as JsonObject, Obj(a[1]));
+            case "undoLabel": return R.UndoLabel(Obj(a[0]), Obj(a[1]), Now(a[2]), Str(a[3]));
+            case "syncText":
+                return R.SyncText(Bool(a[0]!["configured"]), Bool(a[0]!["busy"]), Bool(a[0]!["offline"]), J.Text(a[0]!["error"]), Int(a[0]!["waiting"]),
+                    a[0]!["lastSync"] is { } last ? Now(last) : null, Now(a[1]), Str(a[2]));
             case "formWithStart": return FormNode(R.FormWithStart(ItemFormOf(a[0]), Str(a[1]), Int(a[2])));
             case "formWithAllDay": return FormNode(R.FormWithAllDay(ItemFormOf(a[0]), Bool(a[1]), Now(a[2])));
             case "formWithEnd": return FormNode(Rules.FormWithEnd(ItemFormOf(a[0]), Bool(a[1])));
@@ -164,12 +194,9 @@ public class SharedCasesTest
             case "movedEnd": return End(Rules.MovedEnd(Str(a[0]), Int(a[1]), Str(a[2]), Int(a[3]), Str(a[4]), Int(a[5])));
             case "repeatForm":
             {
-                var f = R.RepeatForm(a[0]?.GetValue<string>());
-                return new JsonObject
-                {
-                    ["choice"] = f.Choice, ["freq"] = f.Freq, ["interval"] = f.Interval,
-                    ["weekdays"] = Arr(f.Weekdays, d => d), ["until"] = f.Until, ["count"] = f.Count
-                };
+                var node = PanelNode(R.RepeatForm(a[0]?.GetValue<string>()));
+                node.Remove("kept");
+                return node;
             }
             case "customRule": return Rules.CustomRule(Str(a[0]), Int(a[1]), a[2]!.AsArray().Select(Int));
             case "withRuleEnd": return Rules.WithRuleEnd(a[0]?.GetValue<string>(), Str(a[1]), Int(a[2]));
@@ -206,7 +233,6 @@ public class SharedCasesTest
             case "t":
                 return Texts.T(Str(a[0]), Str(a[1]), a[2]!.AsObject().ToDictionary(p => p.Key, p => (object)J.Text(p.Value)));
             case "daysWord": return Rules.DaysWord(Int(a[0]), Str(a[1]));
-            case "quickDays": return Arr(R.QuickDays(Now(a[0])), d => new JsonObject { ["key"] = d.Key, ["day"] = d.Day });
             case "dayForClock": return R.DayForClock(Int(a[0]), Now(a[1]));
             case "reminderOptions": return Arr(Rules.ReminderOptions(Bool(a[0])), k => k);
             case "validReminder": return Rules.ValidReminder(Str(a[0]), Bool(a[1]));

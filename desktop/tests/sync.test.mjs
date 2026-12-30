@@ -102,7 +102,7 @@ test("refused records: one by one, the refused one dropped, a notice only when t
 test("a refused edit of an item the server has: the server's version comes back (only a new one is dropped)", () => {
     const stored = item("old", { rev: 4 });
     // renamed in the task window
-    const changed = L.editedItem(stored, { ...L.itemForm(stored, "cs"), title: "Změněný" }, new Date(2026, 10, 24, 12, 0));
+    const changed = L.editedItem(stored, { ...L.itemForm(stored), title: "Změněný" }, new Date(2026, 10, 24, 12, 0));
     const outbox = L.applyLocal({ items: {} }, [], changed);
     const asked = [];
     const s = store((method, path) => {

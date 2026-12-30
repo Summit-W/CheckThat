@@ -20,6 +20,16 @@ ColumnLayout {
 
     signal picked(string day)
 
+    // The day the arrow keys are on (Page Up and Page Down go by a month, Enter picks it)
+    property string cursor: selected || today
+
+    function moveCursor(days) {
+        var next = Logic.parseDay(cursor)
+        next.setDate(next.getDate() + days)
+        cursor = Logic.isoDay(next)
+        show(cursor)
+    }
+
     spacing: Kirigami.Units.smallSpacing
 
     function show(day) {
@@ -43,7 +53,7 @@ ColumnLayout {
             icon.name: "go-previous"
             display: QQC2.AbstractButton.IconOnly
             text: "‹"
-            focusPolicy: Qt.NoFocus
+            Accessible.name: Logic.t(grid.lang, "months")[(grid.month + 10) % 12]
             onClicked: grid.shift(-1)
         }
 
@@ -70,12 +80,30 @@ ColumnLayout {
             icon.name: "go-next"
             display: QQC2.AbstractButton.IconOnly
             text: "›"
-            focusPolicy: Qt.NoFocus
+            Accessible.name: Logic.t(grid.lang, "months")[grid.month % 12]
             onClicked: grid.shift(1)
         }
     }
 
     GridLayout {
+        id: days
+        objectName: "monthDays"
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Table
+        Accessible.name: Logic.dayLabel(grid.cursor, new Date(), grid.lang)
+        Keys.onLeftPressed: grid.moveCursor(-1)
+        Keys.onRightPressed: grid.moveCursor(1)
+        Keys.onUpPressed: grid.moveCursor(-7)
+        Keys.onDownPressed: grid.moveCursor(7)
+        Keys.onReturnPressed: grid.picked(grid.cursor)
+        Keys.onEnterPressed: grid.picked(grid.cursor)
+        Keys.onSpacePressed: grid.picked(grid.cursor)
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) {
+                event.accepted = true
+                grid.moveCursor(event.key === Qt.Key_PageUp ? -28 : 28)
+            }
+        }
         Layout.alignment: Qt.AlignHCenter
         columns: 7
         rowSpacing: 0
@@ -119,8 +147,9 @@ ColumnLayout {
                     radius: width / 2
                     color: "transparent"
                     border.color: Kirigami.Theme.highlightColor
-                    border.width: 1
-                    visible: dayButton.modelData.day === grid.today && !dayButton.checked
+                    readonly property bool onCursor: days.activeFocus && dayButton.modelData.day === grid.cursor
+                    border.width: onCursor ? 2 : 1
+                    visible: onCursor || (dayButton.modelData.day === grid.today && !dayButton.checked)
                 }
             }
         }

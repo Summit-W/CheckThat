@@ -87,7 +87,7 @@ FIRST_ROW = "d.view._list.get_children().find(c => c.has_style_class_name('check
 def main():
     seen = {}
     # Loaded, moved to the corner (Cinnamon loads it again there) and synced
-    wait_for("return !!d && d.settings.getValue('placed') && !!d.store.lastUpdate", 90)
+    wait_for("return !!d && d.settings.getValue('placed') && !!d.store.lastSync", 90)
     time.sleep(1.5)
     seen["corner"] = ev("const [w] = d.actor.get_transformed_size(); "
                         "return [Math.round(d.actor.x + w), Math.round(d.actor.y), global.stage.width]")
@@ -202,7 +202,7 @@ def main():
     # A light theme: a light card
     subprocess.run(["gsettings", "set", "org.cinnamon.theme", "name", "Mint-Y-Aqua"], check=True)
     time.sleep(1)  # Cinnamon loads the desklet again
-    wait_for("return d._card.has_style_class_name('checkthat-light') && !!d.store.lastUpdate", 20)
+    wait_for("return d._card.has_style_class_name('checkthat-light') && !!d.store.lastSync", 20)
     seen["light"] = True
     time.sleep(0.5)
     shot("9-light")

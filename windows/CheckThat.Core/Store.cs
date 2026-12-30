@@ -52,7 +52,13 @@ public sealed class Store : IDisposable
     public bool Offline { get; private set; }
     public string Error { get; private set; } = "";
     public string Notice { get; private set; } = "";
-    public string LastUpdate { get; private set; } = "";
+    public DateTimeOffset? LastSync { get; private set; }
+
+    /// <summary>The bar after ticking or deleting ("Dokončeno: Nákup"), "" when there is nothing to take back.</summary>
+    public string UndoText { get; private set; } = "";
+    const int UndoTimeMs = 6000;
+    (string Kind, JsonObject Before, JsonObject After) undo;
+    int undoRound;
 
     // What the list shows, rebuilt after every change and once a minute
     public List<Row> Rows { get; private set; } = [];
@@ -63,6 +69,8 @@ public sealed class Store : IDisposable
     /// <summary>The badge: overdue and today's tasks, and today's countdowns.</summary>
     public int DueCount => Counts["overdue"] + Counts["today"] + CountdownsToday;
     public string Summary => Rules.Summary(Counts, Lang);
+    /// <summary>Under 'Synchronizovat' in the settings.</summary>
+    public string SyncText => rules.SyncText(Configured, Busy, Offline, Error, WaitingCount, LastSync, clock(), Lang);
     public int WaitingCount => Outbox.Count + CountdownOutbox.Count;
 
     public string StatusText => Notice != "" ? Notice
@@ -115,6 +123,8 @@ public sealed class Store : IDisposable
         Collapsed = (saved?["collapsed"] as JsonObject)?.ToDictionary(p => p.Key, p => J.Truthy(p.Value)) ?? new();
         Offline = false;
         Error = "";
+        LastSync = null;
+        DropUndo();
         Rebuild();
     }
 
@@ -210,8 +220,11 @@ public sealed class Store : IDisposable
 
     public void DeleteItem(string id)
     {
-        if (Cache.Items.TryGetValue(id, out var item))
-            PutItem(Rules.DeletedVersion(item, clock()));
+        if (!Cache.Items.TryGetValue(id, out var item))
+            return;
+        var deleted = Rules.DeletedVersion(item, clock());
+        OfferUndo("items", item, deleted);
+        PutItem(deleted);
     }
 
     /// <summary>Ticked off: the row goes a moment later, so the tick can be seen.</summary>
@@ -219,8 +232,10 @@ public sealed class Store : IDisposable
     {
         if (!Cache.Items.TryGetValue(id, out var item))
             return;
-        Outbox = Rules.ApplyLocal(Cache, Outbox, rules.DoneVersion(item, clock()));
+        var done = rules.DoneVersion(item, clock());
+        Outbox = Rules.ApplyLocal(Cache, Outbox, done);
         Save();
+        OfferUndo("items", item, done);
         Notice = "";
         if (delayMs > 0)
             await Task.Delay(delayMs);
@@ -260,8 +275,51 @@ public sealed class Store : IDisposable
 
     public void DeleteCountdown(string id)
     {
-        if (Cache.Countdowns.TryGetValue(id, out var cd))
-            PutCountdown(Rules.DeletedVersion(cd, clock()));
+        if (!Cache.Countdowns.TryGetValue(id, out var cd))
+            return;
+        var deleted = Rules.DeletedVersion(cd, clock());
+        OfferUndo("countdowns", cd, deleted);
+        PutCountdown(deleted);
+    }
+
+    // ── taking a change back ────────────────────────────────────
+
+    // For six seconds, or until the next change that can be taken back
+    async void OfferUndo(string kind, JsonObject before, JsonObject after)
+    {
+        undo = (kind, J.CopyOf(before), after);
+        UndoText = rules.UndoLabel(before, after, clock(), Lang);
+        var round = ++undoRound;
+        Changed?.Invoke();
+        await Task.Delay(UndoTimeMs);
+        if (round == undoRound)
+            DropUndo();
+    }
+
+    void DropUndo()
+    {
+        undoRound++;
+        if (UndoText == "")
+            return;
+        UndoText = "";
+        Changed?.Invoke();
+    }
+
+    /// <summary>The record as it was before; not when something else changed it since.</summary>
+    public void TakeBack()
+    {
+        if (UndoText == "")
+            return;
+        var (kind, before, after) = undo;
+        DropUndo();
+        var current = (kind == "items" ? Cache.Items : Cache.Countdowns).GetValueOrDefault(J.Text(before["id"]));
+        if (!Rules.CanUndo(current, after))
+            return;
+        var back = Rules.UndoneVersion(before, after, clock());
+        if (kind == "items")
+            PutItem(back);
+        else
+            PutCountdown(back);
     }
 
     // ── talking to the server ───────────────────────────────────
@@ -380,7 +438,7 @@ public sealed class Store : IDisposable
         Cache = Rules.MergeChanges(Cache, changes, Outbox, CountdownOutbox);
         Offline = false;
         Error = "";
-        LastUpdate = rules.Local(clock()).ToString("H:mm", CultureInfo.InvariantCulture);
+        LastSync = clock();
         var kept = Rules.KeptEvents(Cache.Calendars, Events);
         if (kept.Count != Events.Count)
         {

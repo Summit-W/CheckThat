@@ -27,6 +27,6 @@ public class BadDatesTest
         Assert.Single(R.ListRows(items, new(), new(), Now, "cs", true));
         R.WeekBars(items, new(), new(), "2026-11-23", Now, "cs");
         R.DoneVersion(item, Now);
-        R.ItemForm(item, "cs");
+        R.ItemForm(item);
     }
 }

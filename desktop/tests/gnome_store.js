@@ -20,7 +20,7 @@ function report(extra = {}) {
     print(JSON.stringify(Object.assign({
         rows: store.rows, countdowns: store.countdownList, counts: store.counts, dueCount: store.dueCount,
         outbox: store.outbox.length + store.countdownOutbox.length, offline: store.offline, error: store.error,
-        status: store.statusText, lastUpdate: store.lastUpdate,
+        status: store.statusText, lastSync: store.lastSync,
     }, extra)));
 }
 

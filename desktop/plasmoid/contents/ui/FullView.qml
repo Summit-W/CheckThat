@@ -8,8 +8,8 @@ import org.kde.kirigami as Kirigami
 import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
-// The widget, laid out like TickTick's desktop widget: a bold heading with a
-// ⋯ menu, the add field, then the open items by group. On the desktop it sits
+// The widget, laid out like TickTick's desktop widget: a bold heading with the
+// settings, the add field, then the open items by group. On the desktop it sits
 // on its own rounded card; colours and font come from the Plasma theme.
 Item {
     id: view
@@ -22,6 +22,14 @@ Item {
     // "tasks" or "countdowns", kept in the widget's settings so it survives a restart
     readonly property string page: Plasmoid.configuration.view === "countdowns" ? "countdowns" : "tasks"
 
+    // The settings, in place of the lists
+    property bool settingsShown: false
+
+    function closeSettings() {
+        settingsShown = false
+        settingsButton.forceActiveFocus()
+    }
+
     // In a panel, opened by the keyboard shortcut: the add field has the cursor until the item is
     // added or Esc is pressed; then 'dismissed' puts the widget back
     property bool summoned: false
@@ -30,6 +38,7 @@ Item {
     function summon() {
         if (page !== "tasks")
             showPage("tasks")
+        settingsShown = false
         summoned = true
         taskAdd.textField.forceActiveFocus()
     }
@@ -44,7 +53,7 @@ Item {
         if (!item)
             return
         taskDialogLoader.active = true
-        taskDialogLoader.item.fill(id, Logic.itemForm(item, view.lang))
+        taskDialogLoader.item.fill(id, Logic.itemForm(item))
         taskDialogLoader.item.open()
     }
 
@@ -81,7 +90,18 @@ Item {
         border.color: Look.fade(Kirigami.Theme.textColor, 0.08)
     }
 
+    SettingsPage {
+        anchors.fill: parent
+        anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
+        visible: view.settingsShown
+        store: view.store
+        lang: view.lang
+        onClosed: view.closeSettings()
+        onConfigureRequested: configureAction.trigger()
+    }
+
     ColumnLayout {
+        visible: !view.settingsShown
         anchors.fill: parent
         anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing * 2
@@ -125,45 +145,13 @@ Item {
                 }
             }
 
-            // ⋯ like TickTick's: refresh and settings
-            Item {
-                id: moreButton
-                objectName: "moreButton"
-                implicitWidth: Kirigami.Units.gridUnit * 1.6
-                implicitHeight: implicitWidth
-                Accessible.role: Accessible.Button
-                Accessible.name: Logic.t(view.lang, "more")
-
-                HoverHandler {
-                    id: moreHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: moreMenu.popup(moreButton, moreButton.width - moreMenu.implicitWidth, moreButton.height)
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: Look.fade(Kirigami.Theme.textColor, moreHover.hovered ? 0.1 : 0)
-                }
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 3
-
-                    Repeater {
-                        model: 3
-
-                        Rectangle {
-                            width: 4
-                            height: 4
-                            radius: 2
-                            color: Look.fade(Kirigami.Theme.textColor, 0.7)
-                        }
-                    }
-                }
+            IconPressable {
+                id: settingsButton
+                objectName: "settingsButton"
+                icon: Qt.resolvedUrl("../icons/checkthat-settings.svg")
+                iconSize: Kirigami.Units.iconSizes.smallMedium
+                name: Logic.t(view.lang, "settings")
+                onClicked: view.settingsShown = true
             }
         }
 
@@ -210,7 +198,12 @@ Item {
                 }
 
                 delegate: CountdownRow {
+                    required property int index
                     width: countdownList.width
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            countdownList.positionViewAtIndex(index, ListView.Contain)
+                    }
                     onOpenRequested: id => view.openCountdown(id, "")
                 }
             }
@@ -247,7 +240,12 @@ Item {
                 }
 
                 delegate: TaskRow {
+                    required property int index
                     width: list.width
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            list.positionViewAtIndex(index, ListView.Contain)
+                    }
                     lang: view.lang
                     onCompleteRequested: id => view.store.complete(id)
                     onOpenRequested: id => view.openTask(id)
@@ -288,6 +286,15 @@ Item {
                     visible: !view.store.configured
                     action: configureAction
                 }
+            }
+
+            UndoBar {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                lang: view.lang
+                undo: view.store.undo
+                onClicked: view.store.takeBack()
             }
         }
 
@@ -377,6 +384,12 @@ Item {
         Accessible.role: Accessible.PageTab
         Accessible.name: text
         Accessible.selected: active
+        Accessible.onPressAction: activated()
+        activeFocusOnTab: true
+        font.underline: activeFocus
+        Keys.onReturnPressed: activated()
+        Keys.onEnterPressed: activated()
+        Keys.onSpacePressed: activated()
 
         HoverHandler {
             cursorShape: Qt.PointingHandCursor
@@ -384,22 +397,6 @@ Item {
 
         TapHandler {
             onTapped: tab.activated()
-        }
-    }
-
-    PlasmaComponents.Menu {
-        id: moreMenu
-        objectName: "moreMenu"
-
-        PlasmaComponents.MenuItem {
-            text: Logic.t(view.lang, "refresh")
-            icon.name: "view-refresh"
-            enabled: view.store.configured
-            onTriggered: view.store.refresh()
-        }
-
-        PlasmaComponents.MenuItem {
-            action: configureAction
         }
     }
 

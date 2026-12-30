@@ -313,32 +313,20 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
 
     // ── the add field ──────────────────────────────────────────────
 
-    public List<QuickDay> QuickDays(DateTimeOffset now)
-    {
-        var today = Local(now).Date;
-        var nextMonday = AddDays(today, 7 - WeekdayOf(today));
-        return
-        [
-            new("today", IsoDay(today)),
-            new("tomorrow", IsoDay(AddDays(today, 1))),
-            new("next_monday", IsoDay(nextMonday)),
-            new("no_date", "")
-        ];
-    }
-
     public static List<string> ReminderOptions(bool hasTime) =>
         (hasTime ? TimedReminders : DayReminders).Select(o => o.Key).ToList();
 
     public static bool ValidReminder(string key, bool hasTime) => ReminderOptions(hasTime).Contains(key);
 
-    /// <summary>
-    /// The reminder after the time was added, changed or taken away: the picked one while it
-    /// fits, else the item's own from TickTick ("other", which fits only the kind of time the
-    /// item came with), else none. The same as in the Plasma and GNOME edit windows.
-    /// </summary>
-    public static string FittingReminder(string key, bool hasTime, bool otherFits) =>
-        key == "other" ? (otherFits ? key : "none")
-        : ValidReminder(key, hasTime) ? key : otherFits ? "other" : "none";
+    /// <summary>The choices for a form that opened as <paramref name="first"/>: its reminder from TickTick ("other")
+    /// is one of them while the item keeps the kind of time it came with.</summary>
+    public static List<string> ReminderChoices(ItemForm form, ItemForm first)
+    {
+        var keys = ReminderOptions(form.Minutes >= 0);
+        if (first.Reminder == "other" && first.Minutes >= 0 == form.Minutes >= 0)
+            keys.Add("other");
+        return keys;
+    }
 
     public static string ReminderLabel(string key, string lang) => key switch
     {
@@ -389,14 +377,14 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             return fields;
         var dated = !string.IsNullOrEmpty(day);
         fields["end"] = null;
-        if (dated && !string.IsNullOrEmpty(more.EndDay))
+        if (dated && more.EndDay != "")
         {
             // Never before the start
             var (endDay, endMinutes) = EndBeforeStart(day, minutes, more.EndDay, more.EndMinutes) ? (day, minutes) : (more.EndDay, more.EndMinutes);
             fields["end"] = minutes < 0 ? endDay : PointIso(endDay, Math.Max(0, endMinutes));
         }
-        fields["rrule"] = dated && !string.IsNullOrEmpty(more.Rrule) ? RuleFrom(more.Rrule, day) : null;
-        fields["notes"] = (more.Notes ?? "").Trim();
+        fields["rrule"] = dated && more.Rrule != "" ? RuleFrom(more.Rrule, day) : null;
+        fields["notes"] = more.Notes.Trim();
         return fields;
     }
 
@@ -875,6 +863,44 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return until != "" && string.CompareOrdinal(until, day) < 0 ? WithRuleEnd(rrule, day, 0)! : rrule;
     }
 
+    /// <summary>What the repeat panel shows for the rule of an item that starts on <paramref name="day"/>:
+    /// RepeatForm's fields, only a week with picked days is "WEEKLY" here.</summary>
+    public RepeatForm RepeatPanel(string? rrule, string day)
+    {
+        var panel = RepeatForm(rrule);
+        if (panel.Choice == "custom")
+        {
+            var rule = ParseRule(rrule);
+            var onlyDays = rule is { Freq: "WEEKLY", Interval: 1 } && panel.Weekdays.Count == rule.ByDay.Count
+                && RuleParts(rrule!).All(p => p.Key is "FREQ" or "INTERVAL" or "BYDAY" or "WKST" or "UNTIL" or "COUNT");
+            panel = onlyDays ? panel with { Choice = "WEEKLY" } : panel with { Kept = WithRuleEnd(rrule, "", 0)! };
+        }
+        return panel.Weekdays.Count > 0 ? panel : panel with { Weekdays = [WeekdayOf(ParseDay(day))] };
+    }
+
+    /// <summary>A weekday picked or left out; one always stays.</summary>
+    public static RepeatForm PanelWithWeekday(RepeatForm panel, int weekday)
+    {
+        var others = panel.Weekdays.Where(wd => wd != weekday).ToList();
+        if (others.Count == panel.Weekdays.Count)
+            others = others.Append(weekday).Order().ToList();
+        return others.Count == 0 ? panel : panel with { Weekdays = others, Kept = "" };
+    }
+
+    /// <summary>The rule the panel stands for, "" for none.</summary>
+    public string PanelRule(RepeatForm panel, string day)
+    {
+        if (panel.Choice == "never")
+            return "";
+        var rule = panel.Choice switch
+        {
+            "custom" => panel.Kept != "" ? panel.Kept : CustomRule(panel.Freq, panel.Interval, panel.Weekdays),
+            "WEEKLY" when !panel.Weekdays.SequenceEqual([WeekdayOf(ParseDay(day))]) => CustomRule("WEEKLY", 1, panel.Weekdays),
+            _ => SimpleRule(panel.Choice)
+        };
+        return RuleFrom(WithRuleEnd(rule, panel.Until, panel.Count)!, day);
+    }
+
     /// <summary>What travels to the server: the record without the server's own counter.</summary>
     public static JsonObject ForServer(JsonObject item) => J.WithoutRev(item);
 
@@ -997,7 +1023,42 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return back;
     }
 
-    public ItemForm ItemForm(JsonObject item, string lang)
+    /// <summary>It can be taken back while nothing else changed the item since (a deleted one leaves the
+    /// copy once the server has it). Not by updated_at: the server moves one ahead of its own clock.</summary>
+    public static bool CanUndo(JsonObject? current, JsonObject after) =>
+        current == null ? J.Truthy(after["deleted_at"])
+        : new[] { "title", "name", "notes", "start", "end", "rrule", "date" }.All(key => J.Text(current[key]) == J.Text(after[key]))
+            && J.Truthy(current["done_at"]) == J.Truthy(after["done_at"]) && J.Truthy(current["deleted_at"]) == J.Truthy(after["deleted_at"]);
+
+    /// <summary>The bar after ticking or deleting: 'Dokončeno: Nákup', 'Dokončeno: Porada · Další termín: po 30. 11. 9:00'.</summary>
+    public string UndoLabel(JsonObject before, JsonObject after, DateTimeOffset now, string lang)
+    {
+        var title = J.Text(before["title"]) is { Length: > 0 } name ? name : J.Text(before["name"]);
+        if (title == "")
+            title = T(lang, "untitled");
+        if (J.Truthy(after["deleted_at"]))
+            return T(lang, "undo_deleted", "title", title);
+        var label = T(lang, "undo_done", "title", title);
+        var m = J.Truthy(after["done_at"]) ? null : MomentsOf(after);
+        return m == null ? label : label + " · " + T(lang, "undo_next", "when", ShortPoint(m.Start, Local(now), m.AllDay, lang).Text);
+    }
+
+    /// <summary>Under 'Synchronizovat': what went wrong or the time of the last sync.</summary>
+    public string SyncText(bool configured, bool busy, bool offline, string error, int waiting, DateTimeOffset? lastSync, DateTimeOffset now, string lang)
+    {
+        if (!configured)
+            return T(lang, "not_configured");
+        if (busy)
+            return T(lang, "syncing");
+        if (offline)
+            return T(lang, "offline") + (waiting > 0 ? " · " + T(lang, "waiting", "n", waiting) : "");
+        if (error != "" || lastSync == null)
+            return error;
+        var last = Local(lastSync.Value);
+        return T(lang, "synced") + " " + (DayDiff(last, Local(now)) == 0 ? "" : ShortDate(last, lang) + " ") + ClockOf(last);
+    }
+
+    public ItemForm ItemForm(JsonObject item)
     {
         var day = "";
         var minutes = -1;
@@ -1025,8 +1086,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             EndMinutes = endMinutes,
             Rrule = J.Text(item["rrule"]),
             Reminder = first?.Key ?? (reminders.Count > 0 ? "other" : "none"),
-            Notes = J.Text(item["notes"]),
-            Repeat = T(lang, "repeat_shown", "rule", RepeatLabel(J.Str(item["rrule"]), lang))
+            Notes = J.Text(item["notes"])
         };
     }
 
@@ -1056,7 +1116,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     {
         if (day == "")
             minutes = -1;
-        var (endDay, endMinutes) = MovedEnd(form.Day, form.Minutes, form.EndDay ?? "", form.EndMinutes, day, minutes);
+        var (endDay, endMinutes) = MovedEnd(form.Day, form.Minutes, form.EndDay, form.EndMinutes, day, minutes);
         return form with
         {
             Day = day,
@@ -1064,7 +1124,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             EndDay = endDay,
             EndMinutes = endMinutes,
             Reminder = day == "" || (minutes >= 0 != form.Minutes >= 0 && !ValidReminder(form.Reminder, minutes >= 0)) ? "none" : form.Reminder,
-            Rrule = day != "" && !string.IsNullOrEmpty(form.Rrule) ? RuleFrom(form.Rrule, day) : ""
+            Rrule = day != "" && form.Rrule != "" ? RuleFrom(form.Rrule, day) : ""
         };
     }
 
@@ -1078,7 +1138,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         var minutes = form.KeptMinutes >= 0 ? form.KeptMinutes : (Local(now).Hour + 1) % 24 * 60;
         var day = form.Day != "" ? form.Day : DayForClock(minutes, now);
         var next = FormWithStart(form, day, minutes);
-        if (!string.IsNullOrEmpty(form.EndDay) && form.KeptEndMinutes >= 0 && !EndBeforeStart(day, minutes, form.EndDay, form.KeptEndMinutes))
+        if (form.EndDay != "" && form.KeptEndMinutes >= 0 && !EndBeforeStart(day, minutes, form.EndDay, form.KeptEndMinutes))
             next = next with { EndDay = form.EndDay, EndMinutes = form.KeptEndMinutes };
         return next;
     }
@@ -1096,8 +1156,57 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     {
         if (form.Title.Trim() == "")
             return "title";
-        return form.Day != "" && !string.IsNullOrEmpty(form.EndDay) && EndBeforeStart(form.Day, form.Minutes, form.EndDay, form.EndMinutes) ? "end" : "";
+        return form.Day != "" && form.EndDay != "" && EndBeforeStart(form.Day, form.Minutes, form.EndDay, form.EndMinutes) ? "end" : "";
     }
+
+    // ── a new item: the form follows its text until a date is picked by hand (Manual) ──
+
+    /// <param name="day">The date when the text names none ("" for none).</param>
+    public ItemForm NewForm(string text, string day, DateTimeOffset now, string lang) =>
+        FormWithText(new ItemForm { Day = day, DefaultDay = day }, text, now, lang);
+
+    /// <summary>The text typed as the title of a new item: the day and time in it move the form's.</summary>
+    public ItemForm FormWithText(ItemForm form, string text, DateTimeOffset now, string lang)
+    {
+        if (form.Manual)
+            return form with { Title = text };
+        var found = Recognize(text, now, lang);
+        var date = found.Day != "" ? found : new Recognized("", form.DefaultDay, -1, "", -1);
+        return form with
+        {
+            Title = text,
+            Day = date.Day,
+            Minutes = date.Minutes,
+            EndDay = date.EndDay,
+            EndMinutes = date.EndMinutes,
+            KeptMinutes = -1,
+            KeptEndMinutes = -1,
+            Rrule = date.Day != "" && form.Rrule != "" ? RuleFrom(form.Rrule, date.Day) : "",
+            Reminder = date.Day != "" && ValidReminder(form.Reminder, date.Minutes >= 0) ? form.Reminder : "none"
+        };
+    }
+
+    /// <summary>The title without the day and time found in it (the whole text when nothing else is left).</summary>
+    public string TypedTitle(string text, DateTimeOffset now, string lang)
+    {
+        var found = Recognize(text, now, lang);
+        return found.Day != "" && found.Title != "" ? found.Title : text.Trim();
+    }
+
+    /// <summary>What was found in the text: 'Zítra 9:00', 'Dnes 14:00–16:00', 'Zítra 22:00 – po 30. 11. 6:00', or "".</summary>
+    public string RecognizedLabel(string text, DateTimeOffset now, string lang)
+    {
+        var found = Recognize(text, now, lang);
+        var label = PickedLabel(found.Day, found.Minutes, now, lang);
+        if (found.EndDay == "")
+            return label;
+        return label + (found.EndDay == found.Day ? "–" + ClockText(found.EndMinutes)
+            : " – " + PickedLabel(found.EndDay, found.EndMinutes, now, lang));
+    }
+
+    /// <summary>The new item's fields from its form.</summary>
+    public JsonObject NewFields(ItemForm form, string? zoneName, DateTimeOffset now, string lang) =>
+        BuildFields(TypedTitle(form.Title, now, lang), form.Day, form.Minutes, form.Reminder, zoneName, form);
 
     // The reminder the window can show and change: the first one matching a choice in its menu
     static (string Key, int Index)? FirstKnownReminder(List<JsonObject> reminders, bool hasTime)
@@ -1129,17 +1238,31 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return rule.Interval > 1 ? T(lang, "repeat_every_" + rule.Freq, "n", rule.Interval) : T(lang, "repeat_" + rule.Freq);
     }
 
-    /// <summary>The item saved from the form. Everything the form doesn't show stays as it was. A form without
-    /// the end or the repeat (null) leaves them: the end then moves along with the start.</summary>
+    /// <summary>The same with the weekdays and the end: 'Týdně · po, st · do 30. 11. 2026', 'Měsíčně · ještě 5×'.</summary>
+    public string RepeatText(string? rrule, string lang)
+    {
+        var rule = ParseRule(rrule);
+        var parts = new List<string> { RepeatLabel(rrule, lang) };
+        if (rule is { Freq: "WEEKLY", ByDay.Count: > 0 })
+            parts.Add(string.Join(", ", RepeatForm(rrule).Weekdays.Select(wd => Texts.List(lang, "weekdays")[wd])));
+        var end = rule == null ? "" : RepeatEndText(rule.Until is { } until ? IsoDay(until) : "", rule.Count ?? 0, lang);
+        if (end != "")
+            parts.Add(end);
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>'do 30. 11. 2026', 'ještě 5×', or "" for a repeat without an end.</summary>
+    public static string RepeatEndText(string until, int count, string lang) =>
+        count > 0 ? T(lang, "times_more", "n", count)
+        : until != "" ? T(lang, "until", "when", Texts.FormatDate(T(lang, "fmt_date_year"), ParseDay(until), lang)) : "";
+
+    /// <summary>The item saved from the form. Everything the form doesn't show stays as it was.</summary>
     public JsonObject EditedItem(JsonObject item, ItemForm form, DateTimeOffset now)
     {
         var edited = J.CopyOf(item);
         var before = MomentsOf(item);
-        var was = ItemForm(item, "en");
-        var (endDay, endMinutes) = form.EndDay != null ? (form.EndDay, form.EndMinutes)
-            : MovedEnd(was.Day, was.Minutes, was.EndDay!, was.EndMinutes, form.Day, form.Minutes);
-        var built = BuildFields(form.Title, form.Day, form.Minutes, form.Reminder == "other" ? "none" : form.Reminder, J.Str(item["tz"]),
-            form with { EndDay = endDay, EndMinutes = endMinutes, Rrule = form.Rrule ?? J.Str(item["rrule"]) });
+        var was = ItemForm(item);
+        var built = BuildFields(form.Title, form.Day, form.Minutes, form.Reminder == "other" ? "none" : form.Reminder, J.Str(item["tz"]), form);
         var builtStart = J.Str(built["start"]);
         var builtAllDay = J.Truthy(built["all_day"]);
         edited["title"] = built["title"]?.DeepClone();
@@ -1152,7 +1275,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             edited["all_day"] = builtAllDay;
             edited["end"] = built["end"]?.DeepClone();
         }
-        else if (endDay != was.EndDay || endMinutes != was.EndMinutes)
+        else if (form.EndDay != was.EndDay || form.EndMinutes != was.EndMinutes)
         {
             edited["end"] = built["end"]?.DeepClone();
         }

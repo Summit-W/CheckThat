@@ -74,7 +74,7 @@ async function run() {
     }
     if (!indicator)
         throw new Error('no CheckThat icon in the top bar');
-    for (let i = 0; i < 40 && !indicator.store.lastUpdate; i++)
+    for (let i = 0; i < 40 && !indicator.store.lastSync; i++)
         await wait(250);
     const view = indicator.view;
     const seen = {

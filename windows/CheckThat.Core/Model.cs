@@ -27,20 +27,21 @@ public sealed record CountdownRow(string CountdownId, string Name, string Sub, i
 public sealed record EventDetail(string CalendarId, string CalendarName, string Color, string Title, string Label,
                                  string When, string Location, string Repeat, string Notes);
 
-/// <summary>What the form shows for an item. EndDay and Rrule null: a window that doesn't show them.</summary>
+/// <summary>What the form shows for an item.</summary>
 public sealed record ItemForm
 {
     public string Title { get; init; } = "";
     public string Day { get; init; } = "";       // "2026-11-27", or "" for no date
     public int Minutes { get; init; } = -1;      // time of day, or -1 for all day
-    public string? EndDay { get; init; }         // "" for no end
+    public string EndDay { get; init; } = "";    // "" for no end
     public int EndMinutes { get; init; } = -1;
     public int KeptMinutes { get; init; } = -1;  // the times to go back to when 'all day' is switched off again
     public int KeptEndMinutes { get; init; } = -1;
-    public string? Rrule { get; init; }          // "" for no repeat
+    public string Rrule { get; init; } = "";     // "" for no repeat
     public string Reminder { get; init; } = "none";
     public string Notes { get; init; } = "";
-    public string Repeat { get; init; } = "";
+    public string DefaultDay { get; init; } = "";  // a new item: the day when its text names none
+    public bool Manual { get; init; }              // a new item: a date was picked by hand, the text no longer moves it
 }
 
 /// <summary>What the form shows for a repeat rule: Choice is "never", "DAILY", "WEEKLY", "MONTHLY", "YEARLY" or "custom".</summary>
@@ -52,6 +53,7 @@ public sealed record RepeatForm
     public List<int> Weekdays { get; init; } = [];   // 0 = Monday
     public string Until { get; init; } = "";         // the last day, or ""
     public int Count { get; init; }                  // how many more times, or 0
+    public string Kept { get; init; } = "";          // the panel: a custom rule as it came, until its details are changed
 }
 
 /// <summary>The day and time found in a text: Day "" when nothing was, Minutes -1 without a time, EndDay "" without an end.</summary>
@@ -86,7 +88,6 @@ public sealed record CountdownForm
     public bool Reminders { get; init; } = true;
 }
 
-public sealed record QuickDay(string Key, string Day);
 
 /// <summary>The local copy of the server's data.</summary>
 public sealed class Cache

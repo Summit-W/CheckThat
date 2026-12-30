@@ -151,7 +151,7 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         shown = self.run_store("basic")
         self.assertEqual(shown["outbox"], 0, shown)
         self.assertFalse(shown["offline"])
-        self.assertNotEqual(shown["lastUpdate"], "")
+        self.assertIsNotNone(shown["lastSync"])
         titles = [row["title"] for row in shown["rows"]]
         self.assertIn("Z GNOME", titles)
         self.assertNotIn("Na serveru", titles)  # ticked off

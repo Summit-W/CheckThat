@@ -5,17 +5,15 @@ import org.kde.kirigami as Kirigami
 import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
-// The add field, as in TickTick: type a title, the calendar icon opens a window
-// with the day, time and reminder; what was picked shows in the field in the
-// accent colour. Enter adds the item, Esc drops it.
+// The add field, as in TickTick: type a title with a day and time in it; what was
+// recognized shows in the field in the accent colour. Enter adds the item, Esc drops it.
+// The calendar icon opens the whole form with the text typed so far.
 ColumnLayout {
     id: bar
     objectName: "quickAdd"
 
     property string lang: "cs"
-    property string day: ""       // "2026-11-27", or "" for no date
-    property int minutes: -1      // time of day in minutes, or -1 for none
-    property string reminder: "none"
+    readonly property string recognized: Logic.recognizedLabel(input.text, new Date(), lang)
     property alias textField: input
     property bool closesOnEscape: false   // Esc is done at once, not only on an empty field
 
@@ -24,44 +22,27 @@ ColumnLayout {
 
     spacing: Kirigami.Units.smallSpacing
 
-    function setDay(value) {
-        day = value
-        if (value === "") {
-            minutes = -1
-            reminder = "none"
-        } else if (!Logic.validReminder(reminder, minutes >= 0)) {
-            reminder = "none"
-        }
-    }
-
-    function setMinutes(value) {
-        if (value >= 0 && day === "")
-            day = Logic.dayForClock(value, new Date())
-        minutes = value
-        if (!Logic.validReminder(reminder, minutes >= 0))
-            reminder = "none"
-    }
-
     function reset() {
         input.text = ""
-        day = ""
-        minutes = -1
-        reminder = "none"
     }
 
-    function submit() {
-        if (input.text.trim() === "")
-            return
-        var fields = Logic.buildFields(input.text, day, minutes, reminder)
+    function add(form) {
+        var fields = Logic.newFields(form, undefined, new Date(), lang)
         reset()
         submitted(fields)
         done()
     }
 
-    // The date window exists only while open, so it costs nothing the rest of the time
-    function openDate() {
-        datePopupLoader.active = true
-        datePopupLoader.item.open()
+    function submit() {
+        if (input.text.trim() !== "")
+            add(Logic.newForm(input.text, "", new Date(), lang))
+    }
+
+    // The form exists only while open, so it costs nothing the rest of the time
+    function openForm() {
+        formLoader.active = true
+        formLoader.item.fill("", Logic.newForm(input.text, "", new Date(), lang))
+        formLoader.item.open()
     }
 
     Rectangle {
@@ -94,6 +75,7 @@ ColumnLayout {
             clip: true
             maximumLength: 500
             selectByMouse: true
+            activeFocusOnTab: true
             color: Kirigami.Theme.textColor
             selectionColor: Kirigami.Theme.highlightColor
             selectedTextColor: Kirigami.Theme.highlightedTextColor
@@ -104,7 +86,7 @@ ColumnLayout {
             Keys.onReturnPressed: bar.submit()
             Keys.onEnterPressed: bar.submit()
             Keys.onEscapePressed: event => {
-                if (!bar.closesOnEscape && (input.text !== "" || bar.day !== "")) {
+                if (!bar.closesOnEscape && input.text !== "") {
                     bar.reset()
                 } else {
                     input.focus = false
@@ -124,7 +106,7 @@ ColumnLayout {
             }
         }
 
-        // What was picked ('Zítra 14:00', a bell for a reminder) and the calendar icon
+        // What was recognized ('Zítra 14:00') and the calendar icon
         Row {
             id: picked
             anchors {
@@ -135,60 +117,24 @@ ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
 
             Text {
-                objectName: "pickedLabel"
+                objectName: "recognizedLabel"
                 anchors.verticalCenter: parent.verticalCenter
-                visible: bar.day !== ""
-                text: Logic.pickedLabel(bar.day, bar.minutes, new Date(), bar.lang)
+                visible: bar.recognized !== ""
+                width: Math.min(implicitWidth, box.width * 0.45)
+                elide: Text.ElideRight
+                text: bar.recognized
                 color: Kirigami.Theme.highlightColor
                 font.family: Kirigami.Theme.defaultFont.family
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.95
-
-                TapHandler {
-                    onTapped: bar.openDate()
-                }
+                Accessible.name: Logic.t(bar.lang, "recognized") + " " + text
             }
 
-            Kirigami.Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: bar.reminder !== "none"
-                width: Kirigami.Units.iconSizes.small
-                height: width
-                source: "notifications"
-                isMask: true
-                color: Kirigami.Theme.highlightColor
-            }
-
-            Item {
-                id: calendarButton
+            IconPressable {
                 objectName: "calendarButton"
-                width: Kirigami.Units.gridUnit * 1.6
-                height: width
-                Accessible.role: Accessible.Button
-                Accessible.name: Logic.t(bar.lang, "date")
-
-                HoverHandler {
-                    id: calendarHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: bar.openDate()
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Kirigami.Units.smallSpacing
-                    color: Look.fade(Kirigami.Theme.textColor, calendarHover.hovered ? 0.1 : 0)
-                }
-
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: Kirigami.Units.iconSizes.small
-                    height: width
-                    source: "view-calendar"
-                    isMask: true
-                    color: bar.day !== "" ? Kirigami.Theme.highlightColor : Look.fade(Kirigami.Theme.textColor, 0.65)
-                }
+                icon: "view-calendar"
+                name: Logic.t(bar.lang, "add_task")
+                tint: bar.recognized !== "" ? Kirigami.Theme.highlightColor : Look.fade(Kirigami.Theme.textColor, 0.65)
+                onClicked: bar.openForm()
             }
         }
     }
@@ -203,21 +149,21 @@ ColumnLayout {
     }
 
     Loader {
-        id: datePopupLoader
+        id: formLoader
         active: false
         Layout.preferredHeight: 0
         Layout.preferredWidth: 0
 
-        sourceComponent: DatePopup {
-            objectName: "datePopup"
+        sourceComponent: TaskDialog {
+            objectName: "taskDialog"
             parent: box
-            x: box.width - width
+            x: Math.round((box.width - width) / 2)
             y: box.height + Kirigami.Units.smallSpacing
-            target: bar
             lang: bar.lang
+            onSaveRequested: form => bar.add(form)
             onClosed: {
                 input.forceActiveFocus()
-                Qt.callLater(() => datePopupLoader.active = false)
+                Qt.callLater(() => formLoader.active = false)
             }
         }
     }

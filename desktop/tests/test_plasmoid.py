@@ -159,12 +159,17 @@ class PlasmoidAgainstServer(unittest.TestCase):
         bar = widget.find("quickAdd")
         widget.find("quickAddField").setProperty("text", "Konzultace projekt")
         day = (date.today() + timedelta(days=3)).isoformat()
-        widget.call(bar, "setDay", day)
-        widget.call(bar, "setMinutes", 14 * 60)
-        bar.setProperty("reminder", "15")
-        widget.call(bar, "submit")
+        widget.call(bar, "openForm")
+        widget.process(0.1)
+        dialog = widget.find("taskDialog")
+        widget.call(dialog, "setDay", "start", day)
+        widget.call(dialog, "setMinutes", "start", 14 * 60)
+        menu = widget.find("reminderMenu")
+        QMetaObject.invokeMethod(menu, "popup")
+        widget.process(0.1)
+        next(i for i in menu.findChildren(QObject) if i.property("text") == "15 min předem").triggered.emit()
+        QMetaObject.invokeMethod(widget.find("taskSave"), "clicked")
         self.assertEqual(widget.find("quickAddField").property("text"), "")
-        self.assertEqual(bar.property("day"), "")
         self.assertIn("Konzultace projekt", self.titles(widget))  # shown at once
         self.assertTrue(widget.wait(lambda: any(i["title"] == "Konzultace projekt" for i in self.on_server().values())))
         item = next(i for i in self.on_server().values() if i["title"] == "Konzultace projekt")
@@ -229,37 +234,149 @@ class PlasmoidAgainstServer(unittest.TestCase):
         widget.call(widget.store, "refresh")
         self.assertTrue(widget.wait(lambda: self.titles(widget) == ["A", "B"]))
 
-    def test_the_popups_and_reminder_rules(self):
+    def test_a_new_task_from_its_text_and_the_form(self):
         widget = self.widget()
-        bar = widget.find("quickAdd")
-        # A reminder needs a day; a time without a day picks the next time it comes
-        widget.call(bar, "setMinutes", 9 * 60)
-        self.assertNotEqual(bar.property("day"), "")
-        bar.setProperty("reminder", "30")
-        widget.call(bar, "setMinutes", -1)  # all day now: a "minutes before" reminder doesn't fit
-        self.assertEqual(bar.property("reminder"), "none")
-        widget.call(bar, "setDay", "")
-        self.assertEqual((bar.property("minutes"), bar.property("reminder")), (-1, "none"))
+        field = widget.find("quickAddField")
+        # The day and time are read from the text; what is left is the title
+        field.setProperty("text", "Porada zítra 9:00")
+        self.assertEqual(widget.find("recognizedLabel").property("text"), "Zítra 9:00")
+        widget.call(widget.find("quickAdd"), "submit")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Porada"]))
+        self.assertEqual(widget.rows()[0]["date"], "Zítra 9:00")
 
-        # The date window holds the day, the time and the reminder, and exists only while open
+        # The form opens with the same text, and exists only while open
         with self.assertRaises(LookupError):
-            widget.find("datePopup")
-        widget.call(bar, "openDate")
+            widget.find("taskDialog")
+        field.setProperty("text", "Rehearsal zítra 18:00")
+        widget.call(widget.find("quickAdd"), "openForm")
         widget.process(0.2)
-        popup = widget.find("datePopup")
-        self.assertTrue(popup.property("visible"))
-        widget.call(bar, "setDay", "2035-12-24")  # far off: today and tomorrow read as words
-        widget.call(bar, "setMinutes", 18 * 60)
-        self.assertEqual(widget.find("pickedLabel").property("text"), "po 24. 12. 18:00")
-        for name, count in (("timeMenu", 11), ("reminderMenu", 7)):  # times + separator + other; timed reminders
+        dialog = widget.find("taskDialog")
+        self.assertTrue(dialog.property("visible"))
+        self.assertEqual(widget.find("taskStartRow").property("minutes"), 18 * 60)
+        for name, count in (("timeMenu", 10), ("reminderMenu", 7)):  # times + separator + other; timed reminders
             menu = widget.find(name)
             QMetaObject.invokeMethod(menu, "popup")
             widget.process(0.2)
-            self.assertTrue(menu.property("visible"), name)
             self.assertEqual(menu.property("count"), count, name)
             QMetaObject.invokeMethod(menu, "close")
-        QMetaObject.invokeMethod(popup, "close")
-        self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "datePopup") is None))
+
+        # An end before the start can't be saved
+        QMetaObject.invokeMethod(widget.find("taskAddEndRow"), "clicked")
+        self.assertEqual(widget.find("taskEndRow").property("minutes"), 19 * 60)
+        widget.call(dialog, "setMinutes", "end", 17 * 60)
+        self.assertTrue(widget.find("taskProblem").property("visible"))
+        self.assertFalse(widget.find("taskSave").property("enabled"))
+        widget.call(dialog, "setMinutes", "end", 20 * 60)
+        widget.call(dialog, "setDay", "start", "2035-12-24")   # by hand: the text no longer moves it
+        widget.find("taskTitle").setProperty("text", "Zkouška dnes 8:00")
+        self.assertEqual(widget.find("taskStartRow").property("day"), "2035-12-24")
+
+        # The repeat has its own page in the same window
+        widget.call(dialog, "openRepeat")
+        widget.process(0.1)
+        page = widget.find("repeatPage")
+        self.assertTrue(page.property("visible"))
+        QMetaObject.invokeMethod(self.item_named(page, "repeat-WEEKLY"), "click")
+        QMetaObject.invokeMethod(self.item_named(page, "weekday-2"), "clicked")
+        widget.call(page, "setEnd", "count")
+        QMetaObject.invokeMethod(widget.find("repeatApply"), "clicked")
+        widget.process(0.1)
+        self.assertFalse(page.property("visible"))
+        self.assertEqual(widget.find("taskRepeatRow").property("value"), "Týdně · po, st · ještě 10×")
+        widget.find("taskNotes").setProperty("text", "s notami")
+        widget.call(dialog, "accept")
+        self.assertTrue(widget.wait(lambda: any(i["title"] == "Zkouška" for i in self.on_server().values())))
+        saved = next(i for i in self.on_server().values() if i["title"] == "Zkouška")
+        self.assertEqual((saved["start"][:16], saved["end"][:16]), ("2035-12-24T18:00", "2035-12-24T20:00"))
+        self.assertEqual((saved["rrule"], saved["notes"]), ("FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10", "s notami"))
+        self.assertEqual(field.property("text"), "")
+        self.assertNoWarnings(widget)
+
+    def test_a_click_in_the_form_does_not_reach_the_list_under_it(self):
+        self.push(*[{"id": f"r{i}", "title": f"R{i}"} for i in range(12)])
+        widget = self.widget(size=(500, 900))
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 12))
+        widget.call(widget.find("quickAdd"), "openForm")
+        widget.process(0.3)
+        for name in ("taskAddEndRow", "taskRepeatRow", "taskReminderRow"):   # off without a date
+            row = widget.find(name)
+            QTest.mouseClick(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                             row.mapToScene(QPointF(row.width() / 2, row.height() / 2)).toPoint())
+            widget.process(0.05)
+            self.assertEqual(len(widget.window.findChildren(QObject, "taskDialog")), 1, name)
+            self.assertTrue(widget.find("taskDialog").property("visible"), name)
+        self.assertNoWarnings(widget)
+
+    def test_closing_the_form_of_a_new_task_keeps_the_text(self):
+        widget = self.widget()
+        field = widget.find("quickAddField")
+        field.setProperty("text", "Nákup")
+        widget.call(widget.find("quickAdd"), "openForm")
+        widget.process(0.2)
+        widget.find("taskTitle").setProperty("text", "Jinak")
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "taskDialog") is None))
+        self.assertEqual(field.property("text"), "Nákup")
+        self.assertEqual(self.on_server(), {})
+        self.assertNoWarnings(widget)
+
+    def test_a_tick_and_a_delete_can_be_taken_back(self):
+        self.push({"id": "a", "title": "Nákup"}, {"id": "b", "title": "Porada"})
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 2))
+        bar = widget.find("undoBar")
+        self.assertFalse(bar.property("visible"))
+        widget.call(widget.store, "complete", "a")
+        self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is not None))
+        self.assertEqual(bar.property("label"), "Dokončeno: Nákup")
+        QMetaObject.invokeMethod(widget.find("undoButton"), "clicked")
+        self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is None))
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Nákup", "Porada"]))
+        widget.call(widget.store, "deleteItem", "b")
+        self.assertTrue(widget.wait(lambda: self.on_server()["b"]["deleted_at"] is not None))
+        self.assertEqual(bar.property("label"), "Smazáno: Porada")
+        QMetaObject.invokeMethod(widget.find("undoButton"), "clicked")
+        self.assertTrue(widget.wait(lambda: self.on_server()["b"]["deleted_at"] is None))
+        self.assertTrue(widget.wait(lambda: not bar.property("visible")))
+        self.assertNoWarnings(widget)
+
+    def test_the_settings_open_inside_the_widget(self):
+        widget = self.widget()
+        page = widget.find("settingsPage")
+        self.assertFalse(page.property("visible"))
+        QMetaObject.invokeMethod(widget.find("settingsButton"), "clicked")
+        self.assertTrue(page.property("visible"))
+        self.assertFalse(widget.find("quickAdd").property("visible"))
+        self.assertTrue(widget.wait(lambda: widget.find("syncRow").property("sub").startswith("Synchronizováno")))
+        self.assertEqual(widget.find("moreSettingsRow").property("sub"), "Server · Jazyk · Vzhled")
+        self.push({"id": "n", "title": "Nový"})
+        QMetaObject.invokeMethod(widget.find("syncRow"), "clicked")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Nový"]))
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        self.assertFalse(page.property("visible"))
+        self.assertTrue(widget.find("settingsButton").property("activeFocus"))
+        self.assertNoWarnings(widget)
+
+    def test_everything_can_be_reached_from_the_keyboard(self):
+        self.push({"id": "a", "title": "A"})
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
+        widget.find("tasksTab").forceActiveFocus()
+        names = []
+        for _ in range(8):
+            QTest.keyClick(widget.window, Qt.Key.Key_Tab)
+            names.append(widget.window.activeFocusItem().objectName())
+            if names[-1] == "taskRow-a":
+                break
+        self.assertEqual([n for n in names if n], ["countdownsTab", "settingsButton", "quickAddField", "calendarButton", "taskRow-a"])
+        QTest.keyClick(widget.window, Qt.Key.Key_Return)
+        widget.process(0.2)
+        self.assertTrue(widget.find("taskDialog").property("visible"))
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "taskDialog") is None))
+        self.item_named(widget.window.contentItem(), "taskRow-a").forceActiveFocus()
+        QTest.keyClick(widget.window, Qt.Key.Key_Space)
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == []))
         self.assertNoWarnings(widget)
 
     def test_english(self):
@@ -304,10 +421,6 @@ class PlasmoidAgainstServer(unittest.TestCase):
         widget.set_config("backgroundOpacity", 40)
         widget.process(0.1)
         self.assertAlmostEqual(card.property("color").alphaF(), 0.40, places=2)
-        menu = widget.find("moreMenu")
-        QMetaObject.invokeMethod(menu, "popup")
-        widget.process(0.2)
-        self.assertEqual(menu.property("count"), 2)
         self.assertNoWarnings(widget)
 
     def test_the_card_fills_the_size_it_is_given(self):
@@ -327,7 +440,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
                 widget = self.widget(language=lang, size=(240, 240))   # the grid's step above the minimum
                 self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
                 left = right = 0
-                for name in ("tasksTab", "countdownsTab", "moreButton"):
+                for name in ("tasksTab", "countdownsTab", "settingsButton"):
                     item = widget.find(name)
                     left = item.mapToScene(QPointF(0, 0)).x()
                     self.assertGreaterEqual(left, right - 0.5, name)   # nothing over the one before
@@ -527,9 +640,9 @@ class PlasmoidAgainstServer(unittest.TestCase):
         dialog = widget.find("taskDialog")
         self.assertTrue(dialog.property("visible"))
         self.assertEqual(widget.find("taskTitle").property("text"), "Zápočet - matematika")
-        self.assertEqual(widget.find("taskTimeRow").property("value"), "9:00")
+        self.assertEqual(widget.find("taskStartRow").property("minutes"), 9 * 60)
         self.assertEqual(widget.find("taskReminderRow").property("value"), "15 min předem")
-        self.assertEqual(widget.find("taskRepeatRow").property("value"), "Týdně (pouze zobrazeno)")
+        self.assertEqual(widget.find("taskRepeatRow").property("value"), "Týdně")
         widget.find("taskNotes").setProperty("text", "Místnost B005\ndruhý řádek")
         widget.find("taskTitle").setProperty("text", "Zápočet matematika")
         widget.call(dialog, "accept")

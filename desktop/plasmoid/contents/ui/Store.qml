@@ -33,7 +33,8 @@ Item {
     property bool offline: false
     property string error: ""
     property string notice: ""
-    property string lastUpdate: ""
+    property var lastSync: null     // a Date
+    property var undo: null         // {kind, before, after, text}: what the bar offers to take back
     property var counts: ({ overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0 })
     property var collapsed: ({})    // group → true when folded away
     property int countdownsToday: 0
@@ -43,6 +44,9 @@ Item {
     readonly property string statusText: notice !== "" ? notice
         : offline ? Logic.t(lang, "offline") + (waitingCount ? " · " + Logic.t(lang, "waiting", { n: waitingCount }) : "")
         : error
+    // Under 'Synchronizovat' in the settings
+    readonly property string syncText: Logic.syncText({ configured: configured, busy: busy, offline: offline, error: error,
+                                                        waiting: waitingCount, lastSync: lastSync }, new Date(), lang)
     readonly property int waitingCount: outbox.length + countdownOutbox.length
     property alias model: rows
     property alias countdownModel: countdownRows
@@ -110,6 +114,8 @@ Item {
         collapsed = load("collapsed", {})
         offline = false
         error = ""
+        lastSync = null
+        undo = null
         shownSignature = ""
         countdownSignature = ""
         rebuild()
@@ -184,8 +190,11 @@ Item {
     }
 
     function deleteItem(id) {
-        if (cache.items[id])
-            putItem(Logic.deletedVersion(cache.items[id], new Date()))
+        var item = cache.items[id]
+        if (!item)
+            return
+        putItem(Logic.deletedVersion(item, new Date()))
+        offerUndo("items", item)
     }
 
     function putCountdown(cd) {
@@ -216,8 +225,11 @@ Item {
     }
 
     function deleteCountdown(id) {
-        if (cache.countdowns[id])
-            putCountdown(Logic.deletedVersion(cache.countdowns[id], new Date()))
+        var cd = cache.countdowns[id]
+        if (!cd)
+            return
+        putCountdown(Logic.deletedVersion(cd, new Date()))
+        offerUndo("countdowns", cd)
     }
 
     function complete(id) {
@@ -228,6 +240,7 @@ Item {
         save("cache", cache)
         save("outbox", outbox)
         notice = ""
+        offerUndo("items", item)
         // The row goes a moment later, so the tick can be seen
         tickDelay.restart()
     }
@@ -239,6 +252,37 @@ Item {
             store.rebuild()
             store.refresh()
         }
+    }
+
+    // ── taking a change back ─────────────────────────────────
+
+    // For six seconds, or until the next change that can be taken back
+    function offerUndo(kind, before) {
+        var after = cache[kind][before.id]
+        undo = { kind: kind, before: before, after: after, text: Logic.undoLabel(before, after, new Date(), lang) }
+        undoTimer.restart()
+    }
+
+    // The record as it was before; not when something else changed it since
+    function takeBack() {
+        var was = undo
+        undo = null
+        if (!was)
+            return
+        var current = cache[was.kind][was.before.id]
+        if (!Logic.canUndo(current, was.after))
+            return
+        var back = Logic.undoneVersion(was.before, was.after, new Date())
+        if (was.kind === "items")
+            putItem(back)
+        else
+            putCountdown(back)
+    }
+
+    Timer {
+        id: undoTimer
+        interval: 6000
+        onTriggered: store.undo = null
     }
 
     // ── talking to the server ────────────────────────────────
@@ -330,7 +374,7 @@ Item {
         if (!problem) {
             offline = false
             error = ""
-            lastUpdate = Qt.formatTime(new Date(), "H:mm")
+            lastSync = new Date()
         } else if (problem.status === 0) {
             offline = true
         } else {

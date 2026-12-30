@@ -113,6 +113,8 @@ function cases() {
         add("eventDetail", CALENDARS, EVENTS, "bg|cal3|2026-11-25|o1", lang);
         for (const rule of RULES)
             add("repeatLabel", rule || null, lang);
+        for (const rule of [...RULES, "FREQ=WEEKLY;BYDAY=WE,MO;COUNT=5", "FREQ=DAILY;UNTIL=20270105", "FREQ=HOURLY"])
+            add("repeatText", rule || null, lang);
         for (const key of ["none", "at", "5", "15", "30", "60", "1440", "day0", "day1", "day2", "other"])
             add("reminderLabel", key, lang);
         for (const day of ["2026-11-24", "2026-11-25", "2026-11-27", "2027-01-02"]) {
@@ -124,15 +126,15 @@ function cases() {
             for (const withYear of [true, false])
                 add("countdownDayLabel", day, withYear, lang);
         for (const id of ["a", "b", "d", "e", "f"])
-            add("itemForm", ITEMS[id], lang);
+            add("itemForm", ITEMS[id]);
         add("itemForm", item("r1", "S připomínkou", "2026-11-24T14:00:00+01:00",
-            { reminders: [{ kind: "before", minutes: 7 }, { kind: "before", minutes: 15 }], rrule: "FREQ=WEEKLY" }), lang);
-        add("itemForm", item("r2", "Jiná", "2026-11-24", { all_day: true, reminders: [{ kind: "day", days_before: 1, at: "08:00" }] }), lang);
+            { reminders: [{ kind: "before", minutes: 7 }, { kind: "before", minutes: 15 }], rrule: "FREQ=WEEKLY" }));
+        add("itemForm", item("r2", "Jiná", "2026-11-24", { all_day: true, reminders: [{ kind: "day", days_before: 1, at: "08:00" }] }));
         add("summary", { overdue: 1, today: 2, tomorrow: 0, week: 3, later: 0, nodate: 0 }, lang);
         add("summary", { overdue: 0, today: 0, tomorrow: 0, week: 3, later: 0, nodate: 0 }, lang);
         add("summary", { overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0 }, lang);
         add("summary", { overdue: 0, today: 0, tomorrow: 4, week: 0, later: 0, nodate: 0 }, lang);
-        for (const key of ["updated", "waiting", "error", "refused", "until", "hide_calendar"])
+        for (const key of ["undo_deleted", "times_more", "waiting", "error", "refused", "until", "hide_calendar"])
             add("t", lang, key, { time: "9:05", n: 3, error: "500 boom", title: "A, B", when: "30. 12.", name: "Rozvrh" });
         for (const n of [0, 1, 2, 4, 5, 21])
             add("daysWord", n, lang);
@@ -141,7 +143,6 @@ function cases() {
     for (const now of [NOW, EVENING, SUNDAY]) {
         for (const id of Object.keys(ITEMS))
             add("groupOf", ITEMS[id], now);
-        add("quickDays", now);
         for (const minutes of [0, 12 * 60, 12 * 60 + 1, 23 * 60 + 59])
             add("dayForClock", minutes, now);
     }
@@ -210,15 +211,18 @@ function cases() {
         { title: "Schůzka", day: "", minutes: -1, reminder: "none", notes: "" },
         { title: "Schůzka", day: "2026-11-24", minutes: 14 * 60, reminder: "other", notes: "" }
     ];
+    // (the end and the repeat the item has)
+    const formOf = (it, form) => ({ endDay: it.end ? it.end.substring(0, 10) : "", endMinutes: !it.end || it.all_day ? -1
+        : Number(it.end.substring(11, 13)) * 60 + Number(it.end.substring(14, 16)), rrule: it.rrule || "", ...form });
     for (const form of forms) {
-        add("editedItem", timed, form, NOW);
-        add("editedItem", allDay, form, NOW);
+        add("editedItem", timed, formOf(timed, form), NOW);
+        add("editedItem", allDay, formOf(allDay, form), NOW);
     }
-    add("editedItem", item("t3", "Bez data", null), { title: "Bez data", day: "2026-11-30", minutes: 600, reminder: "at", notes: "" }, NOW);
+    add("editedItem", item("t3", "Bez data", null), formOf({}, { title: "Bez data", day: "2026-11-30", minutes: 600, reminder: "at", notes: "" }), NOW);
     add("editedItem", item("t4", "Jiná připomínka", "2026-11-24T14:00:00+01:00", { reminders: [{ kind: "before", minutes: 7 }] }),
-        { title: "Jiná připomínka", day: "2026-11-24", minutes: 14 * 60, reminder: "other", notes: "" }, NOW);
+        formOf({}, { title: "Jiná připomínka", day: "2026-11-24", minutes: 14 * 60, reminder: "other", notes: "" }), NOW);
     add("editedItem", item("t5", "Léto", "2026-10-24T14:00:00+02:00", { end: "2026-10-24T16:00:00+02:00" }),
-        { title: "Léto", day: "2026-10-26", minutes: 14 * 60, reminder: "none", notes: "" }, NOW);
+        { title: "Léto", day: "2026-10-26", minutes: 14 * 60, endDay: "2026-10-26", endMinutes: 16 * 60, rrule: "", reminder: "none", notes: "" }, NOW);
 
     add("deletedVersion", ITEMS.b, NOW);
 
@@ -284,7 +288,56 @@ function cases() {
         ["Meeting zítra", "en"], ["Meeting 9:00 tomorrow", "en"]])
         add("recognize", text, NOW, lang);
 
+    // A new item: the form follows the text until a date is picked by hand
+    const TEXTS = ["Zubař zítra 9:00", "Směna zítra 22:00 - 6:00", "Schůzka 14:00–15:30", "Koupit 3 rohlíky", "zítra", "", "  Úklid  dnes "];
+    const picked = { title: "", day: "2026-12-05", minutes: 480, endDay: "2026-12-05", endMinutes: 540, keptMinutes: -1, keptEndMinutes: -1,
+        rrule: "FREQ=WEEKLY;UNTIL=20261124", reminder: "15", notes: "poznámka", defaultDay: "", manual: true };
+    for (const text of TEXTS) {
+        add("newForm", text, "", NOW, "cs");
+        add("newForm", text, "2026-12-01", NOW, "cs");
+        add("formWithText", picked, text, NOW, "cs");
+        add("formWithText", { ...picked, manual: false }, text, NOW, "cs");
+        add("typedTitle", text, NOW, "cs");
+        add("recognizedLabel", text, NOW, "cs");
+        add("newFields", { ...picked, title: text }, "Europe/Prague", NOW, "cs");
+    }
+
+    for (const [first, minutes] of [["other", 60], ["other", -1], ["15", 60]])
+        add("reminderChoices", { ...picked, minutes }, { ...picked, reminder: first });
+
+    // The panel of the repeat (24 November is a Tuesday)
+    for (const rule of [...RULES, "FREQ=WEEKLY;BYDAY=WE,MO;COUNT=5", "FREQ=WEEKLY;INTERVAL=1;BYDAY=TU;UNTIL=20261224", "FREQ=WEEKLY;BYDAY=1MO",
+        "FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=TU,SU", "FREQ=MONTHLY;UNTIL=20270101", "FREQ=HOURLY;COUNT=3"])
+        add("repeatPanel", rule || null, "2026-11-24");
+    const panel = { choice: "custom", freq: "MONTHLY", interval: 1, weekdays: [1], until: "", count: 0, kept: "FREQ=MONTHLY;BYDAY=-1FR" };
+    add("panelWith", panel, { choice: "DAILY" });
+    add("panelWith", panel, { interval: 3 });
+    add("panelWith", panel, { until: "2026-12-24", count: 0 });
+    add("panelWithWeekday", panel, 1);
+    add("panelWithWeekday", panel, 0);
+    add("panelWithWeekday", { ...panel, weekdays: [0, 1, 4] }, 1);
+    for (const choice of ["never", "DAILY", "WEEKLY", "MONTHLY", "YEARLY", "custom"])
+        for (const extra of [{}, { kept: "", freq: "WEEKLY", interval: 2, weekdays: [0, 2] }, { count: 4 }, { until: "2026-11-01", weekdays: [1, 3] }])
+            add("panelRule", { ...panel, choice, ...extra }, "2026-11-24");
+
     // Taking a change back
+    for (const lang of ["cs", "en"]) {
+        add("undoLabel", ITEMS.b, { ...ITEMS.b, done_at: "2026-11-24T11:00:00Z" }, NOW, lang);
+        add("undoLabel", ITEMS.b, { ...ITEMS.b, deleted_at: "2026-11-24T11:00:00Z" }, NOW, lang);
+        add("undoLabel", repeating[0], { ...repeating[0], start: "2026-11-30T08:00:00+01:00" }, NOW, lang);
+        add("undoLabel", { ...ITEMS.a, title: "" }, { ...ITEMS.a, start: "2026-12-23" }, NOW, lang);
+        add("undoLabel", COUNTDOWNS.c1 || Object.values(COUNTDOWNS)[0], { deleted_at: "2026-11-24T11:00:00Z" }, NOW, lang);
+        const state = { configured: true, busy: false, offline: false, error: "", waiting: 0, lastSync: D("2026-11-24T09:05:00+01:00") };
+        for (const extra of [{}, { configured: false }, { busy: true }, { offline: true }, { offline: true, waiting: 2 }, { error: "Chyba serveru: 500" },
+            { lastSync: null }, { lastSync: D("2026-11-21T18:30:00+01:00") }])
+            add("syncText", { ...state, ...extra }, NOW, lang);
+    }
+    add("canUndo", ITEMS.b, ITEMS.b);
+    add("canUndo", { ...ITEMS.b, updated_at: "2026-11-24T10:00:00Z" }, ITEMS.b);
+    add("canUndo", { ...ITEMS.b, title: "Jinak" }, ITEMS.b);
+    add("canUndo", { ...ITEMS.b, done_at: "2026-11-24T10:00:00Z" }, ITEMS.b);
+    add("canUndo", null, ITEMS.b);
+    add("canUndo", null, ITEMS.i);
     add("undoneVersion", ITEMS.b, { ...ITEMS.b, done_at: "2026-11-24T11:00:00Z", updated_at: "2026-11-24T11:00:00Z" }, NOW);
     add("undoneVersion", repeating[0], { ...repeating[0], start: "2026-11-25T08:00:00+01:00", updated_at: "2026-11-24T10:00:00Z" }, NOW);
 
@@ -349,7 +402,7 @@ function cases() {
     add("doneVersion", justNow, NOW);
     add("doneVersion", ahead, NOW);
     add("deletedVersion", justNow, NOW);
-    add("editedItem", justNow, { title: "Znovu", day: "2026-11-24", minutes: 14 * 60, reminder: "none", notes: "" }, NOW);
+    add("editedItem", justNow, formOf({}, { title: "Znovu", day: "2026-11-24", minutes: 14 * 60, reminder: "none", notes: "" }), NOW);
     add("editedCountdown", { id: "x1", name: "J", date: "2026-12-24", updated_at: "2026-11-24T11:00:00Z" }, { name: "Ježíšek" }, NOW);
 
     // The local copy and the outbox

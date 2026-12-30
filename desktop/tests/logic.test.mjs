@@ -95,10 +95,8 @@ test("the fields of a new item", () => {
     assert.equal(L.buildFields("Kapradí", "2026-11-27", -1, "15").reminders.length, 0);
 });
 
-test("quick choices and labels for the field", () => {
+test("labels for the field", () => {
     const thursday = new Date(2026, 10, 26);
-    assert.equal(JSON.stringify(L.quickDays(thursday).map(q => q.day)), JSON.stringify(["2026-11-26", "2026-11-27", "2026-11-30", ""]));
-    assert.equal(L.quickDays(new Date(2026, 10, 30))[2].day, "2026-12-07");
     assert.equal(L.dayLabel("2026-11-27", thursday, "cs"), "Zítra");
     assert.equal(L.dayLabel("2026-12-04", thursday, "cs"), "pá 4. 12.");
     assert.equal(L.reminderLabel("15", "cs"), "15 min předem");
@@ -338,10 +336,12 @@ test("the task window shows an item and saves only what it changed", () => {
         end: "2026-12-18T10:30:00+01:00", all_day: false, tz: "Europe/London", rrule: "FREQ=WEEKLY;INTERVAL=2",
         reminders: [{ kind: "before", minutes: 15 }, { kind: "before", minutes: 120 }],
         created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", deleted_at: null, done_at: null, rev: 40 };
-    const form = plain(L.itemForm(item, "cs"));
+    const form = plain(L.itemForm(item));
     assert.deepEqual(form, { title: "Zápočet - matematika", day: "2026-12-18", minutes: 540, endDay: "2026-12-18", endMinutes: 630,
-        keptMinutes: -1, keptEndMinutes: -1, rrule: "FREQ=WEEKLY;INTERVAL=2", reminder: "15", notes: "Místnost B005\ndruhý řádek", repeat: "Každý 2. týden (pouze zobrazeno)" });
-    assert.equal(L.itemForm({ ...item, rrule: null }, "en").repeat, "Never (view only)");
+        keptMinutes: -1, keptEndMinutes: -1, rrule: "FREQ=WEEKLY;INTERVAL=2", reminder: "15", notes: "Místnost B005\ndruhý řádek" });
+    assert.equal(L.repeatText(item.rrule, "cs"), "Každý 2. týden");
+    assert.equal(L.repeatText(null, "en"), "Never");
+    assert.equal(L.repeatText("FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261130", "cs"), "Týdně · po, st · do 30. 11. 2026");
     assert.equal(L.repeatLabel("RRULE:FREQ=WEEKLY", "cs"), "Týdně");
 
     // Only the title and the description change: the rest stays as it was
@@ -369,8 +369,8 @@ test("the task window shows an item and saves only what it changed", () => {
 
     // A reminder the window can't show stays
     const odd = { ...item, reminders: [{ kind: "before", minutes: 7 }] };
-    assert.equal(L.itemForm(odd, "cs").reminder, "other");
-    assert.deepEqual(plain(L.editedItem(odd, { ...L.itemForm(odd, "cs"), title: "Jinak" }, NOW)).reminders, odd.reminders);
+    assert.equal(L.itemForm(odd).reminder, "other");
+    assert.deepEqual(plain(L.editedItem(odd, { ...L.itemForm(odd), title: "Jinak" }, NOW)).reminders, odd.reminders);
 
     const gone = plain(L.deletedVersion(item, NOW));
     assert.equal(gone.deleted_at, "2026-11-24T11:00:00Z");

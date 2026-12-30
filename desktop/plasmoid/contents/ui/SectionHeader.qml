@@ -5,7 +5,7 @@ import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
 // '⌄ Prošlé 1' above each group; a click folds the group away, as in TickTick
-Item {
+Pressable {
     id: header
 
     required property string section
@@ -17,17 +17,12 @@ Item {
     signal toggled(string group)
 
     implicitHeight: Kirigami.Units.gridUnit * 1.9
-    Accessible.role: Accessible.Button
+    shade: 0
     Accessible.name: Logic.t(lang, "group_" + section)
 
-    HoverHandler {
-        id: hover
-        cursorShape: Qt.PointingHandCursor
-    }
-
-    TapHandler {
-        onTapped: header.toggled(header.section)
-    }
+    onClicked: toggled(section)
+    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
+    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
 
     Row {
         anchors {
@@ -42,7 +37,7 @@ Item {
             width: Kirigami.Units.gridUnit * 0.8
             horizontalAlignment: Text.AlignHCenter
             text: header.folded ? "›" : "⌄"
-            color: Look.fade(Kirigami.Theme.textColor, hover.hovered ? 0.8 : 0.45)
+            color: Look.fade(Kirigami.Theme.textColor, header.hovered ? 0.8 : 0.45)
             font.pixelSize: Kirigami.Units.gridUnit * 0.75
             font.bold: true
         }

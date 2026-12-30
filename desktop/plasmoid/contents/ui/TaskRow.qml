@@ -8,7 +8,8 @@ import "../code/look.js" as Look
 // the date on the right, a hairline under it. Plain Text items keep it light.
 // A background event (stripe set) has a stripe in its calendar's colour instead of
 // the checkbox and a slightly dimmer title; a click opens its read-only detail.
-Item {
+// Keyboard: Tab or the arrows walk the rows, Enter opens, Space ticks.
+Pressable {
     id: row
     objectName: "taskRow-" + taskId
 
@@ -38,30 +39,25 @@ Item {
     implicitHeight: placeholder ? 0 : Math.max(Kirigami.Units.gridUnit * 2.2,
                                               texts.implicitHeight + Kirigami.Units.smallSpacing * 3)
 
-    HoverHandler {
-        id: hover
-        cursorShape: Qt.PointingHandCursor
+    clickable: !placeholder
+    shade: 0.05
+    Accessible.role: Accessible.ListItem
+    Accessible.name: [title, note, date].filter(text => text !== "").join(", ")
+
+    onClicked: {
+        if (row.event)
+            eventRequested(taskId)
+        else if (!ticked)
+            openRequested(taskId)
     }
 
-    // The checkbox ticks, the rest of the row opens the edit window
-    TapHandler {
-        onTapped: (point) => {
-            var inBox = checkArea.mapFromItem(row, point.position)
-            if (row.event)
-                row.eventRequested(row.taskId)
-            else if (checkArea.contains(inBox))
-                row.tick()
-            else if (!row.ticked)
-                row.openRequested(row.taskId)
-        }
+    Keys.priority: Keys.BeforeItem
+    Keys.onSpacePressed: event => {
+        event.accepted = !row.event
+        row.tick()
     }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.bottomMargin: 1
-        radius: Kirigami.Units.smallSpacing * 1.5
-        color: Look.fade(Kirigami.Theme.textColor, hover.hovered ? 0.05 : 0)
-    }
+    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
+    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
 
     // The checkbox, with a hit area larger than the box
     Item {
@@ -78,6 +74,13 @@ Item {
         HoverHandler {
             id: checkHover
             cursorShape: Qt.PointingHandCursor
+        }
+
+        // The box ticks, the rest of the row opens the window
+        TapHandler {
+            enabled: !row.event
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: row.tick()
         }
 
         // A background event: the stripe in its calendar's colour

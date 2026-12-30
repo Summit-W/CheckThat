@@ -128,7 +128,7 @@ public sealed class StoreServerTest : IDisposable
         Assert.Equal("Zítra 14:00", row.Date);
 
         // Edited on one, edited on the other
-        var form = R.ItemForm(b.Cache.Items[id], "cs") with { Title = "Konzultace – B-201", Notes = "vzít výkresy" };
+        var form = R.ItemForm(b.Cache.Items[id]) with { Title = "Konzultace – B-201", Notes = "vzít výkresy" };
         b.EditItem(id, form);
         await b.RefreshAsync();
         await a.RefreshAsync();
@@ -183,7 +183,7 @@ public sealed class StoreServerTest : IDisposable
         var id = a.Add(R.BuildFields("Nákup", Today(1), -1, "none"));
         await a.RefreshAsync();
         // A title longer than the server takes: refused, and the item stays as the server has it
-        a.EditItem(id, R.ItemForm(a.Cache.Items[id], "cs") with { Title = new string('x', 600) });
+        a.EditItem(id, R.ItemForm(a.Cache.Items[id]) with { Title = new string('x', 600) });
         await a.RefreshAsync();
         Assert.Empty(a.Outbox);
         Assert.Equal("Nákup", J.Text(a.Cache.Items[id]["title"]));
@@ -206,6 +206,47 @@ public sealed class StoreServerTest : IDisposable
         var b = NewStore("b");
         await b.RefreshAsync();
         Assert.DoesNotContain(b.Rows, r => r.TaskId == id);  // the series is done: nothing left to show
+    });
+
+    [Fact]
+    public void ATickAndADeleteAreTakenBack() => OneThread.Run(async () =>
+    {
+        if (string.IsNullOrEmpty(Bin))
+            return;
+        var a = NewStore("a");
+        var b = NewStore("b");
+        var fields = R.BuildFields("Každý den", Today(), -1, "none");
+        fields["rrule"] = "FREQ=DAILY;COUNT=5";
+        var id = a.Add(fields);
+        await a.RefreshAsync();
+
+        // Also once the server has it
+        await a.CompleteAsync(id, delayMs: 0);
+        await a.RefreshAsync();
+        Assert.StartsWith("Dokončeno: Každý den · Další termín: ", a.UndoText);
+        a.TakeBack();
+        Assert.Equal("", a.UndoText);
+        Assert.Equal(Today(), J.Text(a.Cache.Items[id]["start"]));
+        await a.RefreshAsync();
+        a.DeleteItem(id);
+        await a.RefreshAsync();
+        Assert.Equal("Smazáno: Každý den", a.UndoText);
+        a.TakeBack();
+        await a.RefreshAsync();
+        await b.RefreshAsync();
+        Assert.Equal(Today(), J.Text(b.Cache.Items[id]["start"]));
+        Assert.Equal("FREQ=DAILY;COUNT=5", J.Text(b.Cache.Items[id]["rrule"]));
+
+        // Changed elsewhere in the meantime: nothing is taken back
+        await a.CompleteAsync(id, delayMs: 0);
+        await a.RefreshAsync();
+        await b.RefreshAsync();
+        b.EditItem(id, R.ItemForm(b.Cache.Items[id]) with { Title = "Jinak" });
+        await b.RefreshAsync();
+        await a.RefreshAsync();
+        a.TakeBack();
+        await a.RefreshAsync();
+        Assert.Equal("Jinak", J.Text(a.Cache.Items[id]["title"]));
     });
 
     [Fact]

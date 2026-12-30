@@ -13,3 +13,4 @@ ScrollBar 3.0 ScrollBar.qml
 MenuSeparator 3.0 MenuSeparator.qml
 Switch 3.0 Switch.qml
 TextArea 3.0 TextArea.qml
+RadioButton 3.0 RadioButton.qml
