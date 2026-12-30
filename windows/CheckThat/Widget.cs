@@ -140,6 +140,7 @@ sealed class Widget
         if (dialogOpen)
             return null;
         dialogOpen = true;
+        window.Holding = true;
         try
         {
             var picker = new Windows.Storage.Pickers.FileOpenPicker();
@@ -149,6 +150,7 @@ sealed class Widget
         }
         finally
         {
+            window.Holding = false;
             dialogOpen = false;
         }
     }

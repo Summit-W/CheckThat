@@ -397,7 +397,11 @@ export class Store {
             this.rebuild(true);
             done(null);
             this.refresh();  // (its events)
-        }, done, {type, slow: true});
+        }, problem => {
+            done(problem);
+            if (problem.status === 0)
+                this.refresh();  // (the server may have taken it all the same)
+        }, {type, slow: true});
     }
 
     addCalendar(form, file, done) {
@@ -440,7 +444,8 @@ export class Store {
         };
         order(ids);
         this._sendCalendar('PUT', '/order', {ids}, problem => {
-            if (problem)
+            // Not over a newer order
+            if (problem && Logic.managedCalendars(this.cache.calendars).map(calendar => calendar.id).join() === ids.join())
                 order(before);
             done(problem);
         });
@@ -473,8 +478,13 @@ export class Store {
             this._slowSession ??= new Soup.Session({timeout: SLOW_TIMEOUT});
         (slow ? this._slowSession : this._session).send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
             this._cancellables.delete(cancellable);
-            if (this._destroyed || round !== this._round)
+            if (this._destroyed)
                 return;
+            if (round !== this._round) {
+                if (slow)
+                    failed({status: 0, text: ''});  // (a form waits for it)
+                return;
+            }
             let bytes;
             try {
                 bytes = session.send_and_read_finish(result);

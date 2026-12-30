@@ -249,12 +249,16 @@ sealed class CalendarsView : Grid
         }
         handle.ManipulationCompleted += (_, _) => End();
         handle.PointerReleased += (_, _) => DispatcherQueue.TryEnqueue(End);  // (a press without a move)
+        handle.PointerCanceled += (_, _) => DispatcherQueue.TryEnqueue(End);
+        handle.Unloaded += (_, _) => dragged = dragged == row ? null : dragged;
     }
 
     async void Move(string id, int to)
     {
         if (Rules.MovedCalendar(store.Cache.Calendars, id, to) is { } ids)
             Failed(await store.OrderCalendarsAsync(ids));
+        else
+            Refresh();  // (what changed during the drag)
     }
 
     void Failed(Store.Problem? refused)
@@ -352,7 +356,8 @@ sealed class CalendarsView : Grid
                     if (e.Key != VirtualKey.Enter)
                         return;
                     e.Handled = true;
-                    _ = SaveAsync();
+                    if (!asking)
+                        _ = SaveAsync();
                 };
 
             var sample = new Grid { ColumnSpacing = 10, Padding = new Thickness(10, 8, 10, 8), CornerRadius = new CornerRadius(4), Background = Ui.Hover };

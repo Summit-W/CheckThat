@@ -17,6 +17,10 @@ export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CA
 export XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=X-Cinnamon
 mkdir -p "$XDG_CONFIG_HOME/checkthat"
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+# The probe is the desktop portal here: the real one must not start and take its name first
+mkdir -p "$XDG_DATA_HOME/dbus-1/services"
+printf '[D-BUS Service]\nName=org.freedesktop.portal.Desktop\nExec=/bin/false\n' \
+    > "$XDG_DATA_HOME/dbus-1/services/org.freedesktop.portal.Desktop.service"
 printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_DESKTOP=cinnamon\n' \
     "$CHECKTHAT_URL" "$CHECKTHAT_TOKEN" > "$XDG_CONFIG_HOME/checkthat/desktop.env"
 

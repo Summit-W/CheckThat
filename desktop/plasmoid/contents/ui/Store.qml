@@ -441,7 +441,11 @@ Item {
             calendarsChanged()
             done(null)
             refresh()  // (its events)
-        }, done, options || { timeout: 45000 })
+        }, function (problem) {
+            done(problem)
+            if (problem.status === 0)
+                refresh()  // (the server may have taken it all the same)
+        }, options || { timeout: 45000 })
     }
 
     function calendarsChanged() {
@@ -485,7 +489,8 @@ Item {
         cache.calendars = Logic.withOrder(cache.calendars, ids)
         calendarsChanged()
         sendCalendar("PUT", "/order", { ids: ids }, function (problem) {
-            if (problem) {
+            // Not over a newer order
+            if (problem && Logic.managedCalendars(cache.calendars).map(calendar => calendar.id).join() === ids.join()) {
                 cache.calendars = Logic.withOrder(cache.calendars, before)
                 calendarsChanged()
             }

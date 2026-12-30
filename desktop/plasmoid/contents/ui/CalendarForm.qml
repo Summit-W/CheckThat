@@ -37,7 +37,19 @@ FocusScope {
             close()
     }
 
+    property int turn: 0                 // grows with each opening: a late answer isn't for the next form
+
+    // Another server: its calendars are others
+    Connections {
+        target: page.store
+        function onRoundChanged() {
+            if (page.shown)
+                page.close()
+        }
+    }
+
     function show(id) {
+        turn++
         form = Logic.calendarForm(store.cache.calendars, id)
         urlField.text = form.url
         nameField.text = form.name
@@ -65,12 +77,11 @@ FocusScope {
 
     // after(): when the server took it
     function send(call, after) {
-        var sent = form
+        var mine = turn
         busy = true
         problem = { field: "", text: "" }
         call(function (refused) {
-            // (the form may show another calendar by now, or be closed)
-            if (!page.shown || page.form.id !== sent.id)
+            if (!page.shown || page.turn !== mine)
                 return
             page.busy = false
             if (refused)
@@ -81,7 +92,7 @@ FocusScope {
     }
 
     function accept() {
-        if (!ready)
+        if (!ready || asking !== "")
             return
         if (isNew) {
             send(done => store.addCalendar(form, file, done), close)

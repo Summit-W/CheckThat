@@ -406,7 +406,7 @@ export function calendarPage(lang, store, id, pick, onClose) {
     }
 
     function save() {
-        if (busy || !Logic.calendarFormReady(form))
+        if (busy || asking || !Logic.calendarFormReady(form))
             return;
         if (!id) {
             send(done => store.addCalendar(form, file, done), onClose);

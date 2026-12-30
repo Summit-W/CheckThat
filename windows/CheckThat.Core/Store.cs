@@ -517,6 +517,8 @@ public sealed class Store : IDisposable
     /// <summary>Hidden everywhere, from an event's detail: the same as its switch turned off.</summary>
     public async Task HideCalendarAsync(string id)
     {
+        if (!Cache.Calendars.ContainsKey(id))
+            return;
         if (await SetCalendarShownAsync(id, false) is { } problem)
             ShowNotice(Texts.T(Lang, "hide_failed", "error", Rules.CalendarProblem(problem.Status, problem.Text, problem.Code, Lang).Text));
     }
@@ -532,6 +534,8 @@ public sealed class Store : IDisposable
         }
         catch (Problem problem)
         {
+            if (problem.Status == 0)
+                _ = RefreshAsync();  // (the server may have taken it all the same)
             return problem;
         }
         if (url != ServerUrl)
@@ -573,7 +577,8 @@ public sealed class Store : IDisposable
     /// <summary>Shown at once; back in the old order when the server doesn't take it.</summary>
     public async Task<Problem?> OrderCalendarsAsync(List<string> ids)
     {
-        var before = Rules.ManagedCalendars(Cache.Calendars).Select(c => J.Text(c["id"])).ToList();
+        List<string> Now() => Rules.ManagedCalendars(Cache.Calendars).Select(c => J.Text(c["id"])).ToList();
+        var before = Now();
         void Order(List<string> to)
         {
             foreach (var (id, calendar) in Cache.Calendars)
@@ -584,7 +589,7 @@ public sealed class Store : IDisposable
         }
         Order(ids);
         var problem = await SendCalendarAsync(HttpMethod.Put, "/order", new JsonObject { ["ids"] = new JsonArray(ids.Select(id => (JsonNode)id).ToArray()) });
-        if (problem != null)
+        if (problem != null && Now().SequenceEqual(ids))  // (not over a newer order)
             Order(before);
         return problem;
     }
