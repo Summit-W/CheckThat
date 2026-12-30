@@ -83,6 +83,15 @@ class SharedCasesTest {
         },
         "formWithAllDay" to { a -> form(draft(a[0]).withAllDay(a[1].jsonPrimitive.content == "true", local(a[2]))) },
         "formWithEnd" to { a -> form(draft(a[0]).withEnd(a[1].jsonPrimitive.content == "true")) },
+        // A new item: the dates follow the text until one is picked by hand
+        "newForm" to { a -> lang(a[3]); dates(Draft(defaultDay = day(a[1])).withText(a[0].strOrNull()!!, local(a[2]))) },
+        "formWithText" to { a ->
+            lang(a[3])
+            val f = a[0].jsonObject
+            val manual = f["manual"]!!.jsonPrimitive.content == "true"
+            dates(draft(f).copy(manual = manual, defaultDay = day(f["defaultDay"]!!)).withText(a[1].strOrNull()!!, local(a[2])))
+        },
+        "typedTitle" to { a -> lang(a[2]); str(Draft().withText(a[0].strOrNull()!!, local(a[1])).title) },
         "formProblem" to { a ->
             str(when (draft(a[0]).problem(zone)) { null -> ""; T.endBeforeStart -> "end"; else -> "title" })
         },
@@ -160,11 +169,12 @@ class SharedCasesTest {
      *  rows in Room). A function in the cases on neither list fails the test, so a new shared
      *  rule can't be left out unnoticed. */
     private val desktopOnly = setOf(
-        "applyLocal", "brings", "buildFields", "calendarsToFetch", "countdownDayLabel", "countdownFields",
+        "applyLocal", "brings", "buildFields", "calendarsToFetch", "canUndo", "countdownDayLabel", "countdownFields",
         "countdownForm", "countdownRows", "countdownsToday", "dayForClock", "deletedVersion", "editedCountdown",
         "editedItem", "eventDetail", "forServer", "groupCounts", "groupOf", "itemForm", "keptEvents", "listRows",
-        "mergeChanges", "parseClock", "pickedLabel", "quickDays", "reminderLabel", "reminderOptions", "repeatLabel",
-        "restart", "shortLabel", "sinceOf", "summary", "t", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows",
+        "mergeChanges", "newFields", "panelRule", "panelWith", "panelWithWeekday", "parseClock", "pickedLabel", "recognizedLabel",
+        "reminderChoices", "reminderLabel", "reminderOptions", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
+        "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows",
     )
 
     @Test fun sameAnswersAsLogicJs() {
@@ -179,7 +189,7 @@ class SharedCasesTest {
             if (got == SKIP) continue
             // Of a form only what both sides have
             val expected = clean(case.jsonObject["result"]!!).let { e ->
-                if (fn.startsWith("formWith")) JsonObject(e.jsonObject.filterKeys { it in (got as? JsonObject).orEmpty() }) else e
+                if (fn.startsWith("formWith") || fn == "newForm") JsonObject(e.jsonObject.filterKeys { it in (got as? JsonObject).orEmpty() }) else e
             }
             checked++
             if (got != expected) failures += "$fn$args\n  logic.js: $expected\n  Android:  $got"
@@ -209,10 +219,11 @@ class SharedCasesTest {
         )
     }
 
-    private fun form(d: Draft) = buildJsonObject {
+    private fun form(d: Draft) = JsonObject(dates(d) + ("rrule" to str(d.rrule.orEmpty())))
+
+    private fun dates(d: Draft) = buildJsonObject {
         put("day", str(d.day?.toString().orEmpty())); put("minutes", minutes(d.time.takeIf { !d.allDay }))
         end(d.endDay.takeIf { d.hasEnd }, d.endTime.takeIf { !d.allDay }).forEach { (key, value) -> put(key, value) }
-        put("rrule", str(d.rrule.orEmpty()))
     }
 
     private fun itemsOf(json: JsonElement) = json.jsonObject.values.map { item(it) }

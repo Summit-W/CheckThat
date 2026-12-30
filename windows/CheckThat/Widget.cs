@@ -153,11 +153,21 @@ sealed class Widget
     {
         if (!Store.Cache.Items.TryGetValue(id, out var item))
             return;
-        var (answer, form) = await Dialogs.EditTaskAsync(xamlRoot, Lang, Rules.ItemForm(item, Lang));
+        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, Rules.ItemForm(item), isNew: false);
         if (answer == Dialogs.TaskAnswer.Save)
             Store.EditItem(id, form);
         else if (answer == Dialogs.TaskAnswer.Delete)
             Store.DeleteItem(id);
+    });
+
+    /// <summary>The form of a new task with the text typed in the add field; <paramref name="added"/> once it is saved.</summary>
+    public Task OpenNewTaskAsync(string text, Action added) => WithDialog(async xamlRoot =>
+    {
+        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, Rules.NewForm(text, "", DateTimeOffset.Now, Lang), isNew: true);
+        if (answer != Dialogs.TaskAnswer.Save)
+            return;
+        Store.Add(Rules.NewFields(form, null, DateTimeOffset.Now, Lang));
+        added();
     });
 
     public Task OpenCountdownAsync(string? id, string name, Action? added) => WithDialog(async xamlRoot =>

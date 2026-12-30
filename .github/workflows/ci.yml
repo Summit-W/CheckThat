@@ -369,7 +369,7 @@ jobs:
           # What it looks like (Windows Server, no acrylic): its window into the artifact, even
           # though it sits under the runner's console
           # (in Windows PowerShell, whose .NET Framework has System.Drawing at hand)
-          powershell.exe -NoProfile -Command {
+          $shot = {
           param($id, $file)
           Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
           using System; using System.Drawing; using System.Runtime.InteropServices;
@@ -395,7 +395,55 @@ jobs:
           }
           '@
           [Shot]::Take($id, $file)
-          } -args $widget.Id, "$PWD\dist\screen.png"
+          }
+          function Shot($name) { powershell.exe -NoProfile -Command $shot -args $widget.Id, "$PWD\dist\$name.png" }
+          Shot 'screen'
+          # A person's way through the settings, a new task with a repeat, and undo, by the
+          # names a screen reader gets (UI Automation)
+          $act = {
+          param($id, $steps)
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $of = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $id)
+          function Find($name) {
+            foreach ($try in 1..20) {
+              foreach ($e in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $of)) {
+                foreach ($x in $e.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
+                  if ($x.Current.Name -like $name -and $x.Current.IsEnabled -and $x.GetSupportedPatterns().Count) { return $x }
+                }
+              }
+              Start-Sleep -Milliseconds 250
+            }
+            throw "nothing is called '$name'"
+          }
+          foreach ($step in $steps) {
+            $what, $name, $value = $step -split '\|'
+            $x = Find $name
+            switch ($what) {
+              'press' { $x.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+              'tick' { $x.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+              'pick' { $x.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+              'type' { $x.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($value) }
+              'see' { "sees: $($x.Current.Name)" }
+            }
+            Start-Sleep -Milliseconds 700
+          }
+          }
+          function Act { powershell.exe -NoProfile -Command $act -args $widget.Id, $args; if ($LASTEXITCODE -ne 0) { throw "the widget: $args" } }
+          Act 'press|Settings' 'see|Sync: Synced *'
+          Shot 'settings'
+          Act 'press|Back' 'type|Add a task?|Rehearsal tomorrow 18:00' 'press|Add a task' 'press|End: Add'
+          Shot 'form'
+          Act 'press|Repeat: Never' 'pick|Weekly'
+          Shot 'repeat'
+          Act 'press|OK' 'see|Repeat: Weekly' 'press|Save'
+          Start-Sleep 2
+          $rehearsal = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.items.Values | Where-Object title -eq 'Rehearsal'
+          if ($rehearsal.rrule -ne 'FREQ=WEEKLY' -or -not $rehearsal.end) { throw "the new task: $($rehearsal | ConvertTo-Json)" }
+          Act 'tick|Mark as done: Weekend shopping' 'see|Undo'
+          Shot 'undo'
+          Act 'press|Undo' 'see|Mark as done: Weekend shopping'
+          if (Test-Path "$home_\crash.log") { Get-Content "$home_\crash.log"; throw 'crash.log' }
           Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
 
       - uses: actions/upload-artifact@v7
@@ -404,7 +452,7 @@ jobs:
           name: windows
           path: |
             dist/checkthat-windows.zip
-            dist/screen.png
+            dist/*.png
           if-no-files-found: ignore
 
   android:

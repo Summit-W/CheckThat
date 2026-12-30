@@ -50,7 +50,7 @@ class NewItemTypingTest {
             CheckThatTheme(SampleColors) { NewItemContent(draft, onDraft = { draft = it }, onCancel = {}, onSave = {}) }
         }
         compose.onAllNodesWithText("Konec opakování").assertCountEquals(0)
-        compose.onNodeWithText("Opakovat").performScrollTo().performClick()
+        compose.onNodeWithText("Opakování").performScrollTo().performClick()
         compose.onNodeWithText("Týdně").performClick()
         compose.onNodeWithText("Konec opakování").performScrollTo().performClick()
         compose.onNodeWithText("Počet opakování").performClick()
@@ -60,7 +60,7 @@ class NewItemTypingTest {
         assertEquals("FREQ=WEEKLY;COUNT=4", draft.rrule)
         compose.onNodeWithText("ještě 4×").assertExists()
         // Another repeat keeps the end; 'never' takes it away
-        compose.onNodeWithText("Opakovat").performScrollTo().performClick()
+        compose.onNodeWithText("Opakování").performScrollTo().performClick()
         compose.onNodeWithText("Měsíčně").performClick()
         assertEquals("FREQ=MONTHLY;COUNT=4", draft.rrule)
         compose.onNodeWithText("Konec opakování").performScrollTo().performClick()

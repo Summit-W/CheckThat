@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Shapes;
 namespace CheckThat;
 
 /// <summary>
-/// The windows inside the widget (ContentDialog): editing a task, adding and editing a
+/// The windows inside the widget (ContentDialog): the form of a task with its repeat, adding and editing a
 /// countdown, the read-only detail of a background event, and the settings.
 /// </summary>
 static class Dialogs
@@ -36,79 +36,134 @@ static class Dialogs
 
     public enum TaskAnswer { Cancel, Save, Delete }
 
-    /// <summary>Title, date, time, reminder, notes; repeat is only shown (set on the phone).</summary>
-    public static async Task<(TaskAnswer Answer, ItemForm Form)> EditTaskAsync(XamlRoot root, string lang, ItemForm form)
+    /// <summary>The whole form, the same for a new task and for editing: title, all day, start, end, repeat,
+    /// reminder, note. A new task's dates follow the text of its title until one is picked here (as in the app).
+    /// The repeat takes the form's place in the same window; Esc there goes back to the form.</summary>
+    public static async Task<(TaskAnswer Answer, ItemForm Form)> TaskAsync(XamlRoot root, Rules rules, string lang, ItemForm first, bool isNew)
     {
-        var dialog = Dialog(root, Texts.T(lang, "edit_task"), lang);
-        dialog.PrimaryButtonText = Texts.T(lang, "save");
-        dialog.SecondaryButtonText = Texts.T(lang, "delete");
+        var form = first;
+        var dialog = Dialog(root, "", lang);
+        RepeatPage? repeating = null;
 
         var title = new TextBox { Text = form.Title, PlaceholderText = Texts.T(lang, "name"), MaxLength = 500 };
-        var date = new CalendarDatePicker
-        {
-            Header = Texts.T(lang, "date"),
-            PlaceholderText = Texts.T(lang, "no_date"),
-            FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
-            Language = Texts.Tag(lang),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Date = form.Day != "" ? new DateTimeOffset(Rules.ParseDay(form.Day)) : null
-        };
+        var recognized = Ui.Text("", 12, Ui.Tertiary);
+        var allDay = new ToggleSwitch { Header = Ui.Capitalized(Texts.T(lang, "all_day")) };
+        var start = new MomentChooser(lang, Texts.T(lang, "start"), removable: false);
         var noDate = new HyperlinkButton { Content = Texts.T(lang, "no_date"), Padding = new Thickness(0) };
-        var time = new TimeChooser(lang, Texts.T(lang, "time")) { Minutes = form.Minutes };
+        var addEnd = new Ui.SettingRow(Texts.T(lang, "end")) { Padding = new Thickness(0, 6, 0, 6) };
+        var end = new MomentChooser(lang, Texts.T(lang, "end"), removable: true);
+        var problem = Ui.Text(Texts.T(lang, "end_before_start"), 12, Ui.Critical);
+        var repeat = new Ui.SettingRow(Texts.T(lang, "repeat")) { Padding = new Thickness(0, 6, 0, 6) };
         var reminder = new ReminderChooser(lang);
         var notes = new TextBox
         {
-            Header = Texts.T(lang, "notes"),
+            Header = Texts.T(lang, "note"),
             Text = form.Notes,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 72,
             MaxHeight = 160
         };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 260 };
+        foreach (var part in new UIElement[] { title, recognized, allDay, start, noDate, addEnd, end, problem, repeat, reminder, notes })
+            panel.Children.Add(part);
+        var page = Scroll(panel);
 
-        string Day() => date.Date is { } d ? Rules.IsoDay(d.Date) : "";
-        var key = form.Reminder;
-        void Update()
+        var showing = false;  // (showing a value raises the controls' events too)
+        void Show()
         {
-            var day = Day();
-            var hasTime = day != "" && time.Minutes >= 0;
-            time.Enabled = day != "";
-            var otherFits = form.Reminder == "other" && hasTime == form.Minutes >= 0;
-            key = Rules.FittingReminder(key, hasTime, otherFits);
-            reminder.Show(day != "", hasTime, key, otherFits);
-            noDate.Visibility = day != "" ? Visibility.Visible : Visibility.Collapsed;
+            showing = true;
+            static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            var dated = form.Day != "";
+            var found = isNew ? rules.RecognizedLabel(form.Title, DateTimeOffset.Now, lang) : "";
+            recognized.Text = Texts.T(lang, "recognized") + " " + found;
+            recognized.Visibility = When(found != "");
+            allDay.IsOn = form.Minutes < 0;
+            start.Show(form.Day, form.Minutes);
+            noDate.Visibility = When(dated);
+            var needsDate = Texts.T(lang, "needs_date");
+            addEnd.Visibility = When(form.EndDay == "");
+            addEnd.IsEnabled = repeat.IsEnabled = dated;
+            addEnd.Value = dated ? Texts.T(lang, "add") : needsDate;
+            end.Visibility = When(form.EndDay != "");
+            end.Show(form.EndDay, form.EndMinutes);
+            repeat.Value = dated ? rules.RepeatText(form.Rrule, lang) : needsDate;
+            reminder.Show(form, first);
+            var wrong = Rules.FormProblem(form);
+            problem.Visibility = When(wrong == "end");
+            dialog.IsPrimaryButtonEnabled = repeating != null || wrong == "";
+            showing = false;
         }
-        date.DateChanged += (_, _) => Update();
-        noDate.Click += (_, _) => date.Date = null;
-        time.Changed += Update;
-        reminder.Changed += () => key = reminder.Key;
-        title.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = title.Text.Trim() != "";
-        Update();
 
-        var panel = new StackPanel { Spacing = 12, MinWidth = 260 };
-        panel.Children.Add(title);
-        panel.Children.Add(date);
-        panel.Children.Add(noDate);
-        panel.Children.Add(time);
-        panel.Children.Add(reminder);
-        if (form.Repeat != "")
-            panel.Children.Add(Line(Ui.GlyphRepeat, Texts.T(lang, "repeat") + ": " + form.Repeat));
-        panel.Children.Add(notes);
-        dialog.Content = Scroll(panel);
+        // A change of the dates by hand; from then on the title no longer moves them
+        void Change(ItemForm next)
+        {
+            if (showing)
+                return;
+            form = next with { Manual = true };
+            Show();
+        }
+
+        void ShowForm()
+        {
+            repeating = null;
+            dialog.Title = Texts.T(lang, isNew ? "add_task" : "edit_task");
+            dialog.PrimaryButtonText = Texts.T(lang, "save");
+            dialog.SecondaryButtonText = isNew ? "" : Texts.T(lang, "delete");
+            dialog.Content = page;
+            Show();
+        }
+
+        title.TextChanged += (_, _) =>
+        {
+            if (title.Text == form.Title)
+                return;
+            form = isNew ? rules.FormWithText(form, title.Text, DateTimeOffset.Now, lang) : form with { Title = title.Text };
+            Show();
+        };
+        allDay.Toggled += (_, _) => Change(rules.FormWithAllDay(form, allDay.IsOn, DateTimeOffset.Now));
+        start.DayPicked += day => Change(rules.FormWithStart(form, day, form.Minutes));
+        start.MinutesPicked += minutes => Change(rules.FormWithStart(form, form.Day, minutes));
+        noDate.Click += (_, _) => Change(rules.FormWithStart(form, "", form.Minutes));
+        addEnd.Click += (_, _) => Change(Rules.FormWithEnd(form, true));
+        end.DayPicked += day => Change(day != "" ? form with { EndDay = day } : Rules.FormWithEnd(form, false));
+        end.MinutesPicked += minutes => Change(form with { EndMinutes = minutes });
+        end.Removed += () => Change(Rules.FormWithEnd(form, false));
+        reminder.Picked += key => form = form with { Reminder = key };
+        notes.TextChanged += (_, _) => form = form with { Notes = notes.Text.Replace("\r\n", "\n").Replace('\r', '\n') };
+        repeat.Click += (_, _) =>
+        {
+            repeating = new RepeatPage(rules, lang, form.Rrule, form.Day);
+            dialog.Title = Texts.T(lang, "repeat");
+            dialog.PrimaryButtonText = Texts.T(lang, "ok");
+            dialog.SecondaryButtonText = "";
+            dialog.IsPrimaryButtonEnabled = true;
+            var shown = repeating;
+            shown.Loaded += (_, _) => shown.FocusChoice();
+            dialog.Content = Scroll(shown);
+        };
+        // OK takes the repeat, Cancel and Esc leave it: both only go back to the form
+        dialog.Closing += (_, e) =>
+        {
+            if (repeating == null)
+                return;
+            e.Cancel = true;
+            if (e.Result == ContentDialogResult.Primary)
+                form = form with { Rrule = repeating.Rule };
+            ShowForm();
+            repeat.Focus(FocusState.Programmatic);
+        };
+        dialog.Opened += (_, _) =>
+        {
+            title.Focus(FocusState.Programmatic);
+            title.Select(title.Text.Length, 0);
+        };
+        ShowForm();
 
         var answer = await dialog.ShowAsync();
-        // (the end and the repeat aren't shown: null leaves them to the rules)
-        var edited = new ItemForm
-        {
-            Title = title.Text,
-            Day = Day(),
-            Minutes = Day() != "" ? time.Minutes : -1,
-            Reminder = Day() != "" ? reminder.Key : "none",
-            Notes = notes.Text.Replace("\r\n", "\n").Replace('\r', '\n')
-        };
         return answer switch
         {
-            ContentDialogResult.Primary when edited.Title.Trim() != "" => (TaskAnswer.Save, edited),
+            ContentDialogResult.Primary when Rules.FormProblem(form) == "" => (TaskAnswer.Save, form),
             ContentDialogResult.Secondary => (TaskAnswer.Delete, form),
             _ => (TaskAnswer.Cancel, form)
         };
