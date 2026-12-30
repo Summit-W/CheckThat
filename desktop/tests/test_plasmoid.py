@@ -368,7 +368,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
             names.append(widget.window.activeFocusItem().objectName())
             if names[-1] == "taskRow-a":
                 break
-        self.assertEqual([n for n in names if n], ["countdownsTab", "settingsButton", "quickAddField", "calendarButton", "taskRow-a"])
+        self.assertEqual([n for n in names if n], ["calendarTab", "countdownsTab", "settingsButton", "quickAddField", "calendarButton", "taskRow-a"])
         QTest.keyClick(widget.window, Qt.Key.Key_Return)
         widget.process(0.2)
         self.assertTrue(widget.find("taskDialog").property("visible"))
@@ -440,7 +440,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
                 widget = self.widget(language=lang, size=(240, 240))   # the grid's step above the minimum
                 self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
                 left = right = 0
-                for name in ("tasksTab", "countdownsTab", "settingsButton"):
+                for name in ("tasksTab", "calendarTab", "countdownsTab", "settingsButton"):
                     item = widget.find(name)
                     left = item.mapToScene(QPointF(0, 0)).x()
                     self.assertGreaterEqual(left, right - 0.5, name)   # nothing over the one before
@@ -795,7 +795,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(widget.find("eventTitle").property("text"), "Den otevřených dveří")
         self.assertEqual(widget.find("eventCalendar").property("text"), "Rozvrh · pouze pro čtení")
         self.assertIn("celý den", widget.find("eventWhen").property("text"))
-        self.assertEqual(widget.find("hideCalendar").property("text"), "Skrýt kalendář Rozvrh")
+        self.assertEqual(widget.find("hideCalendar").property("text"), "Skrýt kalendář")
         self.assertEqual(len(self.on_server()), 1)
         # Hiding is kept on the server, for every device
         QMetaObject.invokeMethod(widget.find("hideCalendar"), "clicked")
@@ -803,6 +803,121 @@ class PlasmoidAgainstServer(unittest.TestCase):
         hidden = self.call_api("GET", "/api/v1/calendars")
         hidden = hidden.get("calendars", hidden) if isinstance(hidden, dict) else hidden
         self.assertTrue(next(c for c in hidden if c["id"] == calendar["id"])["hidden"])
+        self.assertNoWarnings(widget)
+
+    # ── the calendar ────────────────────────────────────────
+
+    def day_rows(self, widget):
+        return json.loads(widget.find("dayPanel").property("content"))
+
+    def click_item(self, widget, item):
+        point = item.mapToScene(QPointF(item.width() / 2, min(item.height() / 2, 12))).toPoint()
+        QTest.mouseClick(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+
+    def open_day(self, widget, day):
+        self.assertTrue(widget.wait(lambda: self.item_named(widget.window.contentItem(), "day-" + day) is not None))
+        self.click_item(widget, self.item_named(widget.window.contentItem(), "day-" + day))
+        self.assertTrue(widget.wait(lambda: widget.find("dayPanel").property("shownDay") == day))
+        self.assertTrue(widget.wait(lambda: widget.find("daySheet").property("y") < 600 and self.day_rows(widget) is not None))
+
+    def test_a_day_of_the_calendar(self):
+        today = date.today().isoformat()
+        yesterday = (date.today() - timedelta(days=1)).isoformat()
+        self.push({"id": "a", "title": "Zkouška", "start": today, "all_day": True},
+                  {"id": "r", "title": "Trénink", "start": today, "all_day": True, "rrule": "FREQ=DAILY"},
+                  {"id": "d", "title": "Hotový", "start": today, "all_day": True, "done_at": yesterday + "T10:00:00Z"})
+        widget = self.widget(view="calendar", size=(380, 660))
+        self.assertTrue(widget.wait(lambda: self.item_named(widget.window.contentItem(), "bar-a") is not None))
+        self.open_day(widget, today)
+        self.assertTrue(widget.find("dayAdd").property("placeholder").startswith("Přidat na "))
+        self.assertTrue(widget.wait(lambda: [r["title"] for r in self.day_rows(widget)] == ["Trénink", "Zkouška", "Hotový"]))
+        self.assertEqual(self.day_rows(widget)[-1]["date"], "hotovo")
+
+        # The finished one is not finished after all; the other one is
+        rows = lambda: {r["taskId"]: r for r in self.day_rows(widget)}
+        check = lambda id: self.item_named(self.item_named(widget.find("dayList"), "taskRow-" + id), "check")
+        QTest.qWait(300)
+        self.click_item(widget, check("d"))
+        self.assertTrue(widget.wait(lambda: not rows()["d"]["done"]))
+        self.click_item(widget, check("a"))
+        self.assertTrue(widget.wait(lambda: rows()["a"]["done"]))
+        self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is not None and self.on_server()["d"]["done_at"] is None))
+        widget.call(widget.store, "takeBack")
+        self.assertTrue(widget.wait(lambda: not rows()["a"]["done"]))
+
+        # What is typed here belongs to this day, a day in the text goes first
+        field = self.item_named(widget.find("dayAdd"), "quickAddField")
+        field.setProperty("text", "Zubař 9:00")
+        widget.call(widget.find("dayAdd"), "submit")
+        field.setProperty("text", "Nákup zítra")
+        widget.call(widget.find("dayAdd"), "submit")
+        self.assertTrue(widget.wait(lambda: len(self.on_server()) == 5))
+        starts = {i["title"]: i["start"][:10] for i in self.on_server().values()}
+        self.assertEqual((starts["Zubař"], starts["Nákup"]), (today, (date.today() + timedelta(days=1)).isoformat()))
+
+        # Esc closes the day, the keyboard stays in the month
+        field.forceActiveFocus()
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        self.assertTrue(widget.wait(lambda: not widget.find("dayPanel").property("visible")))
+        self.assertTrue(widget.find("monthGrid").property("activeFocus"))
+        self.assertNoWarnings(widget)
+
+    def test_only_the_next_occurrence_can_be_ticked(self):
+        monday = date.today() - timedelta(days=date.today().weekday())
+        start, later = monday.isoformat(), (monday + timedelta(days=1)).isoformat()
+        self.push({"id": "r", "title": "Trénink", "start": start, "all_day": True, "rrule": "FREQ=DAILY"})
+        widget = self.widget(view="calendar", size=(380, 660))
+        self.assertTrue(widget.wait(lambda: self.item_named(widget.window.contentItem(), "bar-r") is not None))
+        self.open_day(widget, later)
+        self.assertTrue(widget.wait(lambda: len(self.day_rows(widget)) == 1))
+        self.assertFalse(self.day_rows(widget)[0]["canTick"])
+        QTest.qWait(300)
+        self.click_item(widget, self.item_named(self.item_named(widget.find("dayList"), "taskRow-r"), "check"))
+        QTest.qWait(500)
+        self.assertEqual(self.on_server()["r"]["start"], start)
+
+    def test_the_month_from_the_keyboard_and_the_wheel(self):
+        widget = self.widget(view="calendar", size=(380, 660))
+        page = widget.find("calendarPage")
+        widget.find("monthGrid").forceActiveFocus()
+        first = (page.property("year"), page.property("month"))
+        QTest.keyClick(widget.window, Qt.Key.Key_PageDown)
+        self.assertNotEqual((page.property("year"), page.property("month")), first)
+        QMetaObject.invokeMethod(widget.find("monthTitle"), "clicked")
+        self.assertEqual((page.property("year"), page.property("month")), first)
+        self.assertEqual(page.property("cursor"), date.today().isoformat())
+        QTest.keyClick(widget.window, Qt.Key.Key_Right)
+        QTest.keyClick(widget.window, Qt.Key.Key_Return)
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
+        self.assertTrue(widget.wait(lambda: widget.find("dayPanel").property("shownDay") == tomorrow))
+        self.assertNoWarnings(widget)
+
+    def test_a_small_calendar_has_dots(self):
+        self.push({"id": "a", "title": "A", "start": date.today().isoformat(), "all_day": True})
+        for lang in ("de", "el", "fi"):
+            with self.subTest(lang):
+                widget = self.widget(view="calendar", language=lang, size=(240, 240))
+                page = widget.find("calendarPage")
+                self.assertFalse(page.property("titles"))
+                self.assertGreater(widget.find("monthGrid").property("height"), 90)
+                self.assertLessEqual(widget.find("nextMonth").mapToScene(QPointF(0, 0)).x(), 240)
+                self.assertNoWarnings(widget)
+                # Larger, and the titles are there
+                widget.window.resize(380, 660)
+                self.assertTrue(widget.wait(lambda: page.property("titles")))
+
+    def test_a_task_from_an_event(self):
+        self.add_calendar("Rozvrh", self.calendar_ics())
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Den otevřených dveří"]))
+        widget.call(widget.window.findChild(QObject, "fullView"), "openEvent", widget.rows()[0]["taskId"])
+        self.assertTrue(widget.find("eventLocation") is not None)
+        QMetaObject.invokeMethod(widget.find("createTask"), "clicked")
+        self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "taskDialog") is not None))
+        widget.call(widget.find("taskDialog"), "accept")
+        self.assertTrue(widget.wait(lambda: len(self.on_server()) == 1))
+        made = next(iter(self.on_server().values()))
+        self.assertEqual((made["title"], made["start"]), ("Den otevřených dveří", (date.today() + timedelta(days=1)).isoformat()))
         self.assertNoWarnings(widget)
 
     def test_background_calendars_can_be_switched_off_and_follow_the_server(self):

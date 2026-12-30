@@ -11,6 +11,7 @@ var TEXTS = {
     en: {
         title: "Tasks",
         add_placeholder: "Add a task…",
+        add_on: ["Add a task for Monday {d} {monthOf}…","Add a task for Tuesday {d} {monthOf}…","Add a task for Wednesday {d} {monthOf}…","Add a task for Thursday {d} {monthOf}…","Add a task for Friday {d} {monthOf}…","Add a task for Saturday {d} {monthOf}…","Add a task for Sunday {d} {monthOf}…"],
         date: "Date",
         time: "Time",
         reminder: "Reminder",
@@ -92,7 +93,7 @@ var TEXTS = {
         untitled: "untitled",
         all_day: "all day",
         read_only: "{calendar} · read-only",
-        hide_calendar: "Hide calendar {name}",
+        place: "Location",
         hide_failed: "The calendar could not be hidden: {error}",
         close: "Close",
         settings: "Settings",
@@ -132,6 +133,12 @@ var TEXTS = {
         sync: "Sync",
         syncing: "Syncing…",
         synced: "Synced",
+        title_calendar: "Calendar",
+        nothing_planned: "No planned items",
+        done_lower: "done",
+        over: "over",
+        create_task: "Create as a task",
+        hide_calendar: "Hide calendar",
         times_more: "{n}× more",
         after_interval: "",
         every_DAILY: "Every",
@@ -162,6 +169,7 @@ var TEXTS = {
     cs: {
         title: "Úkoly",
         add_placeholder: "Přidat úkol…",
+        add_on: ["Přidat na pondělí {d}. {monthOf}…","Přidat na úterý {d}. {monthOf}…","Přidat na středu {d}. {monthOf}…","Přidat na čtvrtek {d}. {monthOf}…","Přidat na pátek {d}. {monthOf}…","Přidat na sobotu {d}. {monthOf}…","Přidat na neděli {d}. {monthOf}…"],
         date: "Datum",
         time: "Čas",
         reminder: "Připomínka",
@@ -243,7 +251,7 @@ var TEXTS = {
         untitled: "bez názvu",
         all_day: "celý den",
         read_only: "{calendar} · pouze pro čtení",
-        hide_calendar: "Skrýt kalendář {name}",
+        place: "Místo",
         hide_failed: "Kalendář se nepodařilo skrýt: {error}",
         close: "Zavřít",
         settings: "Nastavení",
@@ -283,6 +291,12 @@ var TEXTS = {
         sync: "Synchronizovat",
         syncing: "Probíhá synchronizace…",
         synced: "Synchronizováno",
+        title_calendar: "Kalendář",
+        nothing_planned: "Žádné naplánované položky",
+        done_lower: "hotovo",
+        over: "proběhlo",
+        create_task: "Vytvořit jako úkol",
+        hide_calendar: "Skrýt kalendář",
         times_more: "ještě {n}×",
         after_interval: ".",
         every_DAILY: "Každý",
@@ -313,6 +327,7 @@ var TEXTS = {
     de: {
         title: "Aufgaben",
         add_placeholder: "Aufgabe hinzufügen…",
+        add_on: ["Hinzufügen für Montag, {d}. {monthOf}…","Hinzufügen für Dienstag, {d}. {monthOf}…","Hinzufügen für Mittwoch, {d}. {monthOf}…","Hinzufügen für Donnerstag, {d}. {monthOf}…","Hinzufügen für Freitag, {d}. {monthOf}…","Hinzufügen für Samstag, {d}. {monthOf}…","Hinzufügen für Sonntag, {d}. {monthOf}…"],
         date: "Datum",
         time: "Uhrzeit",
         reminder: "Erinnerung",
@@ -394,7 +409,7 @@ var TEXTS = {
         untitled: "ohne Titel",
         all_day: "ganztägig",
         read_only: "{calendar} · schreibgeschützt",
-        hide_calendar: "Kalender {name} ausblenden",
+        place: "Ort",
         hide_failed: "Der Kalender ließ sich nicht ausblenden: {error}",
         close: "Schließen",
         settings: "Einstellungen",
@@ -434,6 +449,12 @@ var TEXTS = {
         sync: "Synchronisieren",
         syncing: "Wird synchronisiert…",
         synced: "Synchronisiert",
+        title_calendar: "Kalender",
+        nothing_planned: "Nichts geplant",
+        done_lower: "erledigt",
+        over: "vorbei",
+        create_task: "Als Aufgabe erstellen",
+        hide_calendar: "Kalender ausblenden",
         times_more: "noch {n}×",
         after_interval: "",
         every_DAILY: "Alle",
@@ -464,6 +485,7 @@ var TEXTS = {
     fr: {
         title: "Tâches",
         add_placeholder: "Ajouter une tâche…",
+        add_on: ["Ajouter pour le lundi {d} {monthOf}…","Ajouter pour le mardi {d} {monthOf}…","Ajouter pour le mercredi {d} {monthOf}…","Ajouter pour le jeudi {d} {monthOf}…","Ajouter pour le vendredi {d} {monthOf}…","Ajouter pour le samedi {d} {monthOf}…","Ajouter pour le dimanche {d} {monthOf}…"],
         date: "Date",
         time: "Heure",
         reminder: "Rappel",
@@ -545,7 +567,7 @@ var TEXTS = {
         untitled: "sans titre",
         all_day: "toute la journée",
         read_only: "{calendar} · lecture seule",
-        hide_calendar: "Masquer le calendrier {name}",
+        place: "Lieu",
         hide_failed: "Impossible de masquer le calendrier : {error}",
         close: "Fermer",
         settings: "Paramètres",
@@ -585,6 +607,12 @@ var TEXTS = {
         sync: "Synchroniser",
         syncing: "Synchronisation…",
         synced: "Synchronisé",
+        title_calendar: "Calendrier",
+        nothing_planned: "Rien de prévu",
+        done_lower: "terminé",
+        over: "passé",
+        create_task: "Créer comme tâche",
+        hide_calendar: "Masquer le calendrier",
         times_more: "encore {n} fois",
         after_interval: "",
         every_DAILY: {"one":"Chaque","other":"Tous les"},
@@ -615,6 +643,7 @@ var TEXTS = {
     es: {
         title: "Tareas",
         add_placeholder: "Añadir una tarea…",
+        add_on: ["Añadir para el lunes, {d} de {monthOf}…","Añadir para el martes, {d} de {monthOf}…","Añadir para el miércoles, {d} de {monthOf}…","Añadir para el jueves, {d} de {monthOf}…","Añadir para el viernes, {d} de {monthOf}…","Añadir para el sábado, {d} de {monthOf}…","Añadir para el domingo, {d} de {monthOf}…"],
         date: "Fecha",
         time: "Hora",
         reminder: "Recordatorio",
@@ -696,7 +725,7 @@ var TEXTS = {
         untitled: "sin título",
         all_day: "todo el día",
         read_only: "{calendar} · solo lectura",
-        hide_calendar: "Ocultar el calendario {name}",
+        place: "Lugar",
         hide_failed: "No se ha podido ocultar el calendario: {error}",
         close: "Cerrar",
         settings: "Ajustes",
@@ -736,6 +765,12 @@ var TEXTS = {
         sync: "Sincronizar",
         syncing: "Sincronizando…",
         synced: "Sincronizado",
+        title_calendar: "Calendario",
+        nothing_planned: "Nada programado",
+        done_lower: "hecha",
+        over: "terminado",
+        create_task: "Crear como tarea",
+        hide_calendar: "Ocultar el calendario",
         times_more: "{n} veces más",
         after_interval: "",
         every_DAILY: "Cada",
@@ -766,6 +801,7 @@ var TEXTS = {
     it: {
         title: "Attività",
         add_placeholder: "Aggiungi un’attività…",
+        add_on: ["Aggiungi per lunedì {d} {monthOf}…","Aggiungi per martedì {d} {monthOf}…","Aggiungi per mercoledì {d} {monthOf}…","Aggiungi per giovedì {d} {monthOf}…","Aggiungi per venerdì {d} {monthOf}…","Aggiungi per sabato {d} {monthOf}…","Aggiungi per domenica {d} {monthOf}…"],
         date: "Data",
         time: "Ora",
         reminder: "Promemoria",
@@ -847,7 +883,7 @@ var TEXTS = {
         untitled: "senza titolo",
         all_day: "tutto il giorno",
         read_only: "{calendar} · sola lettura",
-        hide_calendar: "Nascondi il calendario {name}",
+        place: "Luogo",
         hide_failed: "Impossibile nascondere il calendario: {error}",
         close: "Chiudi",
         settings: "Impostazioni",
@@ -887,6 +923,12 @@ var TEXTS = {
         sync: "Sincronizza",
         syncing: "Sincronizzazione…",
         synced: "Sincronizzato",
+        title_calendar: "Calendario",
+        nothing_planned: "Niente in programma",
+        done_lower: "completata",
+        over: "concluso",
+        create_task: "Crea come attività",
+        hide_calendar: "Nascondi il calendario",
         times_more: "ancora {n} volte",
         after_interval: "",
         every_DAILY: "Ogni",
@@ -917,6 +959,7 @@ var TEXTS = {
     pt: {
         title: "Tarefas",
         add_placeholder: "Adicionar uma tarefa…",
+        add_on: ["Adicionar para segunda-feira, {d} de {monthOf}…","Adicionar para terça-feira, {d} de {monthOf}…","Adicionar para quarta-feira, {d} de {monthOf}…","Adicionar para quinta-feira, {d} de {monthOf}…","Adicionar para sexta-feira, {d} de {monthOf}…","Adicionar para sábado, {d} de {monthOf}…","Adicionar para domingo, {d} de {monthOf}…"],
         date: "Data",
         time: "Hora",
         reminder: "Lembrete",
@@ -998,7 +1041,7 @@ var TEXTS = {
         untitled: "sem título",
         all_day: "todo o dia",
         read_only: "{calendar} · só de leitura",
-        hide_calendar: "Ocultar o calendário {name}",
+        place: "Local",
         hide_failed: "Não foi possível ocultar o calendário: {error}",
         close: "Fechar",
         settings: "Definições",
@@ -1038,6 +1081,12 @@ var TEXTS = {
         sync: "Sincronizar",
         syncing: "A sincronizar…",
         synced: "Sincronizado",
+        title_calendar: "Calendário",
+        nothing_planned: "Nada planeado",
+        done_lower: "concluída",
+        over: "terminado",
+        create_task: "Criar como tarefa",
+        hide_calendar: "Ocultar o calendário",
         times_more: "mais {n} vezes",
         after_interval: "",
         every_DAILY: "A cada",
@@ -1068,6 +1117,7 @@ var TEXTS = {
     nl: {
         title: "Taken",
         add_placeholder: "Taak toevoegen…",
+        add_on: ["Toevoegen voor maandag {d} {monthOf}…","Toevoegen voor dinsdag {d} {monthOf}…","Toevoegen voor woensdag {d} {monthOf}…","Toevoegen voor donderdag {d} {monthOf}…","Toevoegen voor vrijdag {d} {monthOf}…","Toevoegen voor zaterdag {d} {monthOf}…","Toevoegen voor zondag {d} {monthOf}…"],
         date: "Datum",
         time: "Tijd",
         reminder: "Herinnering",
@@ -1149,7 +1199,7 @@ var TEXTS = {
         untitled: "naamloos",
         all_day: "hele dag",
         read_only: "{calendar} · alleen-lezen",
-        hide_calendar: "Agenda {name} verbergen",
+        place: "Locatie",
         hide_failed: "De agenda kon niet worden verborgen: {error}",
         close: "Sluiten",
         settings: "Instellingen",
@@ -1189,6 +1239,12 @@ var TEXTS = {
         sync: "Synchroniseren",
         syncing: "Synchroniseren…",
         synced: "Gesynchroniseerd",
+        title_calendar: "Agenda",
+        nothing_planned: "Niets gepland",
+        done_lower: "klaar",
+        over: "voorbij",
+        create_task: "Als taak maken",
+        hide_calendar: "Agenda verbergen",
         times_more: "nog {n}×",
         after_interval: "",
         every_DAILY: "Elke",
@@ -1219,6 +1275,7 @@ var TEXTS = {
     pl: {
         title: "Zadania",
         add_placeholder: "Dodaj zadanie…",
+        add_on: ["Dodaj na poniedziałek, {d} {monthOf}…","Dodaj na wtorek, {d} {monthOf}…","Dodaj na środę, {d} {monthOf}…","Dodaj na czwartek, {d} {monthOf}…","Dodaj na piątek, {d} {monthOf}…","Dodaj na sobotę, {d} {monthOf}…","Dodaj na niedzielę, {d} {monthOf}…"],
         date: "Data",
         time: "Godzina",
         reminder: "Przypomnienie",
@@ -1300,7 +1357,7 @@ var TEXTS = {
         untitled: "bez tytułu",
         all_day: "cały dzień",
         read_only: "{calendar} · tylko do odczytu",
-        hide_calendar: "Ukryj kalendarz {name}",
+        place: "Miejsce",
         hide_failed: "Nie udało się ukryć kalendarza: {error}",
         close: "Zamknij",
         settings: "Ustawienia",
@@ -1340,6 +1397,12 @@ var TEXTS = {
         sync: "Synchronizuj",
         syncing: "Synchronizacja…",
         synced: "Zsynchronizowano",
+        title_calendar: "Kalendarz",
+        nothing_planned: "Nic nie zaplanowano",
+        done_lower: "wykonane",
+        over: "minęło",
+        create_task: "Utwórz jako zadanie",
+        hide_calendar: "Ukryj kalendarz",
         times_more: "jeszcze {n}×",
         after_interval: "",
         every_DAILY: "Co",
@@ -1370,6 +1433,7 @@ var TEXTS = {
     sk: {
         title: "Úlohy",
         add_placeholder: "Pridať úlohu…",
+        add_on: ["Pridať na pondelok {d}. {monthOf}…","Pridať na utorok {d}. {monthOf}…","Pridať na stredu {d}. {monthOf}…","Pridať na štvrtok {d}. {monthOf}…","Pridať na piatok {d}. {monthOf}…","Pridať na sobotu {d}. {monthOf}…","Pridať na nedeľu {d}. {monthOf}…"],
         date: "Dátum",
         time: "Čas",
         reminder: "Pripomienka",
@@ -1451,7 +1515,7 @@ var TEXTS = {
         untitled: "bez názvu",
         all_day: "celý deň",
         read_only: "{calendar} · len na čítanie",
-        hide_calendar: "Skryť kalendár {name}",
+        place: "Miesto",
         hide_failed: "Kalendár sa nepodarilo skryť: {error}",
         close: "Zavrieť",
         settings: "Nastavenia",
@@ -1491,6 +1555,12 @@ var TEXTS = {
         sync: "Synchronizovať",
         syncing: "Synchronizujem…",
         synced: "Synchronizované",
+        title_calendar: "Kalendár",
+        nothing_planned: "Žiadne naplánované položky",
+        done_lower: "hotovo",
+        over: "prebehlo",
+        create_task: "Vytvoriť ako úlohu",
+        hide_calendar: "Skryť kalendár",
         times_more: "ešte {n}×",
         after_interval: ".",
         every_DAILY: "Každý",
@@ -1521,6 +1591,7 @@ var TEXTS = {
     hu: {
         title: "Feladatok",
         add_placeholder: "Feladat hozzáadása…",
+        add_on: ["Feladat hozzáadása: {monthOf} {d}., hétfő…","Feladat hozzáadása: {monthOf} {d}., kedd…","Feladat hozzáadása: {monthOf} {d}., szerda…","Feladat hozzáadása: {monthOf} {d}., csütörtök…","Feladat hozzáadása: {monthOf} {d}., péntek…","Feladat hozzáadása: {monthOf} {d}., szombat…","Feladat hozzáadása: {monthOf} {d}., vasárnap…"],
         date: "Dátum",
         time: "Időpont",
         reminder: "Emlékeztető",
@@ -1602,7 +1673,7 @@ var TEXTS = {
         untitled: "névtelen",
         all_day: "egész nap",
         read_only: "{calendar} · csak olvasható",
-        hide_calendar: "{name} naptár elrejtése",
+        place: "Helyszín",
         hide_failed: "Nem sikerült elrejteni a naptárat: {error}",
         close: "Bezárás",
         settings: "Beállítások",
@@ -1642,6 +1713,12 @@ var TEXTS = {
         sync: "Szinkronizálás",
         syncing: "Szinkronizálás…",
         synced: "Szinkronizálva",
+        title_calendar: "Naptár",
+        nothing_planned: "Nincs tervezett elem",
+        done_lower: "kész",
+        over: "lezajlott",
+        create_task: "Létrehozás feladatként",
+        hide_calendar: "Naptár elrejtése",
         times_more: "még {n}×",
         after_interval: ".",
         every_DAILY: "Minden",
@@ -1672,6 +1749,7 @@ var TEXTS = {
     ro: {
         title: "Sarcini",
         add_placeholder: "Adaugă o sarcină…",
+        add_on: ["Adaugă pentru luni, {d} {monthOf}…","Adaugă pentru marți, {d} {monthOf}…","Adaugă pentru miercuri, {d} {monthOf}…","Adaugă pentru joi, {d} {monthOf}…","Adaugă pentru vineri, {d} {monthOf}…","Adaugă pentru sâmbătă, {d} {monthOf}…","Adaugă pentru duminică, {d} {monthOf}…"],
         date: "Data",
         time: "Ora",
         reminder: "Memento",
@@ -1753,7 +1831,7 @@ var TEXTS = {
         untitled: "fără titlu",
         all_day: "toată ziua",
         read_only: "{calendar} · doar citire",
-        hide_calendar: "Ascunde calendarul {name}",
+        place: "Loc",
         hide_failed: "Calendarul nu a putut fi ascuns: {error}",
         close: "Închide",
         settings: "Setări",
@@ -1793,6 +1871,12 @@ var TEXTS = {
         sync: "Sincronizează",
         syncing: "Se sincronizează…",
         synced: "Sincronizat",
+        title_calendar: "Calendar",
+        nothing_planned: "Nimic planificat",
+        done_lower: "făcută",
+        over: "încheiat",
+        create_task: "Creează ca sarcină",
+        hide_calendar: "Ascunde calendarul",
         times_more: {"one":"încă o dată","few":"încă de {n} ori","other":"încă de {n} de ori"},
         after_interval: "",
         every_DAILY: "La fiecare",
@@ -1823,6 +1907,7 @@ var TEXTS = {
     bg: {
         title: "Задачи",
         add_placeholder: "Добавяне на задача…",
+        add_on: ["Добавяне за понеделник, {d} {monthOf}…","Добавяне за вторник, {d} {monthOf}…","Добавяне за сряда, {d} {monthOf}…","Добавяне за четвъртък, {d} {monthOf}…","Добавяне за петък, {d} {monthOf}…","Добавяне за събота, {d} {monthOf}…","Добавяне за неделя, {d} {monthOf}…"],
         date: "Дата",
         time: "Час",
         reminder: "Напомняне",
@@ -1904,7 +1989,7 @@ var TEXTS = {
         untitled: "без заглавие",
         all_day: "цял ден",
         read_only: "{calendar} · само за четене",
-        hide_calendar: "Скриване на календара {name}",
+        place: "Място",
         hide_failed: "Календарът не можа да бъде скрит: {error}",
         close: "Затваряне",
         settings: "Настройки",
@@ -1944,6 +2029,12 @@ var TEXTS = {
         sync: "Синхронизиране",
         syncing: "Синхронизиране…",
         synced: "Синхронизирано",
+        title_calendar: "Календар",
+        nothing_planned: "Нищо не е планирано",
+        done_lower: "готово",
+        over: "отминало",
+        create_task: "Създаване като задача",
+        hide_calendar: "Скриване на календара",
         times_more: "още {n} пъти",
         after_interval: "",
         every_DAILY: "На всеки",
@@ -1974,6 +2065,7 @@ var TEXTS = {
     el: {
         title: "Εργασίες",
         add_placeholder: "Προσθήκη εργασίας…",
+        add_on: ["Προσθήκη για Δευτέρα {d} {monthOf}…","Προσθήκη για Τρίτη {d} {monthOf}…","Προσθήκη για Τετάρτη {d} {monthOf}…","Προσθήκη για Πέμπτη {d} {monthOf}…","Προσθήκη για Παρασκευή {d} {monthOf}…","Προσθήκη για Σάββατο {d} {monthOf}…","Προσθήκη για Κυριακή {d} {monthOf}…"],
         date: "Ημερομηνία",
         time: "Ώρα",
         reminder: "Υπενθύμιση",
@@ -2055,7 +2147,7 @@ var TEXTS = {
         untitled: "χωρίς τίτλο",
         all_day: "ολοήμερο",
         read_only: "{calendar} · μόνο ανάγνωση",
-        hide_calendar: "Απόκρυψη ημερολογίου {name}",
+        place: "Τοποθεσία",
         hide_failed: "Δεν ήταν δυνατή η απόκρυψη του ημερολογίου: {error}",
         close: "Κλείσιμο",
         settings: "Ρυθμίσεις",
@@ -2095,6 +2187,12 @@ var TEXTS = {
         sync: "Συγχρονισμός",
         syncing: "Συγχρονισμός…",
         synced: "Συγχρονίστηκε",
+        title_calendar: "Ημερολόγιο",
+        nothing_planned: "Κανένα προγραμματισμένο στοιχείο",
+        done_lower: "ολοκληρωμένη",
+        over: "έληξε",
+        create_task: "Δημιουργία ως εργασίας",
+        hide_calendar: "Απόκρυψη ημερολογίου",
         times_more: {"one":"άλλη {n} φορά","other":"άλλες {n} φορές"},
         after_interval: "",
         every_DAILY: "Κάθε",
@@ -2125,6 +2223,7 @@ var TEXTS = {
     sv: {
         title: "Uppgifter",
         add_placeholder: "Lägg till en uppgift…",
+        add_on: ["Lägg till för måndag {d} {monthOf}…","Lägg till för tisdag {d} {monthOf}…","Lägg till för onsdag {d} {monthOf}…","Lägg till för torsdag {d} {monthOf}…","Lägg till för fredag {d} {monthOf}…","Lägg till för lördag {d} {monthOf}…","Lägg till för söndag {d} {monthOf}…"],
         date: "Datum",
         time: "Tid",
         reminder: "Påminnelse",
@@ -2206,7 +2305,7 @@ var TEXTS = {
         untitled: "namnlös",
         all_day: "heldag",
         read_only: "{calendar} · skrivskyddad",
-        hide_calendar: "Dölj kalendern {name}",
+        place: "Plats",
         hide_failed: "Kalendern kunde inte döljas: {error}",
         close: "Stäng",
         settings: "Inställningar",
@@ -2246,6 +2345,12 @@ var TEXTS = {
         sync: "Synkronisera",
         syncing: "Synkroniserar…",
         synced: "Synkroniserad",
+        title_calendar: "Kalender",
+        nothing_planned: "Inget planerat",
+        done_lower: "klar",
+        over: "över",
+        create_task: "Skapa som uppgift",
+        hide_calendar: "Dölj kalendern",
         times_more: "{n} gånger till",
         after_interval: ":e",
         every_DAILY: "Var",
@@ -2276,6 +2381,7 @@ var TEXTS = {
     da: {
         title: "Opgaver",
         add_placeholder: "Tilføj en opgave…",
+        add_on: ["Tilføj til mandag d. {d}. {monthOf}…","Tilføj til tirsdag d. {d}. {monthOf}…","Tilføj til onsdag d. {d}. {monthOf}…","Tilføj til torsdag d. {d}. {monthOf}…","Tilføj til fredag d. {d}. {monthOf}…","Tilføj til lørdag d. {d}. {monthOf}…","Tilføj til søndag d. {d}. {monthOf}…"],
         date: "Dato",
         time: "Tidspunkt",
         reminder: "Påmindelse",
@@ -2357,7 +2463,7 @@ var TEXTS = {
         untitled: "uden titel",
         all_day: "hele dagen",
         read_only: "{calendar} · skrivebeskyttet",
-        hide_calendar: "Skjul kalenderen {name}",
+        place: "Sted",
         hide_failed: "Kalenderen kunne ikke skjules: {error}",
         close: "Luk",
         settings: "Indstillinger",
@@ -2397,6 +2503,12 @@ var TEXTS = {
         sync: "Synkroniser",
         syncing: "Synkroniserer…",
         synced: "Synkroniseret",
+        title_calendar: "Kalender",
+        nothing_planned: "Intet planlagt",
+        done_lower: "udført",
+        over: "overstået",
+        create_task: "Opret som opgave",
+        hide_calendar: "Skjul kalenderen",
         times_more: "{n} gange mere",
         after_interval: ".",
         every_DAILY: "Hver",
@@ -2427,6 +2539,7 @@ var TEXTS = {
     nb: {
         title: "Oppgaver",
         add_placeholder: "Legg til en oppgave…",
+        add_on: ["Legg til for mandag {d}. {monthOf}…","Legg til for tirsdag {d}. {monthOf}…","Legg til for onsdag {d}. {monthOf}…","Legg til for torsdag {d}. {monthOf}…","Legg til for fredag {d}. {monthOf}…","Legg til for lørdag {d}. {monthOf}…","Legg til for søndag {d}. {monthOf}…"],
         date: "Dato",
         time: "Tidspunkt",
         reminder: "Påminnelse",
@@ -2508,7 +2621,7 @@ var TEXTS = {
         untitled: "uten tittel",
         all_day: "hele dagen",
         read_only: "{calendar} · skrivebeskyttet",
-        hide_calendar: "Skjul kalenderen {name}",
+        place: "Sted",
         hide_failed: "Kunne ikke skjule kalenderen: {error}",
         close: "Lukk",
         settings: "Innstillinger",
@@ -2548,6 +2661,12 @@ var TEXTS = {
         sync: "Synkroniser",
         syncing: "Synkroniserer…",
         synced: "Synkronisert",
+        title_calendar: "Kalender",
+        nothing_planned: "Ingenting planlagt",
+        done_lower: "fullført",
+        over: "over",
+        create_task: "Opprett som oppgave",
+        hide_calendar: "Skjul kalenderen",
         times_more: "{n} ganger til",
         after_interval: ".",
         every_DAILY: "Hver",
@@ -2578,6 +2697,7 @@ var TEXTS = {
     fi: {
         title: "Tehtävät",
         add_placeholder: "Lisää tehtävä…",
+        add_on: ["Lisää tehtävä: maanantai {d}. {monthOf}…","Lisää tehtävä: tiistai {d}. {monthOf}…","Lisää tehtävä: keskiviikko {d}. {monthOf}…","Lisää tehtävä: torstai {d}. {monthOf}…","Lisää tehtävä: perjantai {d}. {monthOf}…","Lisää tehtävä: lauantai {d}. {monthOf}…","Lisää tehtävä: sunnuntai {d}. {monthOf}…"],
         date: "Päivämäärä",
         time: "Aika",
         reminder: "Muistutus",
@@ -2659,7 +2779,7 @@ var TEXTS = {
         untitled: "nimetön",
         all_day: "koko päivän",
         read_only: "{calendar} · vain luku",
-        hide_calendar: "Piilota kalenteri {name}",
+        place: "Paikka",
         hide_failed: "Kalenterin piilottaminen epäonnistui: {error}",
         close: "Sulje",
         settings: "Asetukset",
@@ -2699,6 +2819,12 @@ var TEXTS = {
         sync: "Synkronoi",
         syncing: "Synkronoidaan…",
         synced: "Synkronoitu",
+        title_calendar: "Kalenteri",
+        nothing_planned: "Ei suunniteltuja kohteita",
+        done_lower: "tehty",
+        over: "päättynyt",
+        create_task: "Luo tehtävänä",
+        hide_calendar: "Piilota kalenteri",
         times_more: "vielä {n} kertaa",
         after_interval: ".",
         every_DAILY: "Joka",
@@ -2729,6 +2855,7 @@ var TEXTS = {
     et: {
         title: "Ülesanded",
         add_placeholder: "Lisa ülesanne…",
+        add_on: ["Lisa ülesanne: esmaspäev, {d}. {monthOf}…","Lisa ülesanne: teisipäev, {d}. {monthOf}…","Lisa ülesanne: kolmapäev, {d}. {monthOf}…","Lisa ülesanne: neljapäev, {d}. {monthOf}…","Lisa ülesanne: reede, {d}. {monthOf}…","Lisa ülesanne: laupäev, {d}. {monthOf}…","Lisa ülesanne: pühapäev, {d}. {monthOf}…"],
         date: "Kuupäev",
         time: "Kellaaeg",
         reminder: "Meeldetuletus",
@@ -2810,7 +2937,7 @@ var TEXTS = {
         untitled: "pealkirjata",
         all_day: "terve päev",
         read_only: "{calendar} · kirjutuskaitstud",
-        hide_calendar: "Peida kalender {name}",
+        place: "Asukoht",
         hide_failed: "Kalendrit ei õnnestunud peita: {error}",
         close: "Sulge",
         settings: "Seaded",
@@ -2850,6 +2977,12 @@ var TEXTS = {
         sync: "Sünkrooni",
         syncing: "Sünkroonin…",
         synced: "Sünkroonitud",
+        title_calendar: "Kalender",
+        nothing_planned: "Plaanitud kirjeid pole",
+        done_lower: "tehtud",
+        over: "möödas",
+        create_task: "Loo ülesandena",
+        hide_calendar: "Peida kalender",
         times_more: "veel {n} korda",
         after_interval: "",
         every_DAILY: "Iga",
@@ -2880,6 +3013,7 @@ var TEXTS = {
     lv: {
         title: "Uzdevumi",
         add_placeholder: "Pievienot uzdevumu…",
+        add_on: ["Pievienot uzdevumu: pirmdiena, {d}. {monthOf}…","Pievienot uzdevumu: otrdiena, {d}. {monthOf}…","Pievienot uzdevumu: trešdiena, {d}. {monthOf}…","Pievienot uzdevumu: ceturtdiena, {d}. {monthOf}…","Pievienot uzdevumu: piektdiena, {d}. {monthOf}…","Pievienot uzdevumu: sestdiena, {d}. {monthOf}…","Pievienot uzdevumu: svētdiena, {d}. {monthOf}…"],
         date: "Datums",
         time: "Laiks",
         reminder: "Atgādinājums",
@@ -2961,7 +3095,7 @@ var TEXTS = {
         untitled: "bez nosaukuma",
         all_day: "visu dienu",
         read_only: "{calendar} · tikai lasāms",
-        hide_calendar: "Paslēpt kalendāru {name}",
+        place: "Vieta",
         hide_failed: "Kalendāru neizdevās paslēpt: {error}",
         close: "Aizvērt",
         settings: "Iestatījumi",
@@ -3001,6 +3135,12 @@ var TEXTS = {
         sync: "Sinhronizēt",
         syncing: "Sinhronizē…",
         synced: "Sinhronizēts",
+        title_calendar: "Kalendārs",
+        nothing_planned: "Nekas nav ieplānots",
+        done_lower: "paveikts",
+        over: "beidzies",
+        create_task: "Izveidot kā uzdevumu",
+        hide_calendar: "Paslēpt kalendāru",
         times_more: "vēl {n} reizes",
         after_interval: ".",
         every_DAILY: "Katru",
@@ -3031,6 +3171,7 @@ var TEXTS = {
     lt: {
         title: "Užduotys",
         add_placeholder: "Pridėti užduotį…",
+        add_on: ["Pridėti užduotį: {monthOf} {d} d., pirmadienis…","Pridėti užduotį: {monthOf} {d} d., antradienis…","Pridėti užduotį: {monthOf} {d} d., trečiadienis…","Pridėti užduotį: {monthOf} {d} d., ketvirtadienis…","Pridėti užduotį: {monthOf} {d} d., penktadienis…","Pridėti užduotį: {monthOf} {d} d., šeštadienis…","Pridėti užduotį: {monthOf} {d} d., sekmadienis…"],
         date: "Data",
         time: "Laikas",
         reminder: "Priminimas",
@@ -3112,7 +3253,7 @@ var TEXTS = {
         untitled: "be pavadinimo",
         all_day: "visą dieną",
         read_only: "{calendar} · tik skaityti",
-        hide_calendar: "Slėpti kalendorių {name}",
+        place: "Vieta",
         hide_failed: "Nepavyko paslėpti kalendoriaus: {error}",
         close: "Uždaryti",
         settings: "Nustatymai",
@@ -3152,6 +3293,12 @@ var TEXTS = {
         sync: "Sinchronizuoti",
         syncing: "Sinchronizuojama…",
         synced: "Sinchronizuota",
+        title_calendar: "Kalendorius",
+        nothing_planned: "Suplanuotų įrašų nėra",
+        done_lower: "atlikta",
+        over: "praėjo",
+        create_task: "Sukurti kaip užduotį",
+        hide_calendar: "Slėpti kalendorių",
         times_more: "dar {n} k.",
         after_interval: "",
         every_DAILY: "Kas",
@@ -3182,6 +3329,7 @@ var TEXTS = {
     sl: {
         title: "Opravila",
         add_placeholder: "Dodaj opravilo…",
+        add_on: ["Dodaj za ponedeljek, {d}. {monthOf}…","Dodaj za torek, {d}. {monthOf}…","Dodaj za sredo, {d}. {monthOf}…","Dodaj za četrtek, {d}. {monthOf}…","Dodaj za petek, {d}. {monthOf}…","Dodaj za soboto, {d}. {monthOf}…","Dodaj za nedeljo, {d}. {monthOf}…"],
         date: "Datum",
         time: "Čas",
         reminder: "Opomnik",
@@ -3263,7 +3411,7 @@ var TEXTS = {
         untitled: "brez naslova",
         all_day: "ves dan",
         read_only: "{calendar} · samo za branje",
-        hide_calendar: "Skrij koledar {name}",
+        place: "Kraj",
         hide_failed: "Koledarja ni bilo mogoče skriti: {error}",
         close: "Zapri",
         settings: "Nastavitve",
@@ -3303,6 +3451,12 @@ var TEXTS = {
         sync: "Sinhroniziraj",
         syncing: "Sinhroniziram…",
         synced: "Sinhronizirano",
+        title_calendar: "Koledar",
+        nothing_planned: "Ni načrtovanih elementov",
+        done_lower: "opravljeno",
+        over: "minilo",
+        create_task: "Ustvari kot opravilo",
+        hide_calendar: "Skrij koledar",
         times_more: "še {n}-krat",
         after_interval: ".",
         every_DAILY: "Vsak",
@@ -3333,6 +3487,7 @@ var TEXTS = {
     hr: {
         title: "Zadaci",
         add_placeholder: "Dodaj zadatak…",
+        add_on: ["Dodaj za ponedjeljak, {d}. {monthOf}…","Dodaj za utorak, {d}. {monthOf}…","Dodaj za srijedu, {d}. {monthOf}…","Dodaj za četvrtak, {d}. {monthOf}…","Dodaj za petak, {d}. {monthOf}…","Dodaj za subotu, {d}. {monthOf}…","Dodaj za nedjelju, {d}. {monthOf}…"],
         date: "Datum",
         time: "Vrijeme",
         reminder: "Podsjetnik",
@@ -3414,7 +3569,7 @@ var TEXTS = {
         untitled: "bez naslova",
         all_day: "cijeli dan",
         read_only: "{calendar} · samo za čitanje",
-        hide_calendar: "Sakrij kalendar {name}",
+        place: "Mjesto",
         hide_failed: "Kalendar se nije mogao sakriti: {error}",
         close: "Zatvori",
         settings: "Postavke",
@@ -3454,6 +3609,12 @@ var TEXTS = {
         sync: "Sinkroniziraj",
         syncing: "Sinkronizacija…",
         synced: "Sinkronizirano",
+        title_calendar: "Kalendar",
+        nothing_planned: "Nema planiranih stavki",
+        done_lower: "gotovo",
+        over: "prošlo",
+        create_task: "Izradi kao zadatak",
+        hide_calendar: "Sakrij kalendar",
         times_more: "još {n} puta",
         after_interval: ".",
         every_DAILY: "Svaki",
@@ -3484,6 +3645,7 @@ var TEXTS = {
     sr: {
         title: "Задаци",
         add_placeholder: "Додај задатак…",
+        add_on: ["Додај за понедељак, {d}. {monthOf}…","Додај за уторак, {d}. {monthOf}…","Додај за среду, {d}. {monthOf}…","Додај за четвртак, {d}. {monthOf}…","Додај за петак, {d}. {monthOf}…","Додај за суботу, {d}. {monthOf}…","Додај за недељу, {d}. {monthOf}…"],
         date: "Датум",
         time: "Време",
         reminder: "Подсетник",
@@ -3565,7 +3727,7 @@ var TEXTS = {
         untitled: "без наслова",
         all_day: "цео дан",
         read_only: "{calendar} · само за читање",
-        hide_calendar: "Сакриј календар {name}",
+        place: "Место",
         hide_failed: "Календар није могао да се сакрије: {error}",
         close: "Затвори",
         settings: "Подешавања",
@@ -3605,6 +3767,12 @@ var TEXTS = {
         sync: "Синхронизуј",
         syncing: "Синхронизација…",
         synced: "Синхронизовано",
+        title_calendar: "Календар",
+        nothing_planned: "Нема планираних ставки",
+        done_lower: "урађено",
+        over: "прошло",
+        create_task: "Направи као задатак",
+        hide_calendar: "Сакриј календар",
         times_more: "још {n} пута",
         after_interval: ".",
         every_DAILY: "Сваког",
@@ -3635,6 +3803,7 @@ var TEXTS = {
     bs: {
         title: "Zadaci",
         add_placeholder: "Dodaj zadatak…",
+        add_on: ["Dodaj za ponedjeljak, {d}. {monthOf}…","Dodaj za utorak, {d}. {monthOf}…","Dodaj za srijedu, {d}. {monthOf}…","Dodaj za četvrtak, {d}. {monthOf}…","Dodaj za petak, {d}. {monthOf}…","Dodaj za subotu, {d}. {monthOf}…","Dodaj za nedjelju, {d}. {monthOf}…"],
         date: "Datum",
         time: "Vrijeme",
         reminder: "Podsjetnik",
@@ -3716,7 +3885,7 @@ var TEXTS = {
         untitled: "bez naslova",
         all_day: "cijeli dan",
         read_only: "{calendar} · samo za čitanje",
-        hide_calendar: "Sakrij kalendar {name}",
+        place: "Mjesto",
         hide_failed: "Kalendar se nije mogao sakriti: {error}",
         close: "Zatvori",
         settings: "Postavke",
@@ -3756,6 +3925,12 @@ var TEXTS = {
         sync: "Sinhronizuj",
         syncing: "Sinhronizacija…",
         synced: "Sinhronizovano",
+        title_calendar: "Kalendar",
+        nothing_planned: "Nema planiranih stavki",
+        done_lower: "urađeno",
+        over: "prošlo",
+        create_task: "Napravi kao zadatak",
+        hide_calendar: "Sakrij kalendar",
         times_more: "još {n} puta",
         after_interval: ".",
         every_DAILY: "Svaki",
@@ -3786,6 +3961,7 @@ var TEXTS = {
     mk: {
         title: "Задачи",
         add_placeholder: "Додај задача…",
+        add_on: ["Додај за понеделник, {d} {monthOf}…","Додај за вторник, {d} {monthOf}…","Додај за среда, {d} {monthOf}…","Додај за четврток, {d} {monthOf}…","Додај за петок, {d} {monthOf}…","Додај за сабота, {d} {monthOf}…","Додај за недела, {d} {monthOf}…"],
         date: "Датум",
         time: "Време",
         reminder: "Потсетник",
@@ -3867,7 +4043,7 @@ var TEXTS = {
         untitled: "без наслов",
         all_day: "цел ден",
         read_only: "{calendar} · само за читање",
-        hide_calendar: "Скриј го календарот {name}",
+        place: "Место",
         hide_failed: "Календарот не можеше да се скрие: {error}",
         close: "Затвори",
         settings: "Поставки",
@@ -3907,6 +4083,12 @@ var TEXTS = {
         sync: "Синхронизирај",
         syncing: "Се синхронизира…",
         synced: "Синхронизирано",
+        title_calendar: "Календар",
+        nothing_planned: "Нема планирани ставки",
+        done_lower: "завршена",
+        over: "помина",
+        create_task: "Направи како задача",
+        hide_calendar: "Скриј го календарот",
         times_more: "уште {n} пати",
         after_interval: "",
         every_DAILY: {"one":"На секој","other":"На секои"},
@@ -3937,6 +4119,7 @@ var TEXTS = {
     sq: {
         title: "Detyrat",
         add_placeholder: "Shto një detyrë…",
+        add_on: ["Shto një detyrë: e hënë, {d} {monthOf}…","Shto një detyrë: e martë, {d} {monthOf}…","Shto një detyrë: e mërkurë, {d} {monthOf}…","Shto një detyrë: e enjte, {d} {monthOf}…","Shto një detyrë: e premte, {d} {monthOf}…","Shto një detyrë: e shtunë, {d} {monthOf}…","Shto një detyrë: e diel, {d} {monthOf}…"],
         date: "Data",
         time: "Ora",
         reminder: "Kujtesë",
@@ -4018,7 +4201,7 @@ var TEXTS = {
         untitled: "pa titull",
         all_day: "gjithë ditën",
         read_only: "{calendar} · vetëm për lexim",
-        hide_calendar: "Fshih kalendarin {name}",
+        place: "Vendi",
         hide_failed: "Kalendari nuk u fsheh dot: {error}",
         close: "Mbyll",
         settings: "Cilësimet",
@@ -4058,6 +4241,12 @@ var TEXTS = {
         sync: "Sinkronizo",
         syncing: "Po sinkronizohet…",
         synced: "Sinkronizuar",
+        title_calendar: "Kalendari",
+        nothing_planned: "Asgjë e planifikuar",
+        done_lower: "e kryer",
+        over: "përfundoi",
+        create_task: "Krijo si detyrë",
+        hide_calendar: "Fshih kalendarin",
         times_more: "edhe {n} herë",
         after_interval: "",
         every_DAILY: "Çdo",
@@ -4088,6 +4277,7 @@ var TEXTS = {
     uk: {
         title: "Завдання",
         add_placeholder: "Додати завдання…",
+        add_on: ["Додати на понеділок, {d} {monthOf}…","Додати на вівторок, {d} {monthOf}…","Додати на середу, {d} {monthOf}…","Додати на четвер, {d} {monthOf}…","Додати на пʼятницю, {d} {monthOf}…","Додати на суботу, {d} {monthOf}…","Додати на неділю, {d} {monthOf}…"],
         date: "Дата",
         time: "Час",
         reminder: "Нагадування",
@@ -4169,7 +4359,7 @@ var TEXTS = {
         untitled: "без назви",
         all_day: "весь день",
         read_only: "{calendar} · лише читання",
-        hide_calendar: "Приховати календар {name}",
+        place: "Місце",
         hide_failed: "Не вдалося приховати календар: {error}",
         close: "Закрити",
         settings: "Налаштування",
@@ -4209,6 +4399,12 @@ var TEXTS = {
         sync: "Синхронізувати",
         syncing: "Синхронізація…",
         synced: "Синхронізовано",
+        title_calendar: "Календар",
+        nothing_planned: "Нічого не заплановано",
+        done_lower: "виконано",
+        over: "минуло",
+        create_task: "Створити як завдання",
+        hide_calendar: "Приховати календар",
         times_more: {"one":"ще {n} раз","few":"ще {n} рази","many":"ще {n} разів"},
         after_interval: "",
         every_DAILY: {"one":"Кожен","few":"Кожні","many":"Кожні"},
@@ -4239,6 +4435,7 @@ var TEXTS = {
     ru: {
         title: "Задачи",
         add_placeholder: "Добавить задачу…",
+        add_on: ["Добавить на понедельник, {d} {monthOf}…","Добавить на вторник, {d} {monthOf}…","Добавить на среду, {d} {monthOf}…","Добавить на четверг, {d} {monthOf}…","Добавить на пятницу, {d} {monthOf}…","Добавить на субботу, {d} {monthOf}…","Добавить на воскресенье, {d} {monthOf}…"],
         date: "Дата",
         time: "Время",
         reminder: "Напоминание",
@@ -4320,7 +4517,7 @@ var TEXTS = {
         untitled: "без названия",
         all_day: "весь день",
         read_only: "{calendar} · только чтение",
-        hide_calendar: "Скрыть календарь {name}",
+        place: "Место",
         hide_failed: "Не удалось скрыть календарь: {error}",
         close: "Закрыть",
         settings: "Настройки",
@@ -4360,6 +4557,12 @@ var TEXTS = {
         sync: "Синхронизировать",
         syncing: "Синхронизация…",
         synced: "Синхронизировано",
+        title_calendar: "Календарь",
+        nothing_planned: "Ничего не запланировано",
+        done_lower: "выполнено",
+        over: "прошло",
+        create_task: "Создать как задачу",
+        hide_calendar: "Скрыть календарь",
         times_more: {"one":"ещё {n} раз","few":"ещё {n} раза","many":"ещё {n} раз"},
         after_interval: "",
         every_DAILY: {"one":"Каждый","few":"Каждые","many":"Каждые"},
@@ -4390,6 +4593,7 @@ var TEXTS = {
     be: {
         title: "Задачы",
         add_placeholder: "Дадаць задачу…",
+        add_on: ["Дадаць на панядзелак, {d} {monthOf}…","Дадаць на аўторак, {d} {monthOf}…","Дадаць на сераду, {d} {monthOf}…","Дадаць на чацвер, {d} {monthOf}…","Дадаць на пятніцу, {d} {monthOf}…","Дадаць на суботу, {d} {monthOf}…","Дадаць на нядзелю, {d} {monthOf}…"],
         date: "Дата",
         time: "Час",
         reminder: "Напамін",
@@ -4471,7 +4675,7 @@ var TEXTS = {
         untitled: "без назвы",
         all_day: "увесь дзень",
         read_only: "{calendar} · толькі чытанне",
-        hide_calendar: "Схаваць каляндар {name}",
+        place: "Месца",
         hide_failed: "Не ўдалося схаваць каляндар: {error}",
         close: "Закрыць",
         settings: "Налады",
@@ -4511,6 +4715,12 @@ var TEXTS = {
         sync: "Сінхранізаваць",
         syncing: "Сінхранізацыя…",
         synced: "Сінхранізавана",
+        title_calendar: "Каляндар",
+        nothing_planned: "Нічога не запланавана",
+        done_lower: "выканана",
+        over: "мінула",
+        create_task: "Стварыць як задачу",
+        hide_calendar: "Схаваць каляндар",
         times_more: {"one":"яшчэ {n} раз","few":"яшчэ {n} разы","many":"яшчэ {n} разоў"},
         after_interval: "",
         every_DAILY: {"one":"Кожны","few":"Кожныя","many":"Кожныя"},
@@ -4541,6 +4751,7 @@ var TEXTS = {
     ca: {
         title: "Tasques",
         add_placeholder: "Afegeix una tasca…",
+        add_on: ["Afegeix per a dilluns, {d} {monthOf}…","Afegeix per a dimarts, {d} {monthOf}…","Afegeix per a dimecres, {d} {monthOf}…","Afegeix per a dijous, {d} {monthOf}…","Afegeix per a divendres, {d} {monthOf}…","Afegeix per a dissabte, {d} {monthOf}…","Afegeix per a diumenge, {d} {monthOf}…"],
         date: "Data",
         time: "Hora",
         reminder: "Recordatori",
@@ -4622,7 +4833,7 @@ var TEXTS = {
         untitled: "sense títol",
         all_day: "tot el dia",
         read_only: "{calendar} · només de lectura",
-        hide_calendar: "Amaga el calendari {name}",
+        place: "Lloc",
         hide_failed: "No s’ha pogut amagar el calendari: {error}",
         close: "Tanca",
         settings: "Configuració",
@@ -4662,6 +4873,12 @@ var TEXTS = {
         sync: "Sincronitza",
         syncing: "S’està sincronitzant…",
         synced: "Sincronitzat",
+        title_calendar: "Calendari",
+        nothing_planned: "Res previst",
+        done_lower: "feta",
+        over: "acabat",
+        create_task: "Crea com a tasca",
+        hide_calendar: "Amaga el calendari",
         times_more: "{n} cops més",
         after_interval: "",
         every_DAILY: "Cada",
@@ -4692,6 +4909,7 @@ var TEXTS = {
     gl: {
         title: "Tarefas",
         add_placeholder: "Engadir unha tarefa…",
+        add_on: ["Engadir para o luns, {d} de {monthOf}…","Engadir para o martes, {d} de {monthOf}…","Engadir para o mércores, {d} de {monthOf}…","Engadir para o xoves, {d} de {monthOf}…","Engadir para o venres, {d} de {monthOf}…","Engadir para o sábado, {d} de {monthOf}…","Engadir para o domingo, {d} de {monthOf}…"],
         date: "Data",
         time: "Hora",
         reminder: "Lembrete",
@@ -4773,7 +4991,7 @@ var TEXTS = {
         untitled: "sen título",
         all_day: "todo o día",
         read_only: "{calendar} · só lectura",
-        hide_calendar: "Ocultar o calendario {name}",
+        place: "Lugar",
         hide_failed: "Non se puido ocultar o calendario: {error}",
         close: "Pechar",
         settings: "Configuración",
@@ -4813,6 +5031,12 @@ var TEXTS = {
         sync: "Sincronizar",
         syncing: "Sincronizando…",
         synced: "Sincronizado",
+        title_calendar: "Calendario",
+        nothing_planned: "Nada planificado",
+        done_lower: "feita",
+        over: "rematado",
+        create_task: "Crear como tarefa",
+        hide_calendar: "Ocultar o calendario",
         times_more: "{n} veces máis",
         after_interval: "",
         every_DAILY: "Cada",
@@ -4843,6 +5067,7 @@ var TEXTS = {
     tr: {
         title: "Görevler",
         add_placeholder: "Görev ekle…",
+        add_on: ["Görev ekle: {d} {monthOf} Pazartesi…","Görev ekle: {d} {monthOf} Salı…","Görev ekle: {d} {monthOf} Çarşamba…","Görev ekle: {d} {monthOf} Perşembe…","Görev ekle: {d} {monthOf} Cuma…","Görev ekle: {d} {monthOf} Cumartesi…","Görev ekle: {d} {monthOf} Pazar…"],
         date: "Tarih",
         time: "Saat",
         reminder: "Anımsatıcı",
@@ -4924,7 +5149,7 @@ var TEXTS = {
         untitled: "başlıksız",
         all_day: "tüm gün",
         read_only: "{calendar} · salt okunur",
-        hide_calendar: "Takvimi gizle: {name}",
+        place: "Yer",
         hide_failed: "Takvim gizlenemedi: {error}",
         close: "Kapat",
         settings: "Ayarlar",
@@ -4964,6 +5189,12 @@ var TEXTS = {
         sync: "Eşitle",
         syncing: "Eşitleniyor…",
         synced: "Eşitlendi",
+        title_calendar: "Takvim",
+        nothing_planned: "Planlanmış öğe yok",
+        done_lower: "tamamlandı",
+        over: "bitti",
+        create_task: "Görev olarak oluştur",
+        hide_calendar: "Takvimi gizle",
         times_more: "{n} kez daha",
         after_interval: "",
         every_DAILY: "Her",
@@ -4994,6 +5225,7 @@ var TEXTS = {
     ga: {
         title: "Tascanna",
         add_placeholder: "Cuir tasc leis…",
+        add_on: ["Cuir tasc leis: Dé Luain {d} {monthOf}…","Cuir tasc leis: Dé Máirt {d} {monthOf}…","Cuir tasc leis: Dé Céadaoin {d} {monthOf}…","Cuir tasc leis: Déardaoin {d} {monthOf}…","Cuir tasc leis: Dé hAoine {d} {monthOf}…","Cuir tasc leis: Dé Sathairn {d} {monthOf}…","Cuir tasc leis: Dé Domhnaigh {d} {monthOf}…"],
         date: "Dáta",
         time: "Am",
         reminder: "Meabhrúchán",
@@ -5075,7 +5307,7 @@ var TEXTS = {
         untitled: "gan teideal",
         all_day: "an lá ar fad",
         read_only: "{calendar} · inléite amháin",
-        hide_calendar: "Folaigh an féilire {name}",
+        place: "Áit",
         hide_failed: "Níorbh fhéidir an féilire a fholú: {error}",
         close: "Dún",
         settings: "Socruithe",
@@ -5115,6 +5347,12 @@ var TEXTS = {
         sync: "Sioncronaigh",
         syncing: "Á shioncronú…",
         synced: "Sioncronaithe",
+        title_calendar: "Féilire",
+        nothing_planned: "Níl aon mhír beartaithe",
+        done_lower: "déanta",
+        over: "thart",
+        create_task: "Cruthaigh mar thasc",
+        hide_calendar: "Folaigh an féilire",
         times_more: "{n} uair eile",
         after_interval: "",
         every_DAILY: "Gach",
@@ -5629,7 +5867,8 @@ function findTokens(low, pattern, allowed, make) {
 
 // {title, day, minutes, endDay, endMinutes}: day "" when nothing was recognised, minutes -1
 // without a time, endDay "" without an end. What was recognised is left out of the title.
-function recognize(text, now, lang) {
+// onDay: the day of a time that stands alone (the day open in the calendar); else the next time it comes
+function recognize(text, now, lang, onDay) {
     text = String(text);
     var low = lowered(text);
     var tokens = [];
@@ -5701,7 +5940,7 @@ function recognize(text, now, lang) {
     if (days >= 0)
         result.day = isoDay(addDays(now, days));
     else if (minutes >= 0)
-        result.day = dayForClock(minutes, now);
+        result.day = onDay || dayForClock(minutes, now);
     // An end before the start is the next morning (a night shift)
     if (endMinutes >= 0)
         result.endDay = endMinutes < minutes ? isoDay(addDays(parseDay(result.day), 1)) : result.day;
@@ -5763,6 +6002,14 @@ function doneVersion(item, now) {
     }
     done.done_at = done.updated_at = stampAfter(item.updated_at, now);
     return done;
+}
+
+// Not done after all: the tick of an item in the calendar taken off
+function reopenedVersion(item, now) {
+    var open = copyOf(item);
+    open.done_at = null;
+    open.updated_at = stampAfter(item.updated_at, now);
+    return open;
 }
 
 // ── repeating items (iCalendar RRULE), the same rules as android/…/logic/Repeat.kt ──
@@ -6445,14 +6692,16 @@ function formProblem(form) {
 // day: the date when the text names none ("" for none)
 function newForm(text, day, now, lang) {
     return formWithText({ title: "", day: day, minutes: -1, endDay: "", endMinutes: -1, keptMinutes: -1, keptEndMinutes: -1,
-                          rrule: "", reminder: "none", notes: "", defaultDay: day, manual: false }, text, now, lang);
+                          rrule: "", reminder: "none", notes: "", defaultDay: day, manual: false, plain: false }, text, now, lang);
 }
 
 // The text typed as the title of a new item: the day and time in it move the form's
 function formWithText(form, text, now, lang) {
+    if (text === form.title && text !== "")
+        return form;
     if (form.manual)
-        return formWith(form, { title: text });
-    var found = recognize(text, now, lang);
+        return formWith(form, { title: text, plain: false });
+    var found = recognize(text, now, lang, form.defaultDay);
     var date = found.day ? found : { day: form.defaultDay, minutes: -1, endDay: "", endMinutes: -1 };
     return formWith(form, {
         title: text, day: date.day, minutes: date.minutes, endDay: date.endDay, endMinutes: date.endMinutes, keptMinutes: -1, keptEndMinutes: -1,
@@ -6468,8 +6717,8 @@ function typedTitle(text, now, lang) {
 }
 
 // What was found in the text: 'Zítra 9:00', 'Dnes 14:00–16:00', 'Zítra 22:00 – po 30. 11. 6:00', or ""
-function recognizedLabel(text, now, lang) {
-    var found = recognize(text, now, lang);
+function recognizedLabel(text, now, lang, onDay) {
+    var found = recognize(text, now, lang, onDay);
     var label = pickedLabel(found.day, found.minutes, now, lang);
     if (!found.endDay)
         return label;
@@ -6477,9 +6726,14 @@ function recognizedLabel(text, now, lang) {
         : " – " + pickedLabel(found.endDay, found.endMinutes, now, lang));
 }
 
+// The same in the form of a new item; nothing in a title that wasn't typed (plain, from an event)
+function formRecognized(form, now, lang) {
+    return form.plain ? "" : recognizedLabel(form.title, now, lang, form.defaultDay);
+}
+
 // The new item's fields from its form
 function newFields(form, zone, now, lang) {
-    return buildFields(typedTitle(form.title, now, lang), form.day, form.minutes, form.reminder, zone, form);
+    return buildFields(form.plain ? form.title : typedTitle(form.title, now, lang), form.day, form.minutes, form.reminder, zone, form);
 }
 
 // The reminder the window can show and change: the first one matching a choice in its menu
@@ -6830,11 +7084,20 @@ function eventDetail(calendars, events, key, lang) {
         color: found.calendar.color || "#8F889B",
         title: item.title,
         label: t(lang, "read_only", { calendar: found.calendar.name || "" }),
-        when: eventWhen(item, lang),
+        when: capitalized(eventWhen(item, lang)),
         location: String(found.event.location || "").trim(),
         repeat: found.event.rrule ? repeatLabel(found.event.rrule, lang) : "",
         notes: String(found.event.notes || "").trim()
     };
+}
+
+// The form of a new task made from an event: the same title and time, nothing else (as draftForEvent in the app)
+function eventForm(calendars, events, key, lang) {
+    var found = findEvent(calendars, events, key);
+    if (!found)
+        return null;
+    var form = itemForm(eventItem(found.calendar.id, found.event, lang));
+    return formWith(form, { rrule: "", notes: "", reminder: "none", defaultDay: form.day, manual: true, plain: true });
 }
 
 // ── the calendar ───────────────────────────────────────────────
@@ -6999,6 +7262,73 @@ function fitWeek(bars, rows) {
             return { count: here.length, own: here.some(function (b) { return b.stripe === ""; }) };
         })
     };
+}
+
+// The text on a calendar's colour, dark or white, whichever has the higher contrast (WCAG; as darkTextOn in the app)
+function textOn(color) {
+    var luminance = function (hex) {
+        var parts = [1, 3, 5].map(function (i) {
+            var c = parseInt(hex.substr(i, 2), 16) / 255;
+            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+    };
+    var fill = luminance(color) + 0.05;
+    return fill / (luminance("#101014") + 0.05) >= 1.05 / fill ? "#101014" : "#FFFFFF";
+}
+
+// Too small for titles: the colours of up to three dots under each day ("" for the user's own items)
+function weekDots(bars) {
+    return [0, 1, 2, 3, 4, 5, 6].map(function (day) {
+        var colors = [];
+        bars.forEach(function (b) {
+            if (b.from <= day && day <= b.to && colors.length < 3 && colors.indexOf(b.stripe) < 0)
+                colors.push(b.stripe);
+        });
+        return colors;
+    });
+}
+
+// The Mondays of the weeks of a month: ["2026-11-30", …]
+function monthWeeks(year, month) {
+    var weeks = [];
+    var last = new Date(year, month, 0);
+    for (var day = parseDay(monthDays(year, month)[0].day); day <= last; day = addDays(day, 7))
+        weeks.push(isoDay(day));
+    return weeks;
+}
+
+// The rows of an open day, the ticked-off ones last: [{taskId, title, note, date, tone, stripe, done, dim, canTick}]
+// canTick: of a repeating item only its next occurrence, or a tick to take off
+function dayRows(items, calendars, events, day, now, lang) {
+    var rows = (daysWith(items, calendars, events, day, day, now, lang)[day] || []).map(function (e) {
+        var item = items[e.itemId], found = e.stripe !== "" ? findEvent(calendars, events, e.itemId) : null;
+        var event = e.stripe !== "";
+        return {
+            taskId: e.itemId,
+            title: e.title,
+            note: event ? [found ? found.calendar.name || "" : "", e.dim ? t(lang, "over") : ""].filter(String).join(" · ")
+                : e.done ? "" : String(item.notes || "").split("\n")[0].trim(),
+            date: e.done ? t(lang, "done_lower") : e.until ? e.time + "–" + e.until : e.time,
+            tone: !event && !e.done && parseDay(day) < midnight(now) ? "overdue" : "",
+            stripe: e.stripe,
+            done: e.done,
+            dim: e.dim,
+            canTick: !event && (e.done || e.occurrence === "" || e.occurrence === isoDay(moments(item).start))
+        };
+    });
+    return rows.filter(function (r) { return !r.done; }).concat(rows.filter(function (r) { return r.done; }));
+}
+
+// 'Úterý 5. ledna', 'Pondělí 24. listopadu · dnes'
+function dayTitle(day, now, lang) {
+    return capitalized(longDate(parseDay(day), lang)) + (day === isoDay(now) ? " · " + t(lang, "days_0") : "");
+}
+
+// The add field of an open day: 'Přidat na úterý 5. ledna…'
+function addOnText(day, lang) {
+    var date = parseDay(day);
+    return formatDate(t(lang, "add_on")[(date.getDay() + 6) % 7], date, lang);
 }
 
 function monthTitle(year, month, lang) {

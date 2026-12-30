@@ -13,11 +13,14 @@ ColumnLayout {
     objectName: "quickAdd"
 
     property string lang: "cs"
-    readonly property string recognized: Logic.recognizedLabel(input.text, new Date(), lang)
+    property string day: ""              // the day it adds to (open in the calendar), "" for none
+    readonly property string recognized: Logic.recognizedLabel(input.text, new Date(), lang, day)
+    readonly property string placeholder: day !== "" ? Logic.addOnText(day, lang) : Logic.t(lang, "add_placeholder")
     property alias textField: input
     property bool closesOnEscape: false   // Esc is done at once, not only on an empty field
 
     signal submitted(var fields)
+    signal escaped()          // Esc on an empty field
     signal done()             // added, or Esc on an empty field (any field with closesOnEscape)
 
     spacing: Kirigami.Units.smallSpacing
@@ -35,13 +38,13 @@ ColumnLayout {
 
     function submit() {
         if (input.text.trim() !== "")
-            add(Logic.newForm(input.text, "", new Date(), lang))
+            add(Logic.newForm(input.text, day, new Date(), lang))
     }
 
     // The form exists only while open, so it costs nothing the rest of the time
     function openForm() {
         formLoader.active = true
-        formLoader.item.fill("", Logic.newForm(input.text, "", new Date(), lang))
+        formLoader.item.fill("", Logic.newForm(input.text, day, new Date(), lang))
         formLoader.item.open()
     }
 
@@ -81,7 +84,7 @@ ColumnLayout {
             selectedTextColor: Kirigami.Theme.highlightedTextColor
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.08
-            Accessible.name: Logic.t(bar.lang, "add_placeholder")
+            Accessible.name: bar.placeholder
 
             Keys.onReturnPressed: bar.submit()
             Keys.onEnterPressed: bar.submit()
@@ -90,6 +93,7 @@ ColumnLayout {
                     bar.reset()
                 } else {
                     input.focus = false
+                    bar.escaped()
                     bar.done()
                 }
             }
@@ -100,7 +104,7 @@ ColumnLayout {
                 width: parent.width
                 elide: Text.ElideRight
                 visible: input.text === "" && input.preeditText === ""
-                text: Logic.t(bar.lang, "add_placeholder")
+                text: bar.placeholder
                 color: Look.fade(Kirigami.Theme.textColor, 0.45)
                 font: input.font
             }

@@ -30,7 +30,7 @@ class LanguagesTest {
         for (code in listOf(null, "invalid_url", "unreachable", "http_status", "not_ical", "too_large", "too_many_events",
             "invalid_name", "invalid_color", "name_taken", "something_new")) add(t.calendarError(code))
         add(t.showCalendar("x")); add(t.updated("x")); add(t.eventsFrom("x", "y")); add(t.readOnly("x"))
-        add(t.hideCalendar("x")); add(t.widgetTitle("x")); add(t.serverError("x")); add(t.failed("x"))
+        add(t.hideCalendar); add(t.widgetTitle("x")); add(t.serverError("x")); add(t.failed("x"))
         add(t.serverAnswered(500)); add(t.serverRejected("x"))
     }
 

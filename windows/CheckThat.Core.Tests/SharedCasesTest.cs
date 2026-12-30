@@ -66,7 +66,7 @@ public class SharedCasesTest
     {
         Title = J.Text(a!["title"]), Day = J.Text(a["day"]), Minutes = Int(a["minutes"]), Reminder = J.Text(a["reminder"]), Notes = J.Text(a["notes"]),
         EndDay = J.Text(a["endDay"]), EndMinutes = Or(a["endMinutes"]), KeptMinutes = Or(a["keptMinutes"]), KeptEndMinutes = Or(a["keptEndMinutes"]),
-        Rrule = J.Text(a["rrule"]), DefaultDay = J.Text(a["defaultDay"]), Manual = Bool(a["manual"])
+        Rrule = J.Text(a["rrule"]), DefaultDay = J.Text(a["defaultDay"]), Manual = Bool(a["manual"]), Plain = Bool(a["plain"])
     };
 
     static int Or(JsonNode? a) => a == null ? -1 : Int(a);
@@ -82,6 +82,7 @@ public class SharedCasesTest
         var node = FormNode(f);
         node["defaultDay"] = f.DefaultDay;
         node["manual"] = f.Manual;
+        node["plain"] = f.Plain;
         return node;
     }
 
@@ -175,7 +176,7 @@ public class SharedCasesTest
             case "newForm": return NewFormNode(R.NewForm(Str(a[0]), Str(a[1]), Now(a[2]), Str(a[3])));
             case "formWithText": return NewFormNode(R.FormWithText(ItemFormOf(a[0]), Str(a[1]), Now(a[2]), Str(a[3])));
             case "typedTitle": return R.TypedTitle(Str(a[0]), Now(a[1]), Str(a[2]));
-            case "recognizedLabel": return R.RecognizedLabel(Str(a[0]), Now(a[1]), Str(a[2]));
+            case "recognizedLabel": return R.RecognizedLabel(Str(a[0]), Now(a[1]), Str(a[2]), a.Count > 3 ? Str(a[3]) : "");
             case "newFields": return R.NewFields(ItemFormOf(a[0]), Str(a[1]), Now(a[2]), Str(a[3]));
             case "reminderChoices": return Arr(Rules.ReminderChoices(ItemFormOf(a[0]), ItemFormOf(a[1])), k => k);
             case "repeatText": return R.RepeatText(a[0]?.GetValue<string>(), Str(a[1]));
@@ -222,6 +223,21 @@ public class SharedCasesTest
             }
             case "weekBars":
                 return Arr(R.WeekBars(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5])), BarNode);
+            case "weekDots": return Arr(Rules.WeekDots(a[0]!.AsArray().Select(BarOf).ToList()), day => Arr(day, c => c));
+            case "textOn": return Rules.TextOn(Str(a[0]));
+            case "monthWeeks": return Arr(Rules.MonthWeeks(Int(a[0]), Int(a[1])), d => d);
+            case "monthTitle": return Rules.MonthTitle(Int(a[0]), Int(a[1]), Str(a[2]));
+            case "addOnText": return Rules.AddOnText(Str(a[0]), Str(a[1]));
+            case "dayTitle": return R.DayTitle(Str(a[0]), Now(a[1]), Str(a[2]));
+            case "eventForm": return R.EventForm(Map(a[0]), Events(a[1]), Str(a[2]), Str(a[3])) is { } made ? NewFormNode(made) : null;
+            case "formRecognized": return R.FormRecognized(ItemFormOf(a[0]), Now(a[1]), Str(a[2]));
+            case "reopenedVersion": return Rules.ReopenedVersion(Obj(a[0]), Now(a[1]));
+            case "dayRows":
+                return Arr(R.DayRows(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5])), r => new JsonObject
+                {
+                    ["taskId"] = r.TaskId, ["title"] = r.Title, ["note"] = r.Note, ["date"] = r.Date, ["tone"] = r.Tone, ["stripe"] = r.Stripe,
+                    ["done"] = r.Done, ["dim"] = r.Dim, ["canTick"] = r.CanTick
+                });
             case "fitWeek":
             {
                 var (shown, more) = Rules.FitWeek(a[0]!.AsArray().Select(BarOf).ToList(), Int(a[1]));

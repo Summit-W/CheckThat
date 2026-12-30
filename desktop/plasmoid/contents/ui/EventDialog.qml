@@ -7,23 +7,24 @@ import org.kde.kirigami as Kirigami
 import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
-// A background event, read-only (docs/design/podklady/detail-udalosti.html, on the
-// desktop without the button for a new task): the stripe, the title, '<calendar> ·
-// jen pro čtení', when, where, how it repeats, its description, and a link that
-// hides the whole calendar on every device.
+// A background event, read-only (docs/design/desktop/widgety.html): the title,
+// '<calendar> · pouze pro čtení', when, where, how it repeats, its description; below, hiding
+// the whole calendar on every device and a new task with the event's title and time.
 FittingPopup {
     id: dialog
 
     property string lang: "cs"
+    property string key: ""
     property var detail: null       // from Logic.eventDetail
     readonly property bool ready: detail !== null
 
     signal hideRequested(string calendarId)
+    signal taskRequested(string key)
 
-    function show(value) {
+    function show(shownKey, value) {
+        key = shownKey
         detail = value
-        if (value)
-            open()
+        open()
     }
 
     width: Kirigami.Units.gridUnit * 18
@@ -35,151 +36,136 @@ FittingPopup {
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
 
-            Rectangle {
-                objectName: "eventStripe"
-                Layout.fillHeight: true
-                Layout.preferredWidth: 5
-                radius: 2.5
-                color: dialog.ready ? dialog.detail.color : "transparent"
+            PlasmaComponents.Label {
+                objectName: "eventTitle"
+                Layout.fillWidth: true
+                text: dialog.ready ? dialog.detail.title : ""
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                font.bold: true
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
             }
 
-            ColumnLayout {
+            // '<calendar> · pouze pro čtení' with a dot in the calendar's colour
+            RowLayout {
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing * 1.5
 
-                PlasmaComponents.Label {
-                    objectName: "eventTitle"
-                    Layout.fillWidth: true
-                    text: dialog.ready ? dialog.detail.title : ""
-                    textFormat: Text.PlainText
-                    wrapMode: Text.Wrap
-                    font.bold: true
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
+                Rectangle {
+                    implicitWidth: 10
+                    implicitHeight: 10
+                    radius: 5
+                    color: dialog.ready ? dialog.detail.color : "transparent"
                 }
 
-                // '<calendar> · jen pro čtení' on a tint of the calendar's colour
-                Rectangle {
-                    Layout.maximumWidth: parent.width
-                    implicitWidth: chipRow.implicitWidth + Kirigami.Units.largeSpacing * 1.5
-                    implicitHeight: chipRow.implicitHeight + Kirigami.Units.smallSpacing * 1.5
-                    radius: height / 2
-                    // (#AARRGGBB: the colour at about a fifth)
-                    color: dialog.ready ? "#38" + String(dialog.detail.color).replace("#", "") : "transparent"
-
-                    Row {
-                        id: chipRow
-                        anchors.centerIn: parent
-                        width: Math.min(implicitWidth, parent.width - Kirigami.Units.largeSpacing * 1.5)
-                        spacing: Kirigami.Units.smallSpacing
-
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 8
-                            height: 8
-                            radius: 4
-                            color: dialog.ready ? dialog.detail.color : "transparent"
-                        }
-
-                        PlasmaComponents.Label {
-                            objectName: "eventCalendar"
-                            width: Math.min(implicitWidth, chipRow.parent.width - Kirigami.Units.largeSpacing * 1.5 - 8 - chipRow.spacing)
-                            text: dialog.ready ? dialog.detail.label : ""
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            font: Kirigami.Theme.smallFont
-                        }
-                    }
+                PlasmaComponents.Label {
+                    objectName: "eventCalendar"
+                    Layout.fillWidth: true
+                    text: dialog.ready ? dialog.detail.label : ""
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Look.fade(Kirigami.Theme.textColor, 0.7)
                 }
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing * 1.5
+            spacing: 0
 
             DetailLine {
                 objectName: "eventWhen"
-                icon: "view-calendar-time-spent"
+                label: Logic.t(dialog.lang, "time")
                 text: dialog.ready ? dialog.detail.when : ""
             }
 
             DetailLine {
                 objectName: "eventLocation"
-                icon: "mark-location"
+                label: Logic.t(dialog.lang, "place")
                 text: dialog.ready ? dialog.detail.location : ""
             }
 
             DetailLine {
                 objectName: "eventRepeat"
-                icon: "media-playlist-repeat"
+                label: Logic.t(dialog.lang, "repeat")
                 text: dialog.ready ? dialog.detail.repeat : ""
             }
 
             DetailLine {
                 objectName: "eventNotes"
-                icon: "view-list-text"
+                label: Logic.t(dialog.lang, "note")
                 text: dialog.ready ? dialog.detail.notes : ""
-                dim: true
             }
         }
 
-        Kirigami.Separator {
+        // (under each other where a language's texts don't fit side by side)
+        GridLayout {
             Layout.fillWidth: true
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
+            columns: hideButton.implicitWidth + taskButton.implicitWidth + columnSpacing <= width ? 2 : 1
 
             PlasmaComponents.Button {
+                id: hideButton
                 objectName: "hideCalendar"
-                flat: true
-                text: dialog.ready ? Logic.t(dialog.lang, "hide_calendar", { name: dialog.detail.calendarName }) : ""
-                Layout.maximumWidth: parent.width * 0.7
+                Layout.fillWidth: true
+                text: Logic.t(dialog.lang, "hide_calendar")
                 onClicked: {
                     dialog.hideRequested(dialog.detail.calendarId)
                     dialog.close()
                 }
             }
 
-            Item {
-                Layout.fillWidth: true
-            }
-
             PlasmaComponents.Button {
-                text: Logic.t(dialog.lang, "close")
-                onClicked: dialog.close()
+                id: taskButton
+                objectName: "createTask"
+                Layout.fillWidth: true
+                text: Logic.t(dialog.lang, "create_task")
+                onClicked: {
+                    dialog.close()
+                    dialog.taskRequested(dialog.key)
+                }
             }
         }
     }
 
-    // One line of the detail with its icon; hidden when empty
-    component DetailLine: RowLayout {
-        property string icon
+    // One line of the detail: what it is, and the value; hidden when empty
+    component DetailLine: ColumnLayout {
+        id: line
+
+        property string label
         property string text
-        property bool dim: false
 
         Layout.fillWidth: true
         visible: text !== ""
-        spacing: Kirigami.Units.largeSpacing
+        spacing: Kirigami.Units.smallSpacing * 1.5
 
-        Kirigami.Icon {
-            Layout.alignment: Qt.AlignTop
-            implicitWidth: Kirigami.Units.iconSizes.small
-            implicitHeight: Kirigami.Units.iconSizes.small
-            source: parent.icon
-            opacity: 0.7
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: line.spacing
+            spacing: Kirigami.Units.largeSpacing
+
+            PlasmaComponents.Label {
+                Layout.alignment: Qt.AlignTop
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 5
+                text: line.label
+                wrapMode: Text.Wrap
+                color: Look.fade(Kirigami.Theme.textColor, 0.65)
+            }
+
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: line.text
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+            }
         }
 
-        PlasmaComponents.Label {
+        Kirigami.Separator {
             Layout.fillWidth: true
-            text: parent.text
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            color: parent.dim ? Look.fade(Kirigami.Theme.textColor, 0.65) : Kirigami.Theme.textColor
+            opacity: 0.5
         }
     }
 }

@@ -291,7 +291,7 @@ function cases() {
     // A new item: the form follows the text until a date is picked by hand
     const TEXTS = ["Zubař zítra 9:00", "Směna zítra 22:00 - 6:00", "Schůzka 14:00–15:30", "Koupit 3 rohlíky", "zítra", "", "  Úklid  dnes "];
     const picked = { title: "", day: "2026-12-05", minutes: 480, endDay: "2026-12-05", endMinutes: 540, keptMinutes: -1, keptEndMinutes: -1,
-        rrule: "FREQ=WEEKLY;UNTIL=20261124", reminder: "15", notes: "poznámka", defaultDay: "", manual: true };
+        rrule: "FREQ=WEEKLY;UNTIL=20261124", reminder: "15", notes: "poznámka", defaultDay: "", manual: true, plain: false };
     for (const text of TEXTS) {
         add("newForm", text, "", NOW, "cs");
         add("newForm", text, "2026-12-01", NOW, "cs");
@@ -299,7 +299,11 @@ function cases() {
         add("formWithText", { ...picked, manual: false }, text, NOW, "cs");
         add("typedTitle", text, NOW, "cs");
         add("recognizedLabel", text, NOW, "cs");
+        add("recognizedLabel", text, NOW, "cs", "2026-12-01");
         add("newFields", { ...picked, title: text }, "Europe/Prague", NOW, "cs");
+        add("newFields", { ...picked, title: text, plain: true }, "Europe/Prague", NOW, "cs");
+        add("formRecognized", { ...picked, title: text, defaultDay: "2026-12-01" }, NOW, "cs");
+        add("formRecognized", { ...picked, title: text, plain: true }, NOW, "cs");
     }
 
     for (const [first, minutes] of [["other", 60], ["other", -1], ["15", 60]])
@@ -358,12 +362,31 @@ function cases() {
     add("daysWith", month, CALENDARS, EVENTS, "2026-10-26", "2026-12-06", NOW, "cs");
     add("daysWith", month, CALENDARS, EVENTS, "2026-11-24", "2026-11-24", NOW, "cs");
     add("daysWith", {}, {}, {}, "2026-11-24", "2026-11-24", NOW, "cs");
+    for (const day of ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-30", "2026-12-01"])
+        for (const lang of ["cs", "de"])
+            add("dayRows", month, CALENDARS, EVENTS, day, NOW, lang);
+    for (const [year, m] of [[2026, 11], [2027, 1], [2027, 2], [2026, 12]])
+        add("monthWeeks", year, m);
+    add("monthTitle", 2027, 1, "cs");
+    for (const color of ["#2FA39A", "#8F889B", "#101014", "#FFFFFF", "#1E3A8A", "#C00000", "#767676", "#0000FF"])
+        add("textOn", color);
+    add("monthTitle", 2027, 1, "hu");
+    for (const lang of ["cs", "en", "de", "hu", "fi"])
+        for (const day of ["2026-11-24", "2026-12-02", "2026-11-28"]) {
+            add("addOnText", day, lang);
+            add("dayTitle", day, NOW, lang);
+        }
+    for (const event of EVENTS.cal1.events)
+        add("eventForm", CALENDARS, EVENTS, "bg|cal1|" + event.occurrence + "|" + event.uid, "cs");
+    add("eventForm", CALENDARS, EVENTS, "bg|cal1|x|gone", "cs");
+    add("reopenedVersion", { ...ITEMS.a, done_at: "2026-11-24T09:00:00Z", updated_at: "2026-11-24T09:00:00Z" }, NOW);
     // Every day for twenty years
     add("daysWith", { o: item("o", "Dávno", "2006-01-01", { all_day: true, rrule: "FREQ=DAILY" }) }, {}, {}, "2026-11-23", "2026-11-25", NOW, "cs");
     const L = loadLogic();
     for (const monday of ["2026-10-26", "2026-11-16", "2026-11-23", "2026-11-30"]) {
         add("weekBars", month, CALENDARS, EVENTS, monday, NOW, "cs");
         const bars = JSON.parse(JSON.stringify(L.weekBars(month, CALENDARS, EVENTS, monday, new Date(NOW.$date), "cs")));
+        add("weekDots", bars);
         for (const rows of [1, 3, 5, 20])
             add("fitWeek", bars, rows);
     }

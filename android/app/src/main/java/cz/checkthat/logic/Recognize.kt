@@ -68,7 +68,8 @@ private class Words(texts: Texts) {
 
 private val wordsCache = java.util.concurrent.ConcurrentHashMap<String, Words>()
 
-fun recognize(text: String, now: LocalDateTime, texts: Texts = T): Recognized {
+/** [onDay]: the day of a time that stands alone (the day open in the calendar); else the next time it comes. */
+fun recognize(text: String, now: LocalDateTime, texts: Texts = T, onDay: LocalDate? = null): Recognized {
     val words = wordsCache.getOrPut(texts.code) { Words(texts) }
     val low = lowered(text)
     val tokens = mutableListOf<Token>()
@@ -110,7 +111,7 @@ fun recognize(text: String, now: LocalDateTime, texts: Texts = T): Recognized {
     val today = now.toLocalDate()
     var startDay = days?.let { today.plusDays(it) }
     if (startDay == null && startTime != null)
-        startDay = if (startTime > now.toLocalTime()) today else today.plusDays(1)
+        startDay = onDay ?: if (startTime > now.toLocalTime()) today else today.plusDays(1)
     // An end before the start is the next morning (a night shift)
     val endDay = if (startDay != null && endTime != null)
         if (startTime != null && endTime < startTime) startDay.plusDays(1) else startDay

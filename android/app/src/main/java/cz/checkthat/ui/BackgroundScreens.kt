@@ -655,7 +655,7 @@ fun EventDetailContent(entry: BgEntry, now: LocalDateTime, zone: ZoneId, onCreat
             Text(T.createTask, fontSize = 15.sp)
         }
         Text(T.createTaskHint, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant)
-        TextButton(onHide, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.hideCalendar(entry.calendarName), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        TextButton(onHide, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.hideCalendar, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 

@@ -22,18 +22,31 @@ Pressable {
     required property string stripe      // a background event's colour, "" for an item
     readonly property bool event: stripe !== ""
     property string lang: "cs"
-    property bool ticked: false
+    property bool ticking: false          // ticked just now, the item changes a moment later
+    // In the calendar's day also: ticked off already (the tick can be taken off), over, and
+    // whether this occurrence of a repeating item can be ticked (only the next one)
+    property bool done: false
+    property bool dim: false
+    property bool canTick: true
+    readonly property bool ticked: done || ticking
 
     signal completeRequested(string taskId)
+    signal reopenRequested(string taskId)
     signal openRequested(string taskId)
     signal eventRequested(string key)
 
     function tick() {
-        if (ticked || event)
+        if (ticking || event || !canTick)
             return
-        ticked = true
+        if (done) {
+            reopenRequested(taskId)
+            return
+        }
+        ticking = true
         completeRequested(taskId)
     }
+
+    onDoneChanged: ticking = false
 
     visible: !placeholder
     implicitHeight: placeholder ? 0 : Math.max(Kirigami.Units.gridUnit * 2.2,
@@ -47,7 +60,7 @@ Pressable {
     onClicked: {
         if (row.event)
             eventRequested(taskId)
-        else if (!ticked)
+        else if (!ticking)
             openRequested(taskId)
     }
 
@@ -68,17 +81,18 @@ Pressable {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         Accessible.role: row.event ? Accessible.NoRole : Accessible.CheckBox
-        Accessible.name: row.event ? "" : Logic.t(row.lang, "mark_done") + ": " + row.title
+        Accessible.name: row.event ? "" : Logic.t(row.lang, row.done ? "undo" : "mark_done") + ": " + row.title
         Accessible.checked: row.ticked
 
         HoverHandler {
             id: checkHover
+            enabled: row.canTick
             cursorShape: Qt.PointingHandCursor
         }
 
         // The box ticks, the rest of the row opens the window
         TapHandler {
-            enabled: !row.event
+            enabled: !row.event && row.canTick
             gesturePolicy: TapHandler.WithinBounds
             onTapped: row.tick()
         }
@@ -92,11 +106,13 @@ Pressable {
             height: Math.round(Kirigami.Units.gridUnit * 0.95)
             radius: 2
             color: row.event ? row.stripe : "transparent"
+            opacity: row.dim ? 0.4 : 1
         }
 
         Rectangle {
             anchors.centerIn: parent
             visible: !row.event
+            opacity: row.canTick ? 1 : 0.4
             width: Math.round(Kirigami.Units.gridUnit * 0.95)
             height: width
             radius: 3
@@ -133,7 +149,7 @@ Pressable {
             text: row.title
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: row.ticked ? Look.fade(Kirigami.Theme.textColor, 0.45)
+            color: row.ticked || row.dim ? Look.fade(Kirigami.Theme.textColor, 0.45)
                  : row.event ? Look.fade(Kirigami.Theme.textColor, 0.8) : Kirigami.Theme.textColor
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.08

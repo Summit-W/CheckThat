@@ -40,7 +40,7 @@ data class Draft(
 
     fun withText(value: String, now: LocalDateTime): Draft {
         if (editing != null) return copy(text = value)
-        val found = recognize(value, now).takeIf { it.found }
+        val found = recognize(value, now, onDay = defaultDay).takeIf { it.found }
         val next = copy(text = value, recognized = found)
         if (manual) return next
         if (found == null) return next.copy(day = defaultDay, time = null, allDay = true, hasEnd = false, endDay = null, endTime = null)

@@ -123,6 +123,7 @@ class SharedCasesTest {
             }
         },
         // The calendar
+        "textOn" to { a -> str(if (darkTextOn(android.graphics.Color.parseColor(a[0].strOrNull()!!))) "#101014" else "#FFFFFF") },
         "daysWith" to { a ->
             lang(a[6])
             val calendars = calendars(a[1])
@@ -169,12 +170,12 @@ class SharedCasesTest {
      *  rows in Room). A function in the cases on neither list fails the test, so a new shared
      *  rule can't be left out unnoticed. */
     private val desktopOnly = setOf(
-        "applyLocal", "brings", "buildFields", "calendarsToFetch", "canUndo", "countdownDayLabel", "countdownFields",
-        "countdownForm", "countdownRows", "countdownsToday", "dayForClock", "deletedVersion", "editedCountdown",
-        "editedItem", "eventDetail", "forServer", "groupCounts", "groupOf", "itemForm", "keptEvents", "listRows",
-        "mergeChanges", "newFields", "panelRule", "panelWith", "panelWithWeekday", "parseClock", "pickedLabel", "recognizedLabel",
-        "reminderChoices", "reminderLabel", "reminderOptions", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
-        "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows",
+        "addOnText", "applyLocal", "brings", "buildFields", "calendarsToFetch", "canUndo", "countdownDayLabel", "countdownFields",
+        "countdownForm", "countdownRows", "countdownsToday", "dayForClock", "dayRows", "dayTitle", "deletedVersion", "editedCountdown",
+        "editedItem", "eventDetail", "eventForm", "formRecognized", "forServer", "groupCounts", "groupOf", "itemForm", "keptEvents", "listRows",
+        "mergeChanges", "monthTitle", "monthWeeks", "newFields", "panelRule", "panelWith", "panelWithWeekday", "parseClock", "pickedLabel", "recognizedLabel",
+        "reminderChoices", "reminderLabel", "reminderOptions", "reopenedVersion", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
+        "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows", "weekDots",
     )
 
     @Test fun sameAnswersAsLogicJs() {

@@ -54,6 +54,8 @@ Item {
     property string countdownSignature: ""
     property var shown: []          // what the list shows, as plain data
     property string shownSignature: ""
+    property string today: Logic.isoDay(new Date())
+    property int revision: 0        // counts the changes of what the calendar shows
     property var inFlight: []
 
     ListModel {
@@ -126,6 +128,8 @@ Item {
 
     function rebuild() {
         var now = new Date()
+        today = Logic.isoDay(now)
+        revision++
         var countdownList = Logic.countdownRows(cache.countdowns, now, lang)
         countdownsToday = countdownList.filter(function (row) { return row.days === 0 }).length
         var countdownSig = JSON.stringify(countdownList)
@@ -147,6 +151,17 @@ Item {
         rows.clear()
         for (var i = 0; i < visible.length; i++)
             rows.append(visible[i])
+    }
+
+    // ── the calendar ─────────────────────────────────────────
+
+    // (revision: what the binding that calls it waits for)
+    function weekBars(monday, revision) {
+        return Logic.weekBars(cache.items, showBackground ? cache.calendars : {}, events, monday, new Date(), lang)
+    }
+
+    function dayRows(day, revision) {
+        return Logic.dayRows(cache.items, showBackground ? cache.calendars : {}, events, day, new Date(), lang)
     }
 
     function toggleGroup(group) {
@@ -243,6 +258,12 @@ Item {
         offerUndo("items", item)
         // The row goes a moment later, so the tick can be seen
         tickDelay.restart()
+    }
+
+    // The tick of a finished item taken off, in the calendar
+    function reopen(id) {
+        if (cache.items[id])
+            putItem(Logic.reopenedVersion(cache.items[id], new Date()))
     }
 
     Timer {

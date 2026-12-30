@@ -102,7 +102,7 @@ static class Ui
         return new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x8F, 0x88, 0x9B));
     }
 
-    public static string Capitalized(string text) => text == "" ? text : char.ToUpperInvariant(text[0]) + text[1..];
+    public static string Capitalized(string text) => Rules.Capitalized(text);
 
     /// <summary>A panel that acts as a button: a click, or Tab to it and Enter or Space
     /// (<paramref name="space"/> when that does something else).</summary>

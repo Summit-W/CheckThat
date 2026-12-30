@@ -470,7 +470,7 @@ test("the read-only detail of an event", () => {
     const key = (cal, uid) => L.eventKey(cal, EVENTS[cal].events.find((e) => e.uid === uid));
     assert.deepEqual(plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Matematika"), "cs")), {
         calendarId: "r", calendarName: "Rozvrh", color: TEAL, title: "Matematika", label: "Rozvrh · pouze pro čtení",
-        when: "úterý 24. listopadu · 14:30–16:00", location: "B005", repeat: "Týdně", notes: "Přednáška",
+        when: "Úterý 24. listopadu · 14:30–16:00", location: "B005", repeat: "Týdně", notes: "Přednáška",
     });
     const en = plain(L.eventDetail(CALENDARS, EVENTS, key("r", "Svátek"), "en"));
     assert.deepEqual([en.label, en.when, en.repeat, en.location], ["Rozvrh · read-only", "Tuesday 24 November · all day", "", ""]);

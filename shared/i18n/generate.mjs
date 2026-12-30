@@ -143,7 +143,8 @@ const pickers = [...languages].sort((a, b) => a.name.localeCompare(b.name, "en")
 const APP_TEXTS = [
     ["start", "start"], ["end", "end"], ["add", "add"], ["remove_end", "removeEnd"], ["end_before_start", "endBeforeStart"],
     ["recognized", "recognized"], ["note", "note"], ["back", "back"], ["undo", "undo"], ["sync", "sync"], ["syncing", "syncing"],
-    ["synced", "synced"], ["times_more", "timesMore"], ["after_interval", "afterInterval"],
+    ["synced", "synced"], ["title_calendar", "calendar"], ["nothing_planned", "nothingPlanned"], ["done_lower", "doneLower"],
+    ["over", "over"], ["create_task", "createTask"], ["hide_calendar", "hideCalendar"], ["times_more", "timesMore"], ["after_interval", "afterInterval"],
     ...[["DAILY", "Day"], ["WEEKLY", "Week"], ["MONTHLY", "Month"], ["YEARLY", "Year"]]
         .flatMap(([freq, unit]) => [[`every_${freq}`, `everyWord${unit}`], [`unit_${freq}`, `unit${unit}`]]),
 ];

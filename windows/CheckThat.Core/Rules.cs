@@ -439,7 +439,8 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     /// The day (today, tomorrow, the day after; in the widget's language and in English) and the time or
     /// a range of times in the text. What was recognised is left out of the title.
     /// </summary>
-    public Recognized Recognize(string text, DateTimeOffset now, string lang)
+    /// <param name="onDay">The day of a time that stands alone (the day open in the calendar); else the next time it comes.</param>
+    public Recognized Recognize(string text, DateTimeOffset now, string lang, string onDay = "")
     {
         var low = Lowered(text);
         var tokens = new List<Token>();
@@ -506,7 +507,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             }
         }
 
-        var day = dayWord >= 0 ? IsoDay(AddDays(Local(now), dayWord)) : start >= 0 ? DayForClock(start, now) : "";
+        var day = dayWord >= 0 ? IsoDay(AddDays(Local(now), dayWord)) : start < 0 ? "" : onDay != "" ? onDay : DayForClock(start, now);
         // An end before the start is the next morning (a night shift)
         var endDay = endAt < 0 ? "" : endAt < start ? IsoDay(AddDays(ParseDay(day), 1)) : day;
         return new Recognized(WithoutTokens(text, low, used, lang), day, start, endDay, endAt);
@@ -569,6 +570,15 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         done["done_at"] = stamp;
         done["updated_at"] = stamp;
         return done;
+    }
+
+    /// <summary>Not done after all: the tick of an item in the calendar taken off.</summary>
+    public static JsonObject ReopenedVersion(JsonObject item, DateTimeOffset now)
+    {
+        var open = J.CopyOf(item);
+        open["done_at"] = null;
+        open["updated_at"] = StampAfter(J.Str(item["updated_at"]), now);
+        return open;
     }
 
     // ── repeating items (iCalendar RRULE), the same rules as android/…/logic/Repeat.kt ──
@@ -1172,9 +1182,11 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     /// <summary>The text typed as the title of a new item: the day and time in it move the form's.</summary>
     public ItemForm FormWithText(ItemForm form, string text, DateTimeOffset now, string lang)
     {
+        if (text == form.Title && text != "")
+            return form;
         if (form.Manual)
-            return form with { Title = text };
-        var found = Recognize(text, now, lang);
+            return form with { Title = text, Plain = false };
+        var found = Recognize(text, now, lang, form.DefaultDay);
         var date = found.Day != "" ? found : new Recognized("", form.DefaultDay, -1, "", -1);
         return form with
         {
@@ -1198,9 +1210,9 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     }
 
     /// <summary>What was found in the text: 'Zítra 9:00', 'Dnes 14:00–16:00', 'Zítra 22:00 – po 30. 11. 6:00', or "".</summary>
-    public string RecognizedLabel(string text, DateTimeOffset now, string lang)
+    public string RecognizedLabel(string text, DateTimeOffset now, string lang, string onDay = "")
     {
-        var found = Recognize(text, now, lang);
+        var found = Recognize(text, now, lang, onDay);
         var label = PickedLabel(found.Day, found.Minutes, now, lang);
         if (found.EndDay == "")
             return label;
@@ -1208,9 +1220,13 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             : " – " + PickedLabel(found.EndDay, found.EndMinutes, now, lang));
     }
 
+    /// <summary>The same in the form of a new item; nothing in a title that wasn't typed.</summary>
+    public string FormRecognized(ItemForm form, DateTimeOffset now, string lang) =>
+        form.Plain ? "" : RecognizedLabel(form.Title, now, lang, form.DefaultDay);
+
     /// <summary>The new item's fields from its form.</summary>
     public JsonObject NewFields(ItemForm form, string? zoneName, DateTimeOffset now, string lang) =>
-        BuildFields(TypedTitle(form.Title, now, lang), form.Day, form.Minutes, form.Reminder, zoneName, form);
+        BuildFields(form.Plain ? form.Title : TypedTitle(form.Title, now, lang), form.Day, form.Minutes, form.Reminder, zoneName, form);
 
     // The reminder the window can show and change: the first one matching a choice in its menu
     static (string Key, int Index)? FirstKnownReminder(List<JsonObject> reminders, bool hasTime)
@@ -1581,10 +1597,19 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             color != "" ? color : DefaultStripe,
             J.Text(item["title"]),
             T(lang, "read_only", "calendar", J.Text(calendar["name"])),
-            EventWhen(item, lang),
+            Capitalized(EventWhen(item, lang)),
             J.Text(ev["location"]).Trim(),
             !string.IsNullOrEmpty(rrule) ? RepeatLabel(rrule, lang) : "",
             J.Text(ev["notes"]).Trim());
+    }
+
+    /// <summary>The form of a new task made from an event: the same title and time, nothing else. Null when the event is gone.</summary>
+    public ItemForm? EventForm(Dictionary<string, JsonObject> calendars, Dictionary<string, CalendarEvents> events, string key, string lang)
+    {
+        if (FindEvent(calendars, events, key) is not var (calendar, ev))
+            return null;
+        var form = ItemForm(EventItem(J.Text(calendar["id"]), ev, lang));
+        return form with { Rrule = "", Notes = "", Reminder = "none", DefaultDay = form.Day, Manual = true, Plain = true };
     }
 
     // ── the calendar ───────────────────────────────────────────────
@@ -1737,5 +1762,73 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             var here = hidden.Where(b => On(b, day)).ToList();
             return (here.Count, here.Any(b => b.Stripe == ""));
         }).ToList());
+    }
+
+    /// <summary>The text on a calendar's colour, dark or white, whichever has the higher contrast (WCAG; as darkTextOn in the app).</summary>
+    public static string TextOn(string color)
+    {
+        static double Luminance(string hex)
+        {
+            double Part(int i)
+            {
+                var c = Convert.ToInt32(hex.Substring(i, 2), 16) / 255.0;
+                return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            }
+            return 0.2126 * Part(1) + 0.7152 * Part(3) + 0.0722 * Part(5);
+        }
+        var fill = Luminance(color) + 0.05;
+        return fill / (Luminance("#101014") + 0.05) >= 1.05 / fill ? "#101014" : "#FFFFFF";
+    }
+
+    /// <summary>Too small for titles: the colours of up to three dots under each day ("" for the user's own items).</summary>
+    public static List<List<string>> WeekDots(List<WeekBar> bars) => Enumerable.Range(0, 7)
+        .Select(day => bars.Where(b => b.From <= day && day <= b.To).Select(b => b.Stripe).Distinct().Take(3).ToList()).ToList();
+
+    /// <summary>The Mondays of the weeks of a month: "2026-11-30", …</summary>
+    public static List<string> MonthWeeks(int year, int month)
+    {
+        var first = new DateTime(year, month, 1);
+        var weeks = new List<string>();
+        for (var day = AddDays(first, -(((int)first.DayOfWeek + 6) % 7)); day < first.AddMonths(1); day = AddDays(day, 7))
+            weeks.Add(IsoDay(day));
+        return weeks;
+    }
+
+    public static string Capitalized(string text) => text == "" ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
+    public static string MonthTitle(int year, int month, string lang) =>
+        Capitalized(Texts.FormatDate(T(lang, "fmt_month_title"), new DateTime(year, month, 1), lang));
+
+    /// <summary>The rows of an open day, the ticked-off ones last.</summary>
+    public List<DayRow> DayRows(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
+        Dictionary<string, CalendarEvents> events, string day, DateTimeOffset now, string lang)
+    {
+        var missed = ParseDay(day) < Local(now).Date;
+        var entries = DaysWith(items, calendars, events, day, day, now, lang).GetValueOrDefault(day) ?? [];
+        return entries.Select(e =>
+        {
+            var date = e.Done ? T(lang, "done_lower") : e.Until != "" ? e.Time + "–" + e.Until : e.Time;
+            if (e.Stripe != "")
+            {
+                var name = FindEvent(calendars, events, e.ItemId) is var (calendar, _) ? J.Text(calendar["name"]) : "";
+                var note = string.Join(" · ", new[] { name, e.Dim ? T(lang, "over") : "" }.Where(p => p != ""));
+                return new DayRow(e.ItemId, e.Title, note, date, "", e.Stripe, false, e.Dim, false);
+            }
+            var item = items[e.ItemId];
+            return new DayRow(e.ItemId, e.Title, e.Done ? "" : J.Text(item["notes"]).Split('\n')[0].Trim(), date,
+                !e.Done && missed ? "overdue" : "", "", e.Done, e.Dim,
+                e.Done || e.Occurrence == "" || e.Occurrence == IsoDay(MomentsOf(item)!.Start));
+        }).OrderBy(r => r.Done).ToList();
+    }
+
+    /// <summary>'Úterý 5. ledna', 'Pondělí 24. listopadu · dnes'</summary>
+    public string DayTitle(string day, DateTimeOffset now, string lang) =>
+        Capitalized(LongDate(ParseDay(day), lang)) + (day == IsoDay(Local(now)) ? " · " + T(lang, "days_0") : "");
+
+    /// <summary>The add field of an open day: 'Přidat na úterý 5. ledna…'</summary>
+    public static string AddOnText(string day, string lang)
+    {
+        var date = ParseDay(day);
+        return Texts.FormatDate(Texts.List(lang, "add_on")[((int)date.DayOfWeek + 6) % 7], date, lang);
     }
 }

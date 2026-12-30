@@ -428,7 +428,7 @@ interface Texts {
     val over: String
     val createTask: String
     val createTaskHint: String
-    fun hideCalendar(name: String): String
+    val hideCalendar: String
     val untitled: String
     val doneLower: String
     val close: String
@@ -827,7 +827,7 @@ class TableTexts(override val code: String) : Texts {
     override val over = s("over")
     override val createTask = s("createTask")
     override val createTaskHint = s("createTaskHint")
-    override fun hideCalendar(name: String) = f("hideCalendar", "name" to name)
+    override val hideCalendar = s("hideCalendar")
     override val untitled = s("untitled")
     override val doneLower = s("doneLower")
     override val close = s("close")

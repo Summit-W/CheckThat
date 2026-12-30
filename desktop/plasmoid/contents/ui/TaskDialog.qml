@@ -22,7 +22,7 @@ FittingPopup {
     property bool repeating: false       // the panel of the repeat is shown instead
     readonly property bool dated: form.day !== ""
     readonly property string problem: Logic.formProblem(form)
-    readonly property string recognized: isNew ? Logic.recognizedLabel(form.title, new Date(), lang) : ""
+    readonly property string recognized: isNew ? Logic.formRecognized(form, new Date(), lang) : ""
 
     signal saveRequested(var form)
     signal deleteRequested()

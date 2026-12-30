@@ -42,6 +42,7 @@ public sealed record ItemForm
     public string Notes { get; init; } = "";
     public string DefaultDay { get; init; } = "";  // a new item: the day when its text names none
     public bool Manual { get; init; }              // a new item: a date was picked by hand, the text no longer moves it
+    public bool Plain { get; init; }               // a new item: the title wasn't typed (from an event), nothing in it is a date
 }
 
 /// <summary>What the form shows for a repeat rule: Choice is "never", "DAILY", "WEEKLY", "MONTHLY", "YEARLY" or "custom".</summary>
@@ -73,6 +74,9 @@ public sealed record DayEntry
     public bool Dim { get; init; }                   // ticked off, or an event that is over
     public string Stripe { get; init; } = "";        // a background event's colour
 }
+
+/// <summary>A row of an open day. CanTick: of a repeating item only its next occurrence, or a tick to take off.</summary>
+public sealed record DayRow(string TaskId, string Title, string Note, string Date, string Tone, string Stripe, bool Done, bool Dim, bool CanTick);
 
 /// <summary>A bar in a week of the month: From and To are 0 = Monday, OpenLeft and OpenRight say it goes on outside the week.</summary>
 public sealed record WeekBar(string ItemId, string Title, int From, int To, int Lane, bool OpenLeft, bool OpenRight,
