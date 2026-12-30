@@ -259,7 +259,9 @@ func status(db querier, stdout io.Writer) error {
 var stdin io.Reader = os.Stdin
 
 var colorLabels = map[string]string{"#2FA39A": "teal", "#E08A3C": "orange", "#C26ACF": "pink", "#5BB8E8": "lightblue",
-	"#6DAE4F": "green", "#D9605A": "red", "#C9A43A": "yellow", "#8F889B": "grey"}
+	"#6DAE4F": "green", "#D9605A": "red", "#C9A43A": "yellow", "#8F889B": "grey",
+	"#5C7FD6": "blue", "#9A7BE0": "violet", "#A5B93B": "lime", "#A9795A": "brown",
+	"#B04A6E": "burgundy", "#E89A86": "salmon", "#6CCBA0": "mint", "#B5A2E6": "lavender"}
 
 func calendarLine(c Calendar) string {
 	mark, detail := "✓", "updated "

@@ -4,7 +4,7 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
@@ -21,22 +21,6 @@ Schválený návrh: [design/desktop/widgety.html](design/desktop/widgety.html) (
 - Úkoly fungují i bez připojení (fronta změn jako dnes). Podkladové kalendáře se mění jen s připojením, jinak se zobrazí `needsServer`.
 - Vše musí jít ovládat klávesnicí (Tab, Enter, Esc zavře jen nejvyšší panel), prvky mají popisky pro čtečky, texty se vejdou i v `de`, `el`, `fi` v nejmenší velikosti widgetu.
 - Zkoušet lokálně ve skutečném prostředí. Co na počítači není k dispozici, ověřit testem v CI a v PR to výslovně uvést.
-
-### AE · Widgety na počítači: správa podkladových kalendářů
-
-Server vše potřebné umí (`/api/v1/calendars…`), chybí jen ovládání. Otevírá se ikonou kalendáře s řetízkem vedle ‹ › (stejná jako v aplikaci) a z Nastavení.
-
-1. **Seznam**: barva, název, stav (aktualizováno před…, nahraný soubor, chyba s důvodem), přepínač zobrazení. Tažením i klávesnicí se mění pořadí, to určuje prioritu. Klepnutí otevře úpravu.
-2. **Přidat a upravit**: „Z adresy“ nebo „Ze souboru“, název (prázdný = podle kalendáře), barva, ukázka řádku, Smazat s potvrzením. U adresy navíc Obnovit nyní. Změny platí na všech zařízeních. Chyby `calendarError_*` se ukážou u pole, formulář zůstane vyplněný.
-3. **Soubor .ics**: tlačítko otevře **systémové okno pro výběr souboru** s filtrem `.ics`.
-   - Plasma: okno KDE (stejné jako v Kate). Ověřit čtení souboru z QML, `XMLHttpRequest` na `file://` bývá zakázaný.
-   - GNOME a Cinnamon: portál `org.freedesktop.portal.FileChooser` nebo jiné nativní okno. Rozšíření běží v procesu Shellu, nesmí ho zablokovat.
-   - Windows: `FileOpenPicker` navázaný na okno widgetu.
-   - Během výběru se widget v panelu ani nabídka GNOME nesmí zavřít tak, že by se ztratil rozepsaný formulář. Zrušení výběru nic nezmění.
-   - Po výběru se ukáže název souboru a předvyplní název kalendáře; odešle se až tlačítkem Přidat. Limit 5 MB hlídat už před odesláním.
-   - Soubor se dál nesleduje, server má kopii obsahu. V úpravě je **Nahrát novější soubor**: nahradí události, zachová název, barvu i pořadí. U kalendáře z adresy tím stahování skončí, uživatel to předem potvrdí.
-4. **Barvy**: 16 pevných barev stejných ve všech widgetech, v aplikaci (Pevné barvy, dnes 8) i na serveru (`calendarColors`): dosavadních osm a `#5C7FD6 #9A7BE0 #A5B93B #A9795A #B04A6E #E89A86 #6CCBA0 #B5A2E6`. Doplnit jejich názvy do `colorNames`. Nový kalendář dostane první volnou. Kalendář s barvou z tapety telefonu (`palette`) ji ve widgetu ukáže jako první možnost a uložení bez změny barvy ji zachová. Starší server nové barvy odmítne, widget to musí ohlásit srozumitelně.
-5. **Skrýt kalendář** v detailu události je stejné jako vypnutí přepínače.
 
 ### AF · Viditelnost úkolů a podkladových kalendářů všude
 

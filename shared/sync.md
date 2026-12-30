@@ -35,7 +35,7 @@ batch's records one by one and drop the refused ones (a notice names them).
 - **Calendar** (background, owned by the server; never sent up): metadata with `events_rev`.
   `color` is always the real colour every client shows. `palette` (1–16) is set when the phone took it from
   the wallpaper: then `color` can be any `#RRGGBB`, and sending `color` alone makes it a fixed one again
-  (one of eight; `palette` without `color` is refused as `invalid_color`). `position` is the user's order
+  (one of sixteen, `calendarColors` in `server/calendars.go`; `palette` without `color` is refused as `invalid_color`). `position` is the user's order
   of the calendars, from 1: at the same time it decides before the title, own items first.
   Its occurrences come from the events endpoint, already expanded.
 - Nothing is ever removed: deleting sets `deleted_at`, so the deletion syncs.

@@ -6,7 +6,7 @@ The card has a Tasks / Calendar / Countdowns switch and a gear for the settings,
 
 It follows your Cinnamon theme: a light or dark card, and the colour of Linux Mint's theme variants (Mint-Y-Aqua, …-Blue, …; Mint green otherwise). The card's opacity is adjustable.
 
-Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. The settings can switch them off.
+Background calendars (.ics subscriptions and files) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. Add, edit, order, hide and delete them under the gear → Background calendars, or with the calendar with a link above the month: from an address (`https://` or `webcal://`) or from an .ics file; this needs a connection to the server. The settings can switch them off.
 
 It runs inside Cinnamon, with no process of its own. The card is the GNOME extension's, so both always have the same features.
 

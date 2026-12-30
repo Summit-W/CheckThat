@@ -6,7 +6,7 @@ The menu has a Tasks / Calendar / Countdowns switch and a gear for the settings,
 
 It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 and newer; on 46 it is Adwaita blue) and the Shell's own switches.
 
-Background calendars (.ics subscriptions and files, added in the phone app or with the server's CLI) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. They never count in the top-bar number, and the settings can switch them off.
+Background calendars (.ics subscriptions and files) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. Add, edit, order, hide and delete them under the gear → Background calendars, or with the calendar with a link above the month: from an address (`https://` or `webcal://`) or from an .ics file; this needs a connection to the server. They never count in the top-bar number, and the settings can switch them off.
 
 It runs inside GNOME Shell, with no process of its own.
 
