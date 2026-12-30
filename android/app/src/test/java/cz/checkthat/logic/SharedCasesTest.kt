@@ -144,10 +144,11 @@ class SharedCasesTest {
                 })
             })
         },
+        "rangeText" to { a -> lang(a[1]); str(range(a[0]).text) },
         "weekBars" to { a ->
             lang(a[5])
             val calendars = calendars(a[1])
-            JsonArray(weekBars(itemsOf(a[0]), zone, day(a[3])!!, events(calendars, a[2]), local(a[4])).map { b ->
+            JsonArray(weekBars(itemsOf(a[0]), zone, day(a[3])!!, events(calendars, a[2]).within(range(a.getOrNull(6)), local(a[4]).toLocalDate(), zone), local(a[4])).map { b ->
                 buildJsonObject {
                     put("itemId", str(id(b.itemId))); put("title", str(b.title)); put("from", JsonPrimitive(b.from)); put("to", JsonPrimitive(b.to))
                     put("lane", JsonPrimitive(b.lane)); put("openLeft", JsonPrimitive(b.openLeft)); put("openRight", JsonPrimitive(b.openRight))
@@ -169,6 +170,9 @@ class SharedCasesTest {
         },
         "daysWord" to { a -> lang(a[1]); str(T.daysWord(a[0].jsonPrimitive.long())) },
     )
+
+    /** 'none', 'short'…; nothing given: all */
+    private fun range(name: JsonElement?) = name?.strOrNull().let { given -> if (given == "none") null else ShowRange.entries.firstOrNull { it.name.lowercase() == given } ?: ShowRange.All }
 
     /** A case that has no counterpart here (the app has no way to take a date away, or to give an all-day item a time without withAllDay) */
     private val SKIP get() = JsonPrimitive("skip")

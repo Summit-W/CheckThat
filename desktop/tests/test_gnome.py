@@ -302,6 +302,8 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertTrue(seen["endBeforeStart"])
         self.assertTrue(seen["escFromRepeat"])
         self.assertEqual(seen["repeat"], "Týdně")
+        self.assertEqual(seen["taskRange"], ["short", "short", True])
+        self.assertTrue(seen["escToSettings"])
         self.assertEqual(seen["settings"][-1], "Server · Jazyk · Vzhled")
         self.assertTrue(seen["settings"][-2].startswith("Synchronizováno "), seen["settings"])
         # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back

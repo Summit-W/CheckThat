@@ -71,12 +71,14 @@ fun AgendaScreen(
     val status by repo.status.collectAsState()
     // (null until loaded)
     var data by remember { mutableStateOf<Pair<List<Item>, List<BgEntry>>?>(null) }
+    var visibility by remember { mutableStateOf(repo.agendaVisibility) }
     val ticked = remember { mutableStateMapOf<String, Tick>() }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
 
     LaunchedEffect(version) {
+        visibility = repo.agendaVisibility
         data = repo.openItems() to repo.backgroundEntries()
     }
     LaunchedEffect(Unit) {
@@ -93,7 +95,10 @@ fun AgendaScreen(
 
     AgendaContent(
         today = now.toLocalDate(),
-        sections = data?.let { (items, background) -> agenda(withTicks(items, ticked.values), now, zone, background = background) },
+        sections = data?.let { (items, background) -> 
+            agenda(withTicks(items, ticked.values), now, zone, visibility.tasks.lastDay(now.toLocalDate()),
+                if (visibility.background == null) emptyList() else background, visibility.background?.lastDay(now.toLocalDate()))
+        },
         status = status,
         onToggle = { row ->
             scope.launch {

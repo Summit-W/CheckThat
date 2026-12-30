@@ -17,7 +17,7 @@ public class LanguagesTest
     {
         Assert.Equal(34, Texts.Languages.Length);
         var keys = new[] { "title", "add_placeholder", "waiting", "until", "reminder_minutes", "repeat_every_WEEKLY", "days",
-            "will_be", "settings", "server_url", "token", "language", "language_system", "show_background", "start_at_login",
+            "will_be", "settings", "server_url", "token", "language", "language_system", "visibility", "tab_named", "rangeOff", "rangeShort", "rangeWeek", "rangeMonth", "rangeAll", "start_at_login",
             "quit", "version", "custom_time", "read_only", "hide_calendar" };
         foreach (var (code, name) in Texts.Languages)
         {

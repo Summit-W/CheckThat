@@ -96,7 +96,7 @@ public sealed class StoreServerTest : IDisposable
     Store NewStore(string name)
     {
         var store = new Store(R, Path.Combine(dir, name, "data.json"));
-        store.Configure(Url, token, "cs", true);
+        store.Configure(Url, token, "cs");
         stores.Add(store);
         return store;
     }
@@ -161,10 +161,10 @@ public sealed class StoreServerTest : IDisposable
             return;
         var a = NewStore("a");
         var id = a.Add(R.BuildFields("Neodesláno", Today(1), -1, "none"));  // not sent yet
-        a.Configure(Url.ToUpperInvariant() + "/", token, "cs", true);       // the same address written otherwise
+        a.Configure(Url.ToUpperInvariant() + "/", token, "cs");       // the same address written otherwise
         Assert.Single(a.Outbox);
         // Another address (the same server here, reached another way)
-        a.Configure(Url.Replace("127.0.0.1", "localhost"), token, "cs", true);
+        a.Configure(Url.Replace("127.0.0.1", "localhost"), token, "cs");
         Assert.Single(a.Outbox);
         Assert.Equal("Neodesláno", J.Text(a.Cache.Items[id]["title"]));
         await a.RefreshAsync();
@@ -292,7 +292,7 @@ public sealed class StoreServerTest : IDisposable
         // The copy and the outbox survive a restart of the widget
         var again = new Store(R, Path.Combine(dir, "a", "data.json"));
         stores.Add(again);
-        again.Configure(Url, token, "cs", true);
+        again.Configure(Url, token, "cs");
         Assert.Single(again.Outbox);
         Assert.Contains(again.Rows, r => r.TaskId == id);
 
@@ -329,7 +329,7 @@ public sealed class StoreServerTest : IDisposable
             return;
         var store = new Store(R, Path.Combine(dir, "x", "data.json"));
         stores.Add(store);
-        store.Configure(Url, "wrong", "en", true);
+        store.Configure(Url, "wrong", "en");
         await store.RefreshAsync();
         Assert.False(store.Offline);
         Assert.StartsWith("Server error: 401", store.StatusText);
@@ -365,9 +365,9 @@ public sealed class StoreServerTest : IDisposable
         Assert.EndsWith("celý den", detail.When);
 
         // Switched off here only
-        a.Configure(Url, token, "cs", false);
+        a.SetRanges("all", "none", "all");
         Assert.DoesNotContain(a.Rows, r => r.Stripe != "");
-        a.Configure(Url, token, "cs", true);
+        a.SetRanges("all", "week", "all");
 
         // Hidden everywhere
         await a.HideCalendarAsync(detail.CalendarId);

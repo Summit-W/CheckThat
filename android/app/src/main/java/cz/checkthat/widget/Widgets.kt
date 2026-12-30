@@ -37,7 +37,9 @@ import cz.checkthat.data.Item
 import cz.checkthat.repo
 import cz.checkthat.ui.MainActivity
 import cz.checkthat.ui.SystemColors
+import cz.checkthat.logic.ShowRange
 import cz.checkthat.logic.Tick
+import cz.checkthat.logic.Visibility
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,28 +53,10 @@ import java.time.LocalDateTime
 import cz.checkthat.logic.nextEnd
 import java.util.concurrent.TimeUnit
 
-/** What the Agenda widget shows, set in [WidgetConfigActivity] (docs/design/android/nastaveni-widgetu.html). */
-enum class WidgetRange(val days: Long?) {
-    Short(1),
-    Week(7),
-    All(null);
-
-    val label: String get() = when (this) {
-        Short -> T.rangeShort
-        Week -> T.rangeWeek
-        All -> T.rangeAll
-    }
-
-    fun lastDay(today: LocalDate): LocalDate? = days?.let { today.plusDays(it) }
-}
-
 /** The look of each widget: transparent by default, light text unless set dark for a light wallpaper. */
 data class WidgetLook(
     val opacity: Int = 0,
     val darkText: Boolean = false,
-    val range: WidgetRange = WidgetRange.Week,
-    /** How far ahead background calendars show in Agenda; null hides them. */
-    val backgroundRange: WidgetRange? = WidgetRange.Week,
 ) {
     /** The colours of this look in the wallpaper's palettes. */
     fun colors(system: SystemColors) = WidgetColors(
@@ -89,32 +73,25 @@ data class WidgetLook(
         val DARK_TEXT = booleanPreferencesKey("dark_text")
         val RANGE = stringPreferencesKey("range")
         val BACKGROUND_RANGE = stringPreferencesKey("background_range")
-        private const val OFF = "Off"
-
-        fun rangeName(range: WidgetRange?) = range?.name ?: OFF
 
         /** What a widget has set; its background and text come from the [shared] look until it has its own. */
         fun from(prefs: Preferences, shared: WidgetLook = WidgetLook()) = WidgetLook(
             opacity = prefs[OPACITY] ?: shared.opacity,
             darkText = prefs[DARK_TEXT] ?: shared.darkText,
-            range = prefs[RANGE]?.let(::rangeOf) ?: WidgetRange.Week,
-            backgroundRange = prefs[BACKGROUND_RANGE].let { if (it == OFF) null else it?.let(::rangeOf) ?: WidgetRange.Week },
         )
-
-        private fun rangeOf(name: String) = WidgetRange.entries.firstOrNull { it.name == name }
     }
+}
+
+/** What a widget has set to show, or what one of its kind starts with. */
+fun visibilityFrom(prefs: Preferences, kind: WidgetKind): Visibility {
+    val default = if (kind == WidgetKind.Week) ShowRange.All else ShowRange.Week
+    return Visibility(ShowRange.of(prefs[WidgetLook.RANGE], default) ?: default, ShowRange.of(prefs[WidgetLook.BACKGROUND_RANGE], default))
 }
 
 /** Writes the background and the text. */
 private fun MutablePreferences.setLook(look: WidgetLook) {
     this[WidgetLook.OPACITY] = look.opacity
     this[WidgetLook.DARK_TEXT] = look.darkText
-}
-
-/** Writes how far ahead Agenda shows. */
-private fun MutablePreferences.setRanges(look: WidgetLook) {
-    this[WidgetLook.RANGE] = look.range.name
-    this[WidgetLook.BACKGROUND_RANGE] = WidgetLook.rangeName(look.backgroundRange)
 }
 
 /**
@@ -129,7 +106,7 @@ data class WidgetLooks(
 
 /** What the looks of the widgets already on the home screen say about sharing: the same (or no widget) is shared. */
 fun looksFrom(widgets: List<WidgetLook>): WidgetLooks {
-    val looks = widgets.map { WidgetLook(it.opacity, it.darkText) }.distinct()
+    val looks = widgets.distinct()
     return if (looks.size > 1) WidgetLooks(false, WidgetLook()) else WidgetLooks(true, looks.firstOrNull() ?: WidgetLook())
 }
 
@@ -180,9 +157,6 @@ object Widgets {
     /** The look of one widget */
     suspend fun look(context: Context, widgetId: Int) = WidgetLook.from(state(context, widgetId), sharedLook(context))
 
-    /** The looks of all widgets of a kind */
-    suspend fun looks(context: Context, kind: WidgetKind) = ids(context, kind).map { look(context, it) }
-
     /** Whether the look is shared, and which. [placing] is a widget that may only be being added; without a look of its own it has no say in it. */
     suspend fun looks(context: Context, placing: Int? = null): WidgetLooks = changes.withLock {
         val prefs = prefs(context)
@@ -203,9 +177,22 @@ object Widgets {
     /** The look of one widget, while they are not shared */
     suspend fun setLook(context: Context, widgetId: Int, look: WidgetLook) = changes.withLock { change(context, listOf(widgetId)) { setLook(look) } }
 
-    /** How far ahead the given Agenda shows; without [widgetId] every Agenda */
-    suspend fun setRanges(context: Context, look: WidgetLook, widgetId: Int? = null) = changes.withLock {
-        change(context, widgetId?.let(::listOf) ?: ids(context, WidgetKind.Agenda)) { setRanges(look) }
+    /** What a widget shows */
+    suspend fun visibility(context: Context, widgetId: Int, kind: WidgetKind) = visibilityFrom(state(context, widgetId), kind)
+
+    /** What each widget of a kind shows */
+    suspend fun visibilities(context: Context, kind: WidgetKind) = changes.withLock { ids(context, kind).map { visibility(context, it, kind) } }
+
+    /** How far ahead the tasks show in one widget; without [widgetId] in every one of the [kind] */
+    suspend fun setTasks(context: Context, kind: WidgetKind, range: ShowRange, widgetId: Int? = null) =
+        setRange(context, kind, WidgetLook.RANGE, range, widgetId)
+
+    /** The same for background calendars; null hides them */
+    suspend fun setBackground(context: Context, kind: WidgetKind, range: ShowRange?, widgetId: Int? = null) =
+        setRange(context, kind, WidgetLook.BACKGROUND_RANGE, range, widgetId)
+
+    private suspend fun setRange(context: Context, kind: WidgetKind, key: Preferences.Key<String>, range: ShowRange?, widgetId: Int?) = changes.withLock {
+        change(context, widgetId?.let(::listOf) ?: ids(context, kind)) { this[key] = ShowRange.nameOf(range) }
     }
 
     private suspend fun change(context: Context, widgetIds: List<Int>, set: MutablePreferences.() -> Unit) {

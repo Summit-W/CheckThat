@@ -145,6 +145,8 @@ const APP_TEXTS = [
     ["recognized", "recognized"], ["note", "note"], ["back", "back"], ["undo", "undo"], ["sync", "sync"], ["syncing", "syncing"],
     ["synced", "synced"], ["title_calendar", "calendar"], ["nothing_planned", "nothingPlanned"], ["done_lower", "doneLower"],
     ["over", "over"], ["create_task", "createTask"], ["hide_calendar", "hideCalendar"], ["times_more", "timesMore"],
+    ["title", "tasks"], ["visibility", "visibility"], ["tab_named", "tabNamed"],
+    ...["Off", "Short", "Week", "Month", "All"].map((range) => ["range" + range, "range" + range]),
     // managing the background calendars
     ["calendars_shown", "calendarsShown"], ["no_calendars", "noCalendars"], ["connect_calendar", "connectCalendar"],
     ["background_intro", "backgroundIntro"], ["add_calendar", "addCalendar"], ["edit_calendar", "editCalendar"],

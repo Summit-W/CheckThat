@@ -42,7 +42,7 @@ sealed class CalendarsView : Grid
         rules = widget.Rules;
         lang = store.Lang;
 
-        listPage.Children.Add(Head(Texts.T(lang, "background"), close, shownText));
+        listPage.Children.Add(Head(lang, Texts.T(lang, "background"), close, shownText));
         var content = new StackPanel { Spacing = 8 };
         foreach (var part in new UIElement[] { problem, list, hint })
             content.Children.Add(part);
@@ -75,7 +75,7 @@ sealed class CalendarsView : Grid
     // ── shared by both pages ─────────────────────────────────────
 
     // The head, what scrolls, and the buttons at the bottom
-    static Grid Page()
+    internal static Grid Page()
     {
         var page = new Grid { RowSpacing = 8 };
         page.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -84,7 +84,7 @@ sealed class CalendarsView : Grid
         return page;
     }
 
-    Grid Head(string title, Action goBack, TextBlock? under = null)
+    internal static Grid Head(string lang, string title, Action goBack, TextBlock? under = null)
     {
         var head = new Grid { ColumnSpacing = 8 };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -101,7 +101,7 @@ sealed class CalendarsView : Grid
         return head;
     }
 
-    static ScrollViewer Scroll(UIElement content)
+    internal static ScrollViewer Scroll(UIElement content)
     {
         var scroll = new ScrollViewer
         {
@@ -329,7 +329,7 @@ sealed class CalendarsView : Grid
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Children.Add(view.Head(Texts.T(lang, id == "" ? "add_calendar" : "edit_calendar"), Back));
+            Children.Add(Head(lang, Texts.T(lang, id == "" ? "add_calendar" : "edit_calendar"), Back));
 
             var sources = Halves();
             fromAddress = Source("from_address", false);

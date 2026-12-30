@@ -423,12 +423,15 @@ jobs:
               'tick' { [System.Windows.Automation.TogglePattern]::Pattern }
               'pick' { [System.Windows.Automation.SelectionItemPattern]::Pattern }
               'type' { [System.Windows.Automation.ValuePattern]::Pattern }
+              { $_ -in 'open', 'close' } { [System.Windows.Automation.ExpandCollapsePattern]::Pattern }
             })
             switch ($what) {
               'press' { $x.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
               'tick' { $x.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
               'pick' { $x.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
               'type' { $x.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($value) }
+              'open' { $x.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
+              'close' { $x.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() }
               'see' { "sees: $($x.Current.Name)" }
             }
             Start-Sleep -Milliseconds 700
@@ -437,6 +440,12 @@ jobs:
           function Act { powershell.exe -NoProfile -Command $act -args $widget.Id, $args; if ($LASTEXITCODE -ne 0) { throw "the widget: $args" } }
           Act 'press|Settings' 'see|Sync: Synced *'
           Shot 'settings'
+          # Visibility: picked at once and kept
+          Act 'press|Visibility: *' 'open|Tasks: Tasks' 'pick|Today and tomorrow' 'close|Tasks: Tasks'
+          Shot 'visibility'
+          $range = (Get-Content -Raw "$home_\settings.json" | ConvertFrom-Json).task_range
+          if ($range -ne 'short') { throw "the range of tasks was not kept: '$range'" }
+          Act 'open|Tasks: Tasks' 'pick|All' 'close|Tasks: Tasks' 'press|Back' 'see|Visibility: *'
           Act 'press|Back' 'type|Add a task?|Rehearsal tomorrow 18:00' 'press|Add a task' 'press|End: Add'
           Shot 'form'
           Act 'press|Repeat: Never' 'pick|Weekly'

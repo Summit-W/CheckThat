@@ -26,7 +26,13 @@ class Indicator extends PanelMenu.Button {
         super._init(0.5, 'CheckThat', false);
         this._extension = extension;
         this._settings = extension.getSettings();
-        this.store = new Store({lang: this._lang(), showBackground: this._settings.get_boolean('show-background')});
+        // Up to 0.18 one switch hid the background calendars
+        if (!this._settings.get_boolean('show-background')) {
+            this._settings.set_string('background-range', 'none');
+            this._settings.set_string('calendar-range', 'none');
+            this._settings.reset('show-background');
+        }
+        this.store = new Store({lang: this._lang()});
 
         const panelBox = hbox({style_class: 'panel-status-menu-box checkthat-panel'});
         panelBox.add_child(fileIcon(extension.path, 'checkthat-symbolic', 16, {style_class: 'system-status-icon'}));
@@ -66,8 +72,6 @@ class Indicator extends PanelMenu.Button {
             this._settings.connect('changed::server-url', () => this._configure()),
             this._settings.connect('changed::token', () => this._configure()),
             this._settings.connect('changed::language', () => this.store.setLang(this._lang())),
-            this._settings.connect('changed::show-background', () =>
-                this.store.setShowBackground(this._settings.get_boolean('show-background'))),
         ];
         this._accentId = this._accent?.connect('changed::accent-color', () => {
             readAccent(this._accent);

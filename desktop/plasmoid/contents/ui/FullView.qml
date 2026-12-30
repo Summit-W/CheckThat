@@ -25,6 +25,7 @@ Item {
 
     // The settings, in place of the lists
     property bool settingsShown: false
+    property bool visibilityShown: false
 
     // The background calendars, opened from the settings or from the month; back to where from
     property bool calendarsShown: false
@@ -51,6 +52,7 @@ Item {
         if (page !== "tasks")
             showPage("tasks")
         settingsShown = false
+        visibilityShown = false
         calendarsShown = false
         openDay = ""
         summoned = true
@@ -123,12 +125,21 @@ Item {
     SettingsPage {
         anchors.fill: parent
         anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
-        visible: view.settingsShown && !view.calendarsShown
+        visible: view.settingsShown && !view.calendarsShown && !view.visibilityShown
         store: view.store
         lang: view.lang
         onClosed: view.closeSettings()
         onConfigureRequested: configureAction.trigger()
         onCalendarsRequested: view.calendarsShown = true
+        onVisibilityRequested: view.visibilityShown = true
+    }
+
+    VisibilityPage {
+        anchors.fill: parent
+        anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
+        visible: view.visibilityShown
+        lang: view.lang
+        onClosed: view.visibilityShown = false
     }
 
     CalendarsPage {

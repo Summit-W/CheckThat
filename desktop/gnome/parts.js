@@ -208,18 +208,27 @@ export function entry(hint, text = '', onActivate = null, props = {}) {
 // ── a row that folds out its choices ─────────────────────────
 
 // 'Datum   út 24. 11.   ›' with the choices under it once clicked; with onClick the row
-// does that instead
+// does that instead; under: the value stands under the title (long ones)
 export class FoldRow {
-    constructor(iconName, title, build, onClick = null) {
+    constructor(iconName, title, build, onClick = null, under = false) {
         this._title = title;
         this._build = build;
         this.actor = vbox({x_expand: true});
         const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
-        line.add_child(icon(iconName, 16, {style_class: 'checkthat-setting-icon'}));
-        line.add_child(label(title, {style_class: 'checkthat-setting-title'}));
-        line.add_child(spacer());
-        this._value = label('', {style_class: 'checkthat-setting-value'});
-        line.add_child(this._value);
+        if (iconName)
+            line.add_child(icon(iconName, 16, {style_class: 'checkthat-setting-icon'}));
+        const name = label(title, {style_class: 'checkthat-setting-title'});
+        this._value = label('', {style_class: under ? 'checkthat-dim checkthat-small' : 'checkthat-setting-value'});
+        if (under) {
+            const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+            texts.add_child(name);
+            texts.add_child(this._value);
+            line.add_child(texts);
+        } else {
+            line.add_child(name);
+            line.add_child(spacer());
+            line.add_child(this._value);
+        }
         this._arrow = icon('pan-end-symbolic', 12, {style_class: 'checkthat-setting-icon'});
         line.add_child(this._arrow);
         this.button = rowButton(line, onClick ?? (() => this.toggle()), 'checkthat-row checkthat-setting');

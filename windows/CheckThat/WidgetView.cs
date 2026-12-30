@@ -41,6 +41,8 @@ sealed class WidgetView : Grid
     readonly Ui.SettingRow sync;
     readonly Ui.SettingRow calendarsRow;
     CalendarsView? calendars;
+    readonly Ui.SettingRow visibilityRow;
+    VisibilityView? visibility;
     UIElement behindCalendars;
     readonly Border undo;
     readonly TextBlock undoText = Ui.Text("", 13);
@@ -186,6 +188,12 @@ sealed class WidgetView : Grid
         head.Children.Add(back);
         head.Children.Add(Ui.Text(Texts.T(lang, "settings"), 20, Ui.Primary, FontWeights.SemiBold));
         settings.Children.Add(head);
+        visibilityRow = new Ui.SettingRow(Texts.T(lang, "visibility"), Ui.EyeIcon(16))
+        {
+            Sub = string.Join(" · ", new[] { "title", "title_calendar" }.Select(key => Texts.T(lang, key)))
+        };
+        visibilityRow.Click += (_, _) => ShowVisibility(true);
+        settings.Children.Add(visibilityRow);
         calendarsRow = new Ui.SettingRow(Texts.T(lang, "background"), Ui.CalendarLinkIcon(16)) { IsEnabled = store.Configured };
         calendarsRow.Click += (_, _) => ShowCalendars(true);
         settings.Children.Add(calendarsRow);
@@ -234,6 +242,7 @@ sealed class WidgetView : Grid
             Refresh();
         }
         ShowCalendars(false);
+        ShowVisibility(false);
         ShowSettings(false);
         taskAdd.Focus();
     }
@@ -244,6 +253,21 @@ sealed class WidgetView : Grid
         settings.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         ShowSync();
         (shown ? back : gear).Focus(FocusState.Programmatic);
+    }
+
+    void ShowVisibility(bool shown)
+    {
+        if (shown == (visibility != null))
+            return;
+        settings.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
+        if (shown)
+        {
+            Children.Add(visibility = new VisibilityView(widget, () => ShowVisibility(false)));
+            return;
+        }
+        Children.Remove(visibility);
+        visibility = null;
+        visibilityRow.Focus(FocusState.Programmatic);
     }
 
     // The background calendars, opened from the settings or from the month; back to where from

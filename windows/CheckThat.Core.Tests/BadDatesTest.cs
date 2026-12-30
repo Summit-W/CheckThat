@@ -24,7 +24,7 @@ public class BadDatesTest
         var items = new Dictionary<string, JsonObject> { ["x"] = item };
         var shown = R.DaysWith(items, new(), new(), "2026-11-24", "2026-11-30", Now, "cs");
         Assert.Equal(days, shown.Sum(day => day.Value.Count));
-        Assert.Single(R.ListRows(items, new(), new(), Now, "cs", true));
+        Assert.Single(R.ListRows(items, new(), new(), Now, "cs", "all", "week"));
         R.WeekBars(items, new(), new(), "2026-11-23", Now, "cs");
         R.DoneVersion(item, Now);
         R.ItemForm(item);

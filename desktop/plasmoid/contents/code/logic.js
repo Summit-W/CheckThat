@@ -9,7 +9,6 @@
 var LANGUAGES = [["bs","Bosanski"],["ca","Català"],["cs","Čeština"],["da","Dansk"],["de","Deutsch"],["et","Eesti"],["en","English"],["es","Español"],["fr","Français"],["ga","Gaeilge"],["gl","Galego"],["hr","Hrvatski"],["it","Italiano"],["lv","Latviešu"],["lt","Lietuvių"],["hu","Magyar"],["nl","Nederlands"],["nb","Norsk bokmål"],["pl","Polski"],["pt","Português"],["ro","Română"],["sq","Shqip"],["sk","Slovenčina"],["sl","Slovenščina"],["fi","Suomi"],["sv","Svenska"],["tr","Türkçe"],["el","Ελληνικά"],["be","Беларуская"],["bg","Български"],["mk","Македонски"],["ru","Русский"],["sr","Српски"],["uk","Українська"]];
 var TEXTS = {
     en: {
-        title: "Tasks",
         add_placeholder: "Add a task…",
         add_on: ["Add a task for Monday {d} {monthOf}…","Add a task for Tuesday {d} {monthOf}…","Add a task for Wednesday {d} {monthOf}…","Add a task for Thursday {d} {monthOf}…","Add a task for Friday {d} {monthOf}…","Add a task for Saturday {d} {monthOf}…","Add a task for Sunday {d} {monthOf}…"],
         date: "Date",
@@ -113,8 +112,6 @@ var TEXTS = {
         language: "Language",
         language_system: "System language",
         background: "Background calendars",
-        background_help: "Events of background calendars between the tasks (today and the next 7 days)",
-        show_background: "Show background calendars",
         opacity: "Card opacity (%)",
         start_at_login: "Start at sign-in",
         shortcut: "Keyboard shortcut for adding",
@@ -144,6 +141,14 @@ var TEXTS = {
         create_task: "Create as a task",
         hide_calendar: "Hide calendar",
         times_more: "{n}× more",
+        title: "Tasks",
+        visibility: "Visibility",
+        tab_named: "{name} tab",
+        rangeOff: "Do not show",
+        rangeShort: "Today and tomorrow",
+        rangeWeek: "Today, tomorrow and 7 days",
+        rangeMonth: "Today and 30 days",
+        rangeAll: "All",
         calendars_shown: "Showing {n} of {total}",
         no_calendars: "No calendars",
         connect_calendar: "Connect an external calendar",
@@ -212,7 +217,6 @@ var TEXTS = {
         rec_before: ["at","on","from","until","till","by","for"]
     },
     cs: {
-        title: "Úkoly",
         add_placeholder: "Přidat úkol…",
         add_on: ["Přidat na pondělí {d}. {monthOf}…","Přidat na úterý {d}. {monthOf}…","Přidat na středu {d}. {monthOf}…","Přidat na čtvrtek {d}. {monthOf}…","Přidat na pátek {d}. {monthOf}…","Přidat na sobotu {d}. {monthOf}…","Přidat na neděli {d}. {monthOf}…"],
         date: "Datum",
@@ -316,8 +320,6 @@ var TEXTS = {
         language: "Jazyk",
         language_system: "Podle systému",
         background: "Podkladové kalendáře",
-        background_help: "Události podkladových kalendářů mezi úkoly (dnes a příštích 7 dní)",
-        show_background: "Zobrazovat podkladové kalendáře",
         opacity: "Krytí karty (%)",
         start_at_login: "Spouštět po přihlášení",
         shortcut: "Klávesová zkratka pro přidání",
@@ -347,6 +349,14 @@ var TEXTS = {
         create_task: "Vytvořit jako úkol",
         hide_calendar: "Skrýt kalendář",
         times_more: "ještě {n}×",
+        title: "Úkoly",
+        visibility: "Viditelnost",
+        tab_named: "Záložka {name}",
+        rangeOff: "Nezobrazovat",
+        rangeShort: "Dnes a zítra",
+        rangeWeek: "Dnes, zítra a 7 dní",
+        rangeMonth: "Dnes a 30 dní",
+        rangeAll: "Všechny",
         calendars_shown: {"one":"Zobrazeno {n} z {total}","few":"Zobrazeno {n} ze {total}","other":"Zobrazeno {n} z {total}"},
         no_calendars: "Žádné kalendáře",
         connect_calendar: "Připojte externí kalendář",
@@ -415,7 +425,6 @@ var TEXTS = {
         rec_before: ["v","ve","od","do","na","o"]
     },
     de: {
-        title: "Aufgaben",
         add_placeholder: "Aufgabe hinzufügen…",
         add_on: ["Hinzufügen für Montag, {d}. {monthOf}…","Hinzufügen für Dienstag, {d}. {monthOf}…","Hinzufügen für Mittwoch, {d}. {monthOf}…","Hinzufügen für Donnerstag, {d}. {monthOf}…","Hinzufügen für Freitag, {d}. {monthOf}…","Hinzufügen für Samstag, {d}. {monthOf}…","Hinzufügen für Sonntag, {d}. {monthOf}…"],
         date: "Datum",
@@ -519,8 +528,6 @@ var TEXTS = {
         language: "Sprache",
         language_system: "Systemsprache",
         background: "Hintergrundkalender",
-        background_help: "Termine der Hintergrundkalender zwischen den Aufgaben (heute und die nächsten 7 Tage)",
-        show_background: "Hintergrundkalender anzeigen",
         opacity: "Deckkraft der Karte (%)",
         start_at_login: "Bei der Anmeldung starten",
         shortcut: "Tastenkürzel zum Hinzufügen",
@@ -550,6 +557,14 @@ var TEXTS = {
         create_task: "Als Aufgabe erstellen",
         hide_calendar: "Kalender ausblenden",
         times_more: "noch {n}×",
+        title: "Aufgaben",
+        visibility: "Sichtbarkeit",
+        tab_named: "Tab „{name}“",
+        rangeOff: "Nicht anzeigen",
+        rangeShort: "Heute und morgen",
+        rangeWeek: "Heute, morgen und 7 Tage",
+        rangeMonth: "Heute und 30 Tage",
+        rangeAll: "Alle",
         calendars_shown: "Angezeigt: {n} von {total}",
         no_calendars: "Keine Kalender",
         connect_calendar: "Externen Kalender verbinden",
@@ -618,7 +633,6 @@ var TEXTS = {
         rec_before: ["um","am","ab","bis"]
     },
     fr: {
-        title: "Tâches",
         add_placeholder: "Ajouter une tâche…",
         add_on: ["Ajouter pour le lundi {d} {monthOf}…","Ajouter pour le mardi {d} {monthOf}…","Ajouter pour le mercredi {d} {monthOf}…","Ajouter pour le jeudi {d} {monthOf}…","Ajouter pour le vendredi {d} {monthOf}…","Ajouter pour le samedi {d} {monthOf}…","Ajouter pour le dimanche {d} {monthOf}…"],
         date: "Date",
@@ -722,8 +736,6 @@ var TEXTS = {
         language: "Langue",
         language_system: "Langue du système",
         background: "Calendriers d’arrière-plan",
-        background_help: "Les événements des calendriers d’arrière-plan parmi les tâches (aujourd’hui et les 7 prochains jours)",
-        show_background: "Afficher les calendriers d’arrière-plan",
         opacity: "Opacité de la carte (%)",
         start_at_login: "Lancer à l’ouverture de session",
         shortcut: "Raccourci pour ajouter",
@@ -753,6 +765,14 @@ var TEXTS = {
         create_task: "Créer comme tâche",
         hide_calendar: "Masquer le calendrier",
         times_more: "encore {n} fois",
+        title: "Tâches",
+        visibility: "Visibilité",
+        tab_named: "Onglet « {name} »",
+        rangeOff: "Ne pas afficher",
+        rangeShort: "Aujourd’hui et demain",
+        rangeWeek: "Aujourd’hui, demain et 7 jours",
+        rangeMonth: "Aujourd’hui et 30 jours",
+        rangeAll: "Tout",
         calendars_shown: "Affichés : {n} sur {total}",
         no_calendars: "Aucun calendrier",
         connect_calendar: "Connecter un calendrier externe",
@@ -821,7 +841,6 @@ var TEXTS = {
         rec_before: ["à","dès","pour","jusqu’à","jusqu'à"]
     },
     es: {
-        title: "Tareas",
         add_placeholder: "Añadir una tarea…",
         add_on: ["Añadir para el lunes, {d} de {monthOf}…","Añadir para el martes, {d} de {monthOf}…","Añadir para el miércoles, {d} de {monthOf}…","Añadir para el jueves, {d} de {monthOf}…","Añadir para el viernes, {d} de {monthOf}…","Añadir para el sábado, {d} de {monthOf}…","Añadir para el domingo, {d} de {monthOf}…"],
         date: "Fecha",
@@ -925,8 +944,6 @@ var TEXTS = {
         language: "Idioma",
         language_system: "Idioma del sistema",
         background: "Calendarios de fondo",
-        background_help: "Eventos de los calendarios de fondo entre las tareas (hoy y los próximos 7 días)",
-        show_background: "Mostrar los calendarios de fondo",
         opacity: "Opacidad de la tarjeta (%)",
         start_at_login: "Iniciar al iniciar sesión",
         shortcut: "Atajo para añadir",
@@ -956,6 +973,14 @@ var TEXTS = {
         create_task: "Crear como tarea",
         hide_calendar: "Ocultar el calendario",
         times_more: "{n} veces más",
+        title: "Tareas",
+        visibility: "Visibilidad",
+        tab_named: "Pestaña «{name}»",
+        rangeOff: "No mostrar",
+        rangeShort: "Hoy y mañana",
+        rangeWeek: "Hoy, mañana y 7 días",
+        rangeMonth: "Hoy y 30 días",
+        rangeAll: "Todo",
         calendars_shown: "Se muestran: {n} de {total}",
         no_calendars: "No hay calendarios",
         connect_calendar: "Conecte un calendario externo",
@@ -1024,7 +1049,6 @@ var TEXTS = {
         rec_before: ["a las","a la","desde las","hasta las","para"]
     },
     it: {
-        title: "Attività",
         add_placeholder: "Aggiungi un’attività…",
         add_on: ["Aggiungi per lunedì {d} {monthOf}…","Aggiungi per martedì {d} {monthOf}…","Aggiungi per mercoledì {d} {monthOf}…","Aggiungi per giovedì {d} {monthOf}…","Aggiungi per venerdì {d} {monthOf}…","Aggiungi per sabato {d} {monthOf}…","Aggiungi per domenica {d} {monthOf}…"],
         date: "Data",
@@ -1128,8 +1152,6 @@ var TEXTS = {
         language: "Lingua",
         language_system: "Lingua del sistema",
         background: "Calendari di sfondo",
-        background_help: "Gli eventi dei calendari di sfondo tra le attività (oggi e i prossimi 7 giorni)",
-        show_background: "Mostra i calendari di sfondo",
         opacity: "Opacità della scheda (%)",
         start_at_login: "Avvia all’accesso",
         shortcut: "Scorciatoia per aggiungere",
@@ -1159,6 +1181,14 @@ var TEXTS = {
         create_task: "Crea come attività",
         hide_calendar: "Nascondi il calendario",
         times_more: "ancora {n} volte",
+        title: "Attività",
+        visibility: "Visibilità",
+        tab_named: "Scheda «{name}»",
+        rangeOff: "Non mostrare",
+        rangeShort: "Oggi e domani",
+        rangeWeek: "Oggi, domani e 7 giorni",
+        rangeMonth: "Oggi e 30 giorni",
+        rangeAll: "Tutto",
         calendars_shown: "Visualizzati: {n} di {total}",
         no_calendars: "Nessun calendario",
         connect_calendar: "Collegare un calendario esterno",
@@ -1227,7 +1257,6 @@ var TEXTS = {
         rec_before: ["alle","all’","all'","dalle","fino alle","per"]
     },
     pt: {
-        title: "Tarefas",
         add_placeholder: "Adicionar uma tarefa…",
         add_on: ["Adicionar para segunda-feira, {d} de {monthOf}…","Adicionar para terça-feira, {d} de {monthOf}…","Adicionar para quarta-feira, {d} de {monthOf}…","Adicionar para quinta-feira, {d} de {monthOf}…","Adicionar para sexta-feira, {d} de {monthOf}…","Adicionar para sábado, {d} de {monthOf}…","Adicionar para domingo, {d} de {monthOf}…"],
         date: "Data",
@@ -1331,8 +1360,6 @@ var TEXTS = {
         language: "Idioma",
         language_system: "Idioma do sistema",
         background: "Calendários de fundo",
-        background_help: "Eventos dos calendários de fundo entre as tarefas (hoje e os próximos 7 dias)",
-        show_background: "Mostrar os calendários de fundo",
         opacity: "Opacidade do cartão (%)",
         start_at_login: "Iniciar ao iniciar sessão",
         shortcut: "Atalho para adicionar",
@@ -1362,6 +1389,14 @@ var TEXTS = {
         create_task: "Criar como tarefa",
         hide_calendar: "Ocultar o calendário",
         times_more: "mais {n} vezes",
+        title: "Tarefas",
+        visibility: "Visibilidade",
+        tab_named: "Separador «{name}»",
+        rangeOff: "Não mostrar",
+        rangeShort: "Hoje e amanhã",
+        rangeWeek: "Hoje, amanhã e 7 dias",
+        rangeMonth: "Hoje e 30 dias",
+        rangeAll: "Tudo",
         calendars_shown: "Apresentados: {n} de {total}",
         no_calendars: "Sem calendários",
         connect_calendar: "Ligar um calendário externo",
@@ -1430,7 +1465,6 @@ var TEXTS = {
         rec_before: ["às","à","a partir das","até às","para"]
     },
     nl: {
-        title: "Taken",
         add_placeholder: "Taak toevoegen…",
         add_on: ["Toevoegen voor maandag {d} {monthOf}…","Toevoegen voor dinsdag {d} {monthOf}…","Toevoegen voor woensdag {d} {monthOf}…","Toevoegen voor donderdag {d} {monthOf}…","Toevoegen voor vrijdag {d} {monthOf}…","Toevoegen voor zaterdag {d} {monthOf}…","Toevoegen voor zondag {d} {monthOf}…"],
         date: "Datum",
@@ -1534,8 +1568,6 @@ var TEXTS = {
         language: "Taal",
         language_system: "Systeemtaal",
         background: "Achtergrondagenda’s",
-        background_help: "Afspraken uit achtergrondagenda’s tussen de taken (vandaag en de komende 7 dagen)",
-        show_background: "Achtergrondagenda’s tonen",
         opacity: "Dekking van de kaart (%)",
         start_at_login: "Starten bij aanmelden",
         shortcut: "Sneltoets om toe te voegen",
@@ -1565,6 +1597,14 @@ var TEXTS = {
         create_task: "Als taak maken",
         hide_calendar: "Agenda verbergen",
         times_more: "nog {n}×",
+        title: "Taken",
+        visibility: "Zichtbaarheid",
+        tab_named: "Tabblad {name}",
+        rangeOff: "Niet tonen",
+        rangeShort: "Vandaag en morgen",
+        rangeWeek: "Vandaag, morgen en 7 dagen",
+        rangeMonth: "Vandaag en 30 dagen",
+        rangeAll: "Alle",
         calendars_shown: "Weergegeven: {n} van {total}",
         no_calendars: "Geen agenda’s",
         connect_calendar: "Een externe agenda koppelen",
@@ -1633,7 +1673,6 @@ var TEXTS = {
         rec_before: ["om","op","vanaf","tot"]
     },
     pl: {
-        title: "Zadania",
         add_placeholder: "Dodaj zadanie…",
         add_on: ["Dodaj na poniedziałek, {d} {monthOf}…","Dodaj na wtorek, {d} {monthOf}…","Dodaj na środę, {d} {monthOf}…","Dodaj na czwartek, {d} {monthOf}…","Dodaj na piątek, {d} {monthOf}…","Dodaj na sobotę, {d} {monthOf}…","Dodaj na niedzielę, {d} {monthOf}…"],
         date: "Data",
@@ -1737,8 +1776,6 @@ var TEXTS = {
         language: "Język",
         language_system: "Język systemu",
         background: "Kalendarze w tle",
-        background_help: "Wydarzenia z kalendarzy w tle między zadaniami (dziś i najbliższe 7 dni)",
-        show_background: "Pokazuj kalendarze w tle",
         opacity: "Krycie karty (%)",
         start_at_login: "Uruchamiaj po zalogowaniu",
         shortcut: "Skrót do dodawania",
@@ -1768,6 +1805,14 @@ var TEXTS = {
         create_task: "Utwórz jako zadanie",
         hide_calendar: "Ukryj kalendarz",
         times_more: "jeszcze {n}×",
+        title: "Zadania",
+        visibility: "Widoczność",
+        tab_named: "Karta „{name}”",
+        rangeOff: "Nie pokazuj",
+        rangeShort: "Dziś i jutro",
+        rangeWeek: "Dziś, jutro i 7 dni",
+        rangeMonth: "Dziś i 30 dni",
+        rangeAll: "Wszystkie",
         calendars_shown: "Wyświetlane: {n} z {total}",
         no_calendars: "Brak kalendarzy",
         connect_calendar: "Podłączanie kalendarza zewnętrznego",
@@ -1836,7 +1881,6 @@ var TEXTS = {
         rec_before: ["o","na","od","do"]
     },
     sk: {
-        title: "Úlohy",
         add_placeholder: "Pridať úlohu…",
         add_on: ["Pridať na pondelok {d}. {monthOf}…","Pridať na utorok {d}. {monthOf}…","Pridať na stredu {d}. {monthOf}…","Pridať na štvrtok {d}. {monthOf}…","Pridať na piatok {d}. {monthOf}…","Pridať na sobotu {d}. {monthOf}…","Pridať na nedeľu {d}. {monthOf}…"],
         date: "Dátum",
@@ -1940,8 +1984,6 @@ var TEXTS = {
         language: "Jazyk",
         language_system: "Podľa systému",
         background: "Podkladové kalendáre",
-        background_help: "Udalosti podkladových kalendárov medzi úlohami (dnes a nasledujúcich 7 dní)",
-        show_background: "Zobrazovať podkladové kalendáre",
         opacity: "Krytie karty (%)",
         start_at_login: "Spúšťať po prihlásení",
         shortcut: "Klávesová skratka na pridanie",
@@ -1971,6 +2013,14 @@ var TEXTS = {
         create_task: "Vytvoriť ako úlohu",
         hide_calendar: "Skryť kalendár",
         times_more: "ešte {n}×",
+        title: "Úlohy",
+        visibility: "Viditeľnosť",
+        tab_named: "Karta {name}",
+        rangeOff: "Nezobrazovať",
+        rangeShort: "Dnes a zajtra",
+        rangeWeek: "Dnes, zajtra a 7 dní",
+        rangeMonth: "Dnes a 30 dní",
+        rangeAll: "Všetky",
         calendars_shown: "Zobrazené: {n}/{total}",
         no_calendars: "Žiadne kalendáre",
         connect_calendar: "Pripojte externý kalendár",
@@ -2039,7 +2089,6 @@ var TEXTS = {
         rec_before: ["o","v","vo","od","do","na"]
     },
     hu: {
-        title: "Feladatok",
         add_placeholder: "Feladat hozzáadása…",
         add_on: ["Feladat hozzáadása: {monthOf} {d}., hétfő…","Feladat hozzáadása: {monthOf} {d}., kedd…","Feladat hozzáadása: {monthOf} {d}., szerda…","Feladat hozzáadása: {monthOf} {d}., csütörtök…","Feladat hozzáadása: {monthOf} {d}., péntek…","Feladat hozzáadása: {monthOf} {d}., szombat…","Feladat hozzáadása: {monthOf} {d}., vasárnap…"],
         date: "Dátum",
@@ -2143,8 +2192,6 @@ var TEXTS = {
         language: "Nyelv",
         language_system: "A rendszer nyelve",
         background: "Háttérnaptárak",
-        background_help: "A háttérnaptárak eseményei a feladatok között (ma és a következő 7 napban)",
-        show_background: "Háttérnaptárak megjelenítése",
         opacity: "Kártya átlátszatlansága (%)",
         start_at_login: "Indítás bejelentkezéskor",
         shortcut: "Billentyűparancs a hozzáadáshoz",
@@ -2174,6 +2221,14 @@ var TEXTS = {
         create_task: "Létrehozás feladatként",
         hide_calendar: "Naptár elrejtése",
         times_more: "még {n}×",
+        title: "Feladatok",
+        visibility: "Láthatóság",
+        tab_named: "„{name}” lap",
+        rangeOff: "Ne jelenjen meg",
+        rangeShort: "Ma és holnap",
+        rangeWeek: "Ma, holnap és 7 nap",
+        rangeMonth: "Ma és 30 nap",
+        rangeAll: "Mind",
         calendars_shown: "Megjelenítve: {n}/{total}",
         no_calendars: "Nincsenek naptárak",
         connect_calendar: "Külső naptár csatlakoztatása",
@@ -2242,7 +2297,6 @@ var TEXTS = {
         rec_before: []
     },
     ro: {
-        title: "Sarcini",
         add_placeholder: "Adaugă o sarcină…",
         add_on: ["Adaugă pentru luni, {d} {monthOf}…","Adaugă pentru marți, {d} {monthOf}…","Adaugă pentru miercuri, {d} {monthOf}…","Adaugă pentru joi, {d} {monthOf}…","Adaugă pentru vineri, {d} {monthOf}…","Adaugă pentru sâmbătă, {d} {monthOf}…","Adaugă pentru duminică, {d} {monthOf}…"],
         date: "Data",
@@ -2346,8 +2400,6 @@ var TEXTS = {
         language: "Limbă",
         language_system: "Limba sistemului",
         background: "Calendare de fundal",
-        background_help: "Evenimentele calendarelor de fundal printre sarcini (azi și următoarele 7 zile)",
-        show_background: "Afișează calendarele de fundal",
         opacity: "Opacitatea cardului (%)",
         start_at_login: "Pornește la autentificare",
         shortcut: "Comandă rapidă pentru adăugare",
@@ -2377,6 +2429,14 @@ var TEXTS = {
         create_task: "Creează ca sarcină",
         hide_calendar: "Ascunde calendarul",
         times_more: {"one":"încă o dată","few":"încă de {n} ori","other":"încă de {n} de ori"},
+        title: "Sarcini",
+        visibility: "Vizibilitate",
+        tab_named: "Fila „{name}”",
+        rangeOff: "Nu se afișează",
+        rangeShort: "Azi și mâine",
+        rangeWeek: "Azi, mâine și 7 zile",
+        rangeMonth: "Azi și 30 de zile",
+        rangeAll: "Tot",
         calendars_shown: "Afișate: {n} din {total}",
         no_calendars: "Niciun calendar",
         connect_calendar: "Conectarea unui calendar extern",
@@ -2445,7 +2505,6 @@ var TEXTS = {
         rec_before: ["la","de la","până la","pana la","pe"]
     },
     bg: {
-        title: "Задачи",
         add_placeholder: "Добавяне на задача…",
         add_on: ["Добавяне за понеделник, {d} {monthOf}…","Добавяне за вторник, {d} {monthOf}…","Добавяне за сряда, {d} {monthOf}…","Добавяне за четвъртък, {d} {monthOf}…","Добавяне за петък, {d} {monthOf}…","Добавяне за събота, {d} {monthOf}…","Добавяне за неделя, {d} {monthOf}…"],
         date: "Дата",
@@ -2549,8 +2608,6 @@ var TEXTS = {
         language: "Език",
         language_system: "Езикът на системата",
         background: "Фонови календари",
-        background_help: "Събития от фоновите календари между задачите (днес и следващите 7 дни)",
-        show_background: "Показване на фоновите календари",
         opacity: "Плътност на картата (%)",
         start_at_login: "Стартиране при влизане",
         shortcut: "Клавишна комбинация за добавяне",
@@ -2580,6 +2637,14 @@ var TEXTS = {
         create_task: "Създаване като задача",
         hide_calendar: "Скриване на календара",
         times_more: "още {n} пъти",
+        title: "Задачи",
+        visibility: "Видимост",
+        tab_named: "Раздел „{name}“",
+        rangeOff: "Да не се показва",
+        rangeShort: "Днес и утре",
+        rangeWeek: "Днес, утре и 7 дни",
+        rangeMonth: "Днес и 30 дни",
+        rangeAll: "Всички",
         calendars_shown: "Показани: {n} от {total}",
         no_calendars: "Няма календари",
         connect_calendar: "Свързване на външен календар",
@@ -2648,7 +2713,6 @@ var TEXTS = {
         rec_before: ["в","във","от","до","за"]
     },
     el: {
-        title: "Εργασίες",
         add_placeholder: "Προσθήκη εργασίας…",
         add_on: ["Προσθήκη για Δευτέρα {d} {monthOf}…","Προσθήκη για Τρίτη {d} {monthOf}…","Προσθήκη για Τετάρτη {d} {monthOf}…","Προσθήκη για Πέμπτη {d} {monthOf}…","Προσθήκη για Παρασκευή {d} {monthOf}…","Προσθήκη για Σάββατο {d} {monthOf}…","Προσθήκη για Κυριακή {d} {monthOf}…"],
         date: "Ημερομηνία",
@@ -2752,8 +2816,6 @@ var TEXTS = {
         language: "Γλώσσα",
         language_system: "Γλώσσα συστήματος",
         background: "Ημερολόγια φόντου",
-        background_help: "Συμβάντα των ημερολογίων φόντου ανάμεσα στις εργασίες (σήμερα και τις επόμενες 7 ημέρες)",
-        show_background: "Εμφάνιση ημερολογίων φόντου",
         opacity: "Αδιαφάνεια κάρτας (%)",
         start_at_login: "Εκκίνηση κατά τη σύνδεση",
         shortcut: "Συντόμευση για προσθήκη",
@@ -2783,6 +2845,14 @@ var TEXTS = {
         create_task: "Δημιουργία ως εργασίας",
         hide_calendar: "Απόκρυψη ημερολογίου",
         times_more: {"one":"άλλη {n} φορά","other":"άλλες {n} φορές"},
+        title: "Εργασίες",
+        visibility: "Ορατότητα",
+        tab_named: "Καρτέλα «{name}»",
+        rangeOff: "Χωρίς εμφάνιση",
+        rangeShort: "Σήμερα και αύριο",
+        rangeWeek: "Σήμερα, αύριο και 7 ημέρες",
+        rangeMonth: "Σήμερα και 30 ημέρες",
+        rangeAll: "Όλα",
         calendars_shown: "Εμφανίζονται: {n} από {total}",
         no_calendars: "Κανένα ημερολόγιο",
         connect_calendar: "Σύνδεση εξωτερικού ημερολογίου",
@@ -2851,7 +2921,6 @@ var TEXTS = {
         rec_before: ["στις","από τις","ως τις","έως τις"]
     },
     sv: {
-        title: "Uppgifter",
         add_placeholder: "Lägg till en uppgift…",
         add_on: ["Lägg till för måndag {d} {monthOf}…","Lägg till för tisdag {d} {monthOf}…","Lägg till för onsdag {d} {monthOf}…","Lägg till för torsdag {d} {monthOf}…","Lägg till för fredag {d} {monthOf}…","Lägg till för lördag {d} {monthOf}…","Lägg till för söndag {d} {monthOf}…"],
         date: "Datum",
@@ -2955,8 +3024,6 @@ var TEXTS = {
         language: "Språk",
         language_system: "Systemets språk",
         background: "Bakgrundskalendrar",
-        background_help: "Händelser från bakgrundskalendrar bland uppgifterna (idag och de kommande 7 dagarna)",
-        show_background: "Visa bakgrundskalendrar",
         opacity: "Kortets opacitet (%)",
         start_at_login: "Starta vid inloggning",
         shortcut: "Kortkommando för att lägga till",
@@ -2986,6 +3053,14 @@ var TEXTS = {
         create_task: "Skapa som uppgift",
         hide_calendar: "Dölj kalendern",
         times_more: "{n} gånger till",
+        title: "Uppgifter",
+        visibility: "Synlighet",
+        tab_named: "Fliken {name}",
+        rangeOff: "Visa inte",
+        rangeShort: "Idag och imorgon",
+        rangeWeek: "Idag, imorgon och 7 dagar",
+        rangeMonth: "Idag och 30 dagar",
+        rangeAll: "Alla",
         calendars_shown: "Visas: {n} av {total}",
         no_calendars: "Inga kalendrar",
         connect_calendar: "Anslut en extern kalender",
@@ -3054,7 +3129,6 @@ var TEXTS = {
         rec_before: ["kl.","kl","klockan","på","från","till"]
     },
     da: {
-        title: "Opgaver",
         add_placeholder: "Tilføj en opgave…",
         add_on: ["Tilføj til mandag d. {d}. {monthOf}…","Tilføj til tirsdag d. {d}. {monthOf}…","Tilføj til onsdag d. {d}. {monthOf}…","Tilføj til torsdag d. {d}. {monthOf}…","Tilføj til fredag d. {d}. {monthOf}…","Tilføj til lørdag d. {d}. {monthOf}…","Tilføj til søndag d. {d}. {monthOf}…"],
         date: "Dato",
@@ -3158,8 +3232,6 @@ var TEXTS = {
         language: "Sprog",
         language_system: "Systemets sprog",
         background: "Baggrundskalendere",
-        background_help: "Begivenheder fra baggrundskalendere mellem opgaverne (i dag og de næste 7 dage)",
-        show_background: "Vis baggrundskalendere",
         opacity: "Kortets uigennemsigtighed (%)",
         start_at_login: "Start ved login",
         shortcut: "Genvej til at tilføje",
@@ -3189,6 +3261,14 @@ var TEXTS = {
         create_task: "Opret som opgave",
         hide_calendar: "Skjul kalenderen",
         times_more: "{n} gange mere",
+        title: "Opgaver",
+        visibility: "Synlighed",
+        tab_named: "Fanen {name}",
+        rangeOff: "Vis ikke",
+        rangeShort: "I dag og i morgen",
+        rangeWeek: "I dag, i morgen og 7 dage",
+        rangeMonth: "I dag og 30 dage",
+        rangeAll: "Alle",
         calendars_shown: "Vist: {n} af {total}",
         no_calendars: "Ingen kalendere",
         connect_calendar: "Tilslut en ekstern kalender",
@@ -3257,7 +3337,6 @@ var TEXTS = {
         rec_before: ["kl.","kl","klokken","på","fra","til"]
     },
     nb: {
-        title: "Oppgaver",
         add_placeholder: "Legg til en oppgave…",
         add_on: ["Legg til for mandag {d}. {monthOf}…","Legg til for tirsdag {d}. {monthOf}…","Legg til for onsdag {d}. {monthOf}…","Legg til for torsdag {d}. {monthOf}…","Legg til for fredag {d}. {monthOf}…","Legg til for lørdag {d}. {monthOf}…","Legg til for søndag {d}. {monthOf}…"],
         date: "Dato",
@@ -3361,8 +3440,6 @@ var TEXTS = {
         language: "Språk",
         language_system: "Systemspråk",
         background: "Bakgrunnskalendere",
-        background_help: "Hendelser fra bakgrunnskalendere mellom oppgavene (i dag og de neste 7 dagene)",
-        show_background: "Vis bakgrunnskalendere",
         opacity: "Kortets dekkevne (%)",
         start_at_login: "Start ved pålogging",
         shortcut: "Snarvei for å legge til",
@@ -3392,6 +3469,14 @@ var TEXTS = {
         create_task: "Opprett som oppgave",
         hide_calendar: "Skjul kalenderen",
         times_more: "{n} ganger til",
+        title: "Oppgaver",
+        visibility: "Synlighet",
+        tab_named: "Fanen {name}",
+        rangeOff: "Ikke vis",
+        rangeShort: "I dag og i morgen",
+        rangeWeek: "I dag, i morgen og 7 dager",
+        rangeMonth: "I dag og 30 dager",
+        rangeAll: "Alle",
         calendars_shown: "Vises: {n} av {total}",
         no_calendars: "Ingen kalendere",
         connect_calendar: "Koble til en ekstern kalender",
@@ -3460,7 +3545,6 @@ var TEXTS = {
         rec_before: ["kl.","kl","klokka","klokken","på","fra","til"]
     },
     fi: {
-        title: "Tehtävät",
         add_placeholder: "Lisää tehtävä…",
         add_on: ["Lisää tehtävä: maanantai {d}. {monthOf}…","Lisää tehtävä: tiistai {d}. {monthOf}…","Lisää tehtävä: keskiviikko {d}. {monthOf}…","Lisää tehtävä: torstai {d}. {monthOf}…","Lisää tehtävä: perjantai {d}. {monthOf}…","Lisää tehtävä: lauantai {d}. {monthOf}…","Lisää tehtävä: sunnuntai {d}. {monthOf}…"],
         date: "Päivämäärä",
@@ -3564,8 +3648,6 @@ var TEXTS = {
         language: "Kieli",
         language_system: "Järjestelmän kieli",
         background: "Taustakalenterit",
-        background_help: "Taustakalenterien tapahtumat tehtävien välissä (tänään ja seuraavat 7 päivää)",
-        show_background: "Näytä taustakalenterit",
         opacity: "Kortin peittävyys (%)",
         start_at_login: "Käynnistä kirjautuessa",
         shortcut: "Pikanäppäin lisäämiseen",
@@ -3595,6 +3677,14 @@ var TEXTS = {
         create_task: "Luo tehtävänä",
         hide_calendar: "Piilota kalenteri",
         times_more: "vielä {n} kertaa",
+        title: "Tehtävät",
+        visibility: "Näkyvyys",
+        tab_named: "Välilehti: {name}",
+        rangeOff: "Ei näytetä",
+        rangeShort: "Tänään ja huomenna",
+        rangeWeek: "Tänään, huomenna ja 7 päivää",
+        rangeMonth: "Tänään ja 30 päivää",
+        rangeAll: "Kaikki",
         calendars_shown: "Näkyvissä: {n}/{total}",
         no_calendars: "Ei kalentereita",
         connect_calendar: "Yhdistä ulkoinen kalenteri",
@@ -3663,7 +3753,6 @@ var TEXTS = {
         rec_before: ["klo","kello"]
     },
     et: {
-        title: "Ülesanded",
         add_placeholder: "Lisa ülesanne…",
         add_on: ["Lisa ülesanne: esmaspäev, {d}. {monthOf}…","Lisa ülesanne: teisipäev, {d}. {monthOf}…","Lisa ülesanne: kolmapäev, {d}. {monthOf}…","Lisa ülesanne: neljapäev, {d}. {monthOf}…","Lisa ülesanne: reede, {d}. {monthOf}…","Lisa ülesanne: laupäev, {d}. {monthOf}…","Lisa ülesanne: pühapäev, {d}. {monthOf}…"],
         date: "Kuupäev",
@@ -3767,8 +3856,6 @@ var TEXTS = {
         language: "Keel",
         language_system: "Süsteemi keel",
         background: "Taustakalendrid",
-        background_help: "Taustakalendrite sündmused ülesannete vahel (täna ja järgmised 7 päeva)",
-        show_background: "Näita taustakalendreid",
         opacity: "Kaardi läbipaistmatus (%)",
         start_at_login: "Käivita sisselogimisel",
         shortcut: "Lisamise kiirklahv",
@@ -3798,6 +3885,14 @@ var TEXTS = {
         create_task: "Loo ülesandena",
         hide_calendar: "Peida kalender",
         times_more: "veel {n} korda",
+        title: "Ülesanded",
+        visibility: "Nähtavus",
+        tab_named: "Vahekaart „{name}“",
+        rangeOff: "Ära kuva",
+        rangeShort: "Täna ja homme",
+        rangeWeek: "Täna, homme ja 7 päeva",
+        rangeMonth: "Täna ja 30 päeva",
+        rangeAll: "Kõik",
         calendars_shown: "Kuvatud: {n}/{total}",
         no_calendars: "Kalendreid pole",
         connect_calendar: "Ühendage väline kalender",
@@ -3866,7 +3961,6 @@ var TEXTS = {
         rec_before: ["kell"]
     },
     lv: {
-        title: "Uzdevumi",
         add_placeholder: "Pievienot uzdevumu…",
         add_on: ["Pievienot uzdevumu: pirmdiena, {d}. {monthOf}…","Pievienot uzdevumu: otrdiena, {d}. {monthOf}…","Pievienot uzdevumu: trešdiena, {d}. {monthOf}…","Pievienot uzdevumu: ceturtdiena, {d}. {monthOf}…","Pievienot uzdevumu: piektdiena, {d}. {monthOf}…","Pievienot uzdevumu: sestdiena, {d}. {monthOf}…","Pievienot uzdevumu: svētdiena, {d}. {monthOf}…"],
         date: "Datums",
@@ -3970,8 +4064,6 @@ var TEXTS = {
         language: "Valoda",
         language_system: "Sistēmas valoda",
         background: "Fona kalendāri",
-        background_help: "Fona kalendāru notikumi starp uzdevumiem (šodien un nākamās 7 dienas)",
-        show_background: "Rādīt fona kalendārus",
         opacity: "Kartītes necaurredzamība (%)",
         start_at_login: "Palaist pēc pieteikšanās",
         shortcut: "Īsinājumtaustiņš pievienošanai",
@@ -4001,6 +4093,14 @@ var TEXTS = {
         create_task: "Izveidot kā uzdevumu",
         hide_calendar: "Paslēpt kalendāru",
         times_more: "vēl {n} reizes",
+        title: "Uzdevumi",
+        visibility: "Redzamība",
+        tab_named: "Cilne “{name}”",
+        rangeOff: "Nerādīt",
+        rangeShort: "Šodien un rīt",
+        rangeWeek: "Šodien, rīt un 7 dienas",
+        rangeMonth: "Šodien un 30 dienas",
+        rangeAll: "Viss",
         calendars_shown: "Rāda: {n} no {total}",
         no_calendars: "Nav kalendāru",
         connect_calendar: "Ārēja kalendāra pievienošana",
@@ -4069,7 +4169,6 @@ var TEXTS = {
         rec_before: ["plkst.","plkst","no","līdz"]
     },
     lt: {
-        title: "Užduotys",
         add_placeholder: "Pridėti užduotį…",
         add_on: ["Pridėti užduotį: {monthOf} {d} d., pirmadienis…","Pridėti užduotį: {monthOf} {d} d., antradienis…","Pridėti užduotį: {monthOf} {d} d., trečiadienis…","Pridėti užduotį: {monthOf} {d} d., ketvirtadienis…","Pridėti užduotį: {monthOf} {d} d., penktadienis…","Pridėti užduotį: {monthOf} {d} d., šeštadienis…","Pridėti užduotį: {monthOf} {d} d., sekmadienis…"],
         date: "Data",
@@ -4173,8 +4272,6 @@ var TEXTS = {
         language: "Kalba",
         language_system: "Sistemos kalba",
         background: "Foniniai kalendoriai",
-        background_help: "Foninių kalendorių įvykiai tarp užduočių (šiandien ir kitas 7 dienas)",
-        show_background: "Rodyti foninius kalendorius",
         opacity: "Kortelės neskaidrumas (%)",
         start_at_login: "Paleisti prisijungus",
         shortcut: "Spartusis klavišas pridėti",
@@ -4204,6 +4301,14 @@ var TEXTS = {
         create_task: "Sukurti kaip užduotį",
         hide_calendar: "Slėpti kalendorių",
         times_more: "dar {n} k.",
+        title: "Užduotys",
+        visibility: "Matomumas",
+        tab_named: "Kortelė „{name}“",
+        rangeOff: "Nerodyti",
+        rangeShort: "Šiandien ir rytoj",
+        rangeWeek: "Šiandien, rytoj ir 7 dienos",
+        rangeMonth: "Šiandien ir 30 dienų",
+        rangeAll: "Viskas",
         calendars_shown: "Rodoma: {n} iš {total}",
         no_calendars: "Kalendorių nėra",
         connect_calendar: "Išorinio kalendoriaus prijungimas",
@@ -4272,7 +4377,6 @@ var TEXTS = {
         rec_before: ["nuo","iki"]
     },
     sl: {
-        title: "Opravila",
         add_placeholder: "Dodaj opravilo…",
         add_on: ["Dodaj za ponedeljek, {d}. {monthOf}…","Dodaj za torek, {d}. {monthOf}…","Dodaj za sredo, {d}. {monthOf}…","Dodaj za četrtek, {d}. {monthOf}…","Dodaj za petek, {d}. {monthOf}…","Dodaj za soboto, {d}. {monthOf}…","Dodaj za nedeljo, {d}. {monthOf}…"],
         date: "Datum",
@@ -4376,8 +4480,6 @@ var TEXTS = {
         language: "Jezik",
         language_system: "Jezik sistema",
         background: "Ozadni koledarji",
-        background_help: "Dogodki ozadnih koledarjev med opravili (danes in naslednjih 7 dni)",
-        show_background: "Prikaži ozadne koledarje",
         opacity: "Prekrivnost kartice (%)",
         start_at_login: "Zaženi ob prijavi",
         shortcut: "Bližnjica za dodajanje",
@@ -4407,6 +4509,14 @@ var TEXTS = {
         create_task: "Ustvari kot opravilo",
         hide_calendar: "Skrij koledar",
         times_more: "še {n}-krat",
+        title: "Opravila",
+        visibility: "Vidnost",
+        tab_named: "Zavihek »{name}«",
+        rangeOff: "Ne prikaži",
+        rangeShort: "Danes in jutri",
+        rangeWeek: "Danes, jutri in 7 dni",
+        rangeMonth: "Danes in 30 dni",
+        rangeAll: "Vse",
         calendars_shown: "Prikazano: {n} od {total}",
         no_calendars: "Ni koledarjev",
         connect_calendar: "Povezava zunanjega koledarja",
@@ -4475,7 +4585,6 @@ var TEXTS = {
         rec_before: ["ob","od","do"]
     },
     hr: {
-        title: "Zadaci",
         add_placeholder: "Dodaj zadatak…",
         add_on: ["Dodaj za ponedjeljak, {d}. {monthOf}…","Dodaj za utorak, {d}. {monthOf}…","Dodaj za srijedu, {d}. {monthOf}…","Dodaj za četvrtak, {d}. {monthOf}…","Dodaj za petak, {d}. {monthOf}…","Dodaj za subotu, {d}. {monthOf}…","Dodaj za nedjelju, {d}. {monthOf}…"],
         date: "Datum",
@@ -4579,8 +4688,6 @@ var TEXTS = {
         language: "Jezik",
         language_system: "Jezik sustava",
         background: "Pozadinski kalendari",
-        background_help: "Događaji pozadinskih kalendara između zadataka (danas i sljedećih 7 dana)",
-        show_background: "Prikaži pozadinske kalendare",
         opacity: "Neprozirnost kartice (%)",
         start_at_login: "Pokreni pri prijavi",
         shortcut: "Prečac za dodavanje",
@@ -4610,6 +4717,14 @@ var TEXTS = {
         create_task: "Izradi kao zadatak",
         hide_calendar: "Sakrij kalendar",
         times_more: "još {n} puta",
+        title: "Zadaci",
+        visibility: "Vidljivost",
+        tab_named: "Kartica „{name}“",
+        rangeOff: "Ne prikazuj",
+        rangeShort: "Danas i sutra",
+        rangeWeek: "Danas, sutra i 7 dana",
+        rangeMonth: "Danas i 30 dana",
+        rangeAll: "Sve",
         calendars_shown: "Prikazano: {n} od {total}",
         no_calendars: "Nema kalendara",
         connect_calendar: "Povezivanje vanjskog kalendara",
@@ -4678,7 +4793,6 @@ var TEXTS = {
         rec_before: ["u","od","do"]
     },
     sr: {
-        title: "Задаци",
         add_placeholder: "Додај задатак…",
         add_on: ["Додај за понедељак, {d}. {monthOf}…","Додај за уторак, {d}. {monthOf}…","Додај за среду, {d}. {monthOf}…","Додај за четвртак, {d}. {monthOf}…","Додај за петак, {d}. {monthOf}…","Додај за суботу, {d}. {monthOf}…","Додај за недељу, {d}. {monthOf}…"],
         date: "Датум",
@@ -4782,8 +4896,6 @@ var TEXTS = {
         language: "Језик",
         language_system: "Језик система",
         background: "Позадински календари",
-        background_help: "Догађаји позадинских календара између задатака (данас и следећих 7 дана)",
-        show_background: "Прикажи позадинске календаре",
         opacity: "Непровидност картице (%)",
         start_at_login: "Покрени при пријави",
         shortcut: "Пречица за додавање",
@@ -4813,6 +4925,14 @@ var TEXTS = {
         create_task: "Направи као задатак",
         hide_calendar: "Сакриј календар",
         times_more: "још {n} пута",
+        title: "Задаци",
+        visibility: "Видљивост",
+        tab_named: "Картица „{name}“",
+        rangeOff: "Не приказуј",
+        rangeShort: "Данас и сутра",
+        rangeWeek: "Данас, сутра и 7 дана",
+        rangeMonth: "Данас и 30 дана",
+        rangeAll: "Све",
         calendars_shown: "Приказано: {n} од {total}",
         no_calendars: "Нема календара",
         connect_calendar: "Повезивање спољног календара",
@@ -4881,7 +5001,6 @@ var TEXTS = {
         rec_before: ["у","од","до","u","od","do"]
     },
     bs: {
-        title: "Zadaci",
         add_placeholder: "Dodaj zadatak…",
         add_on: ["Dodaj za ponedjeljak, {d}. {monthOf}…","Dodaj za utorak, {d}. {monthOf}…","Dodaj za srijedu, {d}. {monthOf}…","Dodaj za četvrtak, {d}. {monthOf}…","Dodaj za petak, {d}. {monthOf}…","Dodaj za subotu, {d}. {monthOf}…","Dodaj za nedjelju, {d}. {monthOf}…"],
         date: "Datum",
@@ -4985,8 +5104,6 @@ var TEXTS = {
         language: "Jezik",
         language_system: "Jezik sistema",
         background: "Pozadinski kalendari",
-        background_help: "Događaji pozadinskih kalendara između zadataka (danas i narednih 7 dana)",
-        show_background: "Prikaži pozadinske kalendare",
         opacity: "Neprozirnost kartice (%)",
         start_at_login: "Pokreni pri prijavi",
         shortcut: "Prečica za dodavanje",
@@ -5016,6 +5133,14 @@ var TEXTS = {
         create_task: "Napravi kao zadatak",
         hide_calendar: "Sakrij kalendar",
         times_more: "još {n} puta",
+        title: "Zadaci",
+        visibility: "Vidljivost",
+        tab_named: "Kartica „{name}“",
+        rangeOff: "Ne prikazuj",
+        rangeShort: "Danas i sutra",
+        rangeWeek: "Danas, sutra i 7 dana",
+        rangeMonth: "Danas i 30 dana",
+        rangeAll: "Sve",
         calendars_shown: "Prikazano: {n} od {total}",
         no_calendars: "Nema kalendara",
         connect_calendar: "Povezivanje vanjskog kalendara",
@@ -5084,7 +5209,6 @@ var TEXTS = {
         rec_before: ["u","od","do"]
     },
     mk: {
-        title: "Задачи",
         add_placeholder: "Додај задача…",
         add_on: ["Додај за понеделник, {d} {monthOf}…","Додај за вторник, {d} {monthOf}…","Додај за среда, {d} {monthOf}…","Додај за четврток, {d} {monthOf}…","Додај за петок, {d} {monthOf}…","Додај за сабота, {d} {monthOf}…","Додај за недела, {d} {monthOf}…"],
         date: "Датум",
@@ -5188,8 +5312,6 @@ var TEXTS = {
         language: "Јазик",
         language_system: "Јазикот на системот",
         background: "Позадински календари",
-        background_help: "Настани од позадинските календари меѓу задачите (денес и следните 7 дена)",
-        show_background: "Прикажи ги позадинските календари",
         opacity: "Непроѕирност на картичката (%)",
         start_at_login: "Стартувај при најава",
         shortcut: "Кратенка за додавање",
@@ -5219,6 +5341,14 @@ var TEXTS = {
         create_task: "Направи како задача",
         hide_calendar: "Скриј го календарот",
         times_more: "уште {n} пати",
+        title: "Задачи",
+        visibility: "Видливост",
+        tab_named: "Картичка „{name}“",
+        rangeOff: "Не прикажувај",
+        rangeShort: "Денес и утре",
+        rangeWeek: "Денес, утре и 7 дена",
+        rangeMonth: "Денес и 30 дена",
+        rangeAll: "Сите",
         calendars_shown: "Прикажани: {n} од {total}",
         no_calendars: "Нема календари",
         connect_calendar: "Поврзување надворешен календар",
@@ -5287,7 +5417,6 @@ var TEXTS = {
         rec_before: ["во","од","до","в"]
     },
     sq: {
-        title: "Detyrat",
         add_placeholder: "Shto një detyrë…",
         add_on: ["Shto një detyrë: e hënë, {d} {monthOf}…","Shto një detyrë: e martë, {d} {monthOf}…","Shto një detyrë: e mërkurë, {d} {monthOf}…","Shto një detyrë: e enjte, {d} {monthOf}…","Shto një detyrë: e premte, {d} {monthOf}…","Shto një detyrë: e shtunë, {d} {monthOf}…","Shto një detyrë: e diel, {d} {monthOf}…"],
         date: "Data",
@@ -5391,8 +5520,6 @@ var TEXTS = {
         language: "Gjuha",
         language_system: "Gjuha e sistemit",
         background: "Kalendarët në sfond",
-        background_help: "Ngjarjet e kalendarëve në sfond mes detyrave (sot dhe 7 ditët e ardhshme)",
-        show_background: "Shfaq kalendarët në sfond",
         opacity: "Patejdukshmëria e kartës (%)",
         start_at_login: "Nisja pas hyrjes në sistem",
         shortcut: "Shkurtore për të shtuar",
@@ -5422,6 +5549,14 @@ var TEXTS = {
         create_task: "Krijo si detyrë",
         hide_calendar: "Fshih kalendarin",
         times_more: "edhe {n} herë",
+        title: "Detyrat",
+        visibility: "Dukshmëria",
+        tab_named: "Skeda «{name}»",
+        rangeOff: "Mos shfaq",
+        rangeShort: "Sot dhe nesër",
+        rangeWeek: "Sot, nesër dhe 7 ditë",
+        rangeMonth: "Sot dhe 30 ditë",
+        rangeAll: "Të gjitha",
         calendars_shown: "Shfaqen: {n} nga {total}",
         no_calendars: "Asnjë kalendar",
         connect_calendar: "Lidhja e një kalendari të jashtëm",
@@ -5490,7 +5625,6 @@ var TEXTS = {
         rec_before: ["në","nga","deri në","deri"]
     },
     uk: {
-        title: "Завдання",
         add_placeholder: "Додати завдання…",
         add_on: ["Додати на понеділок, {d} {monthOf}…","Додати на вівторок, {d} {monthOf}…","Додати на середу, {d} {monthOf}…","Додати на четвер, {d} {monthOf}…","Додати на пʼятницю, {d} {monthOf}…","Додати на суботу, {d} {monthOf}…","Додати на неділю, {d} {monthOf}…"],
         date: "Дата",
@@ -5594,8 +5728,6 @@ var TEXTS = {
         language: "Мова",
         language_system: "Мова системи",
         background: "Фонові календарі",
-        background_help: "Події фонових календарів серед завдань (сьогодні й наступні 7 днів)",
-        show_background: "Показувати фонові календарі",
         opacity: "Непрозорість картки (%)",
         start_at_login: "Запускати після входу",
         shortcut: "Комбінація клавіш для додавання",
@@ -5625,6 +5757,14 @@ var TEXTS = {
         create_task: "Створити як завдання",
         hide_calendar: "Приховати календар",
         times_more: {"one":"ще {n} раз","few":"ще {n} рази","many":"ще {n} разів"},
+        title: "Завдання",
+        visibility: "Видимість",
+        tab_named: "Вкладка «{name}»",
+        rangeOff: "Не показувати",
+        rangeShort: "Сьогодні й завтра",
+        rangeWeek: "Сьогодні, завтра і 7 днів",
+        rangeMonth: "Сьогодні й 30 днів",
+        rangeAll: "Усі",
         calendars_shown: "Показано: {n} з {total}",
         no_calendars: "Немає календарів",
         connect_calendar: "Підключення зовнішнього календаря",
@@ -5693,7 +5833,6 @@ var TEXTS = {
         rec_before: ["о","об","з","до","на"]
     },
     ru: {
-        title: "Задачи",
         add_placeholder: "Добавить задачу…",
         add_on: ["Добавить на понедельник, {d} {monthOf}…","Добавить на вторник, {d} {monthOf}…","Добавить на среду, {d} {monthOf}…","Добавить на четверг, {d} {monthOf}…","Добавить на пятницу, {d} {monthOf}…","Добавить на субботу, {d} {monthOf}…","Добавить на воскресенье, {d} {monthOf}…"],
         date: "Дата",
@@ -5797,8 +5936,6 @@ var TEXTS = {
         language: "Язык",
         language_system: "Язык системы",
         background: "Фоновые календари",
-        background_help: "События фоновых календарей среди задач (сегодня и следующие 7 дней)",
-        show_background: "Показывать фоновые календари",
         opacity: "Непрозрачность карточки (%)",
         start_at_login: "Запускать при входе в систему",
         shortcut: "Сочетание клавиш для добавления",
@@ -5828,6 +5965,14 @@ var TEXTS = {
         create_task: "Создать как задачу",
         hide_calendar: "Скрыть календарь",
         times_more: {"one":"ещё {n} раз","few":"ещё {n} раза","many":"ещё {n} раз"},
+        title: "Задачи",
+        visibility: "Видимость",
+        tab_named: "Вкладка «{name}»",
+        rangeOff: "Не показывать",
+        rangeShort: "Сегодня и завтра",
+        rangeWeek: "Сегодня, завтра и 7 дней",
+        rangeMonth: "Сегодня и 30 дней",
+        rangeAll: "Все",
         calendars_shown: "Показано: {n} из {total}",
         no_calendars: "Нет календарей",
         connect_calendar: "Подключение внешнего календаря",
@@ -5896,7 +6041,6 @@ var TEXTS = {
         rec_before: ["в","во","с","до","к"]
     },
     be: {
-        title: "Задачы",
         add_placeholder: "Дадаць задачу…",
         add_on: ["Дадаць на панядзелак, {d} {monthOf}…","Дадаць на аўторак, {d} {monthOf}…","Дадаць на сераду, {d} {monthOf}…","Дадаць на чацвер, {d} {monthOf}…","Дадаць на пятніцу, {d} {monthOf}…","Дадаць на суботу, {d} {monthOf}…","Дадаць на нядзелю, {d} {monthOf}…"],
         date: "Дата",
@@ -6000,8 +6144,6 @@ var TEXTS = {
         language: "Мова",
         language_system: "Мова сістэмы",
         background: "Фонавыя календары",
-        background_help: "Падзеі фонавых календароў сярод задач (сёння і наступныя 7 дзён)",
-        show_background: "Паказваць фонавыя календары",
         opacity: "Непразрыстасць карткі (%)",
         start_at_login: "Запускаць пры ўваходзе",
         shortcut: "Спалучэнне клавіш для дадавання",
@@ -6031,6 +6173,14 @@ var TEXTS = {
         create_task: "Стварыць як задачу",
         hide_calendar: "Схаваць каляндар",
         times_more: {"one":"яшчэ {n} раз","few":"яшчэ {n} разы","many":"яшчэ {n} разоў"},
+        title: "Задачы",
+        visibility: "Бачнасць",
+        tab_named: "Укладка «{name}»",
+        rangeOff: "Не паказваць",
+        rangeShort: "Сёння і заўтра",
+        rangeWeek: "Сёння, заўтра і 7 дзён",
+        rangeMonth: "Сёння і 30 дзён",
+        rangeAll: "Усё",
         calendars_shown: "Паказана: {n} з {total}",
         no_calendars: "Няма календароў",
         connect_calendar: "Падключэнне вонкавага календара",
@@ -6099,7 +6249,6 @@ var TEXTS = {
         rec_before: ["у","ў","з","да","на"]
     },
     ca: {
-        title: "Tasques",
         add_placeholder: "Afegeix una tasca…",
         add_on: ["Afegeix per a dilluns, {d} {monthOf}…","Afegeix per a dimarts, {d} {monthOf}…","Afegeix per a dimecres, {d} {monthOf}…","Afegeix per a dijous, {d} {monthOf}…","Afegeix per a divendres, {d} {monthOf}…","Afegeix per a dissabte, {d} {monthOf}…","Afegeix per a diumenge, {d} {monthOf}…"],
         date: "Data",
@@ -6203,8 +6352,6 @@ var TEXTS = {
         language: "Llengua",
         language_system: "Llengua del sistema",
         background: "Calendaris de fons",
-        background_help: "Esdeveniments dels calendaris de fons entre les tasques (avui i els propers 7 dies)",
-        show_background: "Mostra els calendaris de fons",
         opacity: "Opacitat de la targeta (%)",
         start_at_login: "Inicia en iniciar la sessió",
         shortcut: "Drecera per afegir",
@@ -6234,6 +6381,14 @@ var TEXTS = {
         create_task: "Crea com a tasca",
         hide_calendar: "Amaga el calendari",
         times_more: "{n} cops més",
+        title: "Tasques",
+        visibility: "Visibilitat",
+        tab_named: "Pestanya «{name}»",
+        rangeOff: "No mostris",
+        rangeShort: "Avui i demà",
+        rangeWeek: "Avui, demà i 7 dies",
+        rangeMonth: "Avui i 30 dies",
+        rangeAll: "Tot",
         calendars_shown: "Es mostren: {n} de {total}",
         no_calendars: "Cap calendari",
         connect_calendar: "Connecteu un calendari extern",
@@ -6302,7 +6457,6 @@ var TEXTS = {
         rec_before: ["a les","a la","per a les","des de les","fins a les"]
     },
     gl: {
-        title: "Tarefas",
         add_placeholder: "Engadir unha tarefa…",
         add_on: ["Engadir para o luns, {d} de {monthOf}…","Engadir para o martes, {d} de {monthOf}…","Engadir para o mércores, {d} de {monthOf}…","Engadir para o xoves, {d} de {monthOf}…","Engadir para o venres, {d} de {monthOf}…","Engadir para o sábado, {d} de {monthOf}…","Engadir para o domingo, {d} de {monthOf}…"],
         date: "Data",
@@ -6406,8 +6560,6 @@ var TEXTS = {
         language: "Idioma",
         language_system: "Idioma do sistema",
         background: "Calendarios de fondo",
-        background_help: "Eventos dos calendarios de fondo entre as tarefas (hoxe e os próximos 7 días)",
-        show_background: "Mostrar os calendarios de fondo",
         opacity: "Opacidade da tarxeta (%)",
         start_at_login: "Iniciar ao iniciar sesión",
         shortcut: "Atallo para engadir",
@@ -6437,6 +6589,14 @@ var TEXTS = {
         create_task: "Crear como tarefa",
         hide_calendar: "Ocultar o calendario",
         times_more: "{n} veces máis",
+        title: "Tarefas",
+        visibility: "Visibilidade",
+        tab_named: "Lapela «{name}»",
+        rangeOff: "Non mostrar",
+        rangeShort: "Hoxe e mañá",
+        rangeWeek: "Hoxe, mañá e 7 días",
+        rangeMonth: "Hoxe e 30 días",
+        rangeAll: "Todo",
         calendars_shown: "Móstranse: {n} de {total}",
         no_calendars: "Ningún calendario",
         connect_calendar: "Conectar un calendario externo",
@@ -6505,7 +6665,6 @@ var TEXTS = {
         rec_before: ["ás","á","desde as","ata as","para"]
     },
     tr: {
-        title: "Görevler",
         add_placeholder: "Görev ekle…",
         add_on: ["Görev ekle: {d} {monthOf} Pazartesi…","Görev ekle: {d} {monthOf} Salı…","Görev ekle: {d} {monthOf} Çarşamba…","Görev ekle: {d} {monthOf} Perşembe…","Görev ekle: {d} {monthOf} Cuma…","Görev ekle: {d} {monthOf} Cumartesi…","Görev ekle: {d} {monthOf} Pazar…"],
         date: "Tarih",
@@ -6609,8 +6768,6 @@ var TEXTS = {
         language: "Dil",
         language_system: "Sistem dili",
         background: "Arka plan takvimleri",
-        background_help: "Görevlerin arasında arka plan takvimlerinin etkinlikleri (bugün ve sonraki 7 gün)",
-        show_background: "Arka plan takvimlerini göster",
         opacity: "Kart opaklığı (%)",
         start_at_login: "Oturum açınca başlat",
         shortcut: "Ekleme kısayolu",
@@ -6640,6 +6797,14 @@ var TEXTS = {
         create_task: "Görev olarak oluştur",
         hide_calendar: "Takvimi gizle",
         times_more: "{n} kez daha",
+        title: "Görevler",
+        visibility: "Görünürlük",
+        tab_named: "{name} sekmesi",
+        rangeOff: "Gösterme",
+        rangeShort: "Bugün ve yarın",
+        rangeWeek: "Bugün, yarın ve 7 gün",
+        rangeMonth: "Bugün ve 30 gün",
+        rangeAll: "Tümü",
         calendars_shown: "Gösterilen: {n}/{total}",
         no_calendars: "Takvim yok",
         connect_calendar: "Harici takvim bağlama",
@@ -6708,7 +6873,6 @@ var TEXTS = {
         rec_before: ["saat"]
     },
     ga: {
-        title: "Tascanna",
         add_placeholder: "Cuir tasc leis…",
         add_on: ["Cuir tasc leis: Dé Luain {d} {monthOf}…","Cuir tasc leis: Dé Máirt {d} {monthOf}…","Cuir tasc leis: Dé Céadaoin {d} {monthOf}…","Cuir tasc leis: Déardaoin {d} {monthOf}…","Cuir tasc leis: Dé hAoine {d} {monthOf}…","Cuir tasc leis: Dé Sathairn {d} {monthOf}…","Cuir tasc leis: Dé Domhnaigh {d} {monthOf}…"],
         date: "Dáta",
@@ -6812,8 +6976,6 @@ var TEXTS = {
         language: "Teanga",
         language_system: "Teanga an chórais",
         background: "Féilirí cúlra",
-        background_help: "Imeachtaí na bhféilirí cúlra i measc na dtascanna (inniu agus na 7 lá seo chugainn)",
-        show_background: "Taispeáin na féilirí cúlra",
         opacity: "Teimhneacht an chárta (%)",
         start_at_login: "Tosaigh nuair a shínítear isteach",
         shortcut: "Aicearra le cur leis",
@@ -6843,6 +7005,14 @@ var TEXTS = {
         create_task: "Cruthaigh mar thasc",
         hide_calendar: "Folaigh an féilire",
         times_more: "{n} uair eile",
+        title: "Tascanna",
+        visibility: "Infheictheacht",
+        tab_named: "Cluaisín „{name}“",
+        rangeOff: "Ná taispeáin",
+        rangeShort: "Inniu agus amárach",
+        rangeWeek: "Inniu, amárach agus 7 lá",
+        rangeMonth: "Inniu agus 30 lá",
+        rangeAll: "Gach rud",
         calendars_shown: "Ar taispeáint: {n} as {total}",
         no_calendars: "Níl aon fhéilire ann",
         connect_calendar: "Ceangail féilire seachtrach",
@@ -7167,17 +7337,40 @@ function isOpen(item) {
     return !item.done_at && !item.deleted_at;
 }
 
+// ── visibility: how far ahead the lists and the calendar show ──
+
+// Tasks: today and tomorrow, 7 days, 30 days, all; background calendars also "none"
+var RANGES = ["short", "week", "month", "all"];
+
+function ranges(background) {
+    return background ? ["none"].concat(RANGES) : RANGES.slice();
+}
+
+function rangeText(range, lang) {
+    return t(lang, { none: "rangeOff", short: "rangeShort", week: "rangeWeek", month: "rangeMonth" }[range] || "rangeAll");
+}
+
+// The last day a range shows; null: no limit
+function rangeEnd(range, now) {
+    var days = { short: 1, week: 7, month: 30 }[range];
+    return days ? addDays(midnight(now), days) : null;
+}
+
 // The rows of the list, in order: [{taskId, title, date, tone, note, group, stripe}]
 // (stripe: the colour of a background event's calendar, "" for the user's own items; place: the calendar's
 // position in the user's order, 0 for own items)
-function openTasks(items, now, lang) {
+// range: overdue ones always show, those without a date only in "all"
+function openTasks(items, now, lang, range) {
     var rows = [];
+    var last = rangeEnd(range, now);
     for (var id in items) {
         var item = items[id];
         if (!isOpen(item))
             continue;
-        var label = shortLabel(item, now, lang);
         var when = whenOf(item, now);
+        if (last && (!when || midnight(when) > last))
+            continue;
+        var label = shortLabel(item, now, lang);
         rows.push({
             taskId: item.id,
             title: item.title,
@@ -7204,9 +7397,10 @@ function sortRows(rows) {
 }
 
 // The list: the open items and, when shown, the background events still to come
-function listRows(items, calendars, events, now, lang, showBackground) {
-    var rows = openTasks(items, now, lang);
-    return showBackground ? sortRows(rows.concat(backgroundRows(calendars, events, now, lang))) : rows;
+// taskRange, backgroundRange: one of ranges()
+function listRows(items, calendars, events, now, lang, taskRange, backgroundRange) {
+    var rows = openTasks(items, now, lang, taskRange);
+    return backgroundRange === "none" ? rows : sortRows(rows.concat(backgroundRows(calendars, events, now, lang, backgroundRange)));
 }
 
 // For the tooltip: 'Prošlé 1 · Dnes 2'
@@ -8545,10 +8739,10 @@ function shownCalendars(calendars) {
     return shown;
 }
 
-// The rows of the events still to come or under way. Only in the day groups (today,
-// tomorrow, the next 7 days): never overdue, and a timetable mustn't flood 'Later'.
-function backgroundRows(calendars, events, now, lang) {
+// The rows of the events still to come or under way, up to the end of the range; never overdue
+function backgroundRows(calendars, events, now, lang, range) {
     var rows = [];
+    var last = rangeEnd(range, now);
     shownCalendars(calendars).forEach(function (calendar) {
         var list = events[calendar.id] ? events[calendar.id].events || [] : [];
         for (var i = 0; i < list.length; i++) {
@@ -8556,7 +8750,7 @@ function backgroundRows(calendars, events, now, lang) {
             if (isOver(item, now))
                 continue;
             var group = groupOf(item, now);
-            if (group !== "today" && group !== "tomorrow" && group !== "week")
+            if (group === "overdue" || group === "nodate" || last && midnight(whenOf(item, now)) > last)
                 continue;
             var label = shortLabel(item, now, lang);
             rows.push({ taskId: item.id, title: item.title, date: label.text, tone: label.tone, note: "",
@@ -8647,8 +8841,10 @@ function monthDays(year, month) {
 // The items (open, or ticked off for the history) and the events of the shown calendars that
 // touch the days from `from` to `to` (dates), each occurrence of a repeating item on its own:
 // [{item, m, stripe, place, repeating}]
-function occurrencesBetween(items, calendars, events, from, to, lang) {
+// background: how far ahead of `now` the events show, one of ranges(true); what is over stays as history
+function occurrencesBetween(items, calendars, events, from, to, now, lang, background) {
     var found = [];
+    var ahead = rangeEnd(background, now);
     // A cheap look at the texts first: a day around, as they may be in another time zone
     var early = isoDay(addDays(from, -1)), late = isoDay(addDays(to, 1));
     var within = function (record) {
@@ -8675,13 +8871,13 @@ function occurrencesBetween(items, calendars, events, from, to, lang) {
         repeatDays(rule, midnight(m.start), to).map(function (day) { return shiftedTo(m, day); }).filter(touches)
             .forEach(function (at) { found.push({ item: item, m: at, stripe: "", place: 0, repeating: true }); });
     }
-    shownCalendars(calendars).forEach(function (calendar) {
+    (background === "none" ? [] : shownCalendars(calendars)).forEach(function (calendar) {
         (events[calendar.id] ? events[calendar.id].events || [] : []).forEach(function (event) {
             if (!event.start || !within(event))
                 return;
             var item = eventItem(calendar.id, event, lang);
             var m = moments(item);
-            if (touches(m))
+            if (touches(m) && (!ahead || midnight(m.start) <= ahead))
                 found.push({ item: item, m: m, stripe: calendar.color || "#8F889B", place: calendar.position || 0, repeating: false });
         });
     });
@@ -8705,10 +8901,10 @@ function compared(a, b) {
 // {"2026-11-24": [{itemId, title, time, until, allDay, part, occurrence, done, dim, stripe}]}
 // part: "whole", or "first", "middle", "last" of an item over more days; occurrence: the day of
 // a repeating item's occurrence, else ""; dim: ticked off, or an event that is over
-function daysWith(items, calendars, events, from, to, now, lang) {
+function daysWith(items, calendars, events, from, to, now, lang, background) {
     var first = parseDay(from), last = parseDay(to);
     var days = {};
-    occurrencesBetween(items, calendars, events, first, last, lang).forEach(function (o) {
+    occurrencesBetween(items, calendars, events, first, last, now, lang, background).forEach(function (o) {
         var m = o.m;
         var starts = midnight(m.start), ends = lastDay(m);
         var single = ends - starts === 0;
@@ -8742,9 +8938,9 @@ function daysWith(items, calendars, events, from, to, now, lang) {
 // The bars of the week from `monday`, each in the lowest free row (lane): the user's own items first,
 // then the calendars in the user's order, then longer ones before shorter. from, to: 0 = Monday;
 // openLeft, openRight: it goes on before or after this week
-function weekBars(items, calendars, events, monday, now, lang) {
+function weekBars(items, calendars, events, monday, now, lang, background) {
     var first = parseDay(monday), last = addDays(first, 6);
-    var bars = occurrencesBetween(items, calendars, events, first, last, lang).map(function (o) {
+    var bars = occurrencesBetween(items, calendars, events, first, last, now, lang, background).map(function (o) {
         var starts = midnight(o.m.start), ends = lastDay(o.m);
         return { o: o, from: Math.max(0, dayDiff(starts, first)), to: Math.min(6, dayDiff(ends, first)),
                  openLeft: starts < first, openRight: ends > last };
@@ -8830,8 +9026,8 @@ function monthWeeks(year, month) {
 
 // The rows of an open day, the ticked-off ones last: [{taskId, title, note, date, tone, stripe, done, dim, canTick}]
 // canTick: of a repeating item only its next occurrence, or a tick to take off
-function dayRows(items, calendars, events, day, now, lang) {
-    var rows = (daysWith(items, calendars, events, day, day, now, lang)[day] || []).map(function (e) {
+function dayRows(items, calendars, events, day, now, lang, background) {
+    var rows = (daysWith(items, calendars, events, day, day, now, lang, background)[day] || []).map(function (e) {
         var item = items[e.itemId], found = e.stripe !== "" ? findEvent(calendars, events, e.itemId) : null;
         var event = e.stripe !== "";
         return {

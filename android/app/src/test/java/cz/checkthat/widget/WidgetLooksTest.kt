@@ -20,6 +20,8 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import cz.checkthat.logic.T
 import kotlinx.coroutines.runBlocking
+import cz.checkthat.logic.ShowRange
+import cz.checkthat.logic.Visibility
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +64,7 @@ class WidgetLooksTest {
     @Test fun agreeing() {
         assertEquals(WidgetLooks(true, WidgetLook()), looksFrom(emptyList()))
         // How far ahead Agenda shows is not a part of the look
-        assertEquals(WidgetLooks(true, dark), looksFrom(listOf(dark, dark.copy(range = WidgetRange.All))))
+        assertEquals(WidgetLooks(true, dark), looksFrom(listOf(dark, dark)))
         assertEquals(WidgetLooks(false, WidgetLook()), looksFrom(listOf(dark, WidgetLook())))
     }
 
@@ -105,9 +107,8 @@ class WidgetLooksTest {
     @Test fun sharedAndThenEachItsOwn() = runBlocking {
         place(21, WidgetKind.Agenda)
         place(22, WidgetKind.Week)
-        stored(21) { it[WidgetLook.RANGE] = "All" }
         Widgets.setLooks(context, WidgetLooks(true, dark))
-        assertEquals(listOf(dark.copy(range = WidgetRange.All)), Widgets.looks(context, WidgetKind.Agenda))
+        assertEquals(dark, Widgets.look(context, 21))
         assertEquals(dark, Widgets.look(context, 22))
         // They keep it when sharing ends
         Widgets.setLooks(context, WidgetLooks(false, dark))
@@ -120,10 +121,14 @@ class WidgetLooksTest {
     @Test fun rangesOfAgendas() = runBlocking {
         place(31, WidgetKind.Agenda)
         place(32, WidgetKind.Agenda)
-        Widgets.setRanges(context, WidgetLook(range = WidgetRange.Short, backgroundRange = null))
-        assertEquals(listOf(WidgetRange.Short, WidgetRange.Short), Widgets.looks(context, WidgetKind.Agenda).map { it.range }.sorted())
-        Widgets.setRanges(context, WidgetLook(range = WidgetRange.All), widgetId = 32)
-        assertEquals(listOf(WidgetRange.Short, WidgetRange.All), Widgets.looks(context, WidgetKind.Agenda).map { it.range }.sorted())
+        place(33, WidgetKind.Week)
+        Widgets.setTasks(context, WidgetKind.Agenda, ShowRange.Short)
+        Widgets.setBackground(context, WidgetKind.Agenda, null)
+        assertEquals(List(2) { Visibility(ShowRange.Short, null) }, Widgets.visibilities(context, WidgetKind.Agenda))
+        Widgets.setTasks(context, WidgetKind.Agenda, ShowRange.All, widgetId = 32)
+        assertEquals(setOf(Visibility(ShowRange.Short, null), Visibility(ShowRange.All, null)), Widgets.visibilities(context, WidgetKind.Agenda).toSet())
+        // Week has its own, everything until set
+        assertEquals(listOf(Visibility(ShowRange.All, ShowRange.All)), Widgets.visibilities(context, WidgetKind.Week))
     }
 
     @Test fun settingsOfAWidget() {

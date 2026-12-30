@@ -74,8 +74,17 @@ sealed class Widget
     void ApplySettings()
     {
         ShortcutTaken = !window.SetHotkey(Settings.Shortcut);
-        Store.Configure(Settings.Server, Settings.Token, Lang, Settings.ShowBackground);
+        Store.Configure(Settings.Server, Settings.Token, Lang);
+        Store.SetRanges(Settings.TaskRange, Settings.BackgroundRange, Settings.CalendarRange);
         ShowView();
+    }
+
+    /// <summary>How far ahead each tab shows, on this computer; applied at once.</summary>
+    public void SetRanges(string tasks, string background, string calendar)
+    {
+        (Settings.TaskRange, Settings.BackgroundRange, Settings.CalendarRange) = (tasks, background, calendar);
+        Save();
+        Store.SetRanges(tasks, background, calendar);
     }
 
     // The add shortcut: above the windows with the cursor in the add field; again, an
@@ -229,7 +238,7 @@ sealed class Widget
 
     public Task OpenSettingsAsync() => WithDialog(async xamlRoot =>
     {
-        var form = new Dialogs.SettingsForm(Settings.Server, Settings.Token, Settings.Language, Settings.ShowBackground,
+        var form = new Dialogs.SettingsForm(Settings.Server, Settings.Token, Settings.Language,
             Startup.StartsAtLogin, Settings.Shortcut);
         // A new shortcut is tried right away, so the window can say when it is taken
         var changed = await Dialogs.SettingsAsync(xamlRoot, Lang, form, Version, ShortcutTaken,
@@ -242,7 +251,6 @@ sealed class Widget
         Settings.Server = changed.Server;
         Settings.Token = changed.Token;
         Settings.Language = changed.Language;
-        Settings.ShowBackground = changed.ShowBackground;
         Settings.Shortcut = changed.Shortcut;
         Save();
         Startup.SetStartAtLogin(changed.StartAtLogin);

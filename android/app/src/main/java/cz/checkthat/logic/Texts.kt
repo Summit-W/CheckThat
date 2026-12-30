@@ -369,11 +369,17 @@ interface Texts {
     val darkText: String
     val darkTextHint: String
     val showTasks: String
-    val showBackground: String
     val rangeOff: String
     val rangeShort: String
     val rangeWeek: String
+    val rangeMonth: String
     val rangeAll: String
+    val visibility: String
+    val appAndWidgets: String
+    val inApp: String
+    val display: String
+    val visibilityHint: String
+    val tasks: String
     val sampleItems: List<String>
     val sampleCountdowns: List<String>
     val widgetAgendaDescription: String
@@ -771,11 +777,17 @@ class TableTexts(override val code: String) : Texts {
     override val darkText = s("darkText")
     override val darkTextHint = s("darkTextHint")
     override val showTasks = s("showTasks")
-    override val showBackground = s("showBackground")
     override val rangeOff = s("rangeOff")
     override val rangeShort = s("rangeShort")
     override val rangeWeek = s("rangeWeek")
+    override val rangeMonth = s("rangeMonth")
     override val rangeAll = s("rangeAll")
+    override val visibility = s("visibility")
+    override val appAndWidgets = s("appAndWidgets")
+    override val inApp = s("inApp")
+    override val display = s("display")
+    override val visibilityHint = s("visibilityHint")
+    override val tasks = s("tasks")
     override val sampleItems = list("sampleItems")
     override val sampleCountdowns = list("sampleCountdowns")
     override val widgetAgendaDescription = s("widgetAgendaDescription")

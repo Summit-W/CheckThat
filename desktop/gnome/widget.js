@@ -9,10 +9,12 @@ import St from 'gi://St';
 import {MonthView} from './calendar.js';
 import {calendarPage, calendarsPage, pickCalendarFile} from './calendars.js';
 import * as Logic from './logic.js';
-import {countdownPage, dayPage, eventPage, repeatPage, settingsPage, taskPage} from './pages.js';
+import {countdownPage, dayPage, eventPage, repeatPage, settingsPage, taskPage, visibilityPage} from './pages.js';
 import {DIM_OPACITY, Look, ScrollView, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
 
 const SLIDE = 180;  // ms
+// The settings of how far ahead each tab shows
+const RANGE_KEYS = {tasks: 'task-range', background: 'background-range', calendar: 'calendar-range'};
 
 export class View {
     // store: the Store; settings: the extension's Gio.Settings; dir: the extension's folder;
@@ -59,6 +61,7 @@ export class View {
         this._status.clutter_text.ellipsize = 0;
         this._main.add_child(this._status);
 
+        this._readRanges();
         store.onUndo = () => this._showUndo();
         store.calendarContent = () => this.page === 'calendar'
             ? [Logic.isoDay(new Date()), this._month.content(), this._day && store.dayRows(this._day)] : null;
@@ -596,7 +599,8 @@ export class View {
             this.back();
             this._gear.grab_key_focus();
         };
-        const built = settingsPage(this.lang, this.store.configured, this._calendarsIcon(), () => this._openCalendars(() => this._openSettings(-1)), () => {
+        const icons = {eye: fileIcon(this.dir, 'checkthat-eye-symbolic'), calendars: this._calendarsIcon()};
+        const built = settingsPage(this.lang, this.store.configured, icons, () => this._openVisibility(), () => this._openCalendars(() => this._openSettings(-1)), () => {
             this.store.refresh();
             this._subUpdate?.();
             this.store.whenIdle(() => this._subUpdate?.());
@@ -607,6 +611,19 @@ export class View {
         this._push(built, back, side);
         this._subUpdate = () => built.update(this.store.syncText, Logic.calendarsShown(this.store.cache.calendars, this.lang));
         this._subUpdate();
+    }
+
+    _openVisibility() {
+        const back = () => this._openSettings(-1);
+        this._push(visibilityPage(this.lang, this.store.ranges, (key, range) => {
+            this.settings.set_string(RANGE_KEYS[key], range);
+            this._readRanges();
+        }, back), back);
+    }
+
+    // What each tab shows, from the settings
+    _readRanges() {
+        this.store.setRanges(Object.fromEntries(Object.entries(RANGE_KEYS).map(([key, name]) => [key, this.settings.get_string(name)])));
     }
 
     _openEvent(key) {

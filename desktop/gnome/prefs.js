@@ -72,10 +72,6 @@ export default class CheckThatPreferences extends ExtensionPreferences {
         language.connect('notify::selected', () => settings.set_string('language', languages[language.selected] ?? ''));
         look.add(language);
 
-        const background = new Adw.SwitchRow({title: text('background'), subtitle: text('background_help')});
-        settings.bind('show-background', background, 'active', Gio.SettingsBindFlags.DEFAULT);
-        look.add(background);
-
         // The add shortcut: a click on the row, then the keys (Esc cancels)
         const keys = new Adw.PreferencesGroup();
         page.add(keys);

@@ -288,7 +288,7 @@ static class Dialogs
 
     // ── settings ─────────────────────────────────────────────────
 
-    public sealed record SettingsForm(string Server, string Token, string Language, bool ShowBackground, bool StartAtLogin,
+    public sealed record SettingsForm(string Server, string Token, string Language, bool StartAtLogin,
         string Shortcut);
 
     /// <param name="taken">The shortcut in the form is refused now.</param>
@@ -311,7 +311,6 @@ static class Dialogs
         foreach (var (_, name) in Texts.Languages)
             language.Items.Add(name);
         language.SelectedIndex = Math.Max(0, Array.IndexOf(languages, form.Language));
-        var background = new ToggleSwitch { Header = Texts.T(lang, "show_background"), IsOn = form.ShowBackground };
         var login = new ToggleSwitch { Header = Texts.T(lang, "start_at_login"), IsOn = form.StartAtLogin };
         // Typed as text ("Win+Ctrl+T"): pressing Win in a field would reach Windows itself
         var shortcut = new TextBox { Header = Texts.T(lang, "shortcut"), Text = form.Shortcut, PlaceholderText = Hotkey.Default };
@@ -340,7 +339,6 @@ static class Dialogs
         panel.Children.Add(security);
         panel.Children.Add(token);
         panel.Children.Add(language);
-        panel.Children.Add(background);
         panel.Children.Add(login);
         panel.Children.Add(shortcut);
         panel.Children.Add(shortcutProblem);
@@ -350,6 +348,6 @@ static class Dialogs
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
             return null;
         return new SettingsForm(server.Text.Trim(), token.Password.Trim(), languages[Math.Max(0, language.SelectedIndex)],
-            background.IsOn, login.IsOn, Hotkey.Parse(shortcut.Text)?.ToString() ?? "");
+            login.IsOn, Hotkey.Parse(shortcut.Text)?.ToString() ?? "");
     }
 }

@@ -54,7 +54,6 @@ import cz.checkthat.logic.stampAfter
 import cz.checkthat.reminder.Notifications
 import cz.checkthat.reminder.ReminderAccess
 import cz.checkthat.reminder.reminderAccess
-import cz.checkthat.widget.RangeGroup
 import cz.checkthat.widget.WidgetKind
 import cz.checkthat.widget.WidgetLook
 import cz.checkthat.widget.WidgetLookContent
@@ -78,8 +77,6 @@ data class SettingsState(
     val serverVersion: String?,
     /** Null until read */
     val looks: WidgetLooks?,
-    /** The looks of the Agenda widgets on the home screen */
-    val agendas: List<WidgetLook>,
     /** The launcher can put a widget on the home screen by itself */
     val canAddWidgets: Boolean,
     val access: ReminderAccess,
@@ -88,10 +85,10 @@ data class SettingsState(
 )
 
 /** The rows that open something. */
-enum class SettingsRow { Server, Look, AgendaRange, AddWidget, Notifications, ExactAlarms, Background, CountdownReminders, Sound, Language, Source }
+enum class SettingsRow { Server, Visibility, Look, AddWidget, Notifications, ExactAlarms, Background, CountdownReminders, Sound, Language, Source }
 
 @Composable
-fun SettingsScreen(repo: Repo, onBack: () -> Unit, onServer: () -> Unit, onLook: () -> Unit, onAgendaRange: () -> Unit) {
+fun SettingsScreen(repo: Repo, onBack: () -> Unit, onServer: () -> Unit, onLook: () -> Unit, onVisibility: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val status = settledStatus(repo)
@@ -101,7 +98,6 @@ fun SettingsScreen(repo: Repo, onBack: () -> Unit, onServer: () -> Unit, onLook:
     var dialog by rememberSaveable { mutableStateOf<SettingsRow?>(null) }
     val version by repo.version.collectAsState()
     var looks by remember { mutableStateOf<WidgetLooks?>(null) }
-    var agendas by remember { mutableStateOf(emptyList<WidgetLook>()) }
     var missing by remember { mutableStateOf(0) }
     LaunchedEffect(version) { missing = repo.countdowns().count { it.reminders.isEmpty() } }
     LaunchedEffect(status) { now = Instant.now() }
@@ -109,22 +105,19 @@ fun SettingsScreen(repo: Repo, onBack: () -> Unit, onServer: () -> Unit, onLook:
         now = Instant.now()
         repo.scope.launch { repo.sync() }
         // (a widget may have been added or set up meanwhile)
-        scope.launch {
-            looks = Widgets.looks(context)
-            agendas = Widgets.looks(context, WidgetKind.Agenda)
-        }
+        scope.launch { looks = Widgets.looks(context) }
     }
     BackHandler(onBack = onBack)
     SettingsContent(
         SettingsState(
             version = appVersion(context), server = serverLine(status, health?.getOrNull(), now, ZoneId.systemDefault()),
-            serverVersion = health?.getOrNull()?.version, looks = looks, agendas = agendas, canAddWidgets = canAddWidgets(context), access = access, language = appLanguage(context),
+            serverVersion = health?.getOrNull()?.version, looks = looks, canAddWidgets = canAddWidgets(context), access = access, language = appLanguage(context),
         ), onBack,
     ) { row ->
         when (row) {
             SettingsRow.Server -> onServer()
             SettingsRow.Look -> onLook()
-            SettingsRow.AgendaRange -> onAgendaRange()
+            SettingsRow.Visibility -> onVisibility()
             SettingsRow.AddWidget, SettingsRow.CountdownReminders -> dialog = row
             SettingsRow.Notifications, SettingsRow.Sound -> context.openNotificationSettings()
             SettingsRow.ExactAlarms -> context.openExactAlarms()
@@ -166,16 +159,11 @@ fun SettingsContent(state: SettingsState, onBack: () -> Unit, onOpen: (SettingsR
 
     GroupTitle(T.server)
     Group { SettingRow(R.drawable.ic_server, state.server.title, state.server.detail, bad = state.server.bad, onClick = { onOpen(SettingsRow.Server) }) }
-    GroupTitle(T.homeWidgets)
+    GroupTitle(T.display)
     Group {
-        row(SettingsRow.Look, R.drawable.ic_look, T.look, state.looks?.let { if (it.shared) it.look.summary else T.perWidget }.orEmpty())
-        // Agendas that differ are set each on its own, from the home screen
-        val ranges = state.agendas.map { it.range to it.backgroundRange }.distinct()
-        if (ranges.isNotEmpty()) {
-            GroupLine()
-            if (ranges.size == 1) row(SettingsRow.AgendaRange, R.drawable.ic_agenda, T.agenda, ranges[0].first.label)
-            else SettingRow(R.drawable.ic_agenda, T.agenda, T.perWidget)
-        }
+        row(SettingsRow.Visibility, R.drawable.ic_eye, T.showTasks, T.appAndWidgets)
+        GroupLine()
+        row(SettingsRow.Look, R.drawable.ic_look, T.widgetLook, state.looks?.let { if (it.shared) it.look.summary else T.perWidget }.orEmpty())
         if (state.canAddWidgets) {
             GroupLine()
             row(SettingsRow.AddWidget, R.drawable.ic_add, T.addWidget, widgetNames())
@@ -223,23 +211,6 @@ fun WidgetLookScreen(onBack: () -> Unit) {
     looks?.let { current ->
         WidgetLookContent(current, sample, onLook = { looks = current.copy(look = it) }, onSaveLook = { save() },
             onShared = { looks = current.copy(shared = it); save() }, onBack)
-    }
-}
-
-/** The ranges of all Agenda widgets, which are the same */
-@Composable
-fun AgendaRangeScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    var look by remember { mutableStateOf<WidgetLook?>(null) }
-    LaunchedEffect(Unit) { look = Widgets.looks(context, WidgetKind.Agenda).firstOrNull() ?: WidgetLook() }
-    BackHandler(onBack = onBack)
-    look?.let { current ->
-        Subpage(T.widgetTitle(T.agenda), current.range.label, onBack) {
-            RangeGroup(current) { new ->
-                look = new
-                context.changeWidgets { Widgets.setRanges(it, new) }
-            }
-        }
     }
 }
 

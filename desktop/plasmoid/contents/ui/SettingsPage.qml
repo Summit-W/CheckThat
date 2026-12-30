@@ -16,6 +16,7 @@ FocusScope {
     signal closed()
     signal configureRequested()
     signal calendarsRequested()
+    signal visibilityRequested()
 
     Keys.onEscapePressed: closed()
     onVisibleChanged: {
@@ -31,6 +32,14 @@ FocusScope {
             lang: page.lang
             title: Logic.t(page.lang, "settings")
             onBack: page.closed()
+        }
+
+        SettingRow {
+            objectName: "visibilityRow"
+            icon: Qt.resolvedUrl("../icons/checkthat-eye.svg")
+            label: Logic.t(page.lang, "visibility")
+            sub: ["title", "title_calendar"].map(key => Logic.t(page.lang, key)).join(" · ")
+            onClicked: page.visibilityRequested()
         }
 
         SettingRow {

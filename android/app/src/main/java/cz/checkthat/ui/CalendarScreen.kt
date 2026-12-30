@@ -88,6 +88,7 @@ import cz.checkthat.logic.daysWith
 import cz.checkthat.logic.fitWeek
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.weekBars
+import cz.checkthat.logic.within
 import cz.checkthat.logic.withTicks
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -130,11 +131,13 @@ fun CalendarScreen(
     var items by remember { mutableStateOf(emptyList<Item>()) }
     var background by remember { mutableStateOf(emptyList<BgEntry>()) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
+    var range by remember { mutableStateOf(repo.calendarBackground) }
     val ticked = remember { mutableStateMapOf<String, Tick>() }
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
     LaunchedEffect(version) {
         val loaded = repo.openItems() + repo.doneItems()
+        range = repo.calendarBackground
         background = repo.backgroundEntries()
         items = loaded
     }
@@ -147,8 +150,9 @@ fun CalendarScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = LocalDateTime.now() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ticked.clear() }
     BackHandler(enabled = selected != null) { onDay(null) }
+    val shown = remember(background, range, now.toLocalDate()) { background.within(range, now.toLocalDate(), zone) }
     CalendarContent(
-        items = withTicks(items, ticked.values), background = background, zone = zone, now = now, selected = selected,
+        items = withTicks(items, ticked.values), background = shown, zone = zone, now = now, selected = selected,
         onDay = onDay,
         onOpen = { entry -> if (entry.bg != null) onEvent(entry.bg) else onOpen(ticked[entry.itemId]?.previous?.id ?: entry.itemId) },
         onToggle = { entry ->

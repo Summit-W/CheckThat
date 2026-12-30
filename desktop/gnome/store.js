@@ -30,10 +30,11 @@ export function defaultDataDir() {
 
 export class Store {
     // dataDir: where the local copies live; now: a clock (the tests pass their own)
-    constructor({dataDir = defaultDataDir(), lang = 'en', showBackground = true, zone = Logic.systemZone()} = {}) {
+    constructor({dataDir = defaultDataDir(), lang = 'en', zone = Logic.systemZone()} = {}) {
         this.dataDir = dataDir;
         this.lang = lang;
-        this.showBackground = showBackground;
+        // How far ahead the tasks, their background events and the calendar's ones show (Logic.ranges)
+        this.ranges = {tasks: 'all', background: 'week', calendar: 'all'};
         this.zone = zone;
         this.serverUrl = '';
         this.token = '';
@@ -136,10 +137,8 @@ export class Store {
         this.rebuild(true);
     }
 
-    setShowBackground(show) {
-        if (show === this.showBackground)
-            return;
-        this.showBackground = show;
+    setRanges(ranges) {
+        this.ranges = ranges;
         this.rebuild(true);
     }
 
@@ -211,7 +210,7 @@ export class Store {
         const now = new Date();
         const countdownList = Logic.countdownRows(this.cache.countdowns, now, this.lang);
         this.countdownsToday = countdownList.filter(row => row.days === 0).length;
-        const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.showBackground);
+        const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.ranges.tasks, this.ranges.background);
         this.counts = Logic.groupCounts(list);
         const rows = Logic.visibleRows(list, this.collapsed);
         const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.syncText, this.configured,
@@ -227,11 +226,11 @@ export class Store {
     // The calendar: a week's bars and a day's rows (calendarContent(), from the view, says what
     // of it is shown, so that rebuild() knows when it changed)
     weekBars(monday) {
-        return Logic.weekBars(this.cache.items, this.showBackground ? this.cache.calendars : {}, this.events, monday, new Date(), this.lang);
+        return Logic.weekBars(this.cache.items, this.cache.calendars, this.events, monday, new Date(), this.lang, this.ranges.calendar);
     }
 
     dayRows(day) {
-        return Logic.dayRows(this.cache.items, this.showBackground ? this.cache.calendars : {}, this.events, day, new Date(), this.lang);
+        return Logic.dayRows(this.cache.items, this.cache.calendars, this.events, day, new Date(), this.lang, this.ranges.calendar);
     }
 
     toggleGroup(group) {

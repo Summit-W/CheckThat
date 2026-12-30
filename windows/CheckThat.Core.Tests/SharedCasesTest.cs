@@ -154,7 +154,8 @@ public class SharedCasesTest
             case "shortLabel": return Label(R.ShortLabel(Obj(a[0]), Now(a[1]), Str(a[2])));
             case "groupOf": return R.GroupOf(Obj(a[0]), Now(a[1]));
             case "listRows":
-                return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Bool(a[5])), ListRow);
+                return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Str(a[5]), Str(a[6])), ListRow);
+            case "rangeText": return Rules.RangeText(Str(a[0]), Str(a[1]));
             case "visibleRows":
                 return Arr(Rules.VisibleRows(a[0]!.AsArray().Select(RowOf),
                     a[1]!.AsObject().ToDictionary(p => p.Key, p => Bool(p.Value))), VisibleRow);
@@ -234,7 +235,7 @@ public class SharedCasesTest
                 return o;
             }
             case "weekBars":
-                return Arr(R.WeekBars(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5])), BarNode);
+                return Arr(R.WeekBars(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5]), a.Count > 6 ? Str(a[6]) : "all"), BarNode);
             case "weekDots": return Arr(Rules.WeekDots(a[0]!.AsArray().Select(BarOf).ToList()), day => Arr(day, c => c));
             case "textOn": return Rules.TextOn(Str(a[0]));
             case "monthWeeks": return Arr(Rules.MonthWeeks(Int(a[0]), Int(a[1])), d => d);

@@ -21,7 +21,10 @@ Item {
     property string token
     property string lang: "cs"
     property string zone: Logic.systemZone()
-    property bool showBackground: true
+    // How far ahead the tasks, their background events and the calendar's ones show (Logic.ranges)
+    property string taskRange: "all"
+    property string backgroundRange: "week"
+    property string calendarRange: "all"
 
     readonly property bool configured: serverUrl !== "" && token !== ""
     property var cache: Logic.upgradeCache(null)
@@ -140,7 +143,7 @@ Item {
             for (var c = 0; c < countdownList.length; c++)
                 countdownRows.append(countdownList[c])
         }
-        var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, showBackground)
+        var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, taskRange, backgroundRange)
         counts = Logic.groupCounts(list)
         var visible = Logic.visibleRows(list, collapsed)
         var signature = JSON.stringify(visible)
@@ -157,11 +160,11 @@ Item {
 
     // (revision: what the binding that calls it waits for)
     function weekBars(monday, revision) {
-        return Logic.weekBars(cache.items, showBackground ? cache.calendars : {}, events, monday, new Date(), lang)
+        return Logic.weekBars(cache.items, cache.calendars, events, monday, new Date(), lang, calendarRange)
     }
 
     function dayRows(day, revision) {
-        return Logic.dayRows(cache.items, showBackground ? cache.calendars : {}, events, day, new Date(), lang)
+        return Logic.dayRows(cache.items, cache.calendars, events, day, new Date(), lang, calendarRange)
     }
 
     function toggleGroup(group) {
@@ -514,7 +517,9 @@ Item {
 
     onServerUrlChanged: reload()
     onTokenChanged: refresh()
-    onShowBackgroundChanged: rebuild()
+    onTaskRangeChanged: rebuild()
+    onBackgroundRangeChanged: rebuild()
+    onCalendarRangeChanged: rebuild()
     onLangChanged: {
         shownSignature = ""
         countdownSignature = ""

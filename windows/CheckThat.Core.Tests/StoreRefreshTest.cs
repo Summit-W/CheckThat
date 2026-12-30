@@ -36,7 +36,7 @@ public sealed class StoreRefreshTest : IDisposable
     {
         var server = new InstantServer();
         var store = new Store(Rules.ForThisComputer(), Path.Combine(dir, "data.json"), server);
-        store.Configure("http://checkthat.test", "token", "cs", true);
+        store.Configure("http://checkthat.test", "token", "cs");
         var before = server.Pulls;
         await store.RefreshAsync();
         await store.RefreshAsync();

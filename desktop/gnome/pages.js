@@ -256,10 +256,41 @@ export function repeatPage(lang, rrule, day, onApply, onBack) {
     return {actor: p.actor, focus: rows[panel.choice]};
 }
 
-// The settings: the background calendars, syncing, and the way to the system's own window with the
+// How far ahead the tasks and the background calendars show in each tab, on this computer;
+// ranges {tasks, background, calendar}, onPick(key, range)
+export function visibilityPage(lang, ranges, onPick, onBack) {
+    const p = page(lang, Logic.t(lang, 'visibility'), onBack);
+    const row = (key, title) => {
+        const fold = new FoldRow(null, Logic.t(lang, title), () => {
+            const body = vbox({x_expand: true, style_class: 'checkthat-fold-body'});
+            body.add_child(chips(Logic.ranges(title === 'background').map(range => ({
+                value: range, selected: range === ranges[key], label: Logic.rangeText(range, lang),
+            })), range => {
+                ranges = {...ranges, [key]: range};
+                onPick(key, range);
+                fold.close();
+                fold.button.grab_key_focus();
+                fold.setValue(Logic.rangeText(range, lang));
+            }));
+            return body;
+        }, null, true);
+        fold.setValue(Logic.rangeText(ranges[key], lang));
+        p.body.add_child(fold.actor);
+        return fold;
+    };
+    const tab = title => p.body.add_child(label(Logic.t(lang, 'tab_named', {name: Logic.t(lang, title)}), {style_class: 'checkthat-field-title'}));
+    tab('title');
+    const first = row('tasks', 'title');
+    row('background', 'background');
+    tab('title_calendar');
+    row('calendar', 'background');
+    return {actor: p.actor, focus: first.button};
+}
+
+// The settings: visibility, the background calendars, syncing, and the way to the system's own window with the
 // server, language and look. update(text, calendars) shows how the last sync went and how many
 // calendars are shown.
-export function settingsPage(lang, configured, calendarsIcon, onCalendars, onSync, onMore, onBack) {
+export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, onVisibility, onCalendars, onSync, onMore, onBack) {
     const p = page(lang, Logic.t(lang, 'settings'), onBack);
     const settingRow = (picture, title, sub, onClick, arrow) => {
         const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
@@ -276,6 +307,7 @@ export function settingsPage(lang, configured, calendarsIcon, onCalendars, onSyn
         p.body.add_child(row);
         return {row, under};
     };
+    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['title', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility, true);
     const calendars = settingRow(calendarsIcon, Logic.t(lang, 'background'), '', onCalendars, true);
     const sync = settingRow('view-refresh-symbolic', Logic.t(lang, 'sync'), '', onSync, false);
     for (const {row} of [calendars, sync]) {
@@ -291,7 +323,7 @@ export function settingsPage(lang, configured, calendarsIcon, onCalendars, onSyn
         sync.under.visible = text !== '';
         sync.row.accessible_name = `${Logic.t(lang, 'sync')}: ${text}`;
     };
-    return {actor: p.actor, focus: calendars.row, update};
+    return {actor: p.actor, focus: visibility.row, update};
 }
 
 // Adding or editing a countdown: name, date, birthday, known year, reminders; Delete

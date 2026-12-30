@@ -4,6 +4,8 @@ import kotlinx.coroutines.CancellationException
 import android.util.Log
 import android.content.Context
 import androidx.room.withTransaction
+import cz.checkthat.logic.ShowRange
+import cz.checkthat.logic.Visibility
 import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.PALETTE_SIZE
 import cz.checkthat.logic.Wallpaper
@@ -75,6 +77,21 @@ class Repo(context: Context) {
     val serverUrl: String get() = prefs.getString("server", "").orEmpty()
     private val token: String get() = prefs.getString("token", "").orEmpty()
     val isConfigured: Boolean get() = serverUrl.isNotEmpty() && token.isNotEmpty()
+
+    /** What Agenda and the calendar in the app show */
+    var agendaVisibility: Visibility
+        get() = Visibility(ShowRange.of(prefs.getString("agenda_tasks", null), ShowRange.All) ?: ShowRange.All,
+            ShowRange.of(prefs.getString("agenda_background", null), ShowRange.Week))
+        set(value) {
+            prefs.edit().putString("agenda_tasks", value.tasks.name).putString("agenda_background", ShowRange.nameOf(value.background)).apply()
+            touch()
+        }
+    var calendarBackground: ShowRange?
+        get() = ShowRange.of(prefs.getString("calendar_background", null), ShowRange.All)
+        set(value) {
+            prefs.edit().putString("calendar_background", ShowRange.nameOf(value)).apply()
+            touch()
+        }
 
     // ── reading ─────────────────────────────────────────────────
 

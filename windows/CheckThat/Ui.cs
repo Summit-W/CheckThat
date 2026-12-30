@@ -71,11 +71,15 @@ static class Ui
     const string CalendarLink = "F1 M19.9 11V7.5A3.4 3.4 0 0 0 16.5 4.1H6A3.4 3.4 0 0 0 2.6 7.5V17A3.4 3.4 0 0 0 6 20.4H8.8A.9.9 0 0 0 8.8 18.6H6A1.6 1.6 0 0 1 4.4 17V10.4H18.1V11A.9.9 0 0 0 19.9 11ZM4.4 8.6V7.5A1.6 1.6 0 0 1 6 5.9H16.5A1.6 1.6 0 0 1 18.1 7.5V8.6ZM8.9 2.8A.9.9 0 0 0 7.1 2.8V6.8A.9.9 0 0 0 8.9 6.8ZM15.4 2.8A.9.9 0 0 0 13.6 2.8V6.8A.9.9 0 0 0 15.4 6.8ZM14.9 20.5H13.9A3.5 3.5 0 0 1 13.9 13.5H14.9A.9.9 0 0 1 14.9 15.3H13.9A1.7 1.7 0 0 0 13.9 18.7H14.9A.9.9 0 0 1 14.9 20.5ZM18.1 13.5H19.1A3.5 3.5 0 0 1 19.1 20.5H18.1A.9.9 0 0 1 18.1 18.7H19.1A1.7 1.7 0 0 0 19.1 15.3H18.1A.9.9 0 0 1 18.1 13.5ZM15 16.1H18A.9.9 0 0 1 18 17.9H15A.9.9 0 0 1 15 16.1Z";
     const string Drag = "F1 M5 8H19A1 1 0 0 1 19 10H5A1 1 0 0 1 5 8ZM5 14H19A1 1 0 0 1 19 16H5A1 1 0 0 1 5 14Z";
 
+    const string Eye = "F0 M12 4.9C5.6 4.9 2.1 11.4 2 11.6A.9.9 0 0 0 2 12.4C2.1 12.6 5.6 19.1 12 19.1S21.9 12.6 22 12.4A.9.9 0 0 0 22 11.6C21.9 11.4 18.4 4.9 12 4.9ZM12 6.7C16.2 6.7 19 10.3 20.1 12 19 13.7 16.2 17.3 12 17.3S5 13.7 3.9 12C5 10.3 7.8 6.7 12 6.7ZM12 8.3A3.7 3.7 0 1 0 12 15.7 3.7 3.7 0 1 0 12 8.3ZM12 10.1A1.9 1.9 0 1 1 12 13.9 1.9 1.9 0 1 1 12 10.1Z";
+
     public static UIElement GearIcon(double size) => PathOf(Gear, size);
 
     public static UIElement CalendarLinkIcon(double size) => PathOf(CalendarLink, size);
 
     public static UIElement DragIcon(double size) => PathOf(Drag, size);
+
+    public static UIElement EyeIcon(double size) => PathOf(Eye, size);
 
     // (drawn in a field of 24 × 24)
     static UIElement PathOf(string data, double size) => new Viewbox

@@ -212,6 +212,20 @@ async function run() {
     await wait(500);
     seen.settings = within(view._sub).filter(a => a.has_style_class_name?.('checkthat-small')).map(a => a.text);
     await shot('5-settings', indicator);
+    // Visibility: picked at once, kept in the settings, Esc back to the settings
+    await click(named(view, 'Viditelnost'));
+    await wait(500);
+    await click(named(view, 'Úkoly: Všechny'));
+    await wait(200);
+    await shot('12-visibility', indicator);
+    await click(named(view, 'Dnes a zítra'));
+    await wait(300);
+    seen.taskRange = [indicator._settings.get_string('task-range'), indicator.store.ranges.tasks, !!named(view, 'Úkoly: Dnes a zítra')];
+    indicator._settings.set_string('task-range', 'all');
+    view._readRanges();
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escToSettings = !!named(view, 'Viditelnost');
     view.back();
     await wait(400);
 

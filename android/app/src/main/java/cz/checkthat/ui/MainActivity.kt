@@ -129,7 +129,7 @@ private enum class Tab(val icon: Int) {
 }
 
 /** The whole screens, in the order one opens from another. */
-private enum class Screen { Setup, Tabs, Calendars, Settings, Server, WidgetLook, AgendaRange }
+private enum class Screen { Setup, Tabs, Calendars, Settings, Server, WidgetLook, Visibility, VisibilityOf }
 
 @Composable
 internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
@@ -152,6 +152,7 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
     // edits, as the other forms); saved only once confirmed
     var sharedTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var sharedNotes by rememberSaveable { mutableStateOf("") }
+    var visibilityOf by rememberSaveable { mutableStateOf(ShownIn.AppAgenda) }
     val context = LocalContext.current
     if (screen != Screen.Setup) LaunchedEffect(Unit) {
         requests.collect { request ->
@@ -198,10 +199,11 @@ internal fun AppRoot(repo: Repo, requests: MutableStateFlow<Request?>) {
             Screen.Setup -> SetupScreen(repo, onDone = { screen = Screen.Tabs })
             Screen.Calendars -> BackgroundCalendarsScreen(repo, onBack = { screen = Screen.Tabs })
             Screen.Settings -> SettingsScreen(repo, onBack = { screen = Screen.Tabs }, onServer = { screen = Screen.Server },
-                onLook = { screen = Screen.WidgetLook }, onAgendaRange = { screen = Screen.AgendaRange })
+                onLook = { screen = Screen.WidgetLook }, onVisibility = { screen = Screen.Visibility })
             Screen.Server -> ServerScreen(repo, onBack = { screen = Screen.Settings })
             Screen.WidgetLook -> WidgetLookScreen(onBack = { screen = Screen.Settings })
-            Screen.AgendaRange -> AgendaRangeScreen(onBack = { screen = Screen.Settings })
+            Screen.Visibility -> VisibilityScreen(repo, onBack = { screen = Screen.Settings }) { visibilityOf = it; screen = Screen.VisibilityOf }
+            Screen.VisibilityOf -> VisibilityOfScreen(repo, visibilityOf, onBack = { screen = Screen.Visibility })
             Screen.Tabs -> Scaffold(
                 containerColor = colors.surface,
                 bottomBar = {

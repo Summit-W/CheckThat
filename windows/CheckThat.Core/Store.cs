@@ -38,7 +38,10 @@ public sealed class Store : IDisposable
     public string ServerUrl { get; private set; } = "";
     public string Token { get; private set; } = "";
     public string Lang { get; private set; } = "cs";
-    public bool ShowBackground { get; private set; } = true;
+    // How far ahead the tasks, their background events and the calendar's ones show (Rules.Ranges)
+    public string TaskRange { get; private set; } = "all";
+    public string BackgroundRange { get; private set; } = "week";
+    public string CalendarRange { get; private set; } = "all";
     public bool Configured => ServerUrl != "" && Token != "";
 
     public Cache Cache { get; private set; } = new();
@@ -83,14 +86,13 @@ public sealed class Store : IDisposable
     // ── settings ────────────────────────────────────────────────
 
     /// <summary>Takes the settings; another server address loads its own copy.</summary>
-    public void Configure(string serverUrl, string token, string lang, bool showBackground)
+    public void Configure(string serverUrl, string token, string lang)
     {
         serverUrl = (serverUrl ?? "").Trim();
         var serverChanged = SameServer(serverUrl) != SameServer(ServerUrl);
         ServerUrl = serverUrl;
         Token = (token ?? "").Trim();
         Lang = lang;
-        ShowBackground = showBackground;
         if (serverChanged)
             Reload();
         else
@@ -178,18 +180,22 @@ public sealed class Store : IDisposable
         var now = clock();
         CountdownRows = rules.CountdownRows(Cache.Countdowns, now, Lang);
         CountdownsToday = CountdownRows.Count(r => r.Days == 0);
-        var list = rules.ListRows(Cache.Items, Cache.Calendars, Events, now, Lang, ShowBackground);
+        var list = rules.ListRows(Cache.Items, Cache.Calendars, Events, now, Lang, TaskRange, BackgroundRange);
         Counts = Rules.GroupCounts(list);
         Rows = Rules.VisibleRows(list, Collapsed);
         Changed?.Invoke();
     }
 
     // The calendar: a week's bars and a day's rows
-    Dictionary<string, JsonObject> ShownCalendars => ShowBackground ? Cache.Calendars : new();
+    public void SetRanges(string tasks, string background, string calendar)
+    {
+        (TaskRange, BackgroundRange, CalendarRange) = (tasks, background, calendar);
+        Rebuild();
+    }
 
-    public List<WeekBar> WeekBars(string monday) => rules.WeekBars(Cache.Items, ShownCalendars, Events, monday, clock(), Lang);
+    public List<WeekBar> WeekBars(string monday) => rules.WeekBars(Cache.Items, Cache.Calendars, Events, monday, clock(), Lang, CalendarRange);
 
-    public List<DayRow> DayRows(string day) => rules.DayRows(Cache.Items, ShownCalendars, Events, day, clock(), Lang);
+    public List<DayRow> DayRows(string day) => rules.DayRows(Cache.Items, Cache.Calendars, Events, day, clock(), Lang, CalendarRange);
 
     public void ToggleGroup(string group)
     {

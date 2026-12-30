@@ -186,6 +186,19 @@ def main():
     time.sleep(0.8)
     seen["settings"] = ev(f"return ({WITHIN})(d.view._sub).filter(a => a.has_style_class_name && a.has_style_class_name('checkthat-small')).map(a => a.text)")
     shot("6-settings")
+    # Visibility: picked at once, kept in the settings, Esc back to the settings
+    click(named("Viditelnost"))
+    time.sleep(0.8)
+    click(named("Úkoly: Všechny"))
+    time.sleep(0.3)
+    shot("12-visibility")
+    click(named("Dnes a zítra"))
+    time.sleep(0.4)
+    seen["taskRange"] = ev(f"return [d.settings.getValue('task-range'), d.store.ranges.tasks, !!({named('Úkoly: Dnes a zítra')})]")
+    ev("d.view.settings.set_string('task-range', 'all'); d.view._readRanges(); return true")
+    xdotool("key", "Escape")
+    time.sleep(0.8)
+    seen["escToSettings"] = ev(f"return !!({named('Viditelnost')})")
     ev("d.view.back(); return true")
 
     # The calendar: a day, what is typed in it belongs to it, a tick taken off, Esc back to the month

@@ -95,6 +95,8 @@ const RULES = [
     "FREQ=MONTHLY;INTERVAL=2;BYDAY=2TU"
 ];
 
+const RANGES = ["none", "short", "week", "month", "all"];
+
 function cases() {
     const list = [];
     const add = (fn, ...args) => list.push({ fn, args: JSON.parse(JSON.stringify(args.map((a) => a === undefined ? null : a))) });
@@ -103,9 +105,13 @@ function cases() {
         for (const id of Object.keys(ITEMS))
             for (const now of [NOW, EVENING, SUNDAY])
                 add("shortLabel", ITEMS[id], now, lang);
-        add("listRows", ITEMS, CALENDARS, EVENTS, NOW, lang, true);
-        add("listRows", ITEMS, CALENDARS, EVENTS, NOW, lang, false);
-        add("listRows", ITEMS, CALENDARS, EVENTS, SUNDAY, lang, true);
+        add("listRows", ITEMS, CALENDARS, EVENTS, NOW, lang, "all", "week");
+        add("listRows", ITEMS, CALENDARS, EVENTS, NOW, lang, "week", "none");
+        add("listRows", ITEMS, CALENDARS, EVENTS, SUNDAY, lang, "short", "all");
+        add("listRows", ITEMS, CALENDARS, EVENTS, NOW, lang, "month", "month");
+        add("listRows", ITEMS, CALENDARS, EVENTS, NOW, lang, "all", "short");
+        for (const range of RANGES)
+            add("rangeText", range, lang);
         add("countdownRows", COUNTDOWNS, NOW, lang);
         add("countdownRows", COUNTDOWNS, SUMMER, lang);
         for (const key of ["p1", "p2", "p3", "p4", "p7"])
@@ -385,6 +391,8 @@ function cases() {
     const L = loadLogic();
     for (const monday of ["2026-10-26", "2026-11-16", "2026-11-23", "2026-11-30"]) {
         add("weekBars", month, CALENDARS, EVENTS, monday, NOW, "cs");
+        for (const range of RANGES)
+            add("weekBars", month, CALENDARS, EVENTS, monday, NOW, "cs", range);
         const bars = JSON.parse(JSON.stringify(L.weekBars(month, CALENDARS, EVENTS, monday, new Date(NOW.$date), "cs")));
         add("weekDots", bars);
         for (const rows of [1, 3, 5, 20])

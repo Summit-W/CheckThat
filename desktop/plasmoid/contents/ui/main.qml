@@ -22,7 +22,9 @@ PlasmoidItem {
         serverUrl: Plasmoid.configuration.serverUrl
         token: Plasmoid.configuration.token
         lang: root.lang
-        showBackground: Plasmoid.configuration.showBackground !== false
+        taskRange: Plasmoid.configuration.taskRange
+        backgroundRange: Plasmoid.configuration.backgroundRange
+        calendarRange: Plasmoid.configuration.calendarRange
     }
 
     // The system's window to choose a file must not close a panel's popup; where it did anyway,
@@ -113,6 +115,12 @@ PlasmoidItem {
     onOnDesktopChanged: updateBackground()
     Component.onCompleted: {
         updateBackground()
+        // Up to 0.18 one switch hid the background calendars
+        if (Plasmoid.configuration.showBackground === false) {
+            Plasmoid.configuration.backgroundRange = "none"
+            Plasmoid.configuration.calendarRange = "none"
+            Plasmoid.configuration.showBackground = true
+        }
         if (!Plasmoid.configuration.shortcutGiven) {
             if (String(Plasmoid.globalShortcut) === "")
                 Plasmoid.globalShortcut = defaultShortcut

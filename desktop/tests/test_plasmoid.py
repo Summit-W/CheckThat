@@ -1019,14 +1019,46 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual((made["title"], made["start"]), ("Den otevřených dveří", (date.today() + timedelta(days=1)).isoformat()))
         self.assertNoWarnings(widget)
 
+    def test_visibility_is_set_for_each_tab(self):
+        self.push({"id": "a", "title": "Bez data"})
+        self.push({"id": "b", "title": "Za měsíc", "all_day": True, "start": (date.today() + timedelta(days=29)).isoformat()})
+        widget = self.widget(language="cs")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Za měsíc", "Bez data"]))
+        QMetaObject.invokeMethod(widget.find("settingsButton"), "clicked")
+        self.assertTrue(widget.wait(lambda: widget.get(widget.find("settingsPage"), "visible")))
+        QMetaObject.invokeMethod(widget.find("visibilityRow"), "clicked")
+        page = widget.find("visibilityPage")
+        self.assertTrue(widget.wait(lambda: widget.get(page, "visible")))
+        def row(name, item=page):
+            """A row made by a Repeater isn't a QObject child"""
+            if item.objectName() == name:
+                return item
+            return next((found for child in item.childItems() if (found := row(name, child))), None)
+
+        self.assertEqual(widget.get(row("taskRange"), "sub"), "Všechny")
+        self.assertEqual(widget.get(row("backgroundRange"), "sub"), "Dnes, zítra a 7 dní")
+        QMetaObject.invokeMethod(row("taskRange"), "clicked")
+        self.assertEqual(widget.get(widget.find("rangeMenu"), "key"), "taskRange")
+        widget.set_config("taskRange", "month")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Za měsíc"]))
+        self.assertEqual(widget.get(row("taskRange"), "sub"), "Dnes a 30 dní")
+        widget.set_config("taskRange", "week")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == []))
+        self.assertNoWarnings(widget)
+
+    def test_hidden_background_calendars_stay_hidden_after_the_update(self):
+        widget = self.widget(show_background=False)
+        self.assertEqual([widget.get(widget.store, key) for key in ("taskRange", "backgroundRange", "calendarRange")],
+                         ["all", "none", "none"])
+
     def test_background_calendars_can_be_switched_off_and_follow_the_server(self):
         self.push({"id": "a", "title": "Úkol"})
         calendar = self.add_calendar("Rozvrh", self.calendar_ics())
         widget = self.widget(language="en")
         self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Den otevřených dveří", "Úkol"]))
-        widget.set_config("showBackground", False)
+        widget.set_config("backgroundRange", "none")
         self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Úkol"]))
-        widget.set_config("showBackground", True)
+        widget.set_config("backgroundRange", "week")
         self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Den otevřených dveří", "Úkol"]))
         # Deleted on the server (from the phone): gone here with the next sync
         self.call_api("DELETE", f"/api/v1/calendars/{calendar['id']}")

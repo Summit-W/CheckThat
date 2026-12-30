@@ -230,15 +230,44 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
 
     static bool IsOpen(JsonObject item) => !J.Truthy(item["done_at"]) && !J.Truthy(item["deleted_at"]);
 
-    List<Row> OpenTasks(Dictionary<string, JsonObject> items, DateTime now, string lang)
+    // ── visibility: how far ahead the lists and the calendar show ──
+
+    static readonly string[] AllRanges = ["short", "week", "month", "all"];
+
+    /// <summary>Tasks: today and tomorrow, 7 days, 30 days, all; background calendars also "none".</summary>
+    public static string[] Ranges(bool background) => background ? ["none", .. AllRanges] : AllRanges;
+
+    public static string RangeText(string range, string lang) => T(lang, range switch
     {
+        "none" => "rangeOff",
+        "short" => "rangeShort",
+        "week" => "rangeWeek",
+        "month" => "rangeMonth",
+        _ => "rangeAll"
+    });
+
+    /// <summary>The last day a range shows; null: no limit.</summary>
+    static DateTime? RangeEnd(string range, DateTime now) => range switch
+    {
+        "short" => AddDays(now.Date, 1),
+        "week" => AddDays(now.Date, 7),
+        "month" => AddDays(now.Date, 30),
+        _ => null
+    };
+
+    // Overdue ones always show, those without a date only in "all"
+    List<Row> OpenTasks(Dictionary<string, JsonObject> items, DateTime now, string lang, string range)
+    {
+        var last = RangeEnd(range, now);
         var rows = new List<Row>();
         foreach (var item in items.Values)
         {
             if (!IsOpen(item))
                 continue;
-            var label = ShortLabel(item, now, lang);
             var when = WhenOf(item, now);
+            if (last != null && (when == null || when.Value.Date > last))
+                continue;
+            var label = ShortLabel(item, now, lang);
             rows.Add(new Row
             {
                 TaskId = J.Text(item["id"]),
@@ -263,11 +292,11 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
 
     /// <summary>The list: the open items and, when shown, the background events still to come.</summary>
     public List<Row> ListRows(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
-                              Dictionary<string, CalendarEvents> events, DateTimeOffset now, string lang, bool showBackground)
+                              Dictionary<string, CalendarEvents> events, DateTimeOffset now, string lang, string taskRange, string backgroundRange)
     {
         var local = Local(now);
-        var rows = OpenTasks(items, local, lang);
-        return showBackground ? SortRows(rows.Concat(BackgroundRows(calendars, events, local, lang)).ToList()) : rows;
+        var rows = OpenTasks(items, local, lang, taskRange);
+        return backgroundRange == "none" ? rows : SortRows(rows.Concat(BackgroundRows(calendars, events, local, lang, backgroundRange)).ToList());
     }
 
     /// <summary>For the tooltip: 'Prošlé 1 · Dnes 2'.</summary>
@@ -1517,8 +1546,9 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
 
     // The rows of the events still to come or under way. Only in the day groups (today,
     // tomorrow, the next 7 days): never overdue, and a timetable mustn't flood 'Later'.
-    List<Row> BackgroundRows(Dictionary<string, JsonObject> calendars, Dictionary<string, CalendarEvents> events, DateTime now, string lang)
+    List<Row> BackgroundRows(Dictionary<string, JsonObject> calendars, Dictionary<string, CalendarEvents> events, DateTime now, string lang, string range)
     {
+        var last = RangeEnd(range, now);
         var rows = new List<Row>();
         foreach (var calendar in calendars.Values)
         {
@@ -1532,7 +1562,7 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
                 if (IsOver(item, now))
                     continue;
                 var group = GroupOf(item, now);
-                if (group is not ("today" or "tomorrow" or "week"))
+                if (group is "overdue" or "nodate" || last != null && WhenOf(item, now)!.Value.Date > last)
                     continue;
                 var label = ShortLabel(item, now, lang);
                 var color = J.Text(calendar["color"]);
@@ -1625,9 +1655,10 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     // The items (open, or ticked off for the history) and the events of the shown calendars that
     // touch the days from `from` to `to`, each occurrence of a repeating item on its own
     List<Occurrence> OccurrencesBetween(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
-        Dictionary<string, CalendarEvents> events, DateTime from, DateTime to, string lang)
+        Dictionary<string, CalendarEvents> events, DateTime from, DateTime to, DateTime now, string lang, string background)
     {
         var found = new List<Occurrence>();
+        var ahead = RangeEnd(background, now);
         // A cheap look at the texts first: a day around, as they may be in another time zone
         string early = IsoDay(AddDays(from, -1)), late = IsoDay(AddDays(to, 1));
         bool Within(JsonObject record)
@@ -1659,7 +1690,7 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
             found.AddRange(RepeatDays(rule, m.Start.Date, to).Select(day => ShiftedTo(m, day)).Where(Touches)
                 .Select(at => new Occurrence(item, at, "", 0, true)));
         }
-        foreach (var calendar in calendars.Values)
+        foreach (var calendar in background == "none" ? [] : calendars.Values.ToList())
         {
             if (J.Truthy(calendar["deleted_at"]) || J.Truthy(calendar["hidden"]))
                 continue;
@@ -1670,7 +1701,7 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
                 if (!Within(ev))
                     continue;
                 var item = EventItem(id, ev, lang);
-                if (MomentsOf(item) is { } m && Touches(m))
+                if (MomentsOf(item) is { } m && Touches(m) && (ahead == null || m.Start.Date <= ahead))
                     found.Add(new Occurrence(item, m, color != "" ? color : DefaultStripe, J.Long(calendar["position"]), false));
             }
         }
@@ -1682,11 +1713,11 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
 
     /// <summary>What is on each day from <paramref name="from"/> to <paramref name="to"/> ("2026-11-24"); days with nothing are left out.</summary>
     public Dictionary<string, List<DayEntry>> DaysWith(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
-        Dictionary<string, CalendarEvents> events, string from, string to, DateTimeOffset now, string lang)
+        Dictionary<string, CalendarEvents> events, string from, string to, DateTimeOffset now, string lang, string background = "all")
     {
         DateTime first = ParseDay(from), last = ParseDay(to), local = Local(now);
         var days = new Dictionary<string, List<(Occurrence O, DayEntry Entry)>>();
-        foreach (var o in OccurrencesBetween(items, calendars, events, first, last, lang))
+        foreach (var o in OccurrencesBetween(items, calendars, events, first, last, local, lang, background))
         {
             var m = o.M;
             DateTime starts = m.Start.Date, ends = LastDay(m);
@@ -1725,11 +1756,11 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     /// <summary>The bars of the week from <paramref name="monday"/>, each in the lowest free row: the user's own items
     /// first, then the calendars in the user's order, then longer ones before shorter.</summary>
     public List<WeekBar> WeekBars(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
-        Dictionary<string, CalendarEvents> events, string monday, DateTimeOffset now, string lang)
+        Dictionary<string, CalendarEvents> events, string monday, DateTimeOffset now, string lang, string background = "all")
     {
         DateTime first = ParseDay(monday), last = AddDays(first, 6), local = Local(now);
         var taken = new List<bool[]>();
-        return OccurrencesBetween(items, calendars, events, first, last, lang)
+        return OccurrencesBetween(items, calendars, events, first, last, local, lang, background)
             .Select(o => (O: o, From: Math.Max(0, DayDiff(o.M.Start, first)), To: Math.Min(6, DayDiff(LastDay(o.M), first))))
             .OrderBy(b => b.O.Stripe != "" ? 1 : 0).ThenBy(b => b.O.Place).ThenByDescending(b => b.To - b.From).ThenBy(b => b.From)
             .ThenBy(b => b.O.M.AllDay ? 0 : 1).ThenBy(b => b.O.M.Start).ThenBy(b => b.O.Title.ToLowerInvariant(), StringComparer.Ordinal)
@@ -1801,10 +1832,10 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
 
     /// <summary>The rows of an open day, the ticked-off ones last.</summary>
     public List<DayRow> DayRows(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
-        Dictionary<string, CalendarEvents> events, string day, DateTimeOffset now, string lang)
+        Dictionary<string, CalendarEvents> events, string day, DateTimeOffset now, string lang, string background = "all")
     {
         var missed = ParseDay(day) < Local(now).Date;
-        var entries = DaysWith(items, calendars, events, day, day, now, lang).GetValueOrDefault(day) ?? [];
+        var entries = DaysWith(items, calendars, events, day, day, now, lang, background).GetValueOrDefault(day) ?? [];
         return entries.Select(e =>
         {
             var date = e.Done ? T(lang, "done_lower") : e.Until != "" ? e.Time + "–" + e.Until : e.Time;

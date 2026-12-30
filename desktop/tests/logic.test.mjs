@@ -404,7 +404,7 @@ const EVENTS = {
 };
 
 test("background events still to come join the day groups with their colour", () => {
-    const rows = plain(L.backgroundRows(CALENDARS, EVENTS, NOW, "cs"));
+    const rows = plain(L.backgroundRows(CALENDARS, EVENTS, NOW, "cs", "week"));
     const brief = rows.map((r) => [r.title, r.group, r.date, r.stripe]).sort((a, b) => a[0].localeCompare(b[0]));
     assert.deepEqual(brief, [
         ["bez názvu", "week", "pá 8:00", TEAL],
@@ -431,7 +431,7 @@ test("the list mixes items and events; the counts are the items only", () => {
         a: { id: "a", title: "Konzultace", start: "2026-11-24T13:30:00+01:00" },
         b: { id: "b", title: "Prošlé", start: "2026-11-22", all_day: true },
     };
-    const rows = plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", true));
+    const rows = plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", "all", "week"));
     assert.deepEqual(rows.filter((r) => r.group === "today").map((r) => [r.title, r.stripe]), [
         ["Svátek", TEAL], ["Běží", TEAL], ["Konzultace", ""], ["Matematika", TEAL],
     ]);
@@ -440,7 +440,7 @@ test("the list mixes items and events; the counts are the items only", () => {
     assert.deepEqual([counts.overdue, counts.today, counts.tomorrow, counts.week], [1, 1, 0, 0]);
     assert.equal(L.summary(counts, "cs"), "Prošlé 1 · Dnes 1");
     // Switched off in the settings: only the items
-    assert.deepEqual(plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", false)).map((r) => r.title), ["Prošlé", "Konzultace"]);
+    assert.deepEqual(plain(L.listRows(items, CALENDARS, EVENTS, NOW, "cs", "all", "none")).map((r) => r.title), ["Prošlé", "Konzultace"]);
     // A folded group keeps its stand-in, a shown row keeps its stripe
     const shown = plain(L.visibleRows(rows, { today: true }));
     assert.equal(shown.filter((r) => r.group === "today").length, 1);

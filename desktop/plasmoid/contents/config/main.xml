@@ -16,6 +16,17 @@
         <entry name="view" type="String">
             <default>tasks</default>
         </entry>
+        <!-- how far ahead each tab shows: Logic.ranges() -->
+        <entry name="taskRange" type="String">
+            <default>all</default>
+        </entry>
+        <entry name="backgroundRange" type="String">
+            <default>week</default>
+        </entry>
+        <entry name="calendarRange" type="String">
+            <default>all</default>
+        </entry>
+        <!-- up to 0.18; false becomes "none" in both tabs (main.qml) -->
         <entry name="showBackground" type="Bool">
             <default>true</default>
         </entry>
