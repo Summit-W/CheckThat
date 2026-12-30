@@ -184,6 +184,13 @@ public sealed class Store : IDisposable
         Changed?.Invoke();
     }
 
+    // The calendar: a week's bars and a day's rows
+    Dictionary<string, JsonObject> ShownCalendars => ShowBackground ? Cache.Calendars : new();
+
+    public List<WeekBar> WeekBars(string monday) => rules.WeekBars(Cache.Items, ShownCalendars, Events, monday, clock(), Lang);
+
+    public List<DayRow> DayRows(string day) => rules.DayRows(Cache.Items, ShownCalendars, Events, day, clock(), Lang);
+
     public void ToggleGroup(string group)
     {
         Collapsed = new Dictionary<string, bool>(Collapsed) { [group] = !Collapsed.GetValueOrDefault(group) };
@@ -241,6 +248,13 @@ public sealed class Store : IDisposable
             await Task.Delay(delayMs);
         Rebuild();
         await RefreshAsync();
+    }
+
+    /// <summary>The tick of a finished item taken off, in the calendar.</summary>
+    public void Reopen(string id)
+    {
+        if (Cache.Items.TryGetValue(id, out var item))
+            PutItem(Rules.ReopenedVersion(item, clock()));
     }
 
     void PutCountdown(JsonObject cd)

@@ -123,7 +123,7 @@ class SharedCasesTest {
             }
         },
         // The calendar
-        "textOn" to { a -> str(if (darkTextOn(android.graphics.Color.parseColor(a[0].strOrNull()!!))) "#101014" else "#FFFFFF") },
+        "textOn" to { a -> str(if (darkTextOn(cz.checkthat.data.bgArgb(a[0].strOrNull()!!).toInt())) "#101014" else "#FFFFFF") },
         "daysWith" to { a ->
             lang(a[6])
             val calendars = calendars(a[1])

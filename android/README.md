@@ -69,7 +69,7 @@ Share text from any app (a message, a web page, an e-mail) and choose **CheckTha
 
 Someone else's calendar – a timetable, shifts, holidays – can show beside your items, in its own colour and read-only: **Calendar → Background calendars (the calendar with a link, at the top) → Add calendar**. Paste its `.ics` (or `webcal://`) address, which the server refreshes every hour, or upload an `.ics` file. The server keeps them, so every device sees the same ones.
 
-Tapping an event shows its details, with **Create a task for this event** to add an item at the same time. Past events stay faded in the calendar, and leave the Agenda and the widgets.
+Tapping an event shows its details, with **Create as a task** to add an item with the same title and time. Past events stay faded in the calendar, and leave the Agenda and the widgets.
 
 ## Development
 

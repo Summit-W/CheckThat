@@ -160,15 +160,22 @@ sealed class Widget
             Store.DeleteItem(id);
     });
 
-    /// <summary>The form of a new task with the text typed in the add field; <paramref name="added"/> once it is saved.</summary>
-    public Task OpenNewTaskAsync(string text, Action added) => WithDialog(async xamlRoot =>
+    /// <summary>The form of a new task with the text typed in an add field (<paramref name="day"/>: of an open day);
+    /// <paramref name="added"/> once it is saved.</summary>
+    public Task OpenNewTaskAsync(string text, string day, Action added) => WithDialog(async xamlRoot =>
     {
-        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, Rules.NewForm(text, "", DateTimeOffset.Now, Lang), isNew: true);
-        if (answer != Dialogs.TaskAnswer.Save)
-            return;
-        Store.Add(Rules.NewFields(form, null, DateTimeOffset.Now, Lang));
-        added();
+        if (await AddAsync(xamlRoot, Rules.NewForm(text, day, DateTimeOffset.Now, Lang)))
+            added();
     });
+
+    async Task<bool> AddAsync(XamlRoot xamlRoot, ItemForm first)
+    {
+        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, first, isNew: true);
+        if (answer != Dialogs.TaskAnswer.Save)
+            return false;
+        Store.Add(Rules.NewFields(form, null, DateTimeOffset.Now, Lang));
+        return true;
+    }
 
     public Task OpenCountdownAsync(string? id, string name, Action? added) => WithDialog(async xamlRoot =>
     {
@@ -192,8 +199,11 @@ sealed class Widget
         var detail = Store.EventDetail(key);
         if (detail == null)
             return;
-        if (await Dialogs.ShowEventAsync(xamlRoot, Lang, detail))
+        var answer = await Dialogs.ShowEventAsync(xamlRoot, Lang, detail);
+        if (answer == Dialogs.EventAnswer.HideCalendar)
             await Store.HideCalendarAsync(detail.CalendarId);
+        else if (answer == Dialogs.EventAnswer.CreateTask && Rules.EventForm(Store.Cache.Calendars, Store.Events, key, Lang) is { } form)
+            await AddAsync(xamlRoot, form);
     });
 
     public Task OpenSettingsAsync() => WithDialog(async xamlRoot =>

@@ -26,7 +26,7 @@ if [ "$(version_of "$INSTALLED")" != "$(version_of "$SOURCE")" ]; then
     # The zip GNOME's own tool makes (and installing it compiles the settings schema)
     ( cd "$SOURCE" && gnome-extensions pack . --force --out-dir "$tmp" \
         --extra-source=logic.js --extra-source=store.js --extra-source=widget.js \
-        --extra-source=pages.js --extra-source=parts.js --extra-source=icons ) >/dev/null
+        --extra-source=pages.js --extra-source=calendar.js --extra-source=parts.js --extra-source=icons ) >/dev/null
     gnome-extensions install --force "$tmp/$UUID.shell-extension.zip"
     echo "CheckThat: GNOME extension $(version_of "$SOURCE")"
 fi

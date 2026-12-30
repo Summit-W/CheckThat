@@ -75,7 +75,7 @@ static class Dialogs
             showing = true;
             static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
             var dated = form.Day != "";
-            var found = isNew ? rules.RecognizedLabel(form.Title, DateTimeOffset.Now, lang) : "";
+            var found = isNew ? rules.FormRecognized(form, DateTimeOffset.Now, lang) : "";
             recognized.Text = Texts.T(lang, "recognized") + " " + found;
             recognized.Visibility = When(found != "");
             allDay.IsOn = form.Minutes < 0;
@@ -234,51 +234,56 @@ static class Dialogs
 
     // ── a background event (read-only) ───────────────────────────
 
-    /// <summary>Time, place, repeat and description, with a link that hides the whole calendar; true when it was clicked.</summary>
-    public static async Task<bool> ShowEventAsync(XamlRoot root, string lang, EventDetail detail)
+    public enum EventAnswer { Close, HideCalendar, CreateTask }
+
+    /// <summary>When, where, how it repeats and its description; below, a new task with its title and time and
+    /// hiding its whole calendar.</summary>
+    public static async Task<EventAnswer> ShowEventAsync(XamlRoot root, string lang, EventDetail detail)
     {
         var dialog = Dialog(root, detail.Title, lang);
         dialog.CloseButtonText = Texts.T(lang, "close");
         dialog.DefaultButton = ContentDialogButton.Close;
-        var hide = false;
+        var answer = EventAnswer.Close;
 
         var panel = new StackPanel { Spacing = 10, MinWidth = 260 };
-        var calendar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var calendar = new Grid { ColumnSpacing = 8 };
+        calendar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        calendar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         calendar.Children.Add(new Ellipse { Width = 10, Height = 10, Fill = Ui.Color(detail.Color), VerticalAlignment = VerticalAlignment.Center });
-        calendar.Children.Add(Ui.Text(detail.Label, 12, Ui.Secondary));
+        var label = Ui.Text(detail.Label, 12, Ui.Secondary);
+        Grid.SetColumn(label, 1);
+        calendar.Children.Add(label);
         panel.Children.Add(calendar);
-        panel.Children.Add(Line(Ui.GlyphClock, detail.When));
-        if (detail.Location != "")
-            panel.Children.Add(Line(Ui.GlyphPlace, detail.Location));
-        if (detail.Repeat != "")
-            panel.Children.Add(Line(Ui.GlyphRepeat, detail.Repeat));
-        if (detail.Notes != "")
-            panel.Children.Add(Line(Ui.GlyphNotes, detail.Notes));
-        var link = new HyperlinkButton { Content = Texts.T(lang, "hide_calendar", "name", detail.CalendarName), Padding = new Thickness(0) };
-        link.Click += (_, _) =>
+        foreach (var (name, text) in new[] { ("time", detail.When), ("place", detail.Location), ("repeat", detail.Repeat), ("note", detail.Notes) })
         {
-            hide = true;
-            dialog.Hide();
-        };
-        panel.Children.Add(link);
+            if (text != "")
+                panel.Children.Add(Line(Texts.T(lang, name), text));
+        }
+        void Choice(string text, EventAnswer chosen, Style? style = null)
+        {
+            var button = new Button { Content = Texts.T(lang, text), HorizontalAlignment = HorizontalAlignment.Stretch };
+            if (style != null)
+                button.Style = style;
+            button.Click += (_, _) =>
+            {
+                answer = chosen;
+                dialog.Hide();
+            };
+            panel.Children.Add(button);
+        }
+        Choice("create_task", EventAnswer.CreateTask, (Style)Application.Current.Resources["AccentButtonStyle"]);
+        Choice("hide_calendar", EventAnswer.HideCalendar);
         dialog.Content = Scroll(panel);
         await dialog.ShowAsync();
-        return hide;
+        return answer;
     }
 
-    static UIElement Line(string glyph, string text)
+    static StackPanel Line(string label, string text)
     {
-        var grid = new Grid { ColumnSpacing = 10 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var icon = Ui.Icon(glyph, 14, Ui.Tertiary);
-        icon.VerticalAlignment = VerticalAlignment.Top;
-        icon.Margin = new Thickness(0, 3, 0, 0);
-        grid.Children.Add(icon);
-        var words = Ui.Wrapped(text, 14, Ui.Primary);
-        Grid.SetColumn(words, 1);
-        grid.Children.Add(words);
-        return grid;
+        var line = new StackPanel();
+        line.Children.Add(Ui.Text(label, 12, Ui.Tertiary));
+        line.Children.Add(Ui.Wrapped(text, 14, Ui.Primary));
+        return line;
     }
 
     // ── settings ─────────────────────────────────────────────────

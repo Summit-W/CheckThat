@@ -448,6 +448,15 @@ jobs:
           Act 'tick|Mark as done: Weekend shopping' 'see|Undo'
           Shot 'undo'
           Act 'press|Undo' 'see|Mark as done: Weekend shopping'
+          # The calendar: the month, a day with what is typed in it, a tick taken off, and a task from an event
+          $culture = [Globalization.CultureInfo]::GetCultureInfo('en-GB')
+          $open = "press|* $((Get-Date).ToString('d MMMM', $culture)) ? today"
+          Act 'press|Calendar' "$open"
+          Shot 'day'
+          Act 'type|Add a task for *|Laundry 18:30' 'press|Add a task' 'press|Save' 'tick|Mark as done: Laundry' 'tick|Undo: Laundry' 'see|Mark as done: Laundry' 'press|Close'
+          Shot 'month'
+          $laundry = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.items.Values | Where-Object title -eq 'Laundry'
+          if ($laundry.done_at -or "$($laundry.start)" -notmatch '18:30') { throw "the task of a day: $($laundry | ConvertTo-Json)" }
           if (Test-Path "$home_\crash.log") { Get-Content "$home_\crash.log"; throw 'crash.log' }
           Stop-Process -Id $widget.Id; Stop-Process -Id $server.Id
 

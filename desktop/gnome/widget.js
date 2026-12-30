@@ -222,6 +222,9 @@ export class View {
                 tab.remove_style_pseudo_class('checked');
             tab.accessible_name = tab.label;
         }
+        // (smaller in the languages whose names would not fit)
+        const names = Object.values(this._tabs).map(tab => tab.label).join('');
+        this._tabs.tasks.get_parent()[names.length > 30 ? 'add_style_class_name' : 'remove_style_class_name']('checkthat-switch-small');
         this._gear.accessible_name = Logic.t(this.lang, 'settings');
         this._taskAdd.calendar.accessible_name = Logic.t(this.lang, 'add_task');
         this._taskAdd.box.visible = tasks;

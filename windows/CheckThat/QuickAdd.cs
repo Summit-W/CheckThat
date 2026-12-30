@@ -17,6 +17,7 @@ sealed class QuickAdd : StackPanel
     readonly Rules rules;
     readonly string lang;
     readonly bool countdowns;
+    readonly string day;
     readonly TextBox field;
     readonly TextBlock recognized;
     readonly Button calendar;
@@ -28,19 +29,23 @@ sealed class QuickAdd : StackPanel
     public event Action<string>? CountdownRequested;
     /// <summary>The whole form of a new task, with the text typed so far.</summary>
     public event Action<string>? FormRequested;
-    /// <summary>An item added, or Esc on an empty field.</summary>
+    /// <summary>An item added.</summary>
     public event Action? Done;
+    /// <summary>Esc on an empty field.</summary>
+    public event Action? Escaped;
 
-    public QuickAdd(Rules rules, string lang, bool countdowns)
+    /// <param name="day">The open day of the calendar, which a text without a day belongs to.</param>
+    public QuickAdd(Rules rules, string lang, bool countdowns, string day = "")
     {
         this.rules = rules;
         this.lang = lang;
         this.countdowns = countdowns;
+        this.day = day;
         Spacing = 4;
 
         field = new TextBox
         {
-            PlaceholderText = Texts.T(lang, countdowns ? "add_countdown_placeholder" : "add_placeholder"),
+            PlaceholderText = day != "" ? Rules.AddOnText(day, lang) : Texts.T(lang, countdowns ? "add_countdown_placeholder" : "add_placeholder"),
             MaxLength = 500,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Center
@@ -107,7 +112,7 @@ sealed class QuickAdd : StackPanel
             if (field.Text != "")
                 Reset();
             else
-                Done?.Invoke();
+                Escaped?.Invoke();
         }
     }
 
@@ -121,7 +126,7 @@ sealed class QuickAdd : StackPanel
         if (field.Text.Trim() == "")
             return;
         var now = DateTimeOffset.Now;
-        var fields = rules.NewFields(rules.NewForm(field.Text, "", now, lang), null, now, lang);
+        var fields = rules.NewFields(rules.NewForm(field.Text, day, now, lang), null, now, lang);
         Reset();
         Submitted?.Invoke(fields);
         Done?.Invoke();
@@ -131,7 +136,7 @@ sealed class QuickAdd : StackPanel
     {
         if (countdowns)
             return;
-        var text = rules.RecognizedLabel(field.Text, DateTimeOffset.Now, lang);
+        var text = rules.RecognizedLabel(field.Text, DateTimeOffset.Now, lang, day);
         recognized.Text = text;
         recognized.Visibility = text != "" ? Visibility.Visible : Visibility.Collapsed;
         ((FontIcon)calendar.Content).Foreground = text != "" ? Ui.Accent : Ui.Secondary;

@@ -14,6 +14,8 @@
 .checkthat-tab { height: 30px; border-radius: 9px; font-weight: 600; padding: 0 8px; color: inherit; }
 .checkthat-tab:hover, .checkthat-tab:focus { background-color: rgba(127, 127, 127, 0.14); }
 .checkthat-tab:checked { background-color: rgba(127, 127, 127, 0.32); font-weight: bold; }
+.checkthat-switch-small { font-size: 0.82em; }
+.checkthat-switch-small .checkthat-tab { padding: 0 4px; }
 .checkthat-icon-button { width: 34px; height: 34px; border-radius: 17px; padding: 0; color: inherit; }
 .checkthat-icon-button:hover, .checkthat-icon-button:focus { background-color: rgba(127, 127, 127, 0.18); }
 .checkthat-more { background-color: rgba(127, 127, 127, 0.16); }

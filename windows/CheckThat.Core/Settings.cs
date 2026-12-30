@@ -31,7 +31,7 @@ public sealed class Settings
     public string Token { get; set; } = "";
     public string Language { get; set; } = "";   // a language code (Texts.Languages), or "" for the system's
     public bool ShowBackground { get; set; } = true;
-    public string View { get; set; } = "tasks";  // "tasks" or "countdowns"
+    public string View { get; set; } = "tasks";  // "tasks", "calendar" or "countdowns"
     public string Shortcut { get; set; } = Hotkey.Default;  // the add shortcut, "" for none
 
     public static Settings Load(string? file = null)
@@ -46,7 +46,7 @@ public sealed class Settings
                     Token = J.Text(o["token"]).Trim(),
                     Language = Texts.Known(J.Text(o["language"])) ? J.Text(o["language"]) : "",
                     ShowBackground = o["show_background"] is null || J.Truthy(o["show_background"]),
-                    View = J.Text(o["view"]) == "countdowns" ? "countdowns" : "tasks",
+                    View = J.Text(o["view"]) is "calendar" or "countdowns" ? J.Text(o["view"]) : "tasks",
                     Shortcut = o["shortcut"] is null ? Hotkey.Default
                         : J.Text(o["shortcut"]) == "" ? "" : Hotkey.Parse(J.Text(o["shortcut"]))?.ToString() ?? Hotkey.Default
                 };

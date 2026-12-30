@@ -186,7 +186,7 @@ export class MonthView {
         week.add_child(cells.actor);
 
         // (not reactive: a click on a title opens its day)
-        const over = sevenColumns({style_class: 'checkthat-cal-bars'});
+        const over = sevenColumns({style_class: 'checkthat-cal-bars', y_expand: true});  // (else Cinnamon puts it in the middle)
         over.layout.row_spacing = 2;
         over.actor.set_y_align(Clutter.ActorAlign.START);
         over.layout.attach(new St.Widget({x_expand: true}), 0, LANES, 7, 1);  // (all seven columns, whatever is in them)
