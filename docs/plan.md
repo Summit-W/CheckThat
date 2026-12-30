@@ -4,41 +4,11 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev · viditelnost úkolů a podkladových kalendářů všude. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
 Každá etapa = jedna větev a jeden PR.
-
-### Společné pro etapy AD–AF: widgety na počítači
-
-Schválený návrh: [design/desktop/widgety.html](design/desktop/widgety.html) (Plasma), [design/android/viditelnost-a-prejizdeni.html](design/android/viditelnost-a-prejizdeni.html) (telefon). Pořadí etap dodržet.
-
-- **Plasma, GNOME, Cinnamon a Windows musí umět zcela totéž**: stejné funkce, stejné pořadí a názvy, stejné chování, stejné výchozí hodnoty. Liší se jen vzhled ovládacích prvků, ten zůstává nativní pro dané prostředí. Etapa není hotová, dokud funkce není ve všech čtyřech; do PR patří tabulka „funkce × widget“ se způsobem ověření.
-- Pravidla jen v `logic.js` a shodně v `Rules.cs`; nové odpovědi do `shared/logic-cases.json`, kontrolují je testy Windows i Androidu. Kde pravidlo už má Android, chová se desktop stejně jako on.
-- Texty ze `shared/i18n` ve všech 34 jazycích, stejný text pro stejnou věc i v aplikaci. Před novým textem hledat, jestli už neexistuje.
-- Panely se vysouvají zdola uvnitř karty (krátce, bez odskoku) nebo se otevřou tak, jak je v daném prostředí zvykem u dnešních dialogů. S animacemi vypnutými v systému se přepne hned. Nic neposkakuje, seznam si drží pozici.
-- Úkoly fungují i bez připojení (fronta změn jako dnes). Podkladové kalendáře se mění jen s připojením, jinak se zobrazí `needsServer`.
-- Vše musí jít ovládat klávesnicí (Tab, Enter, Esc zavře jen nejvyšší panel), prvky mají popisky pro čtečky, texty se vejdou i v `de`, `el`, `fi` v nejmenší velikosti widgetu.
-- Zkoušet lokálně ve skutečném prostředí. Co na počítači není k dispozici, ověřit testem v CI a v PR to výslovně uvést.
-
-### AF · Viditelnost úkolů a podkladových kalendářů všude
-
-1. **Volby všude stejné**: Dnes a zítra · Dnes, zítra a 7 dní · Dnes a 30 dní · Všechny; podkladové kalendáře navíc Nezobrazovat. Nahradí dosavadní „Skryté“ a „Vše“, 30 dní přibude. Prošlé úkoly se zobrazují vždy, úkoly bez data jen u „Všechny“ (jako dnes v `agenda()`).
-2. **Kde se nastavuje co**
-
-   | Místo | Úkoly | Podkladové kalendáře | Výchozí |
-   | --- | --- | --- | --- |
-   | Aplikace: Agenda | ano | ano | Všechny / 7 dní (jako dnes) |
-   | Aplikace: Kalendář | vždy všechny | ano | Všechny |
-   | Android widget Agenda | ano | ano | 7 dní / 7 dní (jako dnes) |
-   | Android widget Týden | ano | ano | Všechny / Všechny |
-   | Desktop: záložka Úkoly | ano | ano | Všechny / 7 dní (jako dnes) |
-   | Desktop: záložka Kalendář | vždy všechny | ano | Všechny |
-
-3. **Aplikace**: v Nastavení místo dlaždice „Agenda“ řádek **Viditelnost úkolů** s podtitulkem „Aplikace a widgety“ a ikonou oka. Podnabídka má části „V aplikaci“ (Agenda, Kalendář) a „Widgety na ploše“ (Agenda, Týden), pod názvem skutečné hodnoty. Volba se uloží hned. Není-li widget na ploše, jeho řádek se neukáže; víc widgetů stejného druhu s různým nastavením ukáže „Podle widgetu“ (`perWidget`) a otevře výběr. Stejné volby zůstávají v nastavení widgetu při jeho přidání, nově i u Týdne.
-4. **Desktop**: Nastavení → Viditelnost, části Záložka Úkoly a Záložka Kalendář. Nastavení platí pro daný počítač. Dosavadní „zobrazovat podkladové kalendáře“ se odstraní: vypnuté se převede na Nezobrazovat v obou záložkách (převod zapsat do Mostů ke smazání).
-5. Rozsah nemění připomínky, počty v panelu ani nic na serveru. Počet u ikony dál počítá prošlé a dnešní úkoly.
 
 ### AG · Aplikace: přejíždění mezi stránkami
 
@@ -77,6 +47,8 @@ Kód, který převádí starší instalace a data, a kdy ho jde smazat (viz [roz
 - `android/…/widget/Widgets.kt`: `looksFrom` a její použití ve `Widgets.looks` – odvodí jednotný vzhled z widgetů nastavených před verzí 0.18. Smazat, až všechny telefony jednou spustí 0.18; pak stačí výchozí hodnota „jednotný“.
 
 - `desktop/packaging/checkthat-setup`: `was_in_the_corner`, `move_from_the_corner` a soubor `from-corner` (i v `checkthat-update`) – přesun widgetu Plasmy z rohu obrazovky na plochu. Smazat, až všechny počítače jednou aktualizují z 0.18 nebo starší.
+
+- `showBackground` / `show-background` / `show_background`: `desktop/plasmoid/contents/config/main.xml` a `main.qml`, `desktop/gnome/extension.js` a schéma, `desktop/cinnamon/desklet.js` a `settings-schema.json`, `windows/CheckThat.Core/Settings.cs` (`Hidden`), `windows/packaging/install.ps1`, seznam v `checkthat-setup` – vypnuté podkladové kalendáře se převedou na „Nezobrazovat“ v obou záložkách. Smazat, až všechny počítače jednou aktualizují z 0.18 nebo starší.
 
 Dočasná obejití:
 

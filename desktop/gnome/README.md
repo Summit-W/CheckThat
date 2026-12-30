@@ -6,7 +6,7 @@ The menu has a Tasks / Calendar / Countdowns switch and a gear for the settings,
 
 It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 and newer; on 46 it is Adwaita blue) and the Shell's own switches.
 
-Background calendars (.ics subscriptions and files) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. Add, edit, order, hide and delete them under the gear → Background calendars, or with the calendar with a link above the month: from an address (`https://` or `webcal://`) or from an .ics file; this needs a connection to the server. They never count in the top-bar number, and the settings can switch them off.
+Background calendars (.ics subscriptions and files) show their events in the calendar and, for today and the next 7 days between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only: a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar on all devices. Add, edit, order, hide and delete them under the gear → Background calendars, or with the calendar with a link above the month: from an address (`https://` or `webcal://`) or from an .ics file; this needs a connection to the server. They never count in the top-bar number. How far ahead tasks and background calendars show is set for each tab under the gear → Visibility: today and tomorrow, 7 days, 30 days or all, and background calendars can be left out.
 
 It runs inside GNOME Shell, with no process of its own.
 
@@ -22,7 +22,7 @@ It installs the extension with `gnome-extensions install`, stores the server add
 
 ## Settings
 
-Under the gear → More settings (or in the Extensions app): server address, token, language (the system's or any of the 34) whether background calendars are shown and the add shortcut (Super+Ctrl+T: the menu opens with the cursor in the add field; click the row and press new keys, one GNOME already uses is refused). Changes apply at once.
+Under the gear → More settings (or in the Extensions app): server address, token, language (the system's or any of the 34) and the add shortcut (Super+Ctrl+T: the menu opens with the cursor in the add field; click the row and press new keys, one GNOME already uses is refused). Changes apply at once.
 
 ## Updates
 

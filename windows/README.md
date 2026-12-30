@@ -1,6 +1,6 @@
 # CheckThat · Windows widget
 
-A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). A calendar shows the month with everything in it. Events of your background calendars show there and, for today and the next 7 days, between your tasks with a stripe in the calendar's colour; a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar. Add, edit, order, hide and delete them under the gear → Background calendars, or with the calendar with a link above the month: from an address or from an .ics file; this needs a connection to the server.
+A widget for Windows 11 and 10 that shows your open tasks and countdowns from a CheckThat server, the same as the [Plasma widget](../desktop/README.md): check tasks off, add them (with a date, time and reminder), edit and delete them; add, edit and delete countdowns (birthdays and other yearly dates – their reminders ring on the phone only). A calendar shows the month with everything in it. Events of your background calendars show there and, for today and the next 7 days, between your tasks with a stripe in the calendar's colour; a click shows the detail with **Create as a task** and **Hide calendar**, which hides the whole calendar. Add, edit, order, hide and delete them under the gear → Background calendars, or with the calendar with a link above the month: from an address or from an .ics file; this needs a connection to the server. How far ahead tasks and background calendars show is set for each tab under the gear → Visibility: today and tomorrow, 7 days, 30 days or all, and background calendars can be left out.
 
 It is a native WinUI 3 program: the blurred desktop behind it (acrylic) on Windows 11, Windows' own date and time pickers, menus and dialogs, your accent colour, light or dark as Windows is, Segoe UI Variable. It sits in the top-right corner of the main screen, under your windows, not on the taskbar or in Alt+Tab, and comes back above the desktop when you show the desktop (Win+D). After a change of monitor, resolution or scale it moves back into the corner. It works offline: changes wait and go up when the server is reachable again.
 
@@ -55,7 +55,7 @@ Automatic. Once an hour the widget asks your server whether it has another versi
 | the gear | settings inside the widget: Sync (with the time of the last one; otherwise every minute), More settings, Quit |
 | Tab, Enter, Space, Esc | walk through everything, open, tick off, close the topmost window |
 
-In More settings: server address, token, language, background calendars on or off, starting after sign-in, the add shortcut (typed like `Win+Ctrl+T`, empty for none; one another program already uses is refused). Start the widget again from the Start menu (*CheckThat*).
+In More settings: server address, token, language, starting after sign-in, the add shortcut (typed like `Win+Ctrl+T`, empty for none; one another program already uses is refused). Start the widget again from the Start menu (*CheckThat*).
 
 ## Uninstall
 

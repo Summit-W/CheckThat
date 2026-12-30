@@ -45,6 +45,8 @@ Long-press the home screen → **Widgets** → **CheckThat**:
 | **Countdowns** | birthdays and other dates, with the days left |
 | **Week** | seven days side by side; ‹ › move by a week, the calendar icon (or the month name) jumps back to this week, a day opens it in the calendar |
 
+How far ahead tasks and background calendars show is set for the app and for the widgets in **Settings → Task visibility**: today and tomorrow, 7 days, 30 days or all.
+
 All start at 4×2 and grow downwards. After you add one, its settings open (background, dark text, and the range for Agenda). All widgets share one look, also set in **Settings → Appearance**; turn off **Same appearance for all widgets** to set each on its own.
 
 ## Adding items
