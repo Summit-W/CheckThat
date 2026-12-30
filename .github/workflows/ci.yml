@@ -383,7 +383,7 @@ jobs:
               public struct Rect { public int Left, Top, Right, Bottom; }
               public static string Take(int pid, string file) {
                   IntPtr found = IntPtr.Zero;
-                  EnumWindows((h, d) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { found = h; return false; } return true; }, IntPtr.Zero);
+                  EnumWindows((h, d) => { uint p; GetWindowThreadProcessId(h, out p); Rect s; GetWindowRect(h, out s); if (p == pid && IsWindowVisible(h) && s.Bottom - s.Top > 300) { found = h; return false; } return true; }, IntPtr.Zero);
                   if (found == IntPtr.Zero) return "no window";
                   Rect r; GetWindowRect(found, out r);
                   using (var bitmap = new Bitmap(r.Right - r.Left, r.Bottom - r.Top)) {
@@ -405,20 +405,25 @@ jobs:
           $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
           $of = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $id)
-          function Find($name) {
+          function Find($name, $pattern) {
             foreach ($try in 1..20) {
               foreach ($e in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $of)) {
                 foreach ($x in $e.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
-                  if ($x.Current.Name -like $name -and $x.Current.IsEnabled -and $x.GetSupportedPatterns().Count) { return $x }
+                  if ($x.Current.Name -like $name -and $x.Current.IsEnabled -and $(if ($pattern) { $pattern -in $x.GetSupportedPatterns() } else { $x.GetSupportedPatterns().Count })) { return $x }
                 }
               }
               Start-Sleep -Milliseconds 250
             }
-            throw "nothing is called '$name'"
+            throw "nothing to $what is called '$name'"
           }
           foreach ($step in $steps) {
             $what, $name, $value = $step -split '\|'
-            $x = Find $name
+            $x = Find $name $(switch ($what) {
+              'press' { [System.Windows.Automation.InvokePattern]::Pattern }
+              'tick' { [System.Windows.Automation.TogglePattern]::Pattern }
+              'pick' { [System.Windows.Automation.SelectionItemPattern]::Pattern }
+              'type' { [System.Windows.Automation.ValuePattern]::Pattern }
+            })
             switch ($what) {
               'press' { $x.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
               'tick' { $x.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
