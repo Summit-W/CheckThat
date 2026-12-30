@@ -64,6 +64,11 @@ async function click(actor) {
     await wait(100);
 }
 
+// Everything under an actor, itself included
+const within = actor => [actor, ...actor.get_children().flatMap(within)];
+// The button (or row) of a page by what a screen reader says or by its label
+const named = (view, text) => within(view._sub).find(a => a.can_focus && ((a.accessible_name ?? '').startsWith(text) || a.label === text));
+
 const titles = indicator => indicator.store.rows.filter(r => !r.placeholder).map(r => r.title);
 
 async function run() {
@@ -112,10 +117,55 @@ async function run() {
     view.back();
     await wait(500);
 
-    // The date page, then Esc: back to the list, the menu stays open
-    view._openDate();
+    // A tick taken back
+    const present = indicator.store.rows.find(r => r.title === 'Buy a present');
+    indicator.store.complete(present.taskId);
+    await wait(1000);
+    seen.undone = indicator.store.undo?.text ?? '';
+    await shot('2-undo', indicator);
+    await click(view._undoButton);
     await wait(700);
-    await shot('2-date', indicator);
+    seen.afterUndo = titles(indicator);
+
+    // The form of a new task, with what was typed: an end, a repeat, then Esc goes back
+    // from the repeat to the form, and from the form to the list
+    view._taskAdd.entry.text = 'Rehearsal zítra 18:00';
+    seen.recognized = view._recognized.text;
+    await click(view._taskAdd.calendar);
+    await wait(700);
+    await shot('2-form', indicator);
+    await click(named(view, 'Konec'));
+    const endTime = within(view._sub).filter(a => a.label === '19:00' && a.can_focus).at(-1);
+    await click(endTime);
+    await wait(200);
+    await click(named(view, '9:00'));
+    await wait(200);
+    seen.endBeforeStart = within(view._sub).some(a => a.visible && a.text === 'Konec je před začátkem');
+    await click(within(view._sub).filter(a => a.label === '9:00' && a.can_focus).at(-1));
+    await wait(200);
+    const other = within(view._sub).find(a => a.hint_text?.endsWith('…'));
+    other.text = '20:30';
+    other.clutter_text.emit('activate');
+    await wait(200);
+    await click(named(view, 'Opakování'));
+    await wait(500);
+    await click(named(view, 'Týdně'));
+    await wait(200);
+    await shot('2-repeat', indicator);
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escFromRepeat = !!named(view, 'Opakování: Nikdy');
+    await click(named(view, 'Opakování'));
+    await wait(500);
+    await click(named(view, 'Týdně'));
+    await click(named(view, 'OK'));
+    await wait(500);
+    seen.repeat = named(view, 'Opakování')?.accessible_name.split(': ')[1] ?? '';
+    await click(named(view, 'Uložit'));
+    await wait(1200);
+
+    view._openForm('', view._typedForm());
+    await wait(700);
     press(Clutter.KEY_Escape);
     await wait(700);
     seen.escBack = !view._sub && indicator.menu.isOpen;
@@ -136,10 +186,11 @@ async function run() {
         await wait(500);
     }
 
-    view._toggleMore();
-    await wait(400);
-    await shot('5-more', indicator);
-    view._toggleMore();
+    await click(view._gear);
+    await wait(500);
+    seen.settings = within(view._sub).filter(a => a.has_style_class_name?.('checkthat-small')).map(a => a.text);
+    await shot('5-settings', indicator);
+    view.back();
     await wait(400);
 
     // Folding a group away

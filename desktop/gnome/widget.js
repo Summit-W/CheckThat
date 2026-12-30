@@ -1,14 +1,14 @@
 // What the top bar's menu shows, laid out as on the agreed design (variant C): a
-// Tasks / Countdowns switch and ⋯, the add field with its calendar, the rows by
-// group with check boxes. Editing a task or a countdown and an event's detail slide
-// in as a page inside the menu, not as windows of their own.
+// Tasks / Countdowns switch and the settings, the add field with its calendar, the rows by
+// group with check boxes. The form of a task or a countdown, an event's detail and the
+// settings slide in as a page inside the menu, not as windows of their own.
 
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import * as Logic from './logic.js';
-import {countdownPage, datePage, eventPage, taskPage} from './pages.js';
-import {DIM_OPACITY, Look, ScrollView, When, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
+import {countdownPage, eventPage, repeatPage, settingsPage, taskPage} from './pages.js';
+import {DIM_OPACITY, Look, ScrollView, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
 
 const SLIDE = 180;  // ms
 
@@ -21,7 +21,6 @@ export class View {
         this.dir = dir;
         this.openPreferences = openPreferences;
         this.lang = store.lang;
-        this.quick = new When();
 
         this.actor = new St.Widget({
             layout_manager: new Clutter.BinLayout(), style_class: 'checkthat', clip_to_allocation: true, x_expand: true,
@@ -38,12 +37,18 @@ export class View {
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
         });
         this._scroll.hold(this._list);
-        this._main.add_child(this._scroll);
+        // Over the end of the list for a few seconds: 'Dokončeno: Nákup   Vrátit zpět'
+        const listArea = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+        listArea.add_child(this._scroll);
+        this._buildUndo();
+        listArea.add_child(this._undo);
+        this._main.add_child(listArea);
         this._status = label('', {style_class: 'checkthat-status', visible: false});
         this._status.clutter_text.line_wrap = true;
         this._status.clutter_text.ellipsize = 0;
         this._main.add_child(this._status);
 
+        store.onUndo = () => this._showUndo();
         this._viewId = settings.connect('changed::view', () => this.update());
         this.update();
     }
@@ -52,7 +57,7 @@ export class View {
         return this.settings.get_string('view') === 'countdowns' ? 'countdowns' : 'tasks';
     }
 
-    // ── the heading: Úkoly / Odpočty and ⋯ ──────────────────────
+    // ── the heading: Úkoly / Odpočty and the settings ──────────────────────
 
     _buildHeader() {
         const head = hbox({style_class: 'checkthat-head', x_expand: true});
@@ -65,54 +70,44 @@ export class View {
             this._tabs[name] = tab;
         }
         head.add_child(pages);
-        this._more = iconButton('view-more-symbolic', '', () => this._toggleMore(), {style_class: 'checkthat-icon-button checkthat-more'});
-        head.add_child(this._more);
-        this._main.add_child(head);
-
-        // ⋯ like TickTick's: refresh and settings, folded out under the heading
-        this._moreBox = vbox({style_class: 'checkthat-more-box', x_expand: true, visible: false});
-        this._main.add_child(this._moreBox);
-    }
-
-    _toggleMore() {
-        if (this._moreBox.visible) {
-            this._moreBox.hide();
-            return;
-        }
-        this._moreBox.destroy_all_children();
-        const refresh = rowButton(this._menuLine('view-refresh-symbolic', this.store.lastUpdate
-            ? Logic.t(this.lang, 'updated', {time: this.store.lastUpdate}) : Logic.t(this.lang, 'refresh')), () => {
-            this._moreBox.hide();
-            this.store.refresh();
+        this._gear = iconButton('', '', () => this._openSettings(), {
+            style_class: 'checkthat-icon-button checkthat-more', child: fileIcon(this.dir, 'checkthat-settings-symbolic'),
         });
-        refresh.reactive = this.store.configured;
-        refresh.opacity = refresh.reactive ? 255 : 128;
-        this._moreBox.add_child(refresh);
-        this._moreBox.add_child(rowButton(this._menuLine('emblem-system-symbolic', Logic.t(this.lang, 'configure')), () => {
-            this._moreBox.hide();
-            this.openPreferences();
-        }));
-        this._moreBox.show();
+        head.add_child(this._gear);
+        this._main.add_child(head);
     }
 
-    _menuLine(iconName, text) {
-        const line = hbox({style_class: 'checkthat-menu-line', x_expand: true});
-        line.add_child(icon(iconName));
-        line.add_child(label(text, {x_expand: true}));
-        return line;
+    _buildUndo() {
+        this._undo = hbox({style_class: 'checkthat-undo', x_expand: true, y_expand: true, visible: false, reactive: true});
+        this._undo.set_y_align(Clutter.ActorAlign.END);
+        this._undoText = label('', {x_expand: true});
+        this._undo.add_child(this._undoText);
+        this._undoButton = button('', () => this.store.takeBack(), {style_class: 'checkthat-link'});
+        this._undo.add_child(this._undoButton);
+    }
+
+    // Apart from update(): the list stays as it is, with the tick just made
+    _showUndo() {
+        const undo = this.store.undo;
+        this._undo.visible = !!undo;
+        this._undoText.text = undo ? undo.text : '';
+        this._undoButton.label = Logic.t(this.lang, 'undo');
+        this._undoButton.style = `color: ${Look.accent};`;
     }
 
     // ── the add fields ──────────────────────────────────────────
 
     _buildAdd() {
-        // Tasks: title, then the calendar for day, time and reminder; Enter adds
-        this._taskAdd = this._addField('add_placeholder', () => this._submitTask(), () => this._openDate());
-        this._picked = label('', {style_class: 'checkthat-picked'});
-        this._taskAdd.box.insert_child_at_index(this._picked, 1);
+        // Tasks: a title with a day and time in it (what was recognized shows beside it), Enter
+        // adds; the calendar opens the whole form with the text typed so far
+        this._taskAdd = this._addField('add_placeholder', () => this._submitTask(),
+            () => this._openForm('', this._typedForm()));
+        this._recognized = label('', {style_class: 'checkthat-picked'});
+        this._taskAdd.box.insert_child_at_index(this._recognized, 1);
         this._main.add_child(this._taskAdd.box);
         this._hint = label('', {style_class: 'checkthat-hint checkthat-dim checkthat-small', visible: false});
         this._main.add_child(this._hint);
-        this._taskAdd.entry.clutter_text.connect('text-changed', () => this._showHint());
+        this._taskAdd.entry.clutter_text.connect('text-changed', () => this._typed());
 
         // Countdowns: the name, then the page with the date (Enter or the calendar)
         this._countdownAdd = this._addField('add_countdown_placeholder', () => this._openCountdown('', this._countdownAdd.entry.get_text()),
@@ -143,47 +138,44 @@ export class View {
     // away; true when used, otherwise the menu closes as usual
     escape() {
         if (this._sub) {
-            this.back();
-            return true;
-        }
-        if (this._moreBox.visible) {
-            this._moreBox.hide();
+            this._subBack();
             return true;
         }
         const add = this.page === 'tasks' ? this._taskAdd : this._countdownAdd;
-        if (add.entry.get_text() !== '' || (add === this._taskAdd && this.quick.day !== '')) {
+        if (add.entry.get_text() !== '') {
             add.entry.text = '';
-            if (add === this._taskAdd)
-                this._setQuick(new When());
             return true;
         }
         return false;
     }
 
+    // The form of a new task with the text typed so far
+    _typedForm() {
+        return Logic.newForm(this._taskAdd.entry.get_text(), '', new Date(), this.lang);
+    }
+
     _submitTask() {
-        const text = this._taskAdd.entry.get_text();
-        if (text.trim() === '')
-            return;
-        const fields = Logic.buildFields(text, this.quick.day, this.quick.minutes, this.quick.reminder, this.store.zone);
+        if (this._taskAdd.entry.get_text().trim() !== '')
+            this._addTask(this._typedForm());
+    }
+
+    _addTask(form) {
         this._taskAdd.entry.text = '';
-        this._setQuick(new When());
-        this.store.add(fields);
+        this.store.add(Logic.newFields(form, this.store.zone, new Date(), this.lang));
         if (this.summoned)
             this.onDismissed?.();
     }
 
-    _setQuick(when) {
-        this.quick = new When(when.day, when.minutes, when.reminder);
-        this._picked.text = Logic.pickedLabel(this.quick.day, this.quick.minutes, new Date(), this.lang);
-        this._picked.visible = this._picked.text !== '';
-        this._picked.style = `color: ${Look.accent};`;
-        this._taskAdd.calendar.child.style = this.quick.day ? `color: ${Look.accent};` : null;
-        this._showHint();
-    }
-
-    _showHint() {
+    // What was recognized in the text ('Zítra 14:00') and the hint under the field
+    _typed() {
+        const text = this._taskAdd.entry.get_text();
+        const found = Logic.recognizedLabel(text, new Date(), this.lang);
+        this._recognized.text = found;
+        this._recognized.visible = found !== '';
+        this._recognized.style = `color: ${Look.accent};`;
+        this._taskAdd.calendar.child.style = found ? `color: ${Look.accent};` : null;
         this._hint.text = Logic.t(this.lang, 'add_hint');
-        this._hint.visible = this.page === 'tasks' && this._taskAdd.entry.get_text() !== '';
+        this._hint.visible = this.page === 'tasks' && text !== '';
     }
 
     // ── the list ────────────────────────────────────────────────
@@ -199,7 +191,8 @@ export class View {
                 tab.remove_style_pseudo_class('checked');
             tab.accessible_name = tab.label;
         }
-        this._more.accessible_name = Logic.t(this.lang, 'more');
+        this._gear.accessible_name = Logic.t(this.lang, 'settings');
+        this._taskAdd.calendar.accessible_name = Logic.t(this.lang, 'add_task');
         this._taskAdd.box.visible = tasks;
         this._countdownAdd.box.visible = !tasks;
         for (const add of [this._taskAdd, this._countdownAdd]) {
@@ -208,8 +201,9 @@ export class View {
             add.entry.reactive = this.store.configured;
             add.box.opacity = this.store.configured ? 255 : 128;
         }
-        this._setQuick(this.quick);
+        this._typed();
 
+        const focused = this._focusedRow();
         this._list.destroy_all_children();
         if (!this.store.configured)
             this._empty(true);
@@ -217,6 +211,10 @@ export class View {
             this._fillTasks();
         else
             this._fillCountdowns();
+        this._focusRow(focused);
+
+        this._showUndo();
+        this._subUpdate?.();
 
         const status = this.store.statusText;
         this._status.text = status;
@@ -227,6 +225,29 @@ export class View {
         else
             this._status.remove_style_class_name('checkthat-error');
         this._status.opacity = error ? 255 : DIM_OPACITY;
+    }
+
+    // Filling the list again keeps the keyboard where it was: on the same row, or on the one
+    // that took its place
+    _focusedRow() {
+        const rows = this._list.get_children();
+        const index = rows.findIndex(row => row.has_key_focus() || row.checkthatTick?.has_key_focus());
+        return index < 0 ? null : {key: rows[index].checkthatKey, index};
+    }
+
+    _focusRow(was) {
+        if (!was)
+            return;
+        const rows = this._list.get_children();
+        const row = rows.find(r => r.checkthatKey === was.key) ?? rows[Math.min(was.index, rows.length - 1)];
+        if (row?.can_focus)
+            row.grab_key_focus();
+    }
+
+    _addRow(row, key) {
+        row.checkthatKey = key;
+        row.connect('key-focus-in', () => this._scroll.reveal(row));
+        this._list.add_child(row);
     }
 
     _empty(notConfigured) {
@@ -255,10 +276,10 @@ export class View {
         for (const row of rows) {
             if (row.group !== group) {
                 group = row.group;
-                this._list.add_child(this._groupHeader(group));
+                this._addRow(this._groupHeader(group), group);
             }
             if (!row.placeholder)
-                this._list.add_child(this._taskRow(row));
+                this._addRow(this._taskRow(row), row.taskId);
         }
     }
 
@@ -285,11 +306,12 @@ export class View {
     _taskRow(row) {
         const event = row.stripe !== '';
         const line = hbox({style_class: 'checkthat-row-line', x_expand: true});
+        let check = null;
         if (event) {
             line.add_child(new St.Widget({style_class: 'checkthat-stripe', style: `background-color: ${row.stripe};`,
                 y_align: Clutter.ActorAlign.CENTER}));
         } else {
-            const check = new St.Button({
+            check = new St.Button({
                 style_class: 'checkthat-check', can_focus: true,
                 accessible_name: `${Logic.t(this.lang, 'mark_done')}: ${row.title}`, child: new St.Icon({icon_size: 12}),
             });
@@ -322,7 +344,8 @@ export class View {
             line.add_child(date);
         }
         const b = rowButton(line, () => event ? this._openEvent(row.taskId) : this._openTask(row.taskId));
-        b.accessible_name = row.title;
+        b.accessible_name = [row.title, row.note, row.date].filter(text => text).join(', ');
+        b.checkthatTick = check;
         return b;
     }
 
@@ -349,15 +372,16 @@ export class View {
             line.add_child(days);
             const b = rowButton(line, () => this._openCountdown(row.countdownId, ''));
             b.accessible_name = `${row.name}, ${row.days} ${row.word}`;
-            this._list.add_child(b);
+            this._addRow(b, row.countdownId);
         }
     }
 
     // ── pages that slide in ──────────────────────────────────────
 
-    _push(built) {
+    // onBack: where Esc goes from the page (to the list when not given); side -1: from the left
+    _push(built, onBack = () => this.back(), side = 1) {
         this._closeSub(false);
-        this._moreBox.hide();
+        this._subBack = onBack;
         const sub = built.actor;
         sub.x_expand = true;
         sub.y_expand = true;
@@ -366,7 +390,7 @@ export class View {
         this.actor.add_child(sub);
         this._sub = sub;
         const width = this.actor.width || 360;
-        sub.translation_x = width;
+        sub.translation_x = side * width;
         sub.ease({translation_x: 0, duration: SLIDE, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         this._main.ease({
             translation_x: -width / 3, opacity: 0, duration: SLIDE, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
@@ -376,8 +400,10 @@ export class View {
             },
         });
         // Typing goes into the page's first field
-        if (built.focus)
+        if (built.focus) {
             built.focus.grab_key_focus();
+            built.focus.clutter_text?.set_cursor_position(-1);
+        }
     }
 
     back() {
@@ -389,6 +415,7 @@ export class View {
         if (!sub)
             return;
         this._sub = null;
+        this._subUpdate = null;
         this._main.show();
         if (!animate) {
             this._main.remove_all_transitions();
@@ -419,28 +446,62 @@ export class View {
     reset() {
         this.summoned = false;
         this._closeSub(false);
-        this._moreBox.hide();
-    }
-
-    _openDate() {
-        this._push(datePage(this.lang, this.quick, when => {
-            this._setQuick(when);
-            this.back();
-            this._taskAdd.entry.grab_key_focus();
-        }, () => this.back()));
     }
 
     _openTask(id) {
         const item = this.store.cache.items[id];
-        if (!item)
+        if (item)
+            this._openForm(id, Logic.itemForm(item));
+    }
+
+    // id: '' for a new task; first: the form as it opened, when coming back from its repeat
+    _openForm(id, form, first = null) {
+        if (!this.store.configured)
             return;
-        this._push(taskPage(this.lang, Logic.itemForm(item, this.lang), form => {
-            this.store.editItem(id, form);
+        const back = () => {
             this.back();
+            if (!id)
+                this._taskAdd.entry.grab_key_focus();
+        };
+        this._push(taskPage(this.lang, !id, form, first ?? form, {
+            save: saved => {
+                this.back();
+                if (id)
+                    this.store.editItem(id, saved);
+                else
+                    this._addTask(saved);
+            },
+            remove: () => {
+                this.back();
+                this.store.deleteItem(id);
+            },
+            repeat: current => this._openRepeat(id, current, first ?? form),
+            back,
+        }), back, first ? -1 : 1);
+    }
+
+    _openRepeat(id, form, first) {
+        const back = () => this._openForm(id, form, first);
+        this._push(repeatPage(this.lang, form.rrule, form.day,
+            rrule => this._openForm(id, Logic.formWith(form, {rrule}), first), back), back);
+    }
+
+    _openSettings() {
+        const back = () => {
+            this.back();
+            this._gear.grab_key_focus();
+        };
+        const built = settingsPage(this.lang, this.store.configured, () => {
+            this.store.refresh();
+            this._subUpdate?.();
+            this.store.whenIdle(() => this._subUpdate?.());
         }, () => {
-            this.store.deleteItem(id);
             this.back();
-        }, () => this.back()));
+            this.openPreferences();
+        }, back);
+        this._push(built, back);
+        this._subUpdate = () => built.update(this.store.syncText);
+        this._subUpdate();
     }
 
     _openEvent(key) {
@@ -472,6 +533,7 @@ export class View {
     }
 
     destroy() {
+        this.store.onUndo = null;
         this.settings.disconnect(this._viewId);
         this.actor.destroy();
     }

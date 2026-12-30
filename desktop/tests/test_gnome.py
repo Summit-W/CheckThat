@@ -181,6 +181,17 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         self.assertEqual(items["Přejmenováno"]["notes"], "popisek")
         self.assertIsNotNone(countdowns["Svatba"]["deleted_at"])
 
+    def test_a_tick_and_a_delete_are_taken_back(self):
+        self.put(id="22222222-2222-4222-8222-222222222222", title="Na serveru", start=None)
+        self.put(id="22222222-2222-4222-8222-222222222223", title="Druhá", start=None)
+        shown = self.run_store("undo")
+        self.assertEqual([t for t in shown["texts"] if t], ["Dokončeno: Na serveru", "Smazáno: Druhá"])
+        self.assertEqual(shown["texts"][-1], "")
+        self.assertTrue(shown["sync"].startswith("Synchronizováno "), shown["sync"])
+        items, _ = self.server_items()
+        self.assertIsNone(items["Na serveru"]["done_at"])
+        self.assertIsNone(items["Druhá"]["deleted_at"])
+
     def test_works_offline_and_sends_later(self):
         self.stop_server()
         shown = self.run_store("offline")
@@ -272,6 +283,14 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertFalse(seen["pageAfterTick"])
         self.assertTrue(seen["rowOpens"])
         self.assertTrue(seen["escBack"])
+        self.assertTrue(seen["undone"].startswith("Dokončeno: "), seen["undone"])
+        self.assertIn("Buy a present", seen["afterUndo"])
+        self.assertEqual(seen["recognized"], "Zítra 18:00")
+        self.assertTrue(seen["endBeforeStart"])
+        self.assertTrue(seen["escFromRepeat"])
+        self.assertEqual(seen["repeat"], "Týdně")
+        self.assertEqual(seen["settings"][1], "Server · Jazyk · Vzhled")
+        self.assertTrue(seen["settings"][0].startswith("Synchronizováno "), seen["settings"])
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")
@@ -283,6 +302,9 @@ class InGnomeShell(WithServer, unittest.TestCase):
         items, _ = self.server_items()
         self.assertIsNotNone(items["Return the library books"]["done_at"])
         self.assertIn("From GNOME Shell", items)
+        self.assertIsNone(items["Buy a present"]["done_at"])
+        rehearsal = items["Rehearsal"]
+        self.assertEqual((rehearsal["start"][11:16], rehearsal["end"][11:16], rehearsal["rrule"]), ("18:00", "20:30", "FREQ=WEEKLY"))
         self.assertIn("From the shortcut", items)
 
 

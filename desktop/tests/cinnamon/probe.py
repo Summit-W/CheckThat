@@ -81,6 +81,16 @@ def change_setting(key, value):
 
 
 TITLES = "return d.store.rows.filter(r => !r.placeholder).map(r => r.title)"
+# Everything under an actor, itself included; and the button (or row) of a page by its name
+WITHIN = "function within(a) { return [a].concat(...a.get_children().map(within)); }"
+
+
+def named(text):
+    text = json.dumps(text)
+    return (f"({WITHIN})(d.view._sub).find(a => a.can_focus && "
+            f"((a.accessible_name || '').startsWith({text}) || a.label === {text}))")
+
+
 FIRST_ROW = "d.view._list.get_children().find(c => c.has_style_class_name('checkthat-row'))"
 
 
@@ -133,20 +143,49 @@ def main():
     xdotool("click", "1")
     seen["outsideReleases"] = not ev("return d._modal")
 
-    ev("d.view._openDate(); return true")
+    # The form of a new task with what was typed: an end, then the repeat; Esc goes back to the form
+    ev("d.view._taskAdd.entry.text = 'Rehearsal zítra 18:00'; return true")
+    seen["recognized"] = ev("return d.view._recognized.text")
+    click("d.view._taskAdd.calendar")
     time.sleep(0.8)
-    shot("4-date")
-    ev("d.view.back(); return true")
+    click(named("Konec"))
+    time.sleep(0.3)
+    shot("4-form")
+    click(named("Opakování"))
+    time.sleep(0.8)
+    click(named("Týdně"))
+    time.sleep(0.3)
+    shot("4-repeat")
+    xdotool("key", "Escape")
+    time.sleep(0.5)
+    seen["escFromRepeat"] = ev(f"return !!({named('Opakování: Nikdy')})")
+    click(named("Opakování"))
+    time.sleep(0.8)
+    click(named("Týdně"))
+    click(named("OK"))
+    time.sleep(0.8)
+    click(named("Uložit"))
+    wait_for("return d.store.outbox.length === 0 && d.store.rows.some(r => r.title === 'Rehearsal')", 20)
+
+    # Deleted, and taken back
+    ev("d.store.deleteItem(d.store.rows.find(r => r.title === 'Buy a present').taskId); return true")
+    time.sleep(0.5)
+    seen["undo"] = ev("return d.view._undo.visible && d.view._undoText.text")
+    shot("6-undo")
+    click("d.view._undoButton")
+    time.sleep(0.8)
+    seen["afterUndo"] = ev(TITLES)
     event = ev("return d.store.rows.find(r => r.stripe)?.taskId ?? null")
     if event:
         ev(f"d.view._openEvent({json.dumps(event)}); return true")
         time.sleep(0.8)
         shot("5-event")
         ev("d.view.back(); return true")
-    ev("d.view._toggleMore(); return true")
-    time.sleep(0.4)
-    shot("6-more")
-    ev("d.view._toggleMore(); return true")
+    click("d.view._gear")
+    time.sleep(0.8)
+    seen["settings"] = ev(f"return ({WITHIN})(d.view._sub).filter(a => a.has_style_class_name && a.has_style_class_name('checkthat-small')).map(a => a.text)")
+    shot("6-settings")
+    ev("d.view.back(); return true")
 
     ev("d.view.settings.set_string('view', 'countdowns'); return true")
     time.sleep(0.5)

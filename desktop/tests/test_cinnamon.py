@@ -104,6 +104,12 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["escBack"])
         self.assertTrue(seen["escReleases2"])
         self.assertTrue(seen["outsideReleases"])
+        self.assertEqual(seen["recognized"], "Zítra 18:00")
+        self.assertTrue(seen["escFromRepeat"])
+        self.assertEqual(seen["undo"], "Smazáno: Buy a present")
+        self.assertIn("Buy a present", seen["afterUndo"])
+        self.assertTrue(seen["settings"][0].startswith("Synchronizováno "), seen["settings"])
+        self.assertEqual(seen["settings"][1], "Server · Jazyk · Vzhled")
         self.assertFalse(seen["shortcutTaken"])
         self.assertTrue(seen["shortcutRaises"])
         self.assertTrue(seen["shortcutFocus"])
@@ -117,6 +123,9 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         items, _ = self.server_items()
         self.assertIsNotNone(items["Return the library books"]["done_at"])
         self.assertIn("From Cinnamon", items)
+        self.assertEqual(items["Rehearsal"]["rrule"], "FREQ=WEEKLY")
+        self.assertEqual((items["Rehearsal"]["start"][11:16], items["Rehearsal"]["end"][11:16]), ("18:00", "19:00"))
+        self.assertIsNone(items["Buy a present"]["deleted_at"])
 
 
 if __name__ == "__main__":

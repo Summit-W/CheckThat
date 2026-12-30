@@ -45,7 +45,7 @@ async function run() {
         report({changes, ticked: there ? there.id : null});
     } else if (scenario === 'edit') {
         const item = Object.values(store.cache.items).find(i => i.title === 'Na serveru');
-        const form = Logic.itemForm(item, 'cs');
+        const form = Logic.itemForm(item);
         form.title = 'Přejmenováno';
         form.notes = 'popisek';
         store.editItem(item.id, form);
@@ -54,6 +54,21 @@ async function run() {
         store.toggleGroup('nodate');
         await idle();
         report({folded: store.collapsed});
+    } else if (scenario === 'undo') {
+        const find = title => Object.values(store.cache.items).find(i => i.title === title);
+        const [ticked, deleted] = [find('Na serveru'), find('Druhá')];
+        const texts = [];
+        store.onUndo = () => texts.push(store.undo?.text ?? '');
+        store.complete(ticked.id);
+        await pause(500);
+        await idle();
+        store.takeBack();
+        await idle();
+        store.deleteItem(deleted.id);
+        await idle();
+        store.takeBack();
+        await idle();
+        report({texts, sync: store.syncText});
     } else if (scenario === 'offline') {
         store.add(Logic.buildFields('Bez spojení', '', -1, 'none', 'Europe/Prague'));
         await idle();

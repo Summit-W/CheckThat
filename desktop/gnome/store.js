@@ -21,6 +21,7 @@ const TIMEOUT = 15;          // seconds before a request counts as unanswered
 const INTERVAL = 60;         // seconds between syncs
 const TICK_DELAY = 300;      // ms a ticked row stays, so the tick can be seen
 const NOTICE_TIME = 10;      // seconds a notice stays
+const UNDO_TIME = 6000;      // ms a ticked or deleted item can be taken back
 
 export function defaultDataDir() {
     return GLib.build_filenamev([GLib.get_user_data_dir(), 'checkthat', 'data']);
@@ -46,7 +47,9 @@ export class Store {
         this.offline = false;
         this.error = '';
         this.notice = '';
-        this.lastUpdate = '';
+        this.lastSync = null;      // a Date
+        this.undo = null;          // {kind, before, after, text}: what the bar offers to take back
+        this.onUndo = null;        // the view's, called when that changes
         this.counts = {overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0};
         this.countdownsToday = 0;
         this.rows = [];            // what the task list shows (Logic.visibleRows)
@@ -86,6 +89,12 @@ export class Store {
         if (this.offline)
             return Logic.t(this.lang, 'offline') + (this.waitingCount ? ` · ${Logic.t(this.lang, 'waiting', {n: this.waitingCount})}` : '');
         return this.error;
+    }
+
+    // Under 'Synchronizovat' in the settings
+    get syncText() {
+        return Logic.syncText({configured: this.configured, busy: this.busy, offline: this.offline, error: this.error,
+            waiting: this.waitingCount, lastSync: this.lastSync}, new Date(), this.lang);
     }
 
     // fn() after anything shown changed; returns an id for disconnect()
@@ -187,6 +196,8 @@ export class Store {
         this.collapsed = saved.collapsed || {};
         this.offline = false;
         this.error = '';
+        this.lastSync = null;
+        this._dropUndo();
         this.rebuild(true);
         this.refresh();
     }
@@ -202,7 +213,7 @@ export class Store {
         const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.showBackground);
         this.counts = Logic.groupCounts(list);
         const rows = Logic.visibleRows(list, this.collapsed);
-        const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.lastUpdate, this.configured]);
+        const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.syncText, this.configured]);
         if (!force && signature === this._signature)
             return;
         this._signature = signature;
@@ -247,9 +258,11 @@ export class Store {
     }
 
     deleteItem(id) {
-        if (!this.cache.items[id])
+        const item = this.cache.items[id];
+        if (!item)
             return;
-        this._put(Logic.deletedVersion(this.cache.items[id], new Date()));
+        this._put(Logic.deletedVersion(item, new Date()));
+        this._offerUndo('items', item);
         this.rebuild();
         this.refresh();
     }
@@ -259,6 +272,7 @@ export class Store {
         if (!item)
             return;
         this._put(Logic.doneVersion(item, new Date()));
+        this._offerUndo('items', item);
         // The row goes a moment later, so the tick can be seen
         this._later(TICK_DELAY, () => {
             this.rebuild();
@@ -289,10 +303,47 @@ export class Store {
     }
 
     deleteCountdown(id) {
-        if (!this.cache.countdowns[id])
+        const cd = this.cache.countdowns[id];
+        if (!cd)
             return;
-        this._put(Logic.deletedVersion(this.cache.countdowns[id], new Date()), 'countdowns');
+        this._put(Logic.deletedVersion(cd, new Date()), 'countdowns');
+        this._offerUndo('countdowns', cd);
         this.rebuild();
+        this.refresh();
+    }
+
+    // ── taking a change back ─────────────────────────────────────
+
+    // For six seconds, or until the next change that can be taken back
+    _offerUndo(kind, before) {
+        const after = this.cache[kind][before.id];
+        this._dropUndo();
+        this.undo = {kind, before, after, text: Logic.undoLabel(before, after, new Date(), this.lang)};
+        this._undoSource = this._later(UNDO_TIME, () => {
+            this._undoSource = null;
+            this._dropUndo();
+        });
+        this.onUndo?.();
+    }
+
+    _dropUndo() {
+        this.undo = null;
+        if (this._undoSource)
+            this._remove(this._undoSource);
+        this._undoSource = null;
+        this.onUndo?.();
+    }
+
+    // The record as it was before; not when something else changed it since
+    takeBack() {
+        const undo = this.undo;
+        if (!undo)
+            return;
+        this._dropUndo();
+        const current = this.cache[undo.kind][undo.before.id];
+        if (Logic.canUndo(current, undo.after))
+            this._put(Logic.undoneVersion(undo.before, undo.after, new Date()), undo.kind);
+        this.rebuild(true);
         this.refresh();
     }
 
@@ -398,7 +449,7 @@ export class Store {
         if (!problem) {
             this.offline = false;
             this.error = '';
-            this.lastUpdate = Logic.clockOf(new Date());
+            this.lastSync = new Date();
         } else if (problem.status === 0) {
             this.offline = true;
         } else {
@@ -418,7 +469,7 @@ export class Store {
         }
     }
 
-    // For the tests: fn() once nothing is on its way
+    // fn() once nothing is on its way
     whenIdle(fn) {
         if (!this.busy)
             fn();
