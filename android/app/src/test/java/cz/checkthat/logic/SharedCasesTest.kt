@@ -17,10 +17,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import cz.checkthat.data.bgArgb
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.time.DayOfWeek
 import java.time.Instant
@@ -37,6 +41,8 @@ import java.time.ZoneId
  * are worded for each screen stay out (repeatLabel: the app names the days and the end, the
  * desktop has room for the kind of repeat only).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class, sdk = [35])
 class SharedCasesTest {
     private val fixture = CheckThatJson.parseToJsonElement(File(System.getProperty("checkthat.sharedCases")).readText()).jsonObject
     private val zone = ZoneId.of(fixture["zone"]!!.jsonPrimitive.content)
@@ -123,7 +129,7 @@ class SharedCasesTest {
             }
         },
         // The calendar
-        "textOn" to { a -> str(if (darkTextOn(cz.checkthat.data.bgArgb(a[0].strOrNull()!!).toInt())) "#101014" else "#FFFFFF") },
+        "textOn" to { a -> str(if (darkTextOn(bgArgb(a[0].strOrNull()!!).toInt())) "#101014" else "#FFFFFF") },
         "daysWith" to { a ->
             lang(a[6])
             val calendars = calendars(a[1])
