@@ -287,6 +287,14 @@ class Packaging(unittest.TestCase):
         self.assertEqual(len(self.scripts()), 2)
         self.assertFalse((self.app / "from-corner").exists())
 
+    @unittest.skipUnless(LAYER_SHELL, "needs layer-shell-qt, as the corner did")
+    def test_no_second_widget_is_placed_while_the_move_waits(self):
+        self.leave_the_corner(plasma=False)
+        result = self.sh(f"{self.app}/current/checkthat-setup --place")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("next update check", result.stderr)
+        self.assertEqual(self.scripts(), [])
+
     def test_a_widget_that_was_not_in_the_corner_stays_where_it_is(self):
         self.assertEqual(self.leave_the_corner(corner=False), [])
 

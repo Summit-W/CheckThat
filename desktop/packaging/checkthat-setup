@@ -78,19 +78,23 @@ was_in_the_corner() {
 # the invisible host goes and a new widget takes its settings. The local copy and the
 # changes waiting to be sent belong to the server's address, not to the widget: they stay.
 # Two scripts, as the host only leaves its place after the first ends; the settings wait
-# in FROM_CORNER meanwhile, so nothing is lost if the second doesn't run.
+# in FROM_CORNER meanwhile, so nothing is lost if the second doesn't run. A widget added by
+# an attempt that didn't finish carries movedFromCorner, so the next one adds no other.
 move_from_the_corner() {
     if [ ! -s "$FROM_CORNER" ]; then
         moved="$(plasma_script "$IN_THE_CORNER
 var plugin = '$PLUGIN';
 var keys = ['serverUrl', 'token', 'language', 'view', 'showBackground', 'shortcutGiven', 'backgroundOpacity'];
-var moved = [], taken = [];
+var moved = [], taken = [], hosts = [];
 desktops().forEach(function (desktop) {
     desktop.widgets(plugin).forEach(function (host) {
         host.currentConfigGroup = ['General'];
         // The first goes to the main screen, one on another desktop or activity stays there
         var target = taken.length === 0 && desktop.screen >= 0 ? mainDesktop.id : desktop.id;
-        if (String(host.readConfig('keepInCorner', 'true')) === 'false' || taken.indexOf(target) >= 0)
+        if (String(host.readConfig('keepInCorner', 'true')) === 'false')
+            return;
+        hosts.push(host);
+        if (taken.indexOf(target) >= 0)   // two cards over each other become one widget
             return;
         taken.push(target);
         var settings = {};
@@ -102,10 +106,11 @@ desktops().forEach(function (desktop) {
         moved.push({ desktop: target, settings: settings, shortcut: String(host.globalShortcut),
                      width: Number(host.readConfig('cornerWidth', 380)) || 380,
                      height: Number(host.readConfig('cornerHeight', 660)) || 660 });
-        host.remove();
     });
 });
 print('<<' + encodeURIComponent(JSON.stringify(moved)).replace(/'/g, '%27') + '>>');
+// (an exception would lose what was printed)
+hosts.forEach(function (host) { try { host.remove(); } catch (e) {} });
 ")" || return 1
         (umask 077; printf '%s' "$moved" | sed -n 's/.*<<\(.*\)>>.*/\1/p' > "$FROM_CORNER")
         [ -s "$FROM_CORNER" ] || return 1
@@ -114,8 +119,12 @@ print('<<' + encodeURIComponent(JSON.stringify(moved)).replace(/'/g, '%27') + '>
     plasma_script "$IN_THE_CORNER
 JSON.parse(decodeURIComponent('$(cat "$FROM_CORNER")')).forEach(function (old) {
     var desktop = desktops().filter(function (d) { return d.id === old.desktop; })[0] || mainDesktop;
-    var widget = addInTheCorner(desktop, '$PLUGIN', old.width, old.height);
+    var widget = desktop.widgets('$PLUGIN').filter(function (w) {
+        w.currentConfigGroup = ['General'];
+        return String(w.readConfig('movedFromCorner', '')) === 'true';
+    })[0] || addInTheCorner(desktop, '$PLUGIN', old.width, old.height);
     widget.currentConfigGroup = ['General'];
+    widget.writeConfig('movedFromCorner', true);
     for (var key in old.settings)
         widget.writeConfig(key, old.settings[key]);
     widget.reloadConfig();
@@ -157,7 +166,10 @@ if [ -f "$FROM_CORNER" ] && plasma_running && move_from_the_corner; then
 fi
 
 # ── on the desktop ───────────────────────────────────────────
-if [ "${1:-}" = "--place" ]; then
+if [ "${1:-}" = "--place" ] && [ -f "$FROM_CORNER" ]; then
+    # (a widget added now would be a second one)
+    echo "CheckThat: Plasma did not respond. The widget will be placed on the desktop by the next update check." >&2
+elif [ "${1:-}" = "--place" ]; then
     for _ in $(seq 1 60); do
         plasma_running && break
         sleep 0.5
