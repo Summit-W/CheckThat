@@ -210,7 +210,7 @@ class ScreenshotTest(private val lang: String) {
 
     @Test fun editItem() = shot("upravit-polozku") {
         val item = item(tr("Konzultace – projekt", "Consultation – project"), "2026-11-24T13:30:00+01:00", notes = tr("Místnost B005", "Room B005"))
-            .copy(rrule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU", reminders = listOf(Reminder.before(15)))
+            .copy(rrule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=10", reminders = listOf(Reminder.before(15)))
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.BottomCenter) {
             NewItemContent(Draft.of(item, zone), onDraft = {}, onCancel = {}, onSave = {}, onDelete = {}, now = { now })
         }

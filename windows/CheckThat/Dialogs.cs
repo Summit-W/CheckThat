@@ -97,7 +97,8 @@ static class Dialogs
         dialog.Content = Scroll(panel);
 
         var answer = await dialog.ShowAsync();
-        var edited = form with
+        // (the end and the repeat aren't shown: null leaves them to the rules)
+        var edited = new ItemForm
         {
             Title = title.Text,
             Day = Day(),

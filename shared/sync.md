@@ -65,11 +65,9 @@ batch's records one by one and drop the refused ones (a notice names them).
      the data a new one), or
    - the server's `rev` is lower than the client's (its database was replaced by an older copy).
 7. **What a client keeps.** A client saves its copy only when a download brought something
-   (`brings`). The desktop widgets show only open records, so their copy drops ticked-off and
-   deleted ones once they don't wait in the outbox (`mergeChanges`); one opened again elsewhere
-   comes back with the sync. Android keeps ticked-off items for the history in its calendar and
-   drops deleted ones. After a sync that brought nothing, clients don't redraw or replan anything.
-8. **Local format.** Each client keeps a `DATA_VERSION` with its copy (3 on the desktops, 4 on Android). An update that
+   (`brings`). The copy keeps ticked-off items, for the history in the calendar, and drops
+   deleted records once they don't wait in the outbox (`mergeChanges`). After a sync that brought nothing, clients don't redraw or replan anything.
+8. **Local format.** Each client keeps a `DATA_VERSION` with its copy (4 on the desktops and on Android). An update that
    needs more than the copy holds raises it, and the client downloads from 0 once.
 
 ## Changing the protocol

@@ -9,6 +9,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 /**
  * The new item form (docs/design/android/nova-polozka.html). Until the user sets the
@@ -58,19 +59,33 @@ data class Draft(
     /** A change of the date fields by hand; from then on the text no longer moves them. */
     fun edit(change: Draft.() -> Draft): Draft = change(this).copy(manual = true).fitReminder()
 
-    fun withAllDay(value: Boolean, now: LocalDateTime) = edit {
-        if (value) copy(allDay = true)
-        else copy(
-            allDay = false,
-            day = day ?: now.toLocalDate(),
-            time = time ?: nextHour(now),
-            endTime = endTime ?: (time ?: nextHour(now)).plusHours(1),
-        )
+    fun withAllDay(value: Boolean, now: LocalDateTime) = if (value == allDay) this else edit {
+        val start = day
+        if (value) copy(allDay = true, endDay = if (start != null) endDay?.coerceAtLeast(start) else endDay, rrule = start?.let { ruleFrom(rrule, it) })
+        else {
+            val at = time ?: nextHour(now)
+            val from = day ?: now.toLocalDate().plusDays(if (at > now.toLocalTime()) 0 else 1)
+            val timed = copy(allDay = false, day = from, time = at)
+            // The end the form had, or an hour later on its day when it had no time or was before the start
+            val last = endDay
+            if (!hasEnd || last == null || (endTime != null && last.atTime(endTime) >= from.atTime(at))) timed
+            else last.atTime(at).plusHours(1).let { timed.copy(endDay = it.toLocalDate(), endTime = it.toLocalTime()) }
+        }
     }
 
+    /** The end added (an hour after the start, or the same day) or taken away. */
     fun withEnd(value: Boolean) = edit {
-        if (!value) copy(hasEnd = false)
-        else copy(hasEnd = true, endDay = endDay ?: day, endTime = endTime ?: time?.plusHours(1))
+        val from = day
+        if (!value || from == null) copy(hasEnd = false, endDay = null, endTime = null)
+        else if (allDay) copy(hasEnd = true, endDay = from, endTime = null)
+        else from.atTime(time ?: LocalTime.MIDNIGHT).plusHours(1).let { copy(hasEnd = true, endDay = it.toLocalDate(), endTime = it.toLocalTime()) }
+    }
+
+    /** Another start: the end moves along, as long after it as before, and the repeat doesn't end before it. */
+    fun withStart(newDay: LocalDate, newTime: LocalTime? = time) = edit {
+        val moved = if (hasEnd) movedEnd(day, time.takeIf { !allDay }, endDay, endTime.takeIf { !allDay }, newDay, newTime.takeIf { !allDay }) else null
+        copy(day = newDay, time = newTime, endDay = moved?.toLocalDate() ?: endDay, endTime = if (allDay || moved == null) endTime else moved.toLocalTime(),
+            rrule = ruleFrom(rrule, newDay))
     }
 
     fun withReminder(value: Reminder?) = copy(reminder = value, moreReminders = emptyList())
@@ -112,7 +127,7 @@ data class Draft(
             end = if (start != null) end?.let(::text) else null,
             allDay = start != null && allDay,
             tz = zone.id,
-            rrule = if (start != null) rrule else null,
+            rrule = day?.let { ruleFrom(rrule, it, zone) },
             reminders = if (start != null) listOfNotNull(reminder) + moreReminders else emptyList(),
             createdAt = at,
             updatedAt = at,
@@ -145,6 +160,19 @@ data class Draft(
                 manual = true,
                 editing = item,
             )
+        }
+
+        /**
+         * The end when the start moves to another day and time (null: all day): as long after it as before. Between
+         * all day and a time only the days are kept, and the end is an hour later. Same rule as movedEnd in logic.js.
+         */
+        fun movedEnd(day: LocalDate?, time: LocalTime?, endDay: LocalDate?, endTime: LocalTime?, newDay: LocalDate, newTime: LocalTime?): LocalDateTime? {
+            if (day == null || endDay == null) return null
+            val days = ChronoUnit.DAYS.between(day, endDay).coerceAtLeast(0)
+            if (newTime == null) return newDay.plusDays(days).atStartOfDay()
+            if (time == null) return newDay.plusDays(days).atTime(newTime).plusHours(1)
+            val length = ChronoUnit.MINUTES.between(day.atTime(time), endDay.atTime(endTime ?: time)).coerceAtLeast(0)
+            return newDay.atTime(newTime).plusMinutes(length)
         }
 
         val OFFSET_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")

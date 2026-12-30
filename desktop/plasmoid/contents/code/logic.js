@@ -75,6 +75,9 @@ var TEXTS = {
         days: {"one":"day","other":"days"},
         repeat: "Repeat",
         repeat_shown: "{rule} (view only)",
+        repeat_end: "End of repeat",
+        repeat_until: "On a date",
+        repeat_count: "Number of occurrences",
         repeat_never: "Never",
         repeat_DAILY: "Daily",
         repeat_WEEKLY: "Weekly",
@@ -131,7 +134,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "en",
-        ordinal_forms: {"one":"{n}st","two":"{n}nd","few":"{n}rd","other":"{n}th"}
+        ordinal_forms: {"one":"{n}st","two":"{n}nd","few":"{n}rd","other":"{n}th"},
+        rec_today: ["today","tonight"],
+        rec_tomorrow: ["tomorrow","tmrw"],
+        rec_after_tomorrow: ["day after tomorrow","the day after tomorrow"],
+        rec_before: ["at","on","from","until","till","by","for"]
     },
     cs: {
         title: "Úkoly",
@@ -200,6 +207,9 @@ var TEXTS = {
         days: {"one":"den","few":"dny","other":"dní"},
         repeat: "Opakování",
         repeat_shown: "{rule} (pouze zobrazeno)",
+        repeat_end: "Konec opakování",
+        repeat_until: "K datu",
+        repeat_count: "Počet opakování",
         repeat_never: "Nikdy",
         repeat_DAILY: "Denně",
         repeat_WEEKLY: "Týdně",
@@ -256,7 +266,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "cs",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["dnes","dneska"],
+        rec_tomorrow: ["zítra","zitra","zejtra"],
+        rec_after_tomorrow: ["pozítří","pozitri"],
+        rec_before: ["v","ve","od","do","na","o"]
     },
     de: {
         title: "Aufgaben",
@@ -325,6 +339,9 @@ var TEXTS = {
         days: {"one":"Tag","other":"Tage"},
         repeat: "Wiederholen",
         repeat_shown: "{rule} (nur angezeigt)",
+        repeat_end: "Ende der Wiederholung",
+        repeat_until: "An einem Datum",
+        repeat_count: "Anzahl der Wiederholungen",
         repeat_never: "Nie",
         repeat_DAILY: "Täglich",
         repeat_WEEKLY: "Wöchentlich",
@@ -381,7 +398,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["heute","heute abend"],
+        rec_tomorrow: ["morgen"],
+        rec_after_tomorrow: ["übermorgen","uebermorgen"],
+        rec_before: ["um","am","ab","bis"]
     },
     fr: {
         title: "Tâches",
@@ -450,6 +471,9 @@ var TEXTS = {
         days: {"one":"jour","other":"jours"},
         repeat: "Répétition",
         repeat_shown: "{rule} (affichage seul)",
+        repeat_end: "Fin de la répétition",
+        repeat_until: "À une date",
+        repeat_count: "Nombre de répétitions",
         repeat_never: "Jamais",
         repeat_DAILY: "Tous les jours",
         repeat_WEEKLY: "Toutes les semaines",
@@ -506,7 +530,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "fr",
         ordinal: "fr",
-        ordinal_forms: {"one":"{n}er","other":"{n}e"}
+        ordinal_forms: {"one":"{n}er","other":"{n}e"},
+        rec_today: ["aujourd’hui","aujourd'hui","ce soir"],
+        rec_tomorrow: ["demain"],
+        rec_after_tomorrow: ["après-demain","apres-demain","après demain"],
+        rec_before: ["à","dès","pour","jusqu’à","jusqu'à"]
     },
     es: {
         title: "Tareas",
@@ -575,6 +603,9 @@ var TEXTS = {
         days: {"one":"día","other":"días"},
         repeat: "Repetición",
         repeat_shown: "{rule} (solo se muestra)",
+        repeat_end: "Fin de la repetición",
+        repeat_until: "En una fecha",
+        repeat_count: "Número de repeticiones",
         repeat_never: "Nunca",
         repeat_DAILY: "Cada día",
         repeat_WEEKLY: "Cada semana",
@@ -631,7 +662,11 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}.º"}
+        ordinal_forms: {"other":"{n}.º"},
+        rec_today: ["hoy","esta noche"],
+        rec_tomorrow: ["mañana","manana"],
+        rec_after_tomorrow: ["pasado mañana","pasado manana"],
+        rec_before: ["a las","a la","desde las","hasta las","para"]
     },
     it: {
         title: "Attività",
@@ -700,6 +735,9 @@ var TEXTS = {
         days: {"one":"giorno","other":"giorni"},
         repeat: "Ripetizione",
         repeat_shown: "{rule} (solo visualizzata)",
+        repeat_end: "Fine della ripetizione",
+        repeat_until: "In una data",
+        repeat_count: "Numero di ripetizioni",
         repeat_never: "Mai",
         repeat_DAILY: "Ogni giorno",
         repeat_WEEKLY: "Ogni settimana",
@@ -756,7 +794,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}º"}
+        ordinal_forms: {"other":"{n}º"},
+        rec_today: ["oggi","stasera","stanotte"],
+        rec_tomorrow: ["domani"],
+        rec_after_tomorrow: ["dopodomani","dopo domani"],
+        rec_before: ["alle","all’","all'","dalle","fino alle","per"]
     },
     pt: {
         title: "Tarefas",
@@ -825,6 +867,9 @@ var TEXTS = {
         days: {"one":"dia","other":"dias"},
         repeat: "Repetição",
         repeat_shown: "{rule} (só apresentada)",
+        repeat_end: "Fim da repetição",
+        repeat_until: "Numa data",
+        repeat_count: "Número de repetições",
         repeat_never: "Nunca",
         repeat_DAILY: "Todos os dias",
         repeat_WEEKLY: "Todas as semanas",
@@ -881,7 +926,11 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}.º"}
+        ordinal_forms: {"other":"{n}.º"},
+        rec_today: ["hoje","esta noite","logo à noite"],
+        rec_tomorrow: ["amanhã","amanha"],
+        rec_after_tomorrow: ["depois de amanhã","depois de amanha"],
+        rec_before: ["às","à","a partir das","até às","para"]
     },
     nl: {
         title: "Taken",
@@ -950,6 +999,9 @@ var TEXTS = {
         days: {"one":"dag","other":"dagen"},
         repeat: "Herhalen",
         repeat_shown: "{rule} (alleen weergegeven)",
+        repeat_end: "Einde van de herhaling",
+        repeat_until: "Op een datum",
+        repeat_count: "Aantal herhalingen",
         repeat_never: "Nooit",
         repeat_DAILY: "Dagelijks",
         repeat_WEEKLY: "Wekelijks",
@@ -1006,7 +1058,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}e"}
+        ordinal_forms: {"other":"{n}e"},
+        rec_today: ["vandaag","vanavond"],
+        rec_tomorrow: ["morgen"],
+        rec_after_tomorrow: ["overmorgen"],
+        rec_before: ["om","op","vanaf","tot"]
     },
     pl: {
         title: "Zadania",
@@ -1075,6 +1131,9 @@ var TEXTS = {
         days: {"one":"dzień","few":"dni","many":"dni"},
         repeat: "Powtarzanie",
         repeat_shown: "{rule} (tylko wyświetlane)",
+        repeat_end: "Koniec powtarzania",
+        repeat_until: "W dniu",
+        repeat_count: "Liczba powtórzeń",
         repeat_never: "Nigdy",
         repeat_DAILY: "Codziennie",
         repeat_WEEKLY: "Co tydzień",
@@ -1131,7 +1190,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "pl",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["dziś","dzisiaj","dzis","dziś wieczorem"],
+        rec_tomorrow: ["jutro"],
+        rec_after_tomorrow: ["pojutrze"],
+        rec_before: ["o","na","od","do"]
     },
     sk: {
         title: "Úlohy",
@@ -1200,6 +1263,9 @@ var TEXTS = {
         days: {"one":"deň","few":"dni","other":"dní"},
         repeat: "Opakovanie",
         repeat_shown: "{rule} (len zobrazené)",
+        repeat_end: "Koniec opakovania",
+        repeat_until: "K dátumu",
+        repeat_count: "Počet opakovaní",
         repeat_never: "Nikdy",
         repeat_DAILY: "Denne",
         repeat_WEEKLY: "Týždenne",
@@ -1256,7 +1322,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "cs",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["dnes","dneska"],
+        rec_tomorrow: ["zajtra"],
+        rec_after_tomorrow: ["pozajtra"],
+        rec_before: ["o","v","vo","od","do","na"]
     },
     hu: {
         title: "Feladatok",
@@ -1325,6 +1395,9 @@ var TEXTS = {
         days: "nap",
         repeat: "Ismétlés",
         repeat_shown: "{rule} (csak megjelenítve)",
+        repeat_end: "Ismétlés vége",
+        repeat_until: "Megadott dátumon",
+        repeat_count: "Ismétlések száma",
         repeat_never: "Soha",
         repeat_DAILY: "Naponta",
         repeat_WEEKLY: "Hetente",
@@ -1381,7 +1454,11 @@ var TEXTS = {
         fmt_month_title: "{y}. {month}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["ma","ma este"],
+        rec_tomorrow: ["holnap"],
+        rec_after_tomorrow: ["holnapután"],
+        rec_before: []
     },
     ro: {
         title: "Sarcini",
@@ -1450,6 +1527,9 @@ var TEXTS = {
         days: {"one":"zi","few":"zile","other":"de zile"},
         repeat: "Repetare",
         repeat_shown: "{rule} (doar afișată)",
+        repeat_end: "Sfârșitul repetării",
+        repeat_until: "La o dată",
+        repeat_count: "Numărul de repetări",
         repeat_never: "Niciodată",
         repeat_DAILY: "Zilnic",
         repeat_WEEKLY: "Săptămânal",
@@ -1506,7 +1586,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ro",
         ordinal: "fr",
-        ordinal_forms: {"one":"primul","other":"al {n}-lea"}
+        ordinal_forms: {"one":"primul","other":"al {n}-lea"},
+        rec_today: ["azi","astăzi","astazi","diseară","diseara"],
+        rec_tomorrow: ["mâine","maine"],
+        rec_after_tomorrow: ["poimâine","poimaine"],
+        rec_before: ["la","de la","până la","pana la","pe"]
     },
     bg: {
         title: "Задачи",
@@ -1575,6 +1659,9 @@ var TEXTS = {
         days: {"one":"ден","other":"дни"},
         repeat: "Повторение",
         repeat_shown: "{rule} (само показано)",
+        repeat_end: "Край на повторението",
+        repeat_until: "До дата",
+        repeat_count: "Брой повторения",
         repeat_never: "Никога",
         repeat_DAILY: "Ежедневно",
         repeat_WEEKLY: "Ежеседмично",
@@ -1631,7 +1718,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y} г.",
         plural: "one",
         ordinal: "bg",
-        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","few":"{n}-ти","many":"{n}-ми","other":"{n}-и"}
+        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","few":"{n}-ти","many":"{n}-ми","other":"{n}-и"},
+        rec_today: ["днес","довечера"],
+        rec_tomorrow: ["утре"],
+        rec_after_tomorrow: ["вдругиден","други ден"],
+        rec_before: ["в","във","от","до","за"]
     },
     el: {
         title: "Εργασίες",
@@ -1700,6 +1791,9 @@ var TEXTS = {
         days: {"one":"ημέρα","other":"ημέρες"},
         repeat: "Επανάληψη",
         repeat_shown: "{rule} (μόνο προβολή)",
+        repeat_end: "Λήξη επανάληψης",
+        repeat_until: "Σε ημερομηνία",
+        repeat_count: "Αριθμός επαναλήψεων",
         repeat_never: "Ποτέ",
         repeat_DAILY: "Καθημερινά",
         repeat_WEEKLY: "Εβδομαδιαία",
@@ -1756,7 +1850,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}ος"}
+        ordinal_forms: {"other":"{n}ος"},
+        rec_today: ["σήμερα","σημερα","απόψε","αποψε"],
+        rec_tomorrow: ["αύριο","αυριο"],
+        rec_after_tomorrow: ["μεθαύριο","μεθαυριο"],
+        rec_before: ["στις","από τις","ως τις","έως τις"]
     },
     sv: {
         title: "Uppgifter",
@@ -1825,6 +1923,9 @@ var TEXTS = {
         days: {"one":"dag","other":"dagar"},
         repeat: "Upprepning",
         repeat_shown: "{rule} (visas bara)",
+        repeat_end: "Slut på upprepning",
+        repeat_until: "På ett datum",
+        repeat_count: "Antal upprepningar",
         repeat_never: "Aldrig",
         repeat_DAILY: "Varje dag",
         repeat_WEEKLY: "Varje vecka",
@@ -1881,7 +1982,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "sv",
-        ordinal_forms: {"one":"{n}:a","other":"{n}:e"}
+        ordinal_forms: {"one":"{n}:a","other":"{n}:e"},
+        rec_today: ["idag","i dag","ikväll","i kväll"],
+        rec_tomorrow: ["imorgon","i morgon","imorn","i morn"],
+        rec_after_tomorrow: ["i övermorgon","övermorgon"],
+        rec_before: ["kl.","kl","klockan","på","från","till"]
     },
     da: {
         title: "Opgaver",
@@ -1950,6 +2055,9 @@ var TEXTS = {
         days: {"one":"dag","other":"dage"},
         repeat: "Gentagelse",
         repeat_shown: "{rule} (kun vist)",
+        repeat_end: "Slut på gentagelse",
+        repeat_until: "På en dato",
+        repeat_count: "Antal gentagelser",
         repeat_never: "Aldrig",
         repeat_DAILY: "Dagligt",
         repeat_WEEKLY: "Ugentligt",
@@ -2006,7 +2114,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["i dag","idag","i aften"],
+        rec_tomorrow: ["i morgen","imorgen"],
+        rec_after_tomorrow: ["i overmorgen","overmorgen"],
+        rec_before: ["kl.","kl","klokken","på","fra","til"]
     },
     nb: {
         title: "Oppgaver",
@@ -2075,6 +2187,9 @@ var TEXTS = {
         days: {"one":"dag","other":"dager"},
         repeat: "Gjentakelse",
         repeat_shown: "{rule} (bare vist)",
+        repeat_end: "Slutt på gjentakelse",
+        repeat_until: "På en dato",
+        repeat_count: "Antall gjentakelser",
         repeat_never: "Aldri",
         repeat_DAILY: "Daglig",
         repeat_WEEKLY: "Ukentlig",
@@ -2131,7 +2246,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["i dag","idag","i kveld","ikveld"],
+        rec_tomorrow: ["i morgen","imorgen"],
+        rec_after_tomorrow: ["i overmorgen","overmorgen"],
+        rec_before: ["kl.","kl","klokka","klokken","på","fra","til"]
     },
     fi: {
         title: "Tehtävät",
@@ -2200,6 +2319,9 @@ var TEXTS = {
         days: {"one":"päivä","other":"päivää"},
         repeat: "Toisto",
         repeat_shown: "{rule} (vain näytetään)",
+        repeat_end: "Toiston loppu",
+        repeat_until: "Päivämääränä",
+        repeat_count: "Toistojen määrä",
         repeat_never: "Ei koskaan",
         repeat_DAILY: "Päivittäin",
         repeat_WEEKLY: "Viikoittain",
@@ -2256,7 +2378,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["tänään","tanaan","tänä iltana","illalla"],
+        rec_tomorrow: ["huomenna"],
+        rec_after_tomorrow: ["ylihuomenna"],
+        rec_before: ["klo","kello"]
     },
     et: {
         title: "Ülesanded",
@@ -2325,6 +2451,9 @@ var TEXTS = {
         days: {"one":"päev","other":"päeva"},
         repeat: "Kordus",
         repeat_shown: "{rule} (ainult kuvatud)",
+        repeat_end: "Korduse lõpp",
+        repeat_until: "Kuupäeval",
+        repeat_count: "Korduste arv",
         repeat_never: "Mitte kunagi",
         repeat_DAILY: "Iga päev",
         repeat_WEEKLY: "Iga nädal",
@@ -2381,7 +2510,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["täna","tana","täna õhtul"],
+        rec_tomorrow: ["homme"],
+        rec_after_tomorrow: ["ülehomme","ulehomme"],
+        rec_before: ["kell"]
     },
     lv: {
         title: "Uzdevumi",
@@ -2450,6 +2583,9 @@ var TEXTS = {
         days: {"zero":"dienas","one":"diena","other":"dienas"},
         repeat: "Atkārtošana",
         repeat_shown: "{rule} (tikai rādīts)",
+        repeat_end: "Atkārtošanas beigas",
+        repeat_until: "Noteiktā datumā",
+        repeat_count: "Atkārtojumu skaits",
         repeat_never: "Nekad",
         repeat_DAILY: "Katru dienu",
         repeat_WEEKLY: "Katru nedēļu",
@@ -2506,7 +2642,11 @@ var TEXTS = {
         fmt_month_title: "{y}. gada {month}",
         plural: "lv",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["šodien","sodien","šovakar","sovakar"],
+        rec_tomorrow: ["rīt","rit"],
+        rec_after_tomorrow: ["parīt","parit"],
+        rec_before: ["plkst.","plkst","no","līdz"]
     },
     lt: {
         title: "Užduotys",
@@ -2575,6 +2715,9 @@ var TEXTS = {
         days: {"one":"diena","few":"dienos","other":"dienų"},
         repeat: "Kartojimas",
         repeat_shown: "{rule} (tik rodoma)",
+        repeat_end: "Kartojimo pabaiga",
+        repeat_until: "Nurodytą dieną",
+        repeat_count: "Kartojimų skaičius",
         repeat_never: "Niekada",
         repeat_DAILY: "Kasdien",
         repeat_WEEKLY: "Kas savaitę",
@@ -2631,7 +2774,11 @@ var TEXTS = {
         fmt_month_title: "{y} m. {month}",
         plural: "lt",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}-asis"}
+        ordinal_forms: {"other":"{n}-asis"},
+        rec_today: ["šiandien","siandien","šįvakar","sivakar"],
+        rec_tomorrow: ["rytoj"],
+        rec_after_tomorrow: ["poryt"],
+        rec_before: ["nuo","iki"]
     },
     sl: {
         title: "Opravila",
@@ -2700,6 +2847,9 @@ var TEXTS = {
         days: {"one":"dan","two":"dneva","few":"dnevi","other":"dni"},
         repeat: "Ponavljanje",
         repeat_shown: "{rule} (samo prikazano)",
+        repeat_end: "Konec ponavljanja",
+        repeat_until: "Na datum",
+        repeat_count: "Število ponovitev",
         repeat_never: "Nikoli",
         repeat_DAILY: "Vsak dan",
         repeat_WEEKLY: "Vsak teden",
@@ -2756,7 +2906,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "sl",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["danes","nocoj","zvečer"],
+        rec_tomorrow: ["jutri"],
+        rec_after_tomorrow: ["pojutrišnjem","pojutrisnjem"],
+        rec_before: ["ob","od","do"]
     },
     hr: {
         title: "Zadaci",
@@ -2825,6 +2979,9 @@ var TEXTS = {
         days: {"one":"dan","few":"dana","other":"dana"},
         repeat: "Ponavljanje",
         repeat_shown: "{rule} (samo prikazano)",
+        repeat_end: "Kraj ponavljanja",
+        repeat_until: "Do datuma",
+        repeat_count: "Broj ponavljanja",
         repeat_never: "Nikad",
         repeat_DAILY: "Svaki dan",
         repeat_WEEKLY: "Svaki tjedan",
@@ -2881,7 +3038,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}.",
         plural: "hr",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["danas","večeras","veceras"],
+        rec_tomorrow: ["sutra"],
+        rec_after_tomorrow: ["prekosutra"],
+        rec_before: ["u","od","do"]
     },
     sr: {
         title: "Задаци",
@@ -2950,6 +3111,9 @@ var TEXTS = {
         days: {"one":"дан","few":"дана","other":"дана"},
         repeat: "Понављање",
         repeat_shown: "{rule} (само приказано)",
+        repeat_end: "Крај понављања",
+        repeat_until: "До датума",
+        repeat_count: "Број понављања",
         repeat_never: "Никад",
         repeat_DAILY: "Сваког дана",
         repeat_WEEKLY: "Сваке недеље",
@@ -3006,7 +3170,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}.",
         plural: "hr",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["данас","вечерас","danas","večeras","veceras"],
+        rec_tomorrow: ["сутра","sutra"],
+        rec_after_tomorrow: ["прекосутра","prekosutra"],
+        rec_before: ["у","од","до","u","od","do"]
     },
     bs: {
         title: "Zadaci",
@@ -3075,6 +3243,9 @@ var TEXTS = {
         days: {"one":"dan","few":"dana","other":"dana"},
         repeat: "Ponavljanje",
         repeat_shown: "{rule} (samo prikazano)",
+        repeat_end: "Kraj ponavljanja",
+        repeat_until: "Do datuma",
+        repeat_count: "Broj ponavljanja",
         repeat_never: "Nikad",
         repeat_DAILY: "Svaki dan",
         repeat_WEEKLY: "Svake sedmice",
@@ -3131,7 +3302,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}.",
         plural: "hr",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["danas","večeras","veceras"],
+        rec_tomorrow: ["sutra"],
+        rec_after_tomorrow: ["prekosutra"],
+        rec_before: ["u","od","do"]
     },
     mk: {
         title: "Задачи",
@@ -3200,6 +3375,9 @@ var TEXTS = {
         days: {"one":"ден","other":"дена"},
         repeat: "Повторување",
         repeat_shown: "{rule} (само прикажано)",
+        repeat_end: "Крај на повторувањето",
+        repeat_until: "На датум",
+        repeat_count: "Број на повторувања",
         repeat_never: "Никогаш",
         repeat_DAILY: "Секој ден",
         repeat_WEEKLY: "Секоја недела",
@@ -3256,7 +3434,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "mk",
         ordinal: "mk",
-        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","many":"{n}-ми","other":"{n}-ти"}
+        ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","many":"{n}-ми","other":"{n}-ти"},
+        rec_today: ["денес","вечерва"],
+        rec_tomorrow: ["утре"],
+        rec_after_tomorrow: ["задутре"],
+        rec_before: ["во","од","до","в"]
     },
     sq: {
         title: "Detyrat",
@@ -3325,6 +3507,9 @@ var TEXTS = {
         days: {"one":"ditë","other":"ditë"},
         repeat: "Përsëritja",
         repeat_shown: "{rule} (vetëm shfaqur)",
+        repeat_end: "Mbarimi i përsëritjes",
+        repeat_until: "Në një datë",
+        repeat_count: "Numri i përsëritjeve",
         repeat_never: "Asnjëherë",
         repeat_DAILY: "Çdo ditë",
         repeat_WEEKLY: "Çdo javë",
@@ -3381,7 +3566,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "sq",
-        ordinal_forms: {"one":"{n}-rë","many":"{n}-t","other":"{n}-të"}
+        ordinal_forms: {"one":"{n}-rë","many":"{n}-t","other":"{n}-të"},
+        rec_today: ["sot","sonte"],
+        rec_tomorrow: ["nesër","neser"],
+        rec_after_tomorrow: ["pasnesër","pasneser"],
+        rec_before: ["në","nga","deri në","deri"]
     },
     uk: {
         title: "Завдання",
@@ -3450,6 +3639,9 @@ var TEXTS = {
         days: {"one":"день","few":"дні","many":"днів"},
         repeat: "Повторення",
         repeat_shown: "{rule} (лише перегляд)",
+        repeat_end: "Кінець повторення",
+        repeat_until: "До дати",
+        repeat_count: "Кількість повторень",
         repeat_never: "Ніколи",
         repeat_DAILY: "Щодня",
         repeat_WEEKLY: "Щотижня",
@@ -3506,7 +3698,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ru",
         ordinal: "uk",
-        ordinal_forms: {"few":"{n}-й","other":"{n}-й"}
+        ordinal_forms: {"few":"{n}-й","other":"{n}-й"},
+        rec_today: ["сьогодні","сьогодні ввечері","увечері"],
+        rec_tomorrow: ["завтра"],
+        rec_after_tomorrow: ["післязавтра"],
+        rec_before: ["о","об","з","до","на"]
     },
     ru: {
         title: "Задачи",
@@ -3575,6 +3771,9 @@ var TEXTS = {
         days: {"one":"день","few":"дня","many":"дней"},
         repeat: "Повтор",
         repeat_shown: "{rule} (только просмотр)",
+        repeat_end: "Конец повтора",
+        repeat_until: "В указанную дату",
+        repeat_count: "Количество повторов",
         repeat_never: "Никогда",
         repeat_DAILY: "Ежедневно",
         repeat_WEEKLY: "Еженедельно",
@@ -3631,7 +3830,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ru",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}-й"}
+        ordinal_forms: {"other":"{n}-й"},
+        rec_today: ["сегодня","сегодня вечером"],
+        rec_tomorrow: ["завтра"],
+        rec_after_tomorrow: ["послезавтра"],
+        rec_before: ["в","во","с","до","к"]
     },
     be: {
         title: "Задачы",
@@ -3700,6 +3903,9 @@ var TEXTS = {
         days: {"one":"дзень","few":"дні","many":"дзён"},
         repeat: "Паўтор",
         repeat_shown: "{rule} (толькі прагляд)",
+        repeat_end: "Канец паўтору",
+        repeat_until: "Да даты",
+        repeat_count: "Колькасць паўтораў",
         repeat_never: "Ніколі",
         repeat_DAILY: "Штодня",
         repeat_WEEKLY: "Штотыдзень",
@@ -3756,7 +3962,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ru",
         ordinal: "be",
-        ordinal_forms: {"few":"{n}-і","other":"{n}-ы"}
+        ordinal_forms: {"few":"{n}-і","other":"{n}-ы"},
+        rec_today: ["сёння","сення","увечары"],
+        rec_tomorrow: ["заўтра","заутра"],
+        rec_after_tomorrow: ["паслязаўтра","паслязаутра"],
+        rec_before: ["у","ў","з","да","на"]
     },
     ca: {
         title: "Tasques",
@@ -3825,6 +4035,9 @@ var TEXTS = {
         days: {"one":"dia","other":"dies"},
         repeat: "Repetició",
         repeat_shown: "{rule} (només es mostra)",
+        repeat_end: "Final de la repetició",
+        repeat_until: "Fins a una data",
+        repeat_count: "Nombre de repeticions",
         repeat_never: "Mai",
         repeat_DAILY: "Cada dia",
         repeat_WEEKLY: "Cada setmana",
@@ -3881,7 +4094,11 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "ca",
-        ordinal_forms: {"one":"{n}r","two":"{n}n","few":"{n}t","other":"{n}è"}
+        ordinal_forms: {"one":"{n}r","two":"{n}n","few":"{n}t","other":"{n}è"},
+        rec_today: ["avui","aquesta nit","aquest vespre"],
+        rec_tomorrow: ["demà","dema"],
+        rec_after_tomorrow: ["demà passat","dema passat"],
+        rec_before: ["a les","a la","per a les","des de les","fins a les"]
     },
     gl: {
         title: "Tarefas",
@@ -3950,6 +4167,9 @@ var TEXTS = {
         days: {"one":"día","other":"días"},
         repeat: "Repetición",
         repeat_shown: "{rule} (só se mostra)",
+        repeat_end: "Fin da repetición",
+        repeat_until: "Nunha data",
+        repeat_count: "Número de repeticións",
         repeat_never: "Nunca",
         repeat_DAILY: "Cada día",
         repeat_WEEKLY: "Cada semana",
@@ -4006,7 +4226,11 @@ var TEXTS = {
         fmt_month_title: "{month} de {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}.º"}
+        ordinal_forms: {"other":"{n}.º"},
+        rec_today: ["hoxe","esta noite"],
+        rec_tomorrow: ["mañá","mana","maña"],
+        rec_after_tomorrow: ["pasadomañá","pasado mañá","pasado mana"],
+        rec_before: ["ás","á","desde as","ata as","para"]
     },
     tr: {
         title: "Görevler",
@@ -4075,6 +4299,9 @@ var TEXTS = {
         days: "gün",
         repeat: "Tekrar",
         repeat_shown: "{rule} (yalnızca gösteriliyor)",
+        repeat_end: "Tekrarın bitişi",
+        repeat_until: "Belirli bir tarihte",
+        repeat_count: "Tekrar sayısı",
         repeat_never: "Hiçbir zaman",
         repeat_DAILY: "Her gün",
         repeat_WEEKLY: "Her hafta",
@@ -4131,7 +4358,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "one",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}."}
+        ordinal_forms: {"other":"{n}."},
+        rec_today: ["bugün","bugun","bu akşam","bu aksam"],
+        rec_tomorrow: ["yarın","yarin"],
+        rec_after_tomorrow: ["öbür gün","obur gun","yarından sonra","yarindan sonra"],
+        rec_before: ["saat"]
     },
     ga: {
         title: "Tascanna",
@@ -4200,6 +4431,9 @@ var TEXTS = {
         days: "lá",
         repeat: "Athdhéanamh",
         repeat_shown: "{rule} (le taispeáint amháin)",
+        repeat_end: "Deireadh an athdhéanta",
+        repeat_until: "Ar dháta",
+        repeat_count: "Líon na n-athdhéanamh",
         repeat_never: "Riamh",
         repeat_DAILY: "Gach lá",
         repeat_WEEKLY: "Gach seachtain",
@@ -4256,7 +4490,11 @@ var TEXTS = {
         fmt_month_title: "{month} {y}",
         plural: "ga",
         ordinal: "none",
-        ordinal_forms: {"other":"{n}ú"}
+        ordinal_forms: {"other":"{n}ú"},
+        rec_today: ["inniu","anocht"],
+        rec_tomorrow: ["amárach","amarach"],
+        rec_after_tomorrow: ["arú amárach","aru amarach"],
+        rec_before: ["ag","ar","ó","go dtí"]
     }
 };
 // ── end of the generated texts ──
@@ -4659,8 +4897,30 @@ function dayForClock(minutes, now) {
     return isoDay(minutes > nowMinutes ? now : addDays(now, 1));
 }
 
-// The new item's fields: title, start, all_day, tz, reminders
-function buildFields(title, day, minutes, reminder, zone) {
+// The new item's fields: title, start, all_day, tz, reminders. With `more` (the form) also
+// what only the form has: end, rrule, notes
+function buildFields(title, day, minutes, reminder, zone, more) {
+    var fields = startFields(title, day, minutes, reminder, zone);
+    if (!more)
+        return fields;
+    fields.end = null;
+    if (day && more.endDay) {
+        // Never before the start
+        var end = endBeforeStart(day, minutes, more.endDay, more.endMinutes) ? { day: day, minutes: minutes }
+            : { day: more.endDay, minutes: more.endMinutes };
+        fields.end = minutes < 0 ? end.day : pointIso(end.day, Math.max(0, end.minutes));
+    }
+    fields.rrule = day && more.rrule ? ruleFrom(more.rrule, day) : null;
+    fields.notes = String(more.notes || "").trim();
+    return fields;
+}
+
+function pointIso(day, minutes) {
+    var date = parseDay(day);
+    return localIso(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60));
+}
+
+function startFields(title, day, minutes, reminder, zone) {
     var fields = { title: String(title).trim(), start: null, all_day: false, tz: zone || systemZone(), reminders: [] };
     if (!day)
         return fields;
@@ -4672,12 +4932,159 @@ function buildFields(title, day, minutes, reminder, zone) {
                 fields.reminders = [{ kind: "day", days_before: DAY_REMINDERS[i][1], at: "09:00" }];
         return fields;
     }
-    var date = parseDay(day);
-    fields.start = localIso(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60));
+    fields.start = pointIso(day, minutes);
     for (var j = 0; j < TIMED_REMINDERS.length; j++)
         if (TIMED_REMINDERS[j][0] === reminder && TIMED_REMINDERS[j][1] !== null)
             fields.reminders = [{ kind: "before", minutes: TIMED_REMINDERS[j][1] }];
     return fields;
+}
+
+// ── the day and time in the text, the same rules as android/…/logic/Recognize.kt ──
+//
+// Today, tomorrow and the day after tomorrow in the widget's language and in English
+// (shared/i18n/*.json → recognize), a time or a range of times in any language. No lookbehind
+// and no \p{L} here: Plasma's JavaScript is not the newest.
+
+function isLetterOrDigit(c) {
+    return c !== "" && (/[0-9]/.test(c) || c.toLowerCase() !== c.toUpperCase());
+}
+
+// Lower case letter by letter, so that places in it are places in the text ('İ' would become two)
+function lowered(text) {
+    return text.split("").map(function (c) {
+        var low = c.toLowerCase();
+        return low.length === 1 ? low : low.charAt(0);
+    }).join("");
+}
+
+function recognizeWords(lang, key) {
+    var all = t(lang, key).concat(t("en", key)).map(function (word) { return lowered(word); });
+    return all.filter(function (word, i) { return all.indexOf(word) === i; });
+}
+
+// What `pattern` finds where the character before is fine by `allowed`, as with a lookbehind
+function findTokens(low, pattern, allowed, make) {
+    var found = [];
+    var match;
+    pattern.lastIndex = 0;
+    while ((match = pattern.exec(low)) !== null) {
+        var from = match.index;
+        var to = from + match[0].length;
+        if (isLetterOrDigit(low.charAt(to)) && match[0].slice(-1) === ".")
+            to--;  // '9 a.m.' right before a letter: without the last dot
+        var token = allowed(low.charAt(from - 1)) ? make(match, low.charAt(to)) : null;
+        if (!token) {
+            pattern.lastIndex = from + 1;
+            continue;
+        }
+        token.from = from;
+        token.to = to;
+        found.push(token);
+    }
+    return found;
+}
+
+// {title, day, minutes, endDay, endMinutes}: day "" when nothing was recognised, minutes -1
+// without a time, endDay "" without an end. What was recognised is left out of the title.
+function recognize(text, now, lang) {
+    text = String(text);
+    var low = lowered(text);
+    var tokens = [];
+    var add = function (token) {
+        if (!tokens.some(function (other) { return other.from < token.to && token.from < other.to; }))
+            tokens.push(token);
+    };
+
+    // The words, the longest first: 'day after tomorrow' before 'tomorrow'
+    var words = [];
+    [["rec_today", 0], ["rec_tomorrow", 1], ["rec_after_tomorrow", 2]].forEach(function (kind) {
+        recognizeWords(lang, kind[0]).forEach(function (word) { words.push({ word: word, days: kind[1] }); });
+    });
+    words.sort(function (a, b) { return b.word.length - a.word.length || a.days - b.days; });
+    for (var i = 0; i < low.length; i++) {
+        if (i > 0 && isLetterOrDigit(low.charAt(i - 1)))
+            continue;
+        for (var j = 0; j < words.length; j++) {
+            var end = i + words[j].word.length;
+            if (low.substring(i, end) === words[j].word && !isLetterOrDigit(low.charAt(end))) {
+                add({ from: i, to: end, days: words[j].days });
+                i = end - 1;
+                break;
+            }
+        }
+    }
+
+    var notInNumber = function (c) { return !/[0-9.:]/.test(c); };
+    // '9am', '2:30 pm', '2.30 p.m.'
+    findTokens(low, /(1[0-2]|0?[1-9])(?:[.:]([0-5]\d))?\s?([ap])\.?m\.?/g, notInNumber, function (m, next) {
+        return isLetterOrDigit(next) ? null
+            : { minutes: (Number(m[1]) % 12 + (m[3] === "p" ? 12 : 0)) * 60 + Number(m[2] || 0) };
+    }).forEach(add);
+    // '13:30', '13.30'
+    findTokens(low, /([01]?\d|2[0-3])[.:]([0-5]\d)/g, notInNumber, function (m, next) {
+        return notInNumber(next) ? { minutes: Number(m[1]) * 60 + Number(m[2]) } : null;
+    }).forEach(add);
+    // '14h', '14 h', '14h30'
+    findTokens(low, /([01]?\d|2[0-3])\s?h([0-5]\d)?/g, function (c) { return notInNumber(c) && !isLetterOrDigit(c); }, function (m, next) {
+        return isLetterOrDigit(next) ? null : { minutes: Number(m[1]) * 60 + Number(m[2] || 0) };
+    }).forEach(add);
+    tokens.sort(function (a, b) { return a.from - b.from; });
+
+    // The first day word; the first time, and the end when a dash leads from it to the next one
+    var days = -1, minutes = -1, endMinutes = -1;
+    var used = [];
+    tokens.forEach(function (token, k) {
+        if (token.days !== undefined) {
+            if (days < 0) {
+                days = token.days;
+                used.push(token);
+            }
+            return;
+        }
+        if (minutes < 0) {
+            minutes = token.minutes;
+            used.push(token);
+            return;
+        }
+        var before = tokens[k - 1];
+        if (endMinutes < 0 && before === used[used.length - 1] && before.minutes !== undefined
+                && /^\s*[–—→-]\s*$/.test(low.substring(before.to, token.from))) {
+            endMinutes = token.minutes;
+            used.push({ from: before.to, to: token.from }, token);
+        }
+    });
+
+    var result = { title: withoutTokens(text, low, used, lang), day: "", minutes: minutes, endDay: "", endMinutes: endMinutes };
+    if (days >= 0)
+        result.day = isoDay(addDays(now, days));
+    else if (minutes >= 0)
+        result.day = dayForClock(minutes, now);
+    // An end before the start is the next morning (a night shift)
+    if (endMinutes >= 0)
+        result.endDay = endMinutes < minutes ? isoDay(addDays(parseDay(result.day), 1)) : result.day;
+    return result;
+}
+
+function withoutTokens(text, low, used, lang) {
+    var kept = text.split("");
+    var before = recognizeWords(lang, "rec_before").sort(function (a, b) { return b.length - a.length; });
+    var remove = function (from, to) {
+        for (var i = from; i < to; i++)
+            kept[i] = " ";
+    };
+    used.forEach(function (token) {
+        remove(token.from, token.to);
+        // 'v', 've', 'at', 'um', 'à'… right before what was recognised go with it
+        var left = low.substring(0, token.from).replace(/\s+$/, "");
+        if (left.length === token.from)
+            return;
+        for (var i = 0; i < before.length; i++) {
+            var from = left.length - before[i].length;
+            if (from >= 0 && left.substring(from) === before[i] && !(from > 0 && isLetterOrDigit(left.charAt(from - 1))))
+                return remove(from, left.length);
+        }
+    });
+    return kept.join("").replace(/\s+/g, " ").trim().replace(/^[-–—→,·:]+|[-–—→,·:]+$/g, "").trim();
 }
 
 // ── the local copy and the outbox ──────────────────────────────
@@ -4875,6 +5282,84 @@ function nextOccurrence(item) {
     return { start: shift(m.start), end: m.end ? shift(m.end) : null, rrule: rrule };
 }
 
+// The moments of an item (moments()) moved to start on another day, at the same time and as long as before
+function shiftedTo(m, day) {
+    var from = midnight(m.start);
+    var shift = function (date) {
+        var d = addDays(day, dayDiff(date, from));
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
+    };
+    return { allDay: m.allDay, start: shift(m.start), end: m.end ? shift(m.end) : null };
+}
+
+// The days a rule repeats on up to `last`: the start's first (always, as in iCalendar)
+function repeatDays(rule, start, last) {
+    var days = start <= last ? [start] : [];
+    for (var k = 0, misses = 0; days.length > 0 && misses < 5000 && k < 50000; k++) {
+        var next = periodDays(rule, start, k).filter(function (d) { return d > start; });
+        misses = next.length === 0 ? misses + 1 : 0;
+        for (var i = 0; i < next.length; i++) {
+            if (next[i] > last || (rule.until && next[i] > rule.until) || (rule.count !== null && days.length >= rule.count))
+                return days;
+            days.push(next[i]);
+        }
+    }
+    return days;
+}
+
+// ── the repeat in the form ─────────────────────────────────────
+
+// What the form shows for a rule: choice ("never", "DAILY", "WEEKLY", "MONTHLY", "YEARLY", "custom"),
+// freq, interval and weekdays (0 = Monday) of a custom one, and its end: until (a day), count, or neither
+function repeatForm(rrule) {
+    var form = { choice: rrule ? "custom" : "never", freq: "WEEKLY", interval: 1, weekdays: [], until: "", count: 0 };
+    var rule = parseRule(rrule);
+    if (!rule)
+        return form;
+    form.freq = rule.freq;
+    form.interval = rule.interval;
+    form.weekdays = rule.byDay.filter(function (b) { return b.nth === 0; }).map(function (b) { return b.wd; })
+        .sort(function (a, b) { return a - b; });
+    form.until = rule.until ? isoDay(rule.until) : "";
+    form.count = rule.count || 0;
+    var rest = ruleParts(rrule).filter(function (p) {
+        return p[0] !== "FREQ" && p[0] !== "WKST" && p[0] !== "UNTIL" && p[0] !== "COUNT" && !(p[0] === "INTERVAL" && p[1] === "1");
+    });
+    if (rest.length === 0)
+        form.choice = rule.freq;
+    return form;
+}
+
+function simpleRule(choice) {
+    return ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].indexOf(choice) >= 0 ? "FREQ=" + choice : null;
+}
+
+// Every `interval` days, weeks, months or years; weeks on the weekdays (0 = Monday)
+function customRule(freq, interval, weekdays) {
+    var days = freq === "WEEKLY" ? weekdays.slice().sort(function (a, b) { return a - b; }) : [];
+    return "FREQ=" + freq + (interval > 1 ? ";INTERVAL=" + interval : "")
+        + (days.length > 0 ? ";BYDAY=" + days.map(function (wd) { return DAY_CODES[wd]; }).join(",") : "");
+}
+
+// The rule ending on a day ("2026-11-30"), after `count` occurrences, or never ("" and 0);
+// the rest of it stays, also what the form doesn't know
+function withRuleEnd(rrule, until, count) {
+    if (!rrule)
+        return null;
+    var parts = ruleParts(rrule).filter(function (p) { return p[0] !== "UNTIL" && p[0] !== "COUNT"; });
+    if (until)
+        parts.push(["UNTIL", until.split("-").join("")]);
+    else if (count > 0)
+        parts.push(["COUNT", String(count)]);
+    return parts.map(function (p) { return p.join("="); }).join(";");
+}
+
+// The rule for an item that starts on `day`: it doesn't end before that
+function ruleFrom(rrule, day) {
+    var until = repeatForm(rrule).until;
+    return until !== "" && until < day ? withRuleEnd(rrule, day, 0) : rrule;
+}
+
 // What travels to the server: the item without the server's own counter
 function forServer(item) {
     var copy = {};
@@ -4892,8 +5377,9 @@ function applyLocal(cache, outbox, item, kind) {
 }
 
 // Grows when the local copy must be downloaded again in full, because older
-// versions left something out (before 2, the countdowns were dropped; before 3, the background calendars)
-var DATA_VERSION = 3;
+// versions left something out (before 2, the countdowns were dropped; before 3, the background
+// calendars; before 4, the ticked-off items)
+var DATA_VERSION = 4;
 
 // A copy as saved by any version, in today's shape
 function upgradeCache(cache) {
@@ -4954,21 +5440,13 @@ function mergeInto(target, incoming, outbox) {
     });
 }
 
-// The local copy keeps only what the widget shows: ticked-off and deleted records go
-// once they don't wait to be sent (one opened again elsewhere comes back with the sync)
-function dropClosed(target, outbox, closed) {
+// Deleted records go once they don't wait to be sent; ticked-off items stay, for the
+// history in the calendar
+function dropDeleted(target, outbox) {
     for (var id in target) {
-        if (closed(target[id]) && !outbox.some(function (waiting) { return waiting.id === id; }))
+        if (target[id].deleted_at && !outbox.some(function (waiting) { return waiting.id === id; }))
             delete target[id];
     }
-}
-
-function closedItem(item) {
-    return !!(item.done_at || item.deleted_at);
-}
-
-function closedCountdown(cd) {
-    return !!cd.deleted_at;
 }
 
 // Changes from GET /api/v1/sync into the local copy
@@ -4977,8 +5455,8 @@ function mergeChanges(cache, changes, outbox, countdownOutbox) {
     countdownOutbox = countdownOutbox || [];
     mergeInto(cache.items, changes.items, outbox);
     mergeInto(cache.countdowns, changes.countdowns, countdownOutbox);
-    dropClosed(cache.items, outbox, closedItem);
-    dropClosed(cache.countdowns, countdownOutbox, closedCountdown);
+    dropDeleted(cache.items, outbox);
+    dropDeleted(cache.countdowns, countdownOutbox);
     // The server's own: nothing waits to be sent
     mergeInto(cache.calendars, changes.calendars, []);
     cache.rev = changes.rev;
@@ -5131,14 +5609,29 @@ function deletedVersion(record, now) {
     return gone;
 }
 
-// What the edit window shows for an item: {title, day, minutes, reminder, notes, repeat}
+// Taking a change back: the item exactly as it was `before` it, later than what the change made
+// of it (`after`), so it wins on the server too
+function undoneVersion(before, after, now) {
+    var back = copyOf(before);
+    back.updated_at = stampAfter(after.updated_at, now);
+    return back;
+}
+
+// What the form shows for an item: {title, day, minutes, endDay, endMinutes, rrule, reminder, notes, repeat}.
+// day "": no date, minutes -1: all day, endDay "": no end.
+// keptMinutes, keptEndMinutes: the times to go back to when 'all day' is switched off again
 function itemForm(item, lang) {
-    var form = { title: item.title || "", day: "", minutes: -1, reminder: "none", notes: item.notes || "",
+    var form = { title: item.title || "", day: "", minutes: -1, endDay: "", endMinutes: -1, keptMinutes: -1, keptEndMinutes: -1,
+                 rrule: item.rrule || "", reminder: "none", notes: item.notes || "",
                  repeat: t(lang, "repeat_shown", { rule: repeatLabel(item.rrule, lang) }) };
     var m = moments(item);
     if (m) {
         form.day = isoDay(m.start);
         form.minutes = m.allDay ? -1 : m.start.getHours() * 60 + m.start.getMinutes();
+        if (m.end && (m.allDay ? m.end >= m.start : m.end > m.start)) {
+            form.endDay = isoDay(m.end);
+            form.endMinutes = m.allDay ? -1 : m.end.getHours() * 60 + m.end.getMinutes();
+        }
     }
     var first = firstKnownReminder(item.reminders || [], form.minutes >= 0);
     if (first)
@@ -5146,6 +5639,77 @@ function itemForm(item, lang) {
     else if ((item.reminders || []).length > 0)
         form.reminder = "other";
     return form;
+}
+
+function formWith(form, changes) {
+    var next = copyOf(form);
+    for (var key in changes)
+        next[key] = changes[key];
+    return next;
+}
+
+function endBeforeStart(day, minutes, endDay, endMinutes) {
+    return endDay < day || (endDay === day && minutes >= 0 && endMinutes < minutes);
+}
+
+// The end when the start moves to another day and time: as long after it as before.
+// {endDay, endMinutes}; between all day and a time only the days are kept, and the end is an hour later
+function movedEnd(day, minutes, endDay, endMinutes, newDay, newMinutes) {
+    if (!day || !endDay || !newDay)
+        return { endDay: "", endMinutes: -1 };
+    var days = Math.max(0, dayDiff(parseDay(endDay), parseDay(day)));
+    if (newMinutes < 0)
+        return { endDay: isoDay(addDays(parseDay(newDay), days)), endMinutes: -1 };
+    var length = minutes < 0 ? days * 1440 + 60 : Math.max(0, dayDiff(parseDay(endDay), parseDay(day)) * 1440 + endMinutes - minutes);
+    return pointAfter(newDay, newMinutes + length);
+}
+
+function pointAfter(day, minutes) {
+    return { endDay: isoDay(addDays(parseDay(day), Math.floor(minutes / 1440))), endMinutes: minutes % 1440 };
+}
+
+// The form with another start (day "": no date, minutes -1: all day): the end moves along,
+// a reminder of the other kind goes and the repeat doesn't end before the start
+function formWithStart(form, day, minutes) {
+    if (!day)
+        minutes = -1;
+    var next = formWith(form, movedEnd(form.day, form.minutes, form.endDay, form.endMinutes, day, minutes));
+    next.day = day;
+    next.minutes = minutes;
+    if (!day || ((minutes >= 0) !== (form.minutes >= 0) && !validReminder(form.reminder, minutes >= 0)))
+        next.reminder = "none";
+    next.rrule = day && form.rrule ? ruleFrom(form.rrule, day) : "";
+    return next;
+}
+
+// 'All day' switched on or off; off again gives the times it had, else the next full hour
+function formWithAllDay(form, allDay, now) {
+    if (allDay === form.minutes < 0)
+        return form;
+    if (allDay)
+        return formWith(formWithStart(form, form.day, -1), { keptMinutes: form.minutes, keptEndMinutes: form.endMinutes });
+    var minutes = form.keptMinutes >= 0 ? form.keptMinutes : (now.getHours() + 1) % 24 * 60;
+    var day = form.day || dayForClock(minutes, now);
+    var next = formWithStart(form, day, minutes);
+    if (form.endDay && form.keptEndMinutes >= 0 && !endBeforeStart(day, minutes, form.endDay, form.keptEndMinutes)) {
+        next.endDay = form.endDay;
+        next.endMinutes = form.keptEndMinutes;
+    }
+    return next;
+}
+
+// The end added (an hour after the start, or the same day) or taken away
+function formWithEnd(form, on) {
+    if (!on || !form.day)
+        return formWith(form, { endDay: "", endMinutes: -1 });
+    return formWith(form, form.minutes < 0 ? { endDay: form.day, endMinutes: -1 } : pointAfter(form.day, form.minutes + 60));
+}
+
+// Why the form can't be saved yet: "title", "end" (before the start) or ""
+function formProblem(form) {
+    if (String(form.title).trim() === "")
+        return "title";
+    return form.day && form.endDay && endBeforeStart(form.day, form.minutes, form.endDay, form.endMinutes) ? "end" : "";
 }
 
 // The reminder the window can show and change: the first one matching a choice in its menu
@@ -5175,27 +5739,29 @@ function repeatLabel(rrule, lang) {
     return rule.interval > 1 ? t(lang, "repeat_every_" + rule.freq, { n: rule.interval }) : t(lang, "repeat_" + rule.freq);
 }
 
-// The item saved from the edit window. Everything the window doesn't show stays
-// as it was (created_at, rrule, tz, the other reminders from TickTick).
+// The item saved from the form. Everything the form doesn't show stays as it was (created_at,
+// tz, the other reminders from TickTick). A form without the end or the repeat (undefined)
+// leaves them: the end then moves along with the start.
 function editedItem(item, form, now) {
     var edited = copyOf(item);
     var before = moments(item);
-    var built = buildFields(form.title, form.day, form.minutes, form.reminder === "other" ? "none" : form.reminder, item.tz);
+    var was = itemForm(item, "en");
+    var end = form;
+    if (form.endDay === undefined)
+        end = (was.minutes < 0) === (form.minutes < 0)
+            ? movedEnd(was.day, was.minutes, was.endDay, was.endMinutes, form.day, form.minutes) : { endDay: "", endMinutes: -1 };
+    var built = buildFields(form.title, form.day, form.minutes, form.reminder === "other" ? "none" : form.reminder, item.tz,
+        { endDay: end.endDay, endMinutes: end.endMinutes, rrule: form.rrule === undefined ? item.rrule : form.rrule, notes: form.notes });
     edited.title = built.title;
-    edited.notes = String(form.notes || "");
-    var sameMoment = before && built.start !== null && before.allDay === built.all_day
-        && (built.all_day ? item.start === built.start : new Date(item.start).getTime() === new Date(built.start).getTime());
-    if (!sameMoment) {
+    edited.notes = built.notes;
+    edited.rrule = built.rrule;
+    // A moment that didn't change keeps the way it was written (another zone's offset, seconds)
+    if (!before || form.day !== was.day || form.minutes !== was.minutes) {
         edited.start = built.start;
         edited.all_day = built.all_day;
-        edited.end = null;
-        if (before && before.end && built.start !== null && before.allDay === built.all_day) {
-            // The same length as before
-            if (built.all_day)
-                edited.end = isoDay(addDays(parseDay(built.start), dayDiff(before.end, before.start)));
-            else
-                edited.end = localIso(new Date(new Date(built.start).getTime() + (before.end - before.start)));
-        }
+        edited.end = built.end;
+    } else if (end.endDay !== was.endDay || end.endMinutes !== was.endMinutes) {
+        edited.end = built.end;
     }
     // Reminders: only the one the window shows is replaced
     var hadTime = before ? !before.allDay : false;
@@ -5498,6 +6064,156 @@ function monthDays(year, month) {
         days.push({ day: isoDay(date), number: date.getDate(), inMonth: date.getMonth() === month - 1 });
     }
     return days;
+}
+
+// The items (open, or ticked off for the history) and the events of the shown calendars that
+// touch the days from `from` to `to` (dates), each occurrence of a repeating item on its own:
+// [{item, m, stripe, place, repeating}]
+function occurrencesBetween(items, calendars, events, from, to, lang) {
+    var found = [];
+    // A cheap look at the texts first: a day around, as they may be in another time zone
+    var early = isoDay(addDays(from, -1)), late = isoDay(addDays(to, 1));
+    var within = function (record) {
+        var start = record.start.substring(0, 10);
+        var end = record.end ? record.end.substring(0, 10) : start;
+        return start <= late && (end < start ? start : end) >= early;
+    };
+    var touches = function (m) {
+        return midnight(m.start) <= to && lastDay(m) >= from;
+    };
+    for (var id in items) {
+        var item = items[id];
+        if (!item.start || item.deleted_at)
+            continue;
+        var rule = item.done_at || !item.rrule ? null : parseRule(item.rrule);
+        if (!rule && !within(item))
+            continue;
+        var m = moments(item);
+        if (!rule) {
+            if (touches(m))
+                found.push({ item: item, m: m, stripe: "", place: 0, repeating: false });
+            continue;
+        }
+        repeatDays(rule, midnight(m.start), to).map(function (day) { return shiftedTo(m, day); }).filter(touches)
+            .forEach(function (at) { found.push({ item: item, m: at, stripe: "", place: 0, repeating: true }); });
+    }
+    shownCalendars(calendars).forEach(function (calendar) {
+        (events[calendar.id] ? events[calendar.id].events || [] : []).forEach(function (event) {
+            if (!event.start || !within(event))
+                return;
+            var item = eventItem(calendar.id, event, lang);
+            var m = moments(item);
+            if (touches(m))
+                found.push({ item: item, m: m, stripe: calendar.color || "#8F889B", place: calendar.position || 0, repeating: false });
+        });
+    });
+    return found;
+}
+
+// The last day of the moments; an end before the start counts as none
+function lastDay(m) {
+    return midnight(m.end && m.end > m.start ? m.end : m.start);
+}
+
+function isDim(o, now) {
+    return o.stripe !== "" ? endsAt(o.m) <= now : !!o.item.done_at;
+}
+
+function compared(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
+// What is on each day from `from` to `to` ("2026-11-24"), as daysWith in android/…/logic/Calendar.kt:
+// {"2026-11-24": [{itemId, title, time, until, allDay, part, occurrence, done, dim, stripe}]}
+// part: "whole", or "first", "middle", "last" of an item over more days; occurrence: the day of
+// a repeating item's occurrence, else ""; dim: ticked off, or an event that is over
+function daysWith(items, calendars, events, from, to, now, lang) {
+    var first = parseDay(from), last = parseDay(to);
+    var days = {};
+    occurrencesBetween(items, calendars, events, first, last, lang).forEach(function (o) {
+        var m = o.m;
+        var starts = midnight(m.start), ends = lastDay(m);
+        var single = ends - starts === 0;
+        for (var day = starts < first ? first : starts; day <= ends && day <= last; day = addDays(day, 1)) {
+            var part = single ? "whole" : day - starts === 0 ? "first" : day - ends === 0 ? "last" : "middle";
+            var key = isoDay(day);
+            (days[key] = days[key] || []).push({ order: o, entry: {
+                itemId: o.item.id,
+                title: o.item.title,
+                time: m.allDay ? t(lang, "all_day") : part === "whole" ? clockOf(m.start)
+                    : part === "first" ? clockOf(m.start) + " →" : part === "last" ? "→ " + clockOf(m.end) : "→",
+                until: !m.allDay && single && m.end && m.end > m.start ? clockOf(m.end) : "",
+                allDay: m.allDay,
+                part: part,
+                occurrence: o.repeating ? isoDay(starts) : "",
+                done: !!o.item.done_at,
+                dim: isDim(o, now),
+                stripe: o.stripe
+            } });
+        }
+    });
+    var untimed = function (e) { return e.allDay || e.part === "middle" ? 0 : 1; };
+    for (var key in days)
+        days[key] = days[key].sort(function (a, b) {
+            return untimed(a.entry) - untimed(b.entry) || a.order.m.start - b.order.m.start || a.order.place - b.order.place
+                || compared(a.entry.title.toLowerCase(), b.entry.title.toLowerCase());
+        }).map(function (e) { return e.entry; });
+    return days;
+}
+
+// The bars of the week from `monday`, each in the lowest free row (lane): the user's own items first,
+// then the calendars in the user's order, then longer ones before shorter. from, to: 0 = Monday;
+// openLeft, openRight: it goes on before or after this week
+function weekBars(items, calendars, events, monday, now, lang) {
+    var first = parseDay(monday), last = addDays(first, 6);
+    var bars = occurrencesBetween(items, calendars, events, first, last, lang).map(function (o) {
+        var starts = midnight(o.m.start), ends = lastDay(o.m);
+        return { o: o, from: Math.max(0, dayDiff(starts, first)), to: Math.min(6, dayDiff(ends, first)),
+                 openLeft: starts < first, openRight: ends > last };
+    });
+    bars.sort(function (a, b) {
+        return (a.o.stripe !== "" ? 1 : 0) - (b.o.stripe !== "" ? 1 : 0) || a.o.place - b.o.place
+            || (b.to - b.from) - (a.to - a.from) || a.from - b.from
+            || (a.o.m.allDay ? 0 : 1) - (b.o.m.allDay ? 0 : 1) || a.o.m.start - b.o.m.start
+            || compared(a.o.item.title.toLowerCase(), b.o.item.title.toLowerCase());
+    });
+    var taken = [];
+    return bars.map(function (bar) {
+        var lane = 0;
+        var isFree = function (row) {
+            for (var c = bar.from; c <= bar.to; c++)
+                if (row[c])
+                    return false;
+            return true;
+        };
+        while (taken[lane] && !isFree(taken[lane]))
+            lane++;
+        taken[lane] = taken[lane] || [];
+        for (var c = bar.from; c <= bar.to; c++)
+            taken[lane][c] = true;
+        return { itemId: bar.o.item.id, title: bar.o.item.title, from: bar.from, to: bar.to, lane: lane,
+                 openLeft: bar.openLeft, openRight: bar.openRight, done: !!bar.o.item.done_at, dim: isDim(bar.o, now),
+                 stripe: bar.o.stripe };
+    });
+}
+
+// What of a week's bars fits in `rows` rows: {shown, more: [{count, own}] for each day}. A day with
+// more than that has '+N' in the last row, so a bar there that touches such a day is hidden on all
+// its days and counted on each of them. own: some of the hidden are the user's own
+function fitWeek(bars, rows) {
+    var over = [0, 1, 2, 3, 4, 5, 6].map(function (day) {
+        return bars.some(function (b) { return b.lane >= rows && b.from <= day && day <= b.to; });
+    });
+    var hides = function (b) {
+        return b.lane >= rows || (b.lane === rows - 1 && over.slice(b.from, b.to + 1).indexOf(true) >= 0);
+    };
+    return {
+        shown: bars.filter(function (b) { return !hides(b); }),
+        more: over.map(function (_, day) {
+            var here = bars.filter(function (b) { return hides(b) && b.from <= day && day <= b.to; });
+            return { count: here.length, own: here.some(function (b) { return b.stripe === ""; }) };
+        })
+    };
 }
 
 function monthTitle(year, month, lang) {

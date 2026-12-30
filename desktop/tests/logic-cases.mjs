@@ -222,6 +222,93 @@ function cases() {
 
     add("deletedVersion", ITEMS.b, NOW);
 
+    // The whole form: an end over days, the repeat and its end
+    const whole = (extra) => ({ title: "Schůzka", day: "2026-11-24", minutes: 14 * 60, endDay: "2026-11-24", endMinutes: 15 * 60 + 30,
+        keptMinutes: -1, keptEndMinutes: -1, rrule: "FREQ=WEEKLY", reminder: "15", notes: "staré", ...extra });
+    for (const form of [whole({}), whole({ endDay: "2026-11-26", endMinutes: 60 }), whole({ endDay: "", endMinutes: -1 }),
+        whole({ endMinutes: 13 * 60 }), whole({ endDay: "2026-11-23" }), whole({ rrule: "" }), whole({ rrule: "FREQ=HOURLY" }),
+        whole({ rrule: "FREQ=DAILY;UNTIL=20261120" }), whole({ rrule: "FREQ=DAILY;COUNT=4", notes: " nové " }),
+        whole({ minutes: -1, endDay: "2026-11-25", endMinutes: -1, reminder: "day1" }), whole({ title: "Jiný název" })]) {
+        add("editedItem", timed, form, NOW);
+        add("editedItem", allDay, form, NOW);
+        add("buildFields", form.title, form.day, form.minutes, form.reminder, "Europe/Prague", form);
+        add("formProblem", form);
+        for (const [day, minutes] of [["2026-11-24", 23 * 60], ["2026-12-01", 14 * 60], ["2026-11-20", -1], ["", -1]])
+            add("formWithStart", form, day, minutes);
+        add("formWithAllDay", form, true, NOW);
+        add("formWithAllDay", form, false, NOW);
+        add("formWithEnd", form, true);
+        add("formWithEnd", form, false);
+    }
+    add("formWithAllDay", whole({ minutes: -1, endDay: "2026-11-25", endMinutes: -1, keptMinutes: 600, keptEndMinutes: 660 }), false, NOW);
+    add("formWithAllDay", whole({ minutes: -1, endMinutes: -1, keptMinutes: 600, keptEndMinutes: 540 }), false, NOW);
+    add("formWithAllDay", whole({ day: "", minutes: -1, endDay: "", endMinutes: -1 }), false, EVENING);
+    add("formWithEnd", whole({ minutes: 23 * 60 + 30, endDay: "" }), true);
+    add("formWithEnd", whole({ day: "", minutes: -1, endDay: "" }), true);
+    add("formProblem", whole({ title: "  " }));
+    add("formProblem", whole({ minutes: -1, endDay: "2026-11-24", endMinutes: -1 }));
+    // An unchanged moment keeps the way it was written
+    add("editedItem", item("t6", "Z Londýna", "2026-11-24T13:00:30Z", { end: "2026-11-24T14:00:30Z", rrule: "FREQ=WEEKLY;UNTIL=20261231T225959Z" }),
+        whole({ endMinutes: 15 * 60, rrule: "FREQ=WEEKLY;UNTIL=20261231T225959Z", title: "Přejmenovaná" }), NOW);
+    for (const args of [["2026-11-24", 600, "2026-11-24", 660, "2026-11-25", 1410], ["2026-11-24", -1, "2026-11-26", -1, "2026-12-01", -1],
+        ["2026-11-24", 600, "2026-11-26", 60, "2026-12-01", 0], ["2026-11-24", 600, "2026-11-24", 540, "2026-11-24", 660],
+        ["2026-11-24", -1, "2026-11-25", -1, "2026-11-24", 540], ["2026-11-24", 540, "2026-11-25", 600, "2026-11-28", -1],
+        ["2026-10-24", 600, "2026-10-24", 660, "2026-10-25", 600]])
+        add("movedEnd", ...args);
+
+    // The repeat and its end
+    for (const rule of [...RULES, "FREQ=WEEKLY;INTERVAL=1;WKST=MO", "FREQ=WEEKLY;INTERVAL=2;BYDAY=WE,MO;COUNT=5", "FREQ=MONTHLY;UNTIL=20270101"]) {
+        add("repeatForm", rule || null);
+        for (const [until, count] of [["2026-12-31", 0], ["", 10], ["", 0]])
+            add("withRuleEnd", rule || null, until, count);
+    }
+    add("customRule", "WEEKLY", 2, [4, 0]);
+    add("customRule", "WEEKLY", 1, []);
+    add("customRule", "MONTHLY", 3, [1]);
+
+    // The day and time in the text
+    for (const text of ["Konzultace – projekt zítra v 13:30", "Úklid dnes", "Výlet pozítří 8:00", "Trip the day after tomorrow",
+        "Dentist tomorrow at 9am", "Schůzka 14:00–15:30", "Směna zítra 22:00 - 6:00", "Réunion 14h30", "Porada ve středu 14h",
+        "Vstát 7:00", "Oběd 12:00", "Oběd 12:01", "Call 2.30 p.m. dnes", "Call 9 a.m.", "Zavolat zítra a pozítří", "Od 14:00 → 15:00 zítra",
+        "Kurz 9am–11am", "Kurz 14h-16h", "Tři časy 9:00 10:00 – 11:00", "ZÍTRA 9:00 úklid", "dnes", "14:00", "  Dvě   mezery  zítra ",
+        "Zkouška zítra v 13.30, B005",
+        // What isn't a date or a time stays
+        "Koupit 3 rohlíky", "Odevzdat úkol do pátku", "Prázdniny 27.–31. 12.", "Exam Jan 8", "Zavolat po obědě", "Konzultace – projekt",
+        "Verze 1.10.2", "Skóre 113:30", "Pozítřek", "zítřejší úkol", "Koupit 2 hrníčky", "Poměr 25:10", "Vlak 14h305", "Model 3pmx", "", "   "]) {
+        add("recognize", text, NOW, "cs");
+    }
+    for (const [text, lang] of [["Treffen morgen um 14h", "de"], ["Treffen übermorgen 9:00", "de"], ["İş yarın 9:00", "tr"], ["İİİ yarın", "tr"],
+        ["Réunion après-demain à 14h30", "fr"], ["Συνάντηση αύριο στις 13:30", "el"], ["Встреча завтра в 13:30", "ru"],
+        ["Meeting zítra", "en"], ["Meeting 9:00 tomorrow", "en"]])
+        add("recognize", text, NOW, lang);
+
+    // Taking a change back
+    add("undoneVersion", ITEMS.b, { ...ITEMS.b, done_at: "2026-11-24T11:00:00Z", updated_at: "2026-11-24T11:00:00Z" }, NOW);
+    add("undoneVersion", repeating[0], { ...repeating[0], start: "2026-11-25T08:00:00+01:00", updated_at: "2026-11-24T10:00:00Z" }, NOW);
+
+    // The calendar
+    const month = { ...ITEMS,
+        r1: item("r1", "Týdně", "2026-11-04", { all_day: true, rrule: "FREQ=WEEKLY" }),
+        r2: item("r2", "Denně s koncem", "2026-11-24T07:00:00+01:00", { end: "2026-11-24T08:00:00+01:00", rrule: "FREQ=DAILY;COUNT=4" }),
+        r3: item("r3", "Přes půlnoc", "2026-11-20T22:00:00+01:00", { end: "2026-11-21T06:00:00+01:00", rrule: "FREQ=WEEKLY;UNTIL=20261204" }),
+        r4: item("r4", "Hotová řada", "2026-11-25", { all_day: true, rrule: "FREQ=DAILY", done_at: "2026-11-25T10:00:00Z" }),
+        r5: item("r5", "Konec před začátkem", "2026-11-26T10:00:00+01:00", { end: "2026-11-25T10:00:00+01:00" }),
+        r6: item("r6", "Po konci", "2026-11-27", { all_day: true, rrule: "FREQ=DAILY;UNTIL=20261101" }),
+        r7: item("r7", "Smazaná", "2026-11-26", { all_day: true, deleted_at: "2026-11-25T10:00:00Z" }),
+        z1: item("z1", "Jiná zóna", "2026-11-22T23:30:00-05:00", { tz: "America/New_York" }),
+        z2: item("z2", "Do půlnoci", "2026-11-24T20:00:00+01:00", { end: "2026-11-25T00:00:00+01:00" })
+    };
+    add("daysWith", month, CALENDARS, EVENTS, "2026-10-26", "2026-12-06", NOW, "cs");
+    add("daysWith", month, CALENDARS, EVENTS, "2026-11-24", "2026-11-24", NOW, "cs");
+    add("daysWith", {}, {}, {}, "2026-11-24", "2026-11-24", NOW, "cs");
+    const L = loadLogic();
+    for (const monday of ["2026-10-26", "2026-11-16", "2026-11-23", "2026-11-30"]) {
+        add("weekBars", month, CALENDARS, EVENTS, monday, NOW, "cs");
+        const bars = JSON.parse(JSON.stringify(L.weekBars(month, CALENDARS, EVENTS, monday, new Date(NOW.$date), "cs")));
+        for (const rows of [1, 3, 5, 20])
+            add("fitWeek", bars, rows);
+    }
+
     // A restored server (new data_id) or an older database (rev back): everything again
     add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 41, data_id: "aaaa" });
     add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 52, data_id: "bbbb" });
@@ -229,22 +316,22 @@ function cases() {
     add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 12, data_id: "aaaa" });
     add("mustRestart", { rev: 40, data_id: "aaaa" }, 40, { rev: 12 });
     add("mustRestart", { rev: 40, data_id: "aaaa" }, 0, { rev: 52, data_id: "bbbb" });
-    add("mergeChanges", { rev: 40, data: 3, items: {}, countdowns: {}, calendars: {}, data_id: "aaaa" }, { rev: 52, data_id: "bbbb", items: [], countdowns: [], calendars: [] }, [], []);
+    add("mergeChanges", { rev: 40, data: 4, items: {}, countdowns: {}, calendars: {}, data_id: "aaaa" }, { rev: 52, data_id: "bbbb", items: [], countdowns: [], calendars: [] }, [], []);
 
     // The local copy keeps only open records; one ticked off or deleted goes unless it waits to be sent
     const openOne = item("o1", "Otevřená", "2026-11-25T10:00:00+01:00");
     const doneOne = item("d1", "Hotová", "2026-11-23T10:00:00+01:00", { done_at: "2026-11-23T12:00:00Z" });
     const goneOne = item("g1", "Smazaná", "2026-11-23T10:00:00+01:00", { deleted_at: "2026-11-23T12:00:00Z" });
     const waitingDone = item("w1", "Čeká", "2026-11-23T10:00:00+01:00", { done_at: "2026-11-24T10:00:00Z" });
-    add("mergeChanges", { rev: 5, data: 3, data_id: "aaaa", items: { o1: openOne, g1: goneOne, w1: waitingDone }, countdowns: { c9: { id: "c9", name: "Pryč", date: "2026-01-01", deleted_at: "2026-11-01T10:00:00Z" } }, calendars: {} },
+    add("mergeChanges", { rev: 5, data: 4, data_id: "aaaa", items: { o1: openOne, g1: goneOne, w1: waitingDone }, countdowns: { c9: { id: "c9", name: "Pryč", date: "2026-01-01", deleted_at: "2026-11-01T10:00:00Z" } }, calendars: {} },
         { rev: 8, data_id: "aaaa", items: [doneOne], countdowns: [{ id: "c1", name: "Jana", date: "2006-01-06", year_known: true, kind: "birthday", deleted_at: null }], calendars: [] }, [waitingDone], []);
-    add("upgradeCache", { rev: 4, data: 3, data_id: "aaaa", items: {}, countdowns: {}, calendars: {} });
+    add("upgradeCache", { rev: 4, data: 4, data_id: "aaaa", items: {}, countdowns: {}, calendars: {} });
     // Whether a download brings anything to save
-    add("brings", { rev: 5, data: 3, data_id: "aaaa" }, { rev: 5, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
-    add("brings", { rev: 5, data: 3, data_id: "aaaa" }, { rev: 6, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
-    add("brings", { rev: 5, data: 3, data_id: "aaaa" }, { rev: 5, data_id: "aaaa", items: [openOne], countdowns: [], calendars: [] });
-    add("brings", { rev: 5, data: 2 }, { rev: 5, items: [], countdowns: [], calendars: [] });
-    add("brings", { rev: 5, data: 3 }, { rev: 5, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 4, data_id: "aaaa" }, { rev: 5, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 4, data_id: "aaaa" }, { rev: 6, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 4, data_id: "aaaa" }, { rev: 5, data_id: "aaaa", items: [openOne], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 3 }, { rev: 5, items: [], countdowns: [], calendars: [] });
+    add("brings", { rev: 5, data: 4 }, { rev: 5, data_id: "aaaa", items: [], countdowns: [], calendars: [] });
 
     // A second change within the same second still gets a later stamp
     const justNow = item("s1", "Právě změněno", "2026-11-24T14:00:00+01:00", { updated_at: "2026-11-24T11:00:00Z" });
@@ -264,14 +351,14 @@ function cases() {
     // The local copy and the outbox
     add("upgradeCache", null);
     add("upgradeCache", { rev: 7, items: { a: ITEMS.a } });
+    add("sinceOf", { rev: 7, data: 4 });
     add("sinceOf", { rev: 7, data: 3 });
-    add("sinceOf", { rev: 7, data: 2 });
     add("sinceOf", { rev: 7 });
     add("uploadBody", [{ id: "a" }], undefined);
     add("afterSent", [{ id: "a", updated_at: "1" }, { id: "b", updated_at: "2" }, { id: "c", updated_at: "3" }],
         [{ id: "a", updated_at: "1" }, { id: "b", updated_at: "1" }]);
     add("restart", [{ id: "a", title: "A" }], [{ id: "x", name: "X" }]);
-    add("mergeChanges", { rev: 4, items: { a: ITEMS.a, b: ITEMS.b }, countdowns: {}, calendars: {}, data: 2 },
+    add("mergeChanges", { rev: 4, items: { a: ITEMS.a, b: ITEMS.b }, countdowns: {}, calendars: {}, data: 3 },
         { rev: 9, items: [{ id: "a", title: "ze serveru" }, { id: "n", title: "nová" }], countdowns: [{ id: "x1", name: "J" }],
           calendars: [{ id: "cal1", name: "Rozvrh" }] },
         [{ id: "a", title: "místní" }], []);

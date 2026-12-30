@@ -10,7 +10,7 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 Každá etapa = jedna větev a jeden PR.
 
-### Společné pro etapy AB–AF: widgety na počítači
+### Společné pro etapy AC–AF: widgety na počítači
 
 Schválený návrh: [design/desktop/widgety.html](design/desktop/widgety.html) (Plasma), [design/android/viditelnost-a-prejizdeni.html](design/android/viditelnost-a-prejizdeni.html) (telefon). Pořadí etap dodržet.
 
@@ -21,17 +21,6 @@ Schválený návrh: [design/desktop/widgety.html](design/desktop/widgety.html) (
 - Úkoly fungují i bez připojení (fronta změn jako dnes). Podkladové kalendáře se mění jen s připojením, jinak se zobrazí `needsServer`.
 - Vše musí jít ovládat klávesnicí (Tab, Enter, Esc zavře jen nejvyšší panel), prvky mají popisky pro čtečky, texty se vejdou i v `de`, `el`, `fi` v nejmenší velikosti widgetu.
 - Zkoušet lokálně ve skutečném prostředí. Co na počítači není k dispozici, ověřit testem v CI a v PR to výslovně uvést.
-
-### AB · Společná pravidla: konec, opakování, datum z textu, vrácení, historie
-
-Cíl: připravit pravidla pro další etapy. Ve widgetech se vzhled ještě nemění.
-
-1. **Položka**: `itemForm`, `editedItem`, `newItem` a `buildFields` umí začátek, konec (i přes více dní), celý den, opakování, připomínku a poznámku. Posun začátku posune i konec, délka zůstane; konec nikdy není před začátkem. Další připomínky (z importu) a neznámá pravidla opakování se úpravou jiných polí neztratí.
-2. **Opakování** jako v `Repeat.kt`: nikdy, každý den, týden (dny v týdnu), měsíc, rok, vlastní interval. Nově **konec opakování**: nikdy, k datu, po počtu opakování (`UNTIL`, `COUNT`; odškrtnutí počet snižuje jako dnes). Aplikace konec opakování ve formuláři dnes nenabízí, doplnit ho i tam, aby byl formulář všude shodný.
-3. **Datum a čas z textu**: převést `Recognize.kt` do `logic.js` a C#, slova brát ze `shared/i18n` → `recognize`. Rozsah stejný jako v aplikaci (dnes, zítra, pozítří, časy a rozmezí časů), nic navíc. Společné případy do `logic-cases.json`, včetně toho, co se rozpoznat nemá („Koupit 3 rohlíky“). QML nemusí umět lookbehind ani `\p{L}` v regulárních výrazech, ověřit ve skutečné Plasmě.
-4. **Vrácení**: vrátí přesně předchozí verzi položky (odškrtnutí, posun opakované na další termín, smazání) s novým razítkem (`stampAfter`), takže projde i po odeslání na server.
-5. **Historie**: místní kopie si nechává dokončené položky jako Android (dnes je `dropClosed` zahazuje), smazané dál zahazuje. Zvednout `DATA_VERSION`, aby se jednou stáhlo vše; neodeslané změny zůstanou. Seznam Úkoly se tím nezmění. Upravit `shared/sync.md` (pravidlo 7 a 8). Změřit velikost kopie a rychlost s tisíci dokončených položek.
-6. **Měsíc**: které dny mřížka ukazuje, pruhy přes více dní, kolik se jich vejde a „+N“. Vyjít z `Calendar.kt` (`daysWith`, `weekBars`, `fitWeek`), začátek týdne stejný jako v dnešním výběru data.
 
 ### AC · Widgety na počítači: úkoly jako v aplikaci a ikona Nastavení
 

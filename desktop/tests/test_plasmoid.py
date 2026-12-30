@@ -615,7 +615,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         # As an older version saved it: no countdowns, the counter already at the top
         widget.call(widget.store, "save", "cache", {"rev": cache["rev"], "items": cache["items"]})
         widget.call(widget.store, "reload")
-        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "cache").get("data") == 3))
+        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "cache").get("data") == 4))
         self.assertTrue(widget.wait(lambda: self.countdown_names(widget) == ["Nela"]))
         self.assertEqual(self.titles(widget), ["A"])
         self.assertNoWarnings(widget)

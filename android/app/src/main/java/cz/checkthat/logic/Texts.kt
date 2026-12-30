@@ -326,6 +326,10 @@ interface Texts {
     /** The custom repeat dialog: 'Každý' + '2' + '.' + 'týden' / 'Every' + '2' + '' + 'weeks' */
     fun everyWord(n: Int, unit: Int): String
     val afterInterval: String
+    /** The end of the repeat: never, on a date, or after a number of occurrences */
+    val repeatEnd: String
+    val repeatUntil: String
+    val repeatCount: String
     fun unitWord(n: Int, unit: Int): String
     /** '2. po' / '2nd Mon', -1 = last; weekday 0 = Monday */
     fun nthWeekday(nth: Int, weekday: Int): String
@@ -722,6 +726,9 @@ class TableTexts(override val code: String) : Texts {
         if (n == 1) list("repeatOnce")[unit] else f("every" + unitKeys[unit], "n" to n)
     override fun everyWord(n: Int, unit: Int) = f("everyWord" + unitKeys[unit], count = n.toLong())
     override val afterInterval = s("afterInterval")
+    override val repeatEnd = s("repeatEnd")
+    override val repeatUntil = s("repeatUntil")
+    override val repeatCount = s("repeatCount")
     override fun unitWord(n: Int, unit: Int) = f("unit" + unitKeys[unit], count = n.toLong())
     override fun nthWeekday(nth: Int, weekday: Int) = when {
         nth == -1 -> perWeekday("lastWeekday", weekday).replace("{weekday}", weekdaysShort[weekday])

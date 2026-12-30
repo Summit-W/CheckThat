@@ -367,8 +367,29 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return IsoDay(minutes > nowMinutes ? local : AddDays(local, 1));
     }
 
-    /// <summary>The new item's fields: title, start, all_day, tz, reminders.</summary>
-    public JsonObject BuildFields(string title, string day, int minutes, string reminder, string? zoneName = null)
+    /// <summary>The new item's fields: title, start, all_day, tz, reminders. With <paramref name="more"/>
+    /// (the form) also what only the form has: end, rrule, notes.</summary>
+    public JsonObject BuildFields(string title, string day, int minutes, string reminder, string? zoneName = null, ItemForm? more = null)
+    {
+        var fields = StartFields(title, day, minutes, reminder, zoneName);
+        if (more == null)
+            return fields;
+        var dated = !string.IsNullOrEmpty(day);
+        fields["end"] = null;
+        if (dated && !string.IsNullOrEmpty(more.EndDay))
+        {
+            // Never before the start
+            var (endDay, endMinutes) = EndBeforeStart(day, minutes, more.EndDay, more.EndMinutes) ? (day, minutes) : (more.EndDay, more.EndMinutes);
+            fields["end"] = minutes < 0 ? endDay : PointIso(endDay, Math.Max(0, endMinutes));
+        }
+        fields["rrule"] = dated && !string.IsNullOrEmpty(more.Rrule) ? RuleFrom(more.Rrule, day) : null;
+        fields["notes"] = (more.Notes ?? "").Trim();
+        return fields;
+    }
+
+    string PointIso(string day, int minutes) => LocalIso(ParseDay(day).AddMinutes(minutes));
+
+    JsonObject StartFields(string title, string day, int minutes, string reminder, string? zoneName)
     {
         var fields = new JsonObject
         {
@@ -389,12 +410,128 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
                     fields["reminders"] = new JsonArray(new JsonObject { ["kind"] = "day", ["days_before"] = value, ["at"] = "09:00" });
             return fields;
         }
-        var date = ParseDay(day);
-        fields["start"] = LocalIso(date.AddMinutes(minutes));
+        fields["start"] = PointIso(day, minutes);
         foreach (var (key, value) in TimedReminders)
             if (key == reminder && value != null)
                 fields["reminders"] = new JsonArray(new JsonObject { ["kind"] = "before", ["minutes"] = value });
         return fields;
+    }
+
+    // ── the day and time in the text, the same rules as android/…/logic/Recognize.kt ──
+
+    sealed record Token(int From, int To, int? Days, int Minutes);
+
+    // Lower case letter by letter, so that places in it are places in the text
+    static string Lowered(string text) => string.Concat(text.Select(c => c == 'İ' ? 'i' : char.ToLowerInvariant(c)));
+
+    static List<string> RecognizeWords(string lang, string key) =>
+        Texts.List(lang, key).Concat(Texts.List("en", key)).Select(Lowered).Distinct().ToList();
+
+    const string NotInNumber = @"(?<![0-9.:])";
+    const string WordEnd = @"(?![\p{L}0-9])";
+    static readonly Regex AmPm = new(NotInNumber + @"(1[0-2]|0?[1-9])(?:[.:]([0-5][0-9]))?\s?([ap])\.?m\.?" + WordEnd);
+    static readonly Regex Clock = new(NotInNumber + @"([01]?[0-9]|2[0-3])[.:]([0-5][0-9])(?![0-9.:])");
+    static readonly Regex Hours = new(@"(?<![0-9.:\p{L}])([01]?[0-9]|2[0-3])\s?h([0-5][0-9])?" + WordEnd);
+    static readonly Regex Dash = new(@"^\s*[–—→-]\s*$");
+
+    /// <summary>
+    /// The day (today, tomorrow, the day after; in the widget's language and in English) and the time or
+    /// a range of times in the text. What was recognised is left out of the title.
+    /// </summary>
+    public Recognized Recognize(string text, DateTimeOffset now, string lang)
+    {
+        var low = Lowered(text);
+        var tokens = new List<Token>();
+        void Add(int from, int length, int? days, int minutes)
+        {
+            var to = from + length;
+            if (!tokens.Any(t => t.From < to && from < t.To))
+                tokens.Add(new Token(from, to, days, minutes));
+        }
+
+        // The words, the longest first: 'day after tomorrow' before 'tomorrow'
+        var words = new List<(string Word, int Days)>();
+        foreach (var (key, days) in new[] { ("rec_today", 0), ("rec_tomorrow", 1), ("rec_after_tomorrow", 2) })
+            words.AddRange(RecognizeWords(lang, key).Select(w => (w, days)));
+        words = words.OrderByDescending(w => w.Word.Length).ThenBy(w => w.Days).ToList();
+        for (var i = 0; i < low.Length; i++)
+        {
+            if (i > 0 && char.IsLetterOrDigit(low[i - 1]))
+                continue;
+            foreach (var (word, days) in words)
+            {
+                var end = i + word.Length;
+                if (string.CompareOrdinal(low, i, word, 0, word.Length) != 0 || (end < low.Length && char.IsLetterOrDigit(low[end])))
+                    continue;
+                Add(i, word.Length, days, -1);
+                i = end - 1;
+                break;
+            }
+        }
+        static int N(Match m, int group) => m.Groups[group].Success ? int.Parse(m.Groups[group].Value, CultureInfo.InvariantCulture) : 0;
+        foreach (Match m in AmPm.Matches(low))
+            Add(m.Index, m.Length, null, (N(m, 1) % 12 + (m.Groups[3].Value == "p" ? 12 : 0)) * 60 + N(m, 2));
+        foreach (Match m in Clock.Matches(low))
+            Add(m.Index, m.Length, null, N(m, 1) * 60 + N(m, 2));
+        foreach (Match m in Hours.Matches(low))
+            Add(m.Index, m.Length, null, N(m, 1) * 60 + N(m, 2));
+        tokens = tokens.OrderBy(t => t.From).ToList();
+
+        // The first day word; the first time, and the end when a dash leads from it to the next one
+        int dayWord = -1, start = -1, endAt = -1;
+        var used = new List<Token>();
+        for (var k = 0; k < tokens.Count; k++)
+        {
+            var token = tokens[k];
+            if (token.Days != null)
+            {
+                if (dayWord < 0)
+                {
+                    dayWord = token.Days.Value;
+                    used.Add(token);
+                }
+            }
+            else if (start < 0)
+            {
+                start = token.Minutes;
+                used.Add(token);
+            }
+            else if (endAt < 0 && ReferenceEquals(tokens[k - 1], used[^1]) && tokens[k - 1].Days == null
+                     && Dash.IsMatch(low[tokens[k - 1].To..token.From]))
+            {
+                endAt = token.Minutes;
+                used.Add(new Token(tokens[k - 1].To, token.From, null, -1));
+                used.Add(token);
+            }
+        }
+
+        var day = dayWord >= 0 ? IsoDay(AddDays(Local(now), dayWord)) : start >= 0 ? DayForClock(start, now) : "";
+        // An end before the start is the next morning (a night shift)
+        var endDay = endAt < 0 ? "" : endAt < start ? IsoDay(AddDays(ParseDay(day), 1)) : day;
+        return new Recognized(WithoutTokens(text, low, used, lang), day, start, endDay, endAt);
+    }
+
+    static string WithoutTokens(string text, string low, List<Token> used, string lang)
+    {
+        var kept = text.ToCharArray();
+        var before = RecognizeWords(lang, "rec_before").OrderByDescending(w => w.Length).ToList();
+        foreach (var token in used)
+        {
+            Array.Fill(kept, ' ', token.From, token.To - token.From);
+            // 'v', 've', 'at', 'um', 'à'… right before what was recognised go with it
+            var left = low[..token.From].TrimEnd();
+            if (left.Length == token.From)
+                continue;
+            foreach (var word in before)
+            {
+                var from = left.Length - word.Length;
+                if (from < 0 || !left.EndsWith(word, StringComparison.Ordinal) || (from > 0 && char.IsLetterOrDigit(left[from - 1])))
+                    continue;
+                Array.Fill(kept, ' ', from, word.Length);
+                break;
+            }
+        }
+        return Regex.Replace(new string(kept), @"\s+", " ").Trim().Trim('-', '–', '—', '→', ',', '·', ':').Trim();
     }
 
     // ── the local copy and the outbox ──────────────────────────────
@@ -633,6 +770,88 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return new JsonObject { ["start"] = Shift(m.Start), ["end"] = m.End != null ? Shift(m.End.Value) : null, ["rrule"] = rrule };
     }
 
+    // The moments moved to start on another day, at the same time and as long as before
+    static Moments ShiftedTo(Moments m, DateTime day)
+    {
+        DateTime Shift(DateTime date) => AddDays(day, DayDiff(date, m.Start)).Add(date.TimeOfDay);
+        return new Moments(m.AllDay, Shift(m.Start), m.End != null ? Shift(m.End.Value) : null);
+    }
+
+    // The days a rule repeats on up to `last`: the start's first (always, as in iCalendar)
+    static List<DateTime> RepeatDays(Rule rule, DateTime start, DateTime last)
+    {
+        var days = new List<DateTime>();
+        if (start > last)
+            return days;
+        days.Add(start);
+        for (int k = 0, misses = 0; misses < 5000 && k < 50000; k++)
+        {
+            if (start.Year + (long)k * rule.Interval > 9000)
+                return days;
+            var next = PeriodDays(rule, start, k).Where(d => d > start).ToList();
+            misses = next.Count == 0 ? misses + 1 : 0;
+            foreach (var day in next)
+            {
+                if (day > last || day > rule.Until || days.Count >= rule.Count)
+                    return days;
+                days.Add(day);
+            }
+        }
+        return days;
+    }
+
+    // ── the repeat in the form ─────────────────────────────────────
+
+    /// <summary>What the form shows for a rule.</summary>
+    public RepeatForm RepeatForm(string? rrule)
+    {
+        var rule = ParseRule(rrule);
+        if (rule == null)
+            return new RepeatForm { Choice = string.IsNullOrEmpty(rrule) ? "never" : "custom" };
+        var simple = RuleParts(rrule!).All(p => p.Key is "FREQ" or "WKST" or "UNTIL" or "COUNT" || p is ("INTERVAL", "1"));
+        return new RepeatForm
+        {
+            Choice = simple ? rule.Freq : "custom",
+            Freq = rule.Freq,
+            Interval = rule.Interval,
+            Weekdays = rule.ByDay.Where(b => b.Nth == 0).Select(b => b.Wd).Order().ToList(),
+            Until = rule.Until != null ? IsoDay(rule.Until.Value) : "",
+            Count = rule.Count ?? 0
+        };
+    }
+
+    public static string? SimpleRule(string choice) =>
+        choice is "DAILY" or "WEEKLY" or "MONTHLY" or "YEARLY" ? "FREQ=" + choice : null;
+
+    /// <summary>Every <paramref name="interval"/> days, weeks, months or years; weeks on the weekdays (0 = Monday).</summary>
+    public static string CustomRule(string freq, int interval, IEnumerable<int> weekdays)
+    {
+        var days = freq == "WEEKLY" ? weekdays.Order().Select(wd => DayCodes[wd]).ToList() : [];
+        return "FREQ=" + freq + (interval > 1 ? ";INTERVAL=" + interval.ToString(CultureInfo.InvariantCulture) : "")
+            + (days.Count > 0 ? ";BYDAY=" + string.Join(",", days) : "");
+    }
+
+    /// <summary>The rule ending on a day ("2026-11-30"), after <paramref name="count"/> occurrences, or never
+    /// ("" and 0); the rest of it stays, also what the form doesn't know.</summary>
+    public static string? WithRuleEnd(string? rrule, string until, int count)
+    {
+        if (string.IsNullOrEmpty(rrule))
+            return null;
+        var parts = RuleParts(rrule).Where(p => p.Key is not ("UNTIL" or "COUNT")).ToList();
+        if (until != "")
+            parts.Add(("UNTIL", until.Replace("-", "")));
+        else if (count > 0)
+            parts.Add(("COUNT", count.ToString(CultureInfo.InvariantCulture)));
+        return string.Join(";", parts.Select(p => p.Key + "=" + p.Value));
+    }
+
+    // The rule for an item that starts on `day`: it doesn't end before that
+    string RuleFrom(string rrule, string day)
+    {
+        var until = RepeatForm(rrule).Until;
+        return until != "" && string.CompareOrdinal(until, day) < 0 ? WithRuleEnd(rrule, day, 0)! : rrule;
+    }
+
     /// <summary>What travels to the server: the record without the server's own counter.</summary>
     public static JsonObject ForServer(JsonObject item) => J.WithoutRev(item);
 
@@ -645,7 +864,7 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     }
 
     // Grows when the local copy must be downloaded again in full (as in logic.js)
-    public const int DataVersion = 3;
+    public const int DataVersion = 4;
 
     public static Cache UpgradeCache(Cache? cache) => cache ?? new Cache();
 
@@ -695,13 +914,13 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
     }
 
     /// <summary>
-    /// The local copy keeps only what the widget shows: ticked-off and deleted records go
-    /// once they don't wait to be sent (one opened again elsewhere comes back with the sync).
+    /// Deleted records go once they don't wait to be sent; ticked-off items stay, for the
+    /// history in the calendar.
     /// </summary>
-    static void DropClosed(Dictionary<string, JsonObject> target, List<JsonObject> outbox, Func<JsonObject, bool> closed)
+    static void DropDeleted(Dictionary<string, JsonObject> target, List<JsonObject> outbox)
     {
         foreach (var (id, record) in target.ToList())
-            if (closed(record) && !outbox.Any(w => J.Text(w["id"]) == id))
+            if (J.Truthy(record["deleted_at"]) && !outbox.Any(w => J.Text(w["id"]) == id))
                 target.Remove(id);
     }
 
@@ -711,8 +930,8 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         cache = UpgradeCache(cache);
         MergeInto(cache.Items, changes["items"], outbox);
         MergeInto(cache.Countdowns, changes["countdowns"], countdownOutbox ?? []);
-        DropClosed(cache.Items, outbox, r => J.Truthy(r["done_at"]) || J.Truthy(r["deleted_at"]));
-        DropClosed(cache.Countdowns, countdownOutbox ?? [], r => J.Truthy(r["deleted_at"]));
+        DropDeleted(cache.Items, outbox);
+        DropDeleted(cache.Countdowns, countdownOutbox ?? []);
         MergeInto(cache.Calendars, changes["calendars"], []);
         cache.Rev = J.Long(changes["rev"]);
         cache.Data = DataVersion;
@@ -746,15 +965,31 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return gone;
     }
 
+    /// <summary>Taking a change back: the item exactly as it was <paramref name="before"/> it, later than what
+    /// the change made of it (<paramref name="after"/>), so it wins on the server too.</summary>
+    public static JsonObject UndoneVersion(JsonObject before, JsonObject after, DateTimeOffset now)
+    {
+        var back = J.CopyOf(before);
+        back["updated_at"] = StampAfter(J.Str(after["updated_at"]), now);
+        return back;
+    }
+
     public ItemForm ItemForm(JsonObject item, string lang)
     {
         var day = "";
         var minutes = -1;
+        var endDay = "";
+        var endMinutes = -1;
         var m = MomentsOf(item);
         if (m != null)
         {
             day = IsoDay(m.Start);
             minutes = m.AllDay ? -1 : m.Start.Hour * 60 + m.Start.Minute;
+            if (m.End is { } end && (m.AllDay ? end >= m.Start : end > m.Start))
+            {
+                endDay = IsoDay(end);
+                endMinutes = m.AllDay ? -1 : end.Hour * 60 + end.Minute;
+            }
         }
         var reminders = J.Objects(item["reminders"]);
         var first = FirstKnownReminder(reminders, minutes >= 0);
@@ -763,10 +998,82 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             Title = J.Text(item["title"]),
             Day = day,
             Minutes = minutes,
+            EndDay = endDay,
+            EndMinutes = endMinutes,
+            Rrule = J.Text(item["rrule"]),
             Reminder = first?.Key ?? (reminders.Count > 0 ? "other" : "none"),
             Notes = J.Text(item["notes"]),
             Repeat = T(lang, "repeat_shown", "rule", RepeatLabel(J.Str(item["rrule"]), lang))
         };
+    }
+
+    static bool EndBeforeStart(string day, int minutes, string endDay, int endMinutes) =>
+        string.CompareOrdinal(endDay, day) < 0 || (endDay == day && minutes >= 0 && endMinutes < minutes);
+
+    /// <summary>The end when the start moves to another day and time: as long after it as before. Between all
+    /// day and a time only the days are kept, and the end is an hour later.</summary>
+    public static (string EndDay, int EndMinutes) MovedEnd(string day, int minutes, string endDay, int endMinutes, string newDay, int newMinutes)
+    {
+        if (day == "" || endDay == "" || newDay == "")
+            return ("", -1);
+        var between = DayDiff(ParseDay(endDay), ParseDay(day));
+        var days = Math.Max(0, between);
+        if (newMinutes < 0)
+            return (IsoDay(AddDays(ParseDay(newDay), days)), -1);
+        var length = minutes < 0 ? days * 1440 + 60 : Math.Max(0, between * 1440 + endMinutes - minutes);
+        return PointAfter(newDay, newMinutes + length);
+    }
+
+    static (string EndDay, int EndMinutes) PointAfter(string day, int minutes) =>
+        (IsoDay(AddDays(ParseDay(day), minutes / 1440)), minutes % 1440);
+
+    /// <summary>The form with another start (day "": no date, minutes -1: all day): the end moves along,
+    /// a reminder of the other kind goes and the repeat doesn't end before the start.</summary>
+    public ItemForm FormWithStart(ItemForm form, string day, int minutes)
+    {
+        if (day == "")
+            minutes = -1;
+        var (endDay, endMinutes) = MovedEnd(form.Day, form.Minutes, form.EndDay ?? "", form.EndMinutes, day, minutes);
+        return form with
+        {
+            Day = day,
+            Minutes = minutes,
+            EndDay = endDay,
+            EndMinutes = endMinutes,
+            Reminder = day == "" || (minutes >= 0 != form.Minutes >= 0 && !ValidReminder(form.Reminder, minutes >= 0)) ? "none" : form.Reminder,
+            Rrule = day != "" && !string.IsNullOrEmpty(form.Rrule) ? RuleFrom(form.Rrule, day) : ""
+        };
+    }
+
+    /// <summary>'All day' switched on or off; off again gives the times it had, else the next full hour.</summary>
+    public ItemForm FormWithAllDay(ItemForm form, bool allDay, DateTimeOffset now)
+    {
+        if (allDay == form.Minutes < 0)
+            return form;
+        if (allDay)
+            return FormWithStart(form, form.Day, -1) with { KeptMinutes = form.Minutes, KeptEndMinutes = form.EndMinutes };
+        var minutes = form.KeptMinutes >= 0 ? form.KeptMinutes : (Local(now).Hour + 1) % 24 * 60;
+        var day = form.Day != "" ? form.Day : DayForClock(minutes, now);
+        var next = FormWithStart(form, day, minutes);
+        if (!string.IsNullOrEmpty(form.EndDay) && form.KeptEndMinutes >= 0 && !EndBeforeStart(day, minutes, form.EndDay, form.KeptEndMinutes))
+            next = next with { EndDay = form.EndDay, EndMinutes = form.KeptEndMinutes };
+        return next;
+    }
+
+    /// <summary>The end added (an hour after the start, or the same day) or taken away.</summary>
+    public static ItemForm FormWithEnd(ItemForm form, bool on)
+    {
+        var (endDay, endMinutes) = !on || form.Day == "" ? ("", -1)
+            : form.Minutes < 0 ? (form.Day, -1) : PointAfter(form.Day, form.Minutes + 60);
+        return form with { EndDay = endDay, EndMinutes = endMinutes };
+    }
+
+    /// <summary>Why the form can't be saved yet: "title", "end" (before the start) or "".</summary>
+    public static string FormProblem(ItemForm form)
+    {
+        if (form.Title.Trim() == "")
+            return "title";
+        return form.Day != "" && !string.IsNullOrEmpty(form.EndDay) && EndBeforeStart(form.Day, form.Minutes, form.EndDay, form.EndMinutes) ? "end" : "";
     }
 
     // The reminder the window can show and change: the first one matching a choice in its menu
@@ -799,32 +1106,32 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         return rule.Interval > 1 ? T(lang, "repeat_every_" + rule.Freq, "n", rule.Interval) : T(lang, "repeat_" + rule.Freq);
     }
 
-    /// <summary>The item saved from the edit window. Everything the window doesn't show stays as it was.</summary>
+    /// <summary>The item saved from the form. Everything the form doesn't show stays as it was. A form without
+    /// the end or the repeat (null) leaves them: the end then moves along with the start.</summary>
     public JsonObject EditedItem(JsonObject item, ItemForm form, DateTimeOffset now)
     {
         var edited = J.CopyOf(item);
         var before = MomentsOf(item);
-        var built = BuildFields(form.Title, form.Day, form.Minutes, form.Reminder == "other" ? "none" : form.Reminder, J.Str(item["tz"]));
+        var was = ItemForm(item, "en");
+        var (endDay, endMinutes) = form.EndDay != null ? (form.EndDay, form.EndMinutes)
+            : was.Minutes < 0 == form.Minutes < 0 ? MovedEnd(was.Day, was.Minutes, was.EndDay!, was.EndMinutes, form.Day, form.Minutes) : ("", -1);
+        var built = BuildFields(form.Title, form.Day, form.Minutes, form.Reminder == "other" ? "none" : form.Reminder, J.Str(item["tz"]),
+            form with { EndDay = endDay, EndMinutes = endMinutes, Rrule = form.Rrule ?? J.Str(item["rrule"]) });
         var builtStart = J.Str(built["start"]);
         var builtAllDay = J.Truthy(built["all_day"]);
         edited["title"] = built["title"]?.DeepClone();
-        edited["notes"] = form.Notes ?? "";
-        var sameMoment = before != null && builtStart != null && before.AllDay == builtAllDay
-            && (builtAllDay ? J.Str(item["start"]) == builtStart : SameInstant(J.Str(item["start"]), builtStart));
-        if (!sameMoment)
+        edited["notes"] = built["notes"]?.DeepClone();
+        edited["rrule"] = built["rrule"]?.DeepClone();
+        // A moment that didn't change keeps the way it was written (another zone's offset, seconds)
+        if (before == null || form.Day != was.Day || form.Minutes != was.Minutes)
         {
             edited["start"] = builtStart;
             edited["all_day"] = builtAllDay;
-            edited["end"] = null;
-            if (before?.End != null && builtStart != null && before.AllDay == builtAllDay)
-            {
-                // The same length as before
-                if (builtAllDay)
-                    edited["end"] = IsoDay(AddDays(ParseDay(builtStart), DayDiff(before.End.Value, before.Start)));
-                else
-                    edited["end"] = LocalIso(Local(DateTimeOffset.Parse(builtStart, CultureInfo.InvariantCulture)
-                        + (Moment(before.End.Value) - Moment(before.Start))));
-            }
+            edited["end"] = built["end"]?.DeepClone();
+        }
+        else if (endDay != was.EndDay || endMinutes != was.EndMinutes)
+        {
+            edited["end"] = built["end"]?.DeepClone();
         }
         // Reminders: only the one the window shows is replaced
         var hadTime = before != null && !before.AllDay;
@@ -850,15 +1157,6 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
         edited["reminders"] = J.Array(reminders);
         edited["updated_at"] = StampAfter(J.Str(item["updated_at"]), now);
         return edited;
-    }
-
-    static bool SameInstant(string? a, string? b)
-    {
-        if (a == null || b == null)
-            return false;
-        var ok1 = DateTimeOffset.TryParse(a, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var x);
-        var ok2 = DateTimeOffset.TryParse(b, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var y);
-        return ok1 && ok2 && x.UtcTicks == y.UtcTicks;
     }
 
     // ── countdowns, the same rules as android/…/logic/Countdowns.kt ──
@@ -1137,5 +1435,157 @@ public sealed class Rules(TimeZoneInfo zone, string zoneName)
             J.Text(ev["location"]).Trim(),
             !string.IsNullOrEmpty(rrule) ? RepeatLabel(rrule, lang) : "",
             J.Text(ev["notes"]).Trim());
+    }
+
+    // ── the calendar ───────────────────────────────────────────────
+
+    sealed record Occurrence(JsonObject Item, Moments M, string Stripe, long Place, bool Repeating)
+    {
+        public string Title => J.Text(Item["title"]);
+        public bool Done => J.Truthy(Item["done_at"]);
+        // Ticked off, or an event that is over
+        public bool Dim(DateTime now) => Stripe != "" ? EndsAt(M) <= now : Done;
+    }
+
+    // The items (open, or ticked off for the history) and the events of the shown calendars that
+    // touch the days from `from` to `to`, each occurrence of a repeating item on its own
+    List<Occurrence> OccurrencesBetween(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
+        Dictionary<string, CalendarEvents> events, DateTime from, DateTime to, string lang)
+    {
+        var found = new List<Occurrence>();
+        // A cheap look at the texts first: a day around, as they may be in another time zone
+        string early = IsoDay(AddDays(from, -1)), late = IsoDay(AddDays(to, 1));
+        bool Within(JsonObject record)
+        {
+            var start = J.Text(record["start"]);
+            var end = J.Text(record["end"]);
+            if (start.Length < 10)
+                return false;
+            start = start[..10];
+            end = end.Length < 10 || string.CompareOrdinal(end, start) < 0 ? start : end[..10];
+            return string.CompareOrdinal(start, late) <= 0 && string.CompareOrdinal(end, early) >= 0;
+        }
+        bool Touches(Moments m) => m.Start.Date <= to && LastDay(m) >= from;
+        foreach (var item in items.Values)
+        {
+            if (J.Truthy(item["deleted_at"]))
+                continue;
+            var rule = J.Truthy(item["done_at"]) ? null : ParseRule(J.Str(item["rrule"]));
+            if (rule == null && !Within(item))
+                continue;
+            if (MomentsOf(item) is not { } m)
+                continue;
+            if (rule == null)
+            {
+                if (Touches(m))
+                    found.Add(new Occurrence(item, m, "", 0, false));
+                continue;
+            }
+            found.AddRange(RepeatDays(rule, m.Start.Date, to).Select(day => ShiftedTo(m, day)).Where(Touches)
+                .Select(at => new Occurrence(item, at, "", 0, true)));
+        }
+        foreach (var calendar in calendars.Values)
+        {
+            if (J.Truthy(calendar["deleted_at"]) || J.Truthy(calendar["hidden"]))
+                continue;
+            var id = J.Text(calendar["id"]);
+            var color = J.Text(calendar["color"]);
+            foreach (var ev in events.TryGetValue(id, out var kept) ? kept.Events : [])
+            {
+                if (!Within(ev))
+                    continue;
+                var item = EventItem(id, ev, lang);
+                if (MomentsOf(item) is { } m && Touches(m))
+                    found.Add(new Occurrence(item, m, color != "" ? color : DefaultStripe, J.Long(calendar["position"]), false));
+            }
+        }
+        return found;
+    }
+
+    // The last day of the moments; an end before the start counts as none
+    static DateTime LastDay(Moments m) => (m.End != null && m.End > m.Start ? m.End.Value : m.Start).Date;
+
+    /// <summary>What is on each day from <paramref name="from"/> to <paramref name="to"/> ("2026-11-24"); days with nothing are left out.</summary>
+    public Dictionary<string, List<DayEntry>> DaysWith(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
+        Dictionary<string, CalendarEvents> events, string from, string to, DateTimeOffset now, string lang)
+    {
+        DateTime first = ParseDay(from), last = ParseDay(to), local = Local(now);
+        var days = new Dictionary<string, List<(Occurrence O, DayEntry Entry)>>();
+        foreach (var o in OccurrencesBetween(items, calendars, events, first, last, lang))
+        {
+            var m = o.M;
+            DateTime starts = m.Start.Date, ends = LastDay(m);
+            for (var day = starts < first ? first : starts; day <= ends && day <= last; day = AddDays(day, 1))
+            {
+                var part = starts == ends ? "whole" : day == starts ? "first" : day == ends ? "last" : "middle";
+                var key = IsoDay(day);
+                if (!days.TryGetValue(key, out var list))
+                    days[key] = list = [];
+                list.Add((o, new DayEntry
+                {
+                    ItemId = J.Text(o.Item["id"]),
+                    Title = o.Title,
+                    Time = m.AllDay ? T(lang, "all_day") : part switch
+                    {
+                        "whole" => ClockOf(m.Start),
+                        "first" => ClockOf(m.Start) + " →",
+                        "last" => "→ " + ClockOf(m.End!.Value),
+                        _ => "→"
+                    },
+                    Until = !m.AllDay && part == "whole" && m.End > m.Start ? ClockOf(m.End.Value) : "",
+                    AllDay = m.AllDay,
+                    Part = part,
+                    Occurrence = o.Repeating ? IsoDay(starts) : "",
+                    Done = o.Done,
+                    Dim = o.Dim(local),
+                    Stripe = o.Stripe
+                }));
+            }
+        }
+        return days.ToDictionary(d => d.Key, d => d.Value
+            .OrderBy(e => e.Entry.AllDay || e.Entry.Part == "middle" ? 0 : 1).ThenBy(e => e.O.M.Start).ThenBy(e => e.O.Place)
+            .ThenBy(e => e.Entry.Title.ToLowerInvariant(), StringComparer.Ordinal).Select(e => e.Entry).ToList());
+    }
+
+    /// <summary>The bars of the week from <paramref name="monday"/>, each in the lowest free row: the user's own items
+    /// first, then the calendars in the user's order, then longer ones before shorter.</summary>
+    public List<WeekBar> WeekBars(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
+        Dictionary<string, CalendarEvents> events, string monday, DateTimeOffset now, string lang)
+    {
+        DateTime first = ParseDay(monday), last = AddDays(first, 6), local = Local(now);
+        var taken = new List<bool[]>();
+        return OccurrencesBetween(items, calendars, events, first, last, lang)
+            .Select(o => (O: o, From: Math.Max(0, DayDiff(o.M.Start, first)), To: Math.Min(6, DayDiff(LastDay(o.M), first))))
+            .OrderBy(b => b.O.Stripe != "" ? 1 : 0).ThenBy(b => b.O.Place).ThenByDescending(b => b.To - b.From).ThenBy(b => b.From)
+            .ThenBy(b => b.O.M.AllDay ? 0 : 1).ThenBy(b => b.O.M.Start).ThenBy(b => b.O.Title.ToLowerInvariant(), StringComparer.Ordinal)
+            .Select(b =>
+            {
+                var lane = taken.FindIndex(row => !row[b.From..(b.To + 1)].Contains(true));
+                if (lane < 0)
+                {
+                    lane = taken.Count;
+                    taken.Add(new bool[7]);
+                }
+                Array.Fill(taken[lane], true, b.From, b.To - b.From + 1);
+                return new WeekBar(J.Text(b.O.Item["id"]), b.O.Title, b.From, b.To, lane, b.O.M.Start.Date < first, LastDay(b.O.M) > last,
+                    b.O.Done, b.O.Dim(local), b.O.Stripe);
+            }).ToList();
+    }
+
+    /// <summary>
+    /// What of a week's bars fits in <paramref name="rows"/> rows. A day with more than that has '+N' in the last row,
+    /// so a bar there that touches such a day is hidden on all its days and counted on each of them.
+    /// </summary>
+    public static (List<WeekBar> Shown, List<(int Count, bool Own)> More) FitWeek(List<WeekBar> bars, int rows)
+    {
+        static bool On(WeekBar b, int day) => b.From <= day && day <= b.To;
+        var over = Enumerable.Range(0, 7).Select(day => bars.Any(b => b.Lane >= rows && On(b, day))).ToArray();
+        bool Hides(WeekBar b) => b.Lane >= rows || (b.Lane == rows - 1 && over[b.From..(b.To + 1)].Contains(true));
+        var hidden = bars.Where(Hides).ToList();
+        return (bars.Where(b => !Hides(b)).ToList(), Enumerable.Range(0, 7).Select(day =>
+        {
+            var here = hidden.Where(b => On(b, day)).ToList();
+            return (here.Count, here.Any(b => b.Stripe == ""));
+        }).ToList());
     }
 }

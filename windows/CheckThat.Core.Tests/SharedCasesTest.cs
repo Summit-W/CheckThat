@@ -63,8 +63,29 @@ public class SharedCasesTest
 
     static ItemForm ItemFormOf(JsonNode? a) => new()
     {
-        Title = J.Text(a!["title"]), Day = J.Text(a["day"]), Minutes = Int(a["minutes"]), Reminder = J.Text(a["reminder"]), Notes = J.Text(a["notes"])
+        Title = J.Text(a!["title"]), Day = J.Text(a["day"]), Minutes = Int(a["minutes"]), Reminder = J.Text(a["reminder"]), Notes = J.Text(a["notes"]),
+        EndDay = J.Str(a["endDay"]), EndMinutes = Or(a["endMinutes"]), KeptMinutes = Or(a["keptMinutes"]), KeptEndMinutes = Or(a["keptEndMinutes"]),
+        Rrule = J.Str(a["rrule"])
     };
+
+    static int Or(JsonNode? a) => a == null ? -1 : Int(a);
+
+    static JsonObject FormNode(ItemForm f) => new()
+    {
+        ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["endDay"] = f.EndDay, ["endMinutes"] = f.EndMinutes,
+        ["keptMinutes"] = f.KeptMinutes, ["keptEndMinutes"] = f.KeptEndMinutes, ["rrule"] = f.Rrule, ["reminder"] = f.Reminder, ["notes"] = f.Notes
+    };
+
+    static JsonNode End((string EndDay, int EndMinutes) e) => new JsonObject { ["endDay"] = e.EndDay, ["endMinutes"] = e.EndMinutes };
+
+    static JsonNode BarNode(WeekBar b) => new JsonObject
+    {
+        ["itemId"] = b.ItemId, ["title"] = b.Title, ["from"] = b.From, ["to"] = b.To, ["lane"] = b.Lane, ["openLeft"] = b.OpenLeft,
+        ["openRight"] = b.OpenRight, ["done"] = b.Done, ["dim"] = b.Dim, ["stripe"] = b.Stripe
+    };
+
+    static WeekBar BarOf(JsonNode? b) => new(J.Text(b!["itemId"]), J.Text(b["title"]), Int(b["from"]), Int(b["to"]), Int(b["lane"]),
+        Bool(b["openLeft"]), Bool(b["openRight"]), Bool(b["done"]), Bool(b["dim"]), J.Text(b["stripe"]));
 
     static CountdownForm CountdownFormOf(JsonNode? a) => new()
     {
@@ -132,9 +153,54 @@ public class SharedCasesTest
             case "itemForm":
             {
                 var f = R.ItemForm(Obj(a[0]), Str(a[1]));
+                var node = FormNode(f);
+                node["repeat"] = f.Repeat;
+                return node;
+            }
+            case "formWithStart": return FormNode(R.FormWithStart(ItemFormOf(a[0]), Str(a[1]), Int(a[2])));
+            case "formWithAllDay": return FormNode(R.FormWithAllDay(ItemFormOf(a[0]), Bool(a[1]), Now(a[2])));
+            case "formWithEnd": return FormNode(Rules.FormWithEnd(ItemFormOf(a[0]), Bool(a[1])));
+            case "formProblem": return Rules.FormProblem(ItemFormOf(a[0]));
+            case "movedEnd": return End(Rules.MovedEnd(Str(a[0]), Int(a[1]), Str(a[2]), Int(a[3]), Str(a[4]), Int(a[5])));
+            case "repeatForm":
+            {
+                var f = R.RepeatForm(a[0]?.GetValue<string>());
                 return new JsonObject
                 {
-                    ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["reminder"] = f.Reminder, ["notes"] = f.Notes, ["repeat"] = f.Repeat
+                    ["choice"] = f.Choice, ["freq"] = f.Freq, ["interval"] = f.Interval,
+                    ["weekdays"] = Arr(f.Weekdays, d => d), ["until"] = f.Until, ["count"] = f.Count
+                };
+            }
+            case "customRule": return Rules.CustomRule(Str(a[0]), Int(a[1]), a[2]!.AsArray().Select(Int));
+            case "withRuleEnd": return Rules.WithRuleEnd(a[0]?.GetValue<string>(), Str(a[1]), Int(a[2]));
+            case "recognize":
+            {
+                var f = R.Recognize(Str(a[0]), Now(a[1]), Str(a[2]));
+                return new JsonObject
+                {
+                    ["title"] = f.Title, ["day"] = f.Day, ["minutes"] = f.Minutes, ["endDay"] = f.EndDay, ["endMinutes"] = f.EndMinutes
+                };
+            }
+            case "undoneVersion": return Rules.UndoneVersion(Obj(a[0]), Obj(a[1]), Now(a[2]));
+            case "daysWith":
+            {
+                var o = new JsonObject();
+                foreach (var (day, list) in R.DaysWith(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Str(a[4]), Now(a[5]), Str(a[6])))
+                    o[day] = Arr(list, e => new JsonObject
+                    {
+                        ["itemId"] = e.ItemId, ["title"] = e.Title, ["time"] = e.Time, ["until"] = e.Until, ["allDay"] = e.AllDay, ["part"] = e.Part,
+                        ["occurrence"] = e.Occurrence, ["done"] = e.Done, ["dim"] = e.Dim, ["stripe"] = e.Stripe
+                    });
+                return o;
+            }
+            case "weekBars":
+                return Arr(R.WeekBars(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5])), BarNode);
+            case "fitWeek":
+            {
+                var (shown, more) = Rules.FitWeek(a[0]!.AsArray().Select(BarOf).ToList(), Int(a[1]));
+                return new JsonObject
+                {
+                    ["shown"] = Arr(shown, BarNode), ["more"] = Arr(more, m => new JsonObject { ["count"] = m.Count, ["own"] = m.Own })
                 };
             }
             case "t":
@@ -144,7 +210,8 @@ public class SharedCasesTest
             case "dayForClock": return R.DayForClock(Int(a[0]), Now(a[1]));
             case "reminderOptions": return Arr(Rules.ReminderOptions(Bool(a[0])), k => k);
             case "validReminder": return Rules.ValidReminder(Str(a[0]), Bool(a[1]));
-            case "buildFields": return R.BuildFields(Str(a[0]), Str(a[1]), Int(a[2]), Str(a[3]), a[4]?.GetValue<string>());
+            case "buildFields": return R.BuildFields(Str(a[0]), Str(a[1]), Int(a[2]), Str(a[3]), a[4]?.GetValue<string>(),
+                a.Count > 5 ? ItemFormOf(a[5]) : null);
             case "doneVersion": return R.DoneVersion(Obj(a[0]), Now(a[1]));
             case "nextOccurrence": return R.NextOccurrence(Obj(a[0]));
             case "editedItem": return R.EditedItem(Obj(a[0]), ItemFormOf(a[1]), Now(a[2]));

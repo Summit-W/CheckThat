@@ -45,7 +45,7 @@ test("a sync that brings nothing saves nothing", () => {
     assert.deepEqual(s.requests.map(r => r.method + " " + r.path), ["GET /api/v1/sync?since=5"]);
 });
 
-test("changes are saved; ticked-off and deleted records leave the local copy", () => {
+test("changes are saved; deleted records leave the local copy, ticked-off ones stay", () => {
     const s = store((method) => method === "GET" ? { rev: 9, data_id: "aaaa", calendars: [],
         items: [item("a"), item("b", { done_at: "2026-11-24T11:00:00Z" })],
         countdowns: [{ id: "c", name: "C", date: "2026-12-24", deleted_at: "2026-11-24T11:00:00Z" }] } : {},
@@ -53,7 +53,7 @@ test("changes are saved; ticked-off and deleted records leave the local copy", (
     L.syncWith(s);
     assert.equal(s.result, null);
     assert.deepEqual(s.persisted, ["cache"]);
-    assert.deepEqual(Object.keys(s.cache.items), ["a"]);
+    assert.deepEqual(Object.keys(s.cache.items), ["a", "b"]);
     assert.deepEqual(Object.keys(s.cache.countdowns), []);
     assert.equal(s.cache.rev, 9);
 });

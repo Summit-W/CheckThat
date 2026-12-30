@@ -157,6 +157,10 @@ function widgetTexts(lang) {
         plural: l.plural,
         ordinal: l.ordinal,
         ordinal_forms: l.ordinalForms,
+        rec_today: lang.recognize.today,
+        rec_tomorrow: lang.recognize.tomorrow,
+        rec_after_tomorrow: lang.recognize.afterTomorrow,
+        rec_before: lang.recognize.before,
     };
 }
 
@@ -296,6 +300,9 @@ function widgetTexts(lang) {
             server: lang.widget.server,
             securityTitle: lang.widget.security_title,
             securityText: lang.widget.security_text,
+            repeatEnd: lang.widget.repeat_end,
+            repeatUntil: lang.widget.repeat_until,
+            repeatCount: lang.widget.repeat_count,
             "locale.plural": l.plural,
             "locale.ordinal": l.ordinal,
             "locale.ordinalForms": l.ordinalForms,
