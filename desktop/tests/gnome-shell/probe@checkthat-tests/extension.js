@@ -9,6 +9,8 @@ import Shell from 'gi://Shell';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {fakePortal} from './portal.js';
+
 const SHOTS = GLib.getenv('CHECKTHAT_SHOTS') || '';
 const wait = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
     resolve();
@@ -61,6 +63,24 @@ async function click(actor) {
     pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
     await wait(50);
     pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+    await wait(100);
+}
+
+// Pressed in the middle of an actor, moved down by dy in small steps, let go
+async function drag(actor, dy) {
+    const [x, y] = actor.get_transformed_position();
+    const [w, h] = actor.get_transformed_size();
+    const pointer = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+    const now = () => GLib.get_monotonic_time();
+    pointer.notify_absolute_motion(now(), x + w / 2, y + h / 2);
+    await wait(100);
+    pointer.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+    for (let i = 1; i <= 8; i++) {
+        await wait(40);
+        pointer.notify_absolute_motion(now(), x + w / 2, y + h / 2 + dy * i / 8);
+    }
+    await wait(100);
+    pointer.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
     await wait(100);
 }
 
@@ -221,6 +241,57 @@ async function run() {
     await wait(300);
     seen.nextMonth = [view._month.year, view._month.month];
     indicator.store.deleteItem(Object.values(indicator.store.cache.items).find(i => i.title === 'Do dne').id);
+
+    // The background calendars, from the month: one added from a file (the menu closes for the
+    // system's window and comes back with the form), put first with the keyboard and with the mouse
+    const names = () => within(view._sub).filter(a => a.checkthatKey).map(a => a.accessible_name.split(',')[0]);
+    const asked = fakePortal(GLib, Gio, GLib.getenv('CHECKTHAT_ICS'));
+    await wait(300);
+    await click(view._month.calendars);
+    await wait(500);
+    seen.calendars = names();
+    await click(named(view, 'Přidat kalendář'));
+    await wait(500);
+    await shot('11-address', indicator);
+    await click(named(view, 'Ze souboru'));
+    await click(named(view, 'Vybrat soubor'));
+    await wait(100);
+    seen.menuWhilePicking = indicator.menu.isOpen;
+    await wait(1200);
+    seen.menuAfterPicking = indicator.menu.isOpen;
+    seen.asked = asked;
+    seen.fileNamed = !!named(view, 'zkousky.ics');
+    await shot('11-file', indicator);
+    await click(named(view, 'Přidat'));
+    await wait(1200);
+    seen.calendarsAdded = names();
+    await shot('11-calendars', indicator);
+    const second = () => within(view._sub).filter(a => a.checkthatKey)[1];
+    second().checkthatHandle.grab_key_focus();
+    press(Clutter.KEY_Up);
+    await wait(900);
+    seen.calendarsByKey = names();
+    seen.handleKeepsFocus = within(view._sub).filter(a => a.checkthatKey)[0].checkthatHandle.has_key_focus();
+    await drag(second().checkthatHandle, -45);
+    await wait(900);
+    seen.calendarsByMouse = names();
+    await click(within(view._sub).filter(a => a.checkthatKey)[1].checkthatSwitch);
+    await wait(900);
+    seen.calendarsShown = Object.values(indicator.store.cache.calendars).map(c => `${c.name} ${!c.hidden}`).sort();
+    await click(second());
+    await wait(500);
+    await click(named(view, 'Smazat'));
+    await wait(200);
+    await shot('11-delete', indicator);
+    press(Clutter.KEY_Escape);
+    await wait(300);
+    seen.escFromQuestion = !!named(view, 'Nahrát novější soubor');
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escToCalendars = names().length;
+    press(Clutter.KEY_Escape);
+    await wait(500);
+    seen.escToMonth = !view._sub && indicator.menu.isOpen;
     indicator._settings.set_string('view', 'tasks');
     await wait(300);
 

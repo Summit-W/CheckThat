@@ -4,7 +4,7 @@
 #   sh desktop/packaging/cinnamon-desklet.sh <folder>
 #
 # Its own files are in desktop/cinnamon; the list and its pages are the GNOME
-# extension's (store.js, widget.js, pages.js, calendar.js, parts.js), turned from ES modules
+# extension's (store.js, widget.js, pages.js, calendar.js, calendars.js, parts.js), turned from ES modules
 # into what Cinnamon loads (its require(), like CommonJS):
 #
 #   import X from 'gi://X?version=V';            →  imports.gi.versions.X = 'V'; const X = imports.gi.X;
@@ -28,7 +28,7 @@ cp -r "$desktop/gnome/icons" "$out/icons"
 cat "$desktop/gnome/stylesheet.css" "$desktop/cinnamon/stylesheet.css" > "$out/stylesheet.css"
 sh "$desktop/packaging/logic-variant.sh" script > "$out/logic.js"
 
-for module in store widget pages calendar parts; do
+for module in store widget pages calendar calendars parts; do
     {
         echo "// Generated from desktop/gnome/$module.js by desktop/packaging/cinnamon-desklet.sh – don't edit."
         awk -v q="'" '

@@ -54,6 +54,26 @@ async function run() {
         store.toggleGroup('nodate');
         await idle();
         report({folded: store.collapsed});
+    } else if (scenario === 'calendars') {
+        const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//t//EN\r\nBEGIN:VEVENT\r\nUID:q\r\nDTSTART;VALUE=DATE:${
+            Logic.isoDay(new Date()).replace(/-/g, '')}\r\nSUMMARY:Zápočet\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+        const names = () => Logic.calendarRows(store.cache.calendars, new Date(), 'cs').map(r => `${r.name} ${r.shown}`);
+        const ask = call => new Promise(resolve => call(problem => resolve(problem && Logic.calendarProblem(problem, 'cs').field)));
+        const form = {...Logic.calendarForm({}, ''), fromFile: true, fileName: 'zkoušky & co.ics'};
+        const seen = [await ask(done => store.addCalendar({...form, name: 'První'}, ics, done))];
+        seen.push(await ask(done => store.addCalendar({...form, name: 'První', color: Logic.freeColor(store.cache.calendars)}, ics.replace('UID:q', 'UID:r'), done)));
+        seen.push(await ask(done => store.addCalendar({...form, color: Logic.freeColor(store.cache.calendars)}, ics.replace('UID:q', 'UID:r'), done)));
+        seen.push(await ask(done => store.addCalendar({...form, name: 'X'}, 'nesmysl', done)));
+        await idle();
+        const added = names();
+        const ids = Logic.managedCalendars(store.cache.calendars).map(c => c.id);
+        seen.push(await ask(done => store.orderCalendars([ids[1], ids[0]], done)));
+        seen.push(await ask(done => store.setCalendarShown(ids[0], false, done)));
+        await idle();
+        const changed = names();
+        seen.push(await ask(done => store.deleteCalendar(ids[1], done)));
+        await idle();
+        report({seen, added, changed, left: names(), titles: store.rows.map(r => r.title)});
     } else if (scenario === 'undo') {
         const find = title => Object.values(store.cache.items).find(i => i.title === title);
         const [ticked, deleted] = [find('Na serveru'), find('Druhá')];

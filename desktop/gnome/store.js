@@ -18,6 +18,7 @@ import Soup from 'gi://Soup?version=3.0';
 import * as Logic from './logic.js';
 
 const TIMEOUT = 15;          // seconds before a request counts as unanswered
+const SLOW_TIMEOUT = 45;     // the same where the server itself downloads a calendar
 const INTERVAL = 60;         // seconds between syncs
 const TICK_DELAY = 300;      // ms a ticked row stays, so the tick can be seen
 const NOTICE_TIME = 10;      // seconds a notice stays
@@ -375,27 +376,80 @@ export class Store {
         return Logic.eventDetail(this.cache.calendars, this.events, key, this.lang);
     }
 
-    // Hidden everywhere: a setting kept on the server
+    // Hidden everywhere, from an event's detail: the same as its switch turned off
     hideCalendar(id) {
-        if (!this.cache.calendars[id])
-            return;
-        this.request('POST', `/api/v1/calendars/${encodeURIComponent(id)}`, {hidden: true}, calendar => {
-            if (calendar && calendar.id === id)
-                this.cache.calendars[id] = calendar;
-            else
-                this.cache.calendars[id].hidden = true;
+        this.setCalendarShown(id, false, problem => {
+            if (problem)
+                this.notify(Logic.t(this.lang, 'hide_failed', {error: Logic.calendarProblem(problem, this.lang).text}));
+        });
+    }
+
+    // Changes on the server; done(problem) with null when it went well
+    _sendCalendar(method, path, body, done, type) {
+        this.request(method, `/api/v1/calendars${path}`, body, answer => {
+            for (const calendar of answer.calendars ?? [answer]) {
+                if (calendar.deleted_at)
+                    delete this.cache.calendars[calendar.id];
+                else
+                    this.cache.calendars[calendar.id] = calendar;
+            }
             this.save();
             this.rebuild(true);
-        }, problem => {
-            this.notify(Logic.t(this.lang, 'hide_failed', {
-                error: problem.status === 0 ? Logic.t(this.lang, 'offline') : problem.status + (problem.text ? ` ${problem.text}` : ''),
-            }));
+            done(null);
+            this.refresh();  // (its events)
+        }, done, {type, slow: true});
+    }
+
+    addCalendar(form, file, done) {
+        const fields = Logic.newCalendarFields(form);
+        if (form.fromFile) {
+            const query = Object.entries(fields).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
+            this._sendCalendar('POST', `?${query}`, file, done, 'text/calendar; charset=utf-8');
+        } else {
+            this._sendCalendar('POST', '', fields, done);
+        }
+    }
+
+    changeCalendar(id, changes, done) {
+        this._sendCalendar('POST', `/${encodeURIComponent(id)}`, changes, done);
+    }
+
+    setCalendarShown(id, shown, done) {
+        this.changeCalendar(id, {hidden: !shown}, done);
+    }
+
+    uploadCalendar(id, file, done) {
+        this._sendCalendar('PUT', `/${encodeURIComponent(id)}/file`, file, done, 'text/calendar; charset=utf-8');
+    }
+
+    refreshCalendar(id, done) {
+        this._sendCalendar('POST', `/${encodeURIComponent(id)}/refresh`, {}, done);
+    }
+
+    deleteCalendar(id, done) {
+        this._sendCalendar('DELETE', `/${encodeURIComponent(id)}`, undefined, done);
+    }
+
+    // Shown at once; back in the old order when the server doesn't take it
+    orderCalendars(ids, done) {
+        const before = Logic.managedCalendars(this.cache.calendars).map(calendar => calendar.id);
+        const order = to => {
+            this.cache.calendars = Logic.withOrder(this.cache.calendars, to);
+            this.save();
+            this.rebuild(true);
+        };
+        order(ids);
+        this._sendCalendar('PUT', '/order', {ids}, problem => {
+            if (problem)
+                order(before);
+            done(problem);
         });
     }
 
     // ── talking to the server ───────────────────────────────────
 
-    request(method, path, body, done, failed) {
+    // type: the body is a file's text of that type; slow: the server may take longer
+    request(method, path, body, done, failed, {type = '', slow = false} = {}) {
         let message = null;
         try {
             GLib.Uri.parse(this.serverUrl, GLib.UriFlags.NONE);
@@ -409,13 +463,15 @@ export class Store {
         }
         message.request_headers.append('Authorization', `Bearer ${this.token}`);
         if (body !== undefined) {
-            const bytes = new TextEncoder().encode(JSON.stringify(body));
-            message.set_request_body_from_bytes('application/json', new GLib.Bytes(bytes));
+            const bytes = new TextEncoder().encode(type ? body : JSON.stringify(body));
+            message.set_request_body_from_bytes(type || 'application/json', new GLib.Bytes(bytes));
         }
         const cancellable = new Gio.Cancellable();
         this._cancellables.add(cancellable);
         const round = this._round;
-        this._session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
+        if (slow)
+            this._slowSession ??= new Soup.Session({timeout: SLOW_TIMEOUT});
+        (slow ? this._slowSession : this._session).send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (session, result) => {
             this._cancellables.delete(cancellable);
             if (this._destroyed || round !== this._round)
                 return;
@@ -430,7 +486,7 @@ export class Store {
             const data = bytes.get_data();
             const text = data ? new TextDecoder().decode(data) : '';
             if (status >= 300) {
-                failed({status, text: text.trim().slice(0, 200)});
+                failed({status, text: text.trim().slice(0, 200), code: Logic.problemCode(text)});
                 return;
             }
             let value;
@@ -544,6 +600,7 @@ export class Store {
             cancellable.cancel();
         this._cancellables.clear();
         this._session.abort();
+        this._slowSession?.abort();
         this._listeners = [];
     }
 }

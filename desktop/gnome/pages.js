@@ -11,7 +11,7 @@ import {
     primaryButton, reminderChooser, rowButton, spacer, switchRow, vbox, wrapping,
 } from './parts.js';
 
-function page(lang, title, onBack) {
+export function page(lang, title, onBack) {
     const actor = vbox({style_class: 'checkthat-page', x_expand: true});
     const head = hbox({style_class: 'checkthat-page-head', x_expand: true});
     head.add_child(iconButton('go-previous-symbolic', Logic.t(lang, 'back'), onBack));
@@ -26,7 +26,7 @@ function page(lang, title, onBack) {
     actor.add_child(scroll);
     const buttons = hbox({style_class: 'checkthat-page-buttons', x_expand: true});
     actor.add_child(buttons);
-    return {actor, body, buttons};
+    return {actor, body, buttons, scroll};
 }
 
 // The whole form of a task, the same for a new one and for editing: title, all day, start,
@@ -256,13 +256,14 @@ export function repeatPage(lang, rrule, day, onApply, onBack) {
     return {actor: p.actor, focus: rows[panel.choice]};
 }
 
-// The settings: syncing, and the way to the system's own window with the server, language
-// and look. update(text) shows how the last sync went.
-export function settingsPage(lang, configured, onSync, onMore, onBack) {
+// The settings: the background calendars, syncing, and the way to the system's own window with the
+// server, language and look. update(text, calendars) shows how the last sync went and how many
+// calendars are shown.
+export function settingsPage(lang, configured, calendarsIcon, onCalendars, onSync, onMore, onBack) {
     const p = page(lang, Logic.t(lang, 'settings'), onBack);
-    const settingRow = (iconName, title, sub, onClick, arrow) => {
+    const settingRow = (picture, title, sub, onClick, arrow) => {
         const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
-        line.add_child(icon(iconName, 16, {style_class: 'checkthat-setting-icon'}));
+        line.add_child(typeof picture === 'string' ? icon(picture, 16, {style_class: 'checkthat-setting-icon'}) : picture);
         const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         texts.add_child(label(title, {style_class: 'checkthat-setting-title'}));
         const under = para(sub, {style_class: 'checkthat-dim checkthat-small'});
@@ -275,17 +276,22 @@ export function settingsPage(lang, configured, onSync, onMore, onBack) {
         p.body.add_child(row);
         return {row, under};
     };
+    const calendars = settingRow(calendarsIcon, Logic.t(lang, 'background'), '', onCalendars, true);
     const sync = settingRow('view-refresh-symbolic', Logic.t(lang, 'sync'), '', onSync, false);
-    sync.row.reactive = configured;
-    sync.row.opacity = configured ? 255 : 128;
+    for (const {row} of [calendars, sync]) {
+        row.reactive = configured;
+        row.opacity = configured ? 255 : 128;
+    }
     settingRow('emblem-system-symbolic', Logic.t(lang, 'more_settings'),
         ['server', 'language', 'look'].map(key => Logic.t(lang, key)).join(' · '), onMore, true);
-    const update = text => {
+    const update = (text, shown) => {
+        calendars.under.text = shown;
+        calendars.row.accessible_name = `${Logic.t(lang, 'background')}: ${shown}`;
         sync.under.text = text;
         sync.under.visible = text !== '';
         sync.row.accessible_name = `${Logic.t(lang, 'sync')}: ${text}`;
     };
-    return {actor: p.actor, focus: sync.row, update};
+    return {actor: p.actor, focus: calendars.row, update};
 }
 
 // Adding or editing a countdown: name, date, birthday, known year, reminders; Delete

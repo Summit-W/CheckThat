@@ -29,8 +29,9 @@ function narrow(l) {
 }
 
 export class MonthView {
-    // barsOf(monday): the week's bars; onDay(day): a day was opened
-    constructor(barsOf, onDay) {
+    // barsOf(monday): the week's bars; onDay(day): a day was opened; calendars: the button that
+    // opens the background calendars
+    constructor(barsOf, onDay, calendars) {
         this._barsOf = barsOf;
         this._onDay = onDay;
         this.lang = 'en';
@@ -44,6 +45,8 @@ export class MonthView {
         this.title.connect('clicked', () => this.show(Logic.isoDay(new Date())));
         head.add_child(this.title);
         head.add_child(new St.Widget({x_expand: true}));
+        this.calendars = calendars;
+        head.add_child(calendars);
         this.previous = iconButton('go-previous-symbolic', '', () => this.shift(-1));
         this.next = iconButton('go-next-symbolic', '', () => this.shift(1));
         head.add_child(this.previous);

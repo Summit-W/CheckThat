@@ -55,6 +55,7 @@ extension.js     the top-bar icon and its menu
 widget.js        the list: switch, add fields, rows; the pages slide in over it
 pages.js         the pages: the form of a task, its repeat, a countdown, a day, an event's detail, the settings
 calendar.js      the month
+calendars.js     the background calendars: their list, the form, choosing an .ics file
 parts.js         small pieces: boxes, buttons, the month, rows that fold out choices
 store.js         the local copy and the sync (GLib, Gio and Soup only, so it runs under plain gjs)
 prefs.js         the settings window (Adwaita)

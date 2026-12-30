@@ -57,7 +57,7 @@ class Package(unittest.TestCase):
         self.assertEqual(metadata["uuid"], "checkthat@summit-w")
         self.assertEqual(metadata["version-name"], "9.9.9")
         self.assertIn("46", metadata["shell-version"])
-        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "parts.js", "logic.js",
+        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logic.js",
                      "stylesheet.css", "schemas/org.gnome.shell.extensions.checkthat.gschema.xml"):
             self.assertTrue((self.ext / name).is_file(), name)
         self.assertIn("export {", (self.ext / "logic.js").read_text())
@@ -192,6 +192,15 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         self.assertIsNone(items["Na serveru"]["done_at"])
         self.assertIsNone(items["Druhá"]["deleted_at"])
 
+    def test_background_calendars(self):
+        shown = self.run_store("calendars")
+        # Added; the same name refused; named after the file; not a calendar; ordered; hidden; deleted
+        self.assertEqual(shown["seen"], [None, "name", None, "source", None, None, None], shown)
+        self.assertEqual(shown["added"], ["První true", "zkoušky & co true"])
+        self.assertEqual(shown["changed"], ["zkoušky & co true", "První false"])
+        self.assertEqual(shown["left"], ["První false"])
+        self.assertEqual(shown["titles"], [])
+
     def test_works_offline_and_sends_later(self):
         self.stop_server()
         shown = self.run_store("offline")
@@ -249,12 +258,16 @@ class InGnomeShell(WithServer, unittest.TestCase):
                                      headers={"Authorization": f"Bearer {self.token}",
                                               "Content-Type": f"multipart/form-data; boundary={boundary}"})
         urllib.request.urlopen(req, timeout=5).read()
+        # One to add in the widget
+        self.ics_file = Path(self.tmp.name) / "zkousky.ics"
+        self.ics_file.write_text(ics.replace("BEGIN:VEVENT", "X-WR-CALNAME:Zimní zkoušky\r\nBEGIN:VEVENT").replace("UID:a1", "UID:z1")
+                                 .replace("Physics lecture", "Algebra exam"), newline="")
 
     def test_the_extension_in_gnome_shell(self):
         self.seed()
         scratch = Path(self.tmp.name) / "shell"
         scratch.mkdir()
-        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8",
+        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8", "CHECKTHAT_ICS": str(self.ics_file),
                "TZ": os.environ.get("TZ", "Europe/Prague")}
         shots = os.environ.get("CHECKTHAT_SHOTS")
         if shots:
@@ -299,6 +312,20 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertTrue(seen["monthAfterEsc"])
         today = date.today()
         self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
+        # The background calendars: named from the file, first in the order by the keyboard and by the mouse
+        self.assertEqual(seen["calendars"], ["Timetable"])
+        self.assertTrue(seen["fileNamed"])
+        self.assertEqual(seen["calendarsAdded"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsByKey"], ["Zimní zkoušky", "Timetable"])
+        self.assertEqual(seen["calendarsByMouse"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsShown"], ["Timetable true", "Zimní zkoušky false"])
+        self.assertTrue(seen["escToMonth"])
+        self.assertEqual([seen["menuWhilePicking"], seen["menuAfterPicking"]], [False, True])
+        self.assertEqual(seen["asked"]["title"], "Vybrat soubor .ics")
+        self.assertIn("*.ics", seen["asked"]["filters"])
+        self.assertTrue(seen["handleKeepsFocus"])
+        self.assertTrue(seen["escFromQuestion"])
+        self.assertEqual(seen["escToCalendars"], 2)
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")

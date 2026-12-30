@@ -105,10 +105,13 @@ class CheckThatScrollView extends St.ScrollView {
         return [min, Math.max(natural, max >= 0 ? Math.min(wanted, max) : wanted)];
     }
 
-    // Scrolls just enough to show a child of what it holds (the keyboard came to it)
-    reveal(child) {
+    // Scrolls just enough to show a child of what it holds (the keyboard came to it), or one
+    // of a box inside that
+    reveal(child, inside = null) {
         const adjustment = this.vadjustment ?? this.vscroll?.adjustment;
-        const {y1, y2} = child.get_allocation_box();
+        const above = inside ? inside.get_allocation_box().y1 : 0;
+        const box = child.get_allocation_box();
+        const [y1, y2] = [box.y1 + above, box.y2 + above];
         if (y1 < adjustment.value)
             adjustment.value = y1;
         else if (y2 > adjustment.value + adjustment.page_size)
@@ -371,6 +374,18 @@ export function switchRow(title, value, onToggle, sub = '') {
     b.accessible_name = `${title}: ${value ? '✓' : '✗'}`;
     row.actor = b;
     return row;
+}
+
+// The Shell's switch as a button of its own, inside a row that does something else
+export function switchButton(value, accessibleName, onToggle) {
+    const toggle = new PopupMenu.Switch(value);
+    const b = new St.Button({style_class: 'checkthat-switch-button', can_focus: true, accessible_name: accessibleName, child: toggle.actor ?? toggle});
+    b.set_y_align(Clutter.ActorAlign.CENTER);
+    b.connect('clicked', () => {
+        toggle.toggle();
+        onToggle(toggle.state);
+    });
+    return b;
 }
 
 // ── the month ───────────────────────────────────────────────

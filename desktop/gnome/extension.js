@@ -39,6 +39,8 @@ class Indicator extends PanelMenu.Button {
 
         this.view = new View(this.store, this._settings, extension.path, () => extension.openPreferences());
         this.view.onDismissed = () => this.menu.close();
+        // The menu holds the screen: closed while the system's window for a file is open
+        this.view.onPicking = picking => picking ? this.menu.close() : this.menu.open();
         const section = new PopupMenu.PopupMenuSection();
         section.actor.add_child(this.view.actor);
         this.menu.addMenuItem(section);

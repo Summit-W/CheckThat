@@ -32,7 +32,7 @@ class Package(unittest.TestCase):
             metadata = json.loads((folder / "metadata.json").read_text())
             self.assertEqual(metadata["uuid"], "checkthat@summit-w")
             self.assertEqual(metadata["version"], "9.9.9")
-            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "parts.js", "logic.js", "stylesheet.css",
+            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logic.js", "stylesheet.css",
                          "settings-schema.json", "icons/checkthat-birthday-symbolic.svg"):
                 self.assertTrue((folder / name).is_file(), name)
             # Cinnamon's loader: no ES modules left, its require() instead
@@ -69,7 +69,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         gnome.InGnomeShell.seed(self)
         scratch = Path(self.tmp.name) / "cinnamon"
         scratch.mkdir()
-        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8",
+        env = {**os.environ, "CHECKTHAT_URL": self.url, "CHECKTHAT_TOKEN": self.token, "LANG": "C.UTF-8", "CHECKTHAT_ICS": str(self.ics_file),
                "TZ": os.environ.get("TZ", "Europe/Prague")}
         env.pop("DISPLAY", None)
         shots = os.environ.get("CHECKTHAT_SHOTS")
@@ -119,6 +119,14 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["monthAfterEsc"])
         today = date.today()
         self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
+        # The background calendars: named from the file, first in the order by the keyboard and by the mouse
+        self.assertEqual(seen["calendars"], ["Timetable"])
+        self.assertTrue(seen["fileNamed"])
+        self.assertEqual(seen["calendarsAdded"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsByKey"], ["Zimní zkoušky", "Timetable"])
+        self.assertEqual(seen["calendarsByMouse"], ["Timetable", "Zimní zkoušky"])
+        self.assertEqual(seen["calendarsShown"], ["Timetable true", "Zimní zkoušky false"])
+        self.assertTrue(seen["escToMonth"])
         self.assertFalse(seen["shortcutTaken"])
         self.assertTrue(seen["shortcutRaises"])
         self.assertTrue(seen["shortcutFocus"])

@@ -143,6 +143,8 @@ class CheckThatDesklet extends Desklet.Desklet {
             this.settings.connect('changed::add-shortcut', () => this._bindShortcut()),
         ];
         this.view.onDismissed = () => this._release();
+        // The system's window for a file needs the keyboard
+        this.view.onPicking = picking => picking && this._release();
         this._keyboard();
         this._bindShortcut();
         this._configure();

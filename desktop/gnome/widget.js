@@ -7,6 +7,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import {MonthView} from './calendar.js';
+import {calendarPage, calendarsPage, pickCalendarFile} from './calendars.js';
 import * as Logic from './logic.js';
 import {countdownPage, dayPage, eventPage, repeatPage, settingsPage, taskPage} from './pages.js';
 import {DIM_OPACITY, Look, ScrollView, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
@@ -47,7 +48,11 @@ export class View {
         listArea.add_child(this._undo);
         this._main.add_child(listArea);
         this._listArea = listArea;
-        this._month = new MonthView(monday => store.weekBars(monday), day => this._openDay(day));
+        this._month = new MonthView(monday => store.weekBars(monday), day => this._openDay(day),
+            iconButton('', '', () => this._openCalendars(() => {
+                this.back();
+                this._month.focus();
+            }), {child: this._calendarsIcon()}));
         this._main.add_child(this._month.actor);
         this._status = label('', {style_class: 'checkthat-status', visible: false});
         this._status.clutter_text.line_wrap = true;
@@ -233,6 +238,7 @@ export class View {
         this._month.actor.visible = calendar;
         if (calendar)
             this._month.update(this.lang);
+        this._month.calendars.accessible_name = Logic.t(this.lang, 'background');
         for (const add of [this._taskAdd, this._countdownAdd]) {
             add.entry.hint_text = Logic.t(this.lang, add.placeholder);
             add.box.reactive = this.store.configured;
@@ -507,8 +513,10 @@ export class View {
         this._taskAdd.entry.grab_key_focus();
     }
 
-    // When the menu closes, the next opening starts at the list
+    // When the menu closes, the next opening starts at the list (not while a file is being chosen)
     reset() {
+        if (this.picking)
+            return;
         this.summoned = false;
         this._day = '';
         this._closeSub(false);
@@ -554,12 +562,41 @@ export class View {
             rrule => this._openForm(id, Logic.formWith(form, {rrule}), first, added, returned), back), back);
     }
 
-    _openSettings() {
+    _calendarsIcon() {
+        return fileIcon(this.dir, 'checkthat-calendar-link-symbolic', 16, {style_class: 'checkthat-setting-icon'});
+    }
+
+    // The background calendars; back(): to the settings, or to the month
+    _openCalendars(back, side = 1) {
+        const again = () => this._openCalendars(back, -1);
+        const built = calendarsPage(this.lang, this.store, id => {
+            const form = calendarPage(this.lang, this.store, id, done => this._pickFile(done), again);
+            this._push(form, form.back);
+        }, back);
+        this._push(built, back, side);
+        this._subUpdate = built.update;
+    }
+
+    // The system's window for an .ics file: whoever holds this view (the menu, the desklet) lets
+    // the screen and the keyboard go meanwhile, with the page left as it is
+    _pickFile(done) {
+        this._stopPicking?.();  // (a window that never answered)
+        this.picking = true;
+        this.onPicking?.(true);
+        this._stopPicking = pickCalendarFile(Logic.t(this.lang, 'pick_file'), (...answer) => {
+            this.picking = false;
+            this._stopPicking = null;
+            this.onPicking?.(false);
+            done(...answer);
+        });
+    }
+
+    _openSettings(side = 1) {
         const back = () => {
             this.back();
             this._gear.grab_key_focus();
         };
-        const built = settingsPage(this.lang, this.store.configured, () => {
+        const built = settingsPage(this.lang, this.store.configured, this._calendarsIcon(), () => this._openCalendars(() => this._openSettings(-1)), () => {
             this.store.refresh();
             this._subUpdate?.();
             this.store.whenIdle(() => this._subUpdate?.());
@@ -567,8 +604,8 @@ export class View {
             this.back();
             this.openPreferences();
         }, back);
-        this._push(built, back);
-        this._subUpdate = () => built.update(this.store.syncText);
+        this._push(built, back, side);
+        this._subUpdate = () => built.update(this.store.syncText, Logic.calendarsShown(this.store.cache.calendars, this.lang));
         this._subUpdate();
     }
 
@@ -655,6 +692,7 @@ export class View {
     }
 
     destroy() {
+        this._stopPicking?.();
         this.store.onUndo = null;
         this.store.calendarContent = null;
         this.settings.disconnect(this._viewId);
