@@ -438,7 +438,7 @@ jobs:
           }
           }
           function Act { powershell.exe -NoProfile -Command $act -args $widget.Id, $args; if ($LASTEXITCODE -ne 0) { throw "the widget: $args" } }
-          Act 'press|Settings' 'see|Sync: Synced *'
+          Act 'see|Sync ? Synced *' 'press|Settings' 'see|Visibility: *'
           Shot 'settings'
           # Visibility: picked at once and kept
           Act 'press|Visibility: *' 'open|Tasks: Tasks' 'pick|Today and tomorrow' 'close|Tasks: Tasks'

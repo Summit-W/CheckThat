@@ -107,8 +107,10 @@ export class LogoButton {
         const name = Logic.t(store.lang, 'sync') + (this.tells && store.syncText ? ` · ${store.syncText}` : '');
         if (this.actor.accessible_name !== name)
             this.actor.accessible_name = name;
-        if (this._tip)
+        if (this._tip) {
             this._tip.text = name;
+            this._placeTip();
+        }
     }
 
     _hover() {
@@ -127,7 +129,11 @@ export class LogoButton {
     _showTip() {
         this._tip = new St.Label({style_class: 'checkthat-tip', text: this.actor.accessible_name, reactive: false});
         Main.uiGroup.add_child(this._tip);
-        // Under the button, on the same monitor
+        this._placeTip();
+    }
+
+    // Under the button, on the same monitor
+    _placeTip() {
         const [x, y] = this.actor.get_transformed_position();
         const monitor = Main.layoutManager.monitors.find(m => x >= m.x && x < m.x + m.width) ?? Main.layoutManager.primaryMonitor;
         const [, width] = this._tip.get_preferred_width(-1);

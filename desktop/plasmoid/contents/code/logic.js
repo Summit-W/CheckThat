@@ -8144,7 +8144,7 @@ var MAX_BATCH = 1000; // records of each kind the server takes in one POST
 //   s.request(method, path, body, ok, fail)  fail({status, text}); status 0: no connection
 //   s.persist(parts)    saves those parts of the state ("cache", "outbox", "countdownOutbox", "events")
 //   s.notify(text)      a passing notice
-//   s.refused           set when the server refused a change
+//   s.refused           what the server refused, in words; "" at the start
 //   s.synced(problem)   the end: problem null once the changes came down, else {status, text}
 function syncWith(s) {
     sendBatches(s, s.outbox.slice(), s.countdownOutbox.slice(), 0, [], function (refused) {
@@ -8206,8 +8206,8 @@ function dropRefused(s, refused) {
             s.cache.data = 0;  // the server has its own version: the pull that follows brings everything back
     });
     s.persist(["cache"]);
-    s.refused = true;
-    s.notify(t(s.lang, "refused", { title: refused.map(function (e) { return e.record.title || e.record.name; }).join(", ") }));
+    s.refused = t(s.lang, "refused", { title: refused.map(function (e) { return e.record.title || e.record.name; }).join(", ") });
+    s.notify(s.refused);
 }
 
 function pullChanges(s) {
@@ -9552,8 +9552,11 @@ function logoNext(logo, sync, now, still) {
         logo = logoAt(run.problem);
     }
     if (sync.busy) {
+        // (with animations switched off there is nothing to wait for)
+        if (still)
+            return logo.since < 0 ? logo : logoAt(logo.problem);
         var since = logo.since < 0 ? now : logo.since;
-        if (still || now - since < LOGO_PATIENCE)
+        if (now - since < LOGO_PATIENCE)
             return since === logo.since ? logo : { run: null, at: 0, before: 0, problem: logo.problem, since: since };
         return { run: { kind: "quiet", was: logo.problem, answer: -1, problem: false }, at: now, before: sync.finished,
                  problem: logo.problem, since: -1 };

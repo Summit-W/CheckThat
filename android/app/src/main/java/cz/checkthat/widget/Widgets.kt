@@ -129,14 +129,26 @@ data class WidgetColors(
 enum class WidgetLogo(val icon: Int) {
     Rest(R.drawable.ic_logo), Turning(R.drawable.ic_logo_turning), Tick(R.drawable.ic_logo_tick), Crossed(R.drawable.ic_logo_crossed);
 
+    /** Shown only for a moment, by the sync that was tapped */
+    val passing get() = this == Turning || this == Tick
+
     companion object {
-        /** (kept only while the app runs: a widget drawn later starts with the logo) */
-        val shown = MutableStateFlow(Rest)
+        private const val DRAWN = "logo"
+        private var now: MutableStateFlow<WidgetLogo>? = null
+        private fun drawn(context: Context) = context.getSharedPreferences("widget_logo", Context.MODE_PRIVATE)
+
+        /** Turning and the tick belong to a sync of this process: after its end they are the logo again. */
+        @Synchronized
+        fun shown(context: Context): MutableStateFlow<WidgetLogo> = now
+            ?: MutableStateFlow(if (drawn(context).getString(DRAWN, null) == Crossed.name) Crossed else Rest).also { now = it }
 
         /** Says how it goes and has the widgets with the logo drawn again. */
         suspend fun show(context: Context, logo: WidgetLogo) {
-            if (shown.value == logo) return
-            shown.value = logo
+            // What the launcher has, also from a process that was ended in the middle
+            val launcher = drawn(context).getString(DRAWN, Rest.name)
+            shown(context).value = logo
+            if (launcher == logo.name) return
+            drawn(context).edit().putString(DRAWN, logo.name).apply()
             AgendaWidget().updateAll(context)
             WeekWidget().updateAll(context)
         }

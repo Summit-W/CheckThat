@@ -119,19 +119,25 @@ export class View {
     // letters enlarged in the system even more, the whole widget grows by what is missing
     _fitTabs() {
         const pages = this._tabs.tasks.get_parent();
-        if (!pages.get_stage() || pages.width === 0)
+        // (what it really got: 'width' of something still to be laid out is what it would like)
+        const got = actor => {
+            const box = actor.get_allocation_box();
+            return box.x2 - box.x1;
+        };
+        if (!pages.get_stage() || !(got(pages) > 0))
             return;
+        const room = got(pages), whole = got(this.actor);
         let missing = 0;
         for (const look of ['', 'checkthat-switch-tight', 'checkthat-switch-tight checkthat-switch-small']) {
             pages.style_class = `checkthat-switch ${look}`.trim();
             for (const actor of [pages, ...Object.values(this._tabs), ...Object.values(this._tabs).flatMap(tab => tab.get_children())])
                 actor.ensure_style?.();
-            missing = pages.get_preferred_width(-1)[1] - pages.width;
+            missing = pages.get_preferred_width(-1)[1] - room;
             if (missing <= 0)
                 return;
         }
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        this.actor.style = `width: ${Math.ceil((this.actor.width + missing) / scale)}px;`;
+        this.actor.style = `width: ${Math.ceil((whole + missing) / scale)}px;`;
     }
 
     // 'Dokončeno: Nákup   Vrátit zpět', over the end of the list and of an open day

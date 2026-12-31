@@ -318,8 +318,11 @@ public sealed record Logo(LogoRun? Run, double At, int Before, bool Problem, dou
         }
         if (busy)
         {
+            // (with animations switched off there is nothing to wait for)
+            if (still)
+                return logo.Since < 0 ? logo : AtRest(logo.Problem);
             var since = logo.Since < 0 ? now : logo.Since;
-            return still || now - since < Patience ? logo with { Since = since }
+            return now - since < Patience ? logo with { Since = since }
                 : new(new("quiet", logo.Problem), now, finished, logo.Problem, -1);
         }
         if (problem != logo.Problem)

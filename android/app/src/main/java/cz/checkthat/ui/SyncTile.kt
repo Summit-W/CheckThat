@@ -121,7 +121,7 @@ fun rememberSyncTile(status: SyncStatus): SyncTileState {
     LaunchedEffect(status) { state.on(status) }
     LaunchedEffect(Unit) { state.run() }
     // (left in the middle of the winding up: the phone goes quiet too)
-    DisposableEffect(vibration) { onDispose { if (state.tile.run?.kind == LogoRun.Kind.Tap) vibration.stop() } }
+    DisposableEffect(vibration) { onDispose { if (state.tile.run?.let { it.kind == LogoRun.Kind.Tap && !it.answered } == true) vibration.stop() } }
     return state
 }
 

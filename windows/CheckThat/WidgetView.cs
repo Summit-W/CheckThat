@@ -95,6 +95,7 @@ sealed class WidgetView : Grid
         heading.Children.Add(scrolled);
         logo = new LogoButton(store, lang);
         logo.Told += ShowStatus;
+        AutomationProperties.SetLiveSetting(status, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         SetColumn(logo, 1);
         heading.Children.Add(logo);
         gear = Ui.IconButton(Ui.GearIcon(18), Texts.T(lang, "settings"));
@@ -294,9 +295,14 @@ sealed class WidgetView : Grid
     // (what is wrong shows only once the logo stands crossed out)
     void ShowStatus()
     {
+        var before = status.Visibility == Visibility.Visible ? status.Text : "";
         status.Text = store.StatusText;
         status.Visibility = store.StatusText != "" && logo.Tells ? Visibility.Visible : Visibility.Collapsed;
         status.Foreground = store.Error != "" && !store.Offline && store.Notice == "" ? Ui.Critical : Ui.Tertiary;
+        // Read out by screen readers when it appears
+        if (status.Visibility == Visibility.Visible && status.Text != before)
+            Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(status)
+                .RaiseAutomationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationEvents.LiveRegionChanged);
     }
 
     // Smaller gaps, then smaller letters in the languages whose names would not fit; the rest scrolls

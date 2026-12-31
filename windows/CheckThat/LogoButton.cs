@@ -23,6 +23,7 @@ sealed class LogoButton : Button
     readonly Image image = new() { Width = Room, Height = Room, IsHitTestVisible = false };
     readonly DispatcherQueueTimer wake;
     readonly Windows.UI.ViewManagement.UISettings system = new();
+    XamlRoot? root;
     Logo logo;
     LogoPicture? picture;
     WriteableBitmap? bitmap;
@@ -66,7 +67,9 @@ sealed class LogoButton : Button
         {
             store.Changed += Step;
             store.SyncChanged += Step;
-            XamlRoot.Changed += Rescaled;
+            root = XamlRoot;
+            root.Changed += Rescaled;
+            system.ColorValuesChanged += Recolored;
             Draw();
             Step();
         };
@@ -74,6 +77,10 @@ sealed class LogoButton : Button
         {
             store.Changed -= Step;
             store.SyncChanged -= Step;
+            if (root != null)
+                root.Changed -= Rescaled;
+            root = null;
+            system.ColorValuesChanged -= Recolored;
             wake.Stop();
             Move(false);
         };
@@ -89,6 +96,10 @@ sealed class LogoButton : Button
         if (IsLoaded)
             Draw();
     }
+
+    // (comes from another thread, before the theme's own colours have changed)
+    void Recolored(Windows.UI.ViewManagement.UISettings sender, object e) =>
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsLoaded) Draw(); });
 
     void Frame(object? sender, object e) => Step();
 
@@ -142,7 +153,9 @@ sealed class LogoButton : Button
 
     void Draw()
     {
-        var pixels = (int)Math.Ceiling(Room * (XamlRoot?.RasterizationScale ?? 1));
+        var scale = XamlRoot?.RasterizationScale ?? 1;
+        var pixels = (int)Math.Round(Room * scale);
+        image.Width = image.Height = pixels / scale;  // (a pixel for a pixel, or it would be blurred)
         if (bitmap?.PixelWidth != pixels)
         {
             picture = new LogoPicture(pixels, Field);

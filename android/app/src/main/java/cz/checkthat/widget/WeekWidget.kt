@@ -86,7 +86,7 @@ internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
         val firstBackground = repo.backgroundEntries()
         provideContent {
             val version by repo.version.collectAsState()
-            val logo by WidgetLogo.shown.collectAsState()
+            val logo by WidgetLogo.shown(context).collectAsState()
             var items by remember { mutableStateOf(first) }
             var background by remember { mutableStateOf(firstBackground) }
             LaunchedEffect(version) {

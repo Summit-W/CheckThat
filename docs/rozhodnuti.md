@@ -7,6 +7,7 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
 | 2026-12 | Projekt má jeden znak: kotouč s hodinovými ručičkami vyříznutými do tvaru písmene C (`design/logo/logo.svg`). Je v aplikaci, ve widgetech, v ikonách i v oznámeních a zároveň je tlačítkem synchronizace. Na desktopu má barvu zvýraznění prostředí. Políčka úkolů zůstávají podle prostředí. | Schválený návrh; dosud měla každá část jinou ikonu. |
+| 2026-12 | Odmítnutou změnu ukazuje stav widgetu, dokud nezačne další synchronizace, ne jen 10 s. | Logo zůstávalo přeškrtnuté bez důvodu. |
 | 2026-12 | Pohyb loga se počítá jednou v `logic.js` jako seznam kruhů a čar a shodně v Kotlinu a C#; platformy ho jen vykreslí. | Animace je všude stejná a hlídají ji sdílené případy. |
 | 2026-12 | Proužek podkladové události je v aplikaci i ve všech widgetech na středu zaškrtávacích políček a názvy pod sebou lícují. Vedlejší tlačítka v úpravě kalendáře jsou pod sebou na celou šířku. | Přání uživatele; vedle sebe se popisky ve většině jazyků nevejdou. |
 | 2026-12 | Za zabezpečení spojení odpovídá provozovatel serveru: stejný text (`security_text` v `shared/i18n`) stojí u adresy serveru v aplikaci i ve widgetech, v návodech a před první instalací widgetu. Průvodce a instalátory čekají na potvrzení, při přeinstalaci a aktualizaci už ne; bez terminálu se jen vypíše. HTTP zůstává povolené, certifikát podepsaný sám sebou aplikace nepřijmou. | V místní síti a ve VPN je HTTP v pořádku, ale uživatel o tom má vědět dřív, než zadá adresu. |

@@ -14,7 +14,9 @@ import androidx.work.workDataOf
 import cz.checkthat.repo
 import cz.checkthat.widget.WidgetLogo
 import cz.checkthat.widget.Widgets
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
@@ -37,15 +39,17 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     delay(TICK)
                 }
             }
-            WidgetLogo.show(applicationContext, if (ok || !applicationContext.repo.isConfigured) WidgetLogo.Rest else WidgetLogo.Crossed)
+            if (tapped || !shownNow().passing)
+                WidgetLogo.show(applicationContext, if (ok || !applicationContext.repo.isConfigured) WidgetLogo.Rest else WidgetLogo.Crossed)
         } finally {
             // (stopped by the system in the middle)
-            if (WidgetLogo.shown.value == WidgetLogo.Turning || WidgetLogo.shown.value == WidgetLogo.Tick)
-                WidgetLogo.shown.value = WidgetLogo.Rest
+            if (tapped && shownNow().passing) withContext(NonCancellable) { WidgetLogo.show(applicationContext, WidgetLogo.Rest) }
         }
         Widgets.followPalette(applicationContext)
         return Result.success()
     }
+
+    private fun shownNow() = WidgetLogo.shown(applicationContext).value
 
     companion object {
         private const val TAPPED = "tapped"

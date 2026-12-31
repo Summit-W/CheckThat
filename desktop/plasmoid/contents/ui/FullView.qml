@@ -181,7 +181,7 @@ Item {
                 readonly property var look: Logic.fitTabs(width, Math.ceil(tasksTab.fullWidth) + Math.ceil(calendarTab.fullWidth)
                                                               + Math.ceil(countdownsTab.fullWidth) + 6,
                                                           Kirigami.Units.largeSpacing * 1.5, Kirigami.Units.largeSpacing,
-                                                          fullSize, Kirigami.Theme.defaultFont.pointSize * 0.9)
+                                                          fullSize, Kirigami.Theme.defaultFont.pointSize * 0.8)
                 readonly property Item focused: [tasksTab, calendarTab, countdownsTab].find(tab => tab.activeFocus) || null
                 readonly property Item current: view.page === "calendar" ? calendarTab : view.page === "countdowns" ? countdownsTab : tasksTab
 
