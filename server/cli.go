@@ -16,19 +16,19 @@ import (
 
 const usage = `CheckThat – server administration
 
-  checkthat status                  overview of data, devices and copies
-  checkthat token create <name>     create a token for a new device
-  checkthat token list              list devices
-  checkthat token revoke <name>     revoke a device's token
-  checkthat token delete <name>     remove a device and its token (the name is free again)
-  checkthat calendar list           list background calendars
+  checkthat status                      overview of data, devices and copies
+  checkthat token create <device-name>  create a token for a new device
+  checkthat token list                  list devices
+  checkthat token revoke <device-name>  revoke a device's token
+  checkthat token delete <device-name>  remove a device and its token (the name is free again)
+  checkthat calendar list               list background calendars
   checkthat calendar add <name> <url|file|-> [--color <colour>]
-                                    subscribe to an address or load a .ics file (- reads stdin)
-  checkthat calendar refresh <name> download a calendar again now
-  checkthat calendar remove <name>  delete a calendar
-  checkthat backup [file]           save a backup
-  checkthat restore <file>          restore data from a backup or a live copy
-  checkthat serve                   run the server (default in the container)
+                                        subscribe to an address or load a .ics file (- reads stdin)
+  checkthat calendar refresh <name>     download a calendar again now
+  checkthat calendar remove <name>      delete a calendar
+  checkthat backup [file]               save a backup
+  checkthat restore <file>              restore data from a backup or a live copy
+  checkthat serve                       run the server (default in the container)
 `
 
 // run executes one command and returns the exit code.
@@ -88,14 +88,12 @@ func runAdmin(args []string, stdout io.Writer) error {
 		}
 		// The token stays the last line, so scripts can take it with `tail -n 1`.
 		fmt.Fprintf(stdout, "Install the desktop widget with it on a computer:\n  curl -fsSL %s/desktop/install | sh -s %s\n\n",
-			publicURL(), token)
+			placeholderURL, token)
 		if windowsDist().available() {
 			fmt.Fprintf(stdout, "On Windows, in PowerShell:\n  & ([scriptblock]::Create((irm %s/windows/install))) %s\n\n",
-				publicURL(), token)
+				placeholderURL, token)
 		}
-		if publicURL() == placeholderURL {
-			fmt.Fprintf(stdout, "Replace %s with the address your devices use to reach the server\n(or set CHECKTHAT_PUBLIC_URL in compose to have it filled in).\n\n", placeholderURL)
-		}
+		fmt.Fprintf(stdout, "Replace %s with the address your devices use to reach the server.\n\n", placeholderURL)
 		fmt.Fprintf(stdout, "Token for '%s' (shown only now):\n%s\n", args[2], token)
 	case args[0] == "token" && len(args) == 2 && args[1] == "list":
 		devices, err := listDevices(db)

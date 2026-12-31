@@ -52,6 +52,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextIndent
@@ -74,7 +75,9 @@ private enum class Step { Intro, Server, Address, Access, Done }
 private const val IMAGE = "ghcr.io/summit-w/checkthat-server"
 private const val COMPOSE = "$PROJECT/blob/main/deploy/docker-compose.yml"
 private const val DOCKER = "https://docs.docker.com/engine/install/"
-private const val TOKEN_COMMAND = "docker exec checkthat checkthat token create phone"
+/** Stands for the name the user chooses: in italics, without brackets the shell would take for a redirection */
+private const val DEVICE_NAME = "device-name"
+private const val TOKEN_COMMAND = "docker exec checkthat checkthat token create $DEVICE_NAME"
 
 /** One way to start the server, for a computer without Docker so far. */
 internal fun startCommands(zone: String) = listOf(
@@ -233,11 +236,18 @@ private fun Commands(label: String, lines: List<String>, modifier: Modifier = Mo
         }
         Column(Modifier.padding(start = inside, end = inside, top = 4.dp, bottom = 14.dp)) {
             lines.forEach {
-                Text(it, fontSize = 13.sp, fontFamily = FontFamily.Monospace, color = colors.primary,
+                Text(withDeviceName(it), fontSize = 13.sp, fontFamily = FontFamily.Monospace, color = colors.primary,
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp, textIndent = TextIndent(restLine = 14.sp)))
             }
         }
     }
+}
+
+/** The text with [DEVICE_NAME] in italics */
+private fun withDeviceName(text: String) = buildAnnotatedString {
+    append(text)
+    val at = text.indexOf(DEVICE_NAME)
+    if (at >= 0) addStyle(SpanStyle(fontStyle = FontStyle.Italic), at, at + DEVICE_NAME.length)
 }
 
 /** The last [word] of the text as a link; the text as it is when it doesn't have it. */
@@ -281,7 +291,8 @@ fun SetupAccess(token: String, onToken: (String) -> Unit, busy: Boolean, error: 
 }) {
     PageText(T.tokenText)
     Commands(T.serverCommands, listOf(TOKEN_COMMAND), Modifier.padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 14.dp))
-    PageText(T.tokenNote)
+    PageText(withDeviceName(T.tokenNote))
+    PageText(T.tokenCommandNote)
     TokenField(token, onToken)
 }
 

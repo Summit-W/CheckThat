@@ -41,17 +41,8 @@ func listenPort() string { return env("CHECKTHAT_PORT", defaultPort) }
 // otherwise every interface on CHECKTHAT_PORT.
 func listenAddr() string { return env("CHECKTHAT_ADDR", ":"+listenPort()) }
 
-// publicURL is how devices reach the server, if the admin has told us
-// (CHECKTHAT_PUBLIC_URL, e.g. https://tasks.example.com). Used only in hints.
-// Without it we can't know the address: the port devices use is often not the
-// one inside the container (compose maps it), so the hint is a placeholder.
-func publicURL() string {
-	if u := strings.TrimRight(os.Getenv("CHECKTHAT_PUBLIC_URL"), "/"); u != "" {
-		return u
-	}
-	return placeholderURL
-}
-
+// placeholderURL stands for the server's address in the commands `token create` prints.
+// The server can't know it: the port devices use is often not the one inside the container.
 const placeholderURL = "http://<server>:<port>"
 
 func historyDays() int {

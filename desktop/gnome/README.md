@@ -23,9 +23,9 @@ It runs inside GNOME Shell, with no process of its own.
 
 **1. On the server,** create a token for the computer:
 
-```bash
-docker exec checkthat checkthat token create laptop
-```
+<pre><code>docker exec checkthat checkthat token create <i>device-name</i></code></pre>
+
+Replace *device-name* with a name of your choice.
 
 **2. On the computer,** run the command it prints (with the address the computer reaches the server at). It finds GNOME by itself (`XDG_CURRENT_DESKTOP`):
 
@@ -91,7 +91,7 @@ Check for an update by hand: `systemctl --user start checkthat-update` · log: `
 ~/.local/share/checkthat/current/checkthat-uninstall
 ```
 
-Then revoke the device's token on the server: `docker exec checkthat checkthat token revoke laptop`.
+Then revoke the device's token on the server: <code>docker exec checkthat checkthat token revoke <i>device-name</i></code>.
 
 ## Development
 

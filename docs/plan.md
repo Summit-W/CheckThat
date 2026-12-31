@@ -4,35 +4,13 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev · viditelnost úkolů a podkladových kalendářů všude · Android: přejíždění mezi stránkami · návody ověřené proti aplikaci, stejná osnova pro čtyři widgety. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev · viditelnost úkolů a podkladových kalendářů všude · Android: přejíždění mezi stránkami · návody ověřené proti aplikaci, stejná osnova pro čtyři widgety · obecný název zařízení v příkazech. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Každá etapa = jedna větev a jeden PR. Pořadí AJ, AK, AM, AL: hlavní stránka přijde poslední, protože popisuje stav po AJ, její snímky mají mít logo z AK a tabulka paměti hodnoty po AM. Písmeno AI je vynechané, pletlo by se.
+Každá etapa = jedna větev a jeden PR. Pořadí AK, AM, AL: hlavní stránka přijde poslední, její snímky mají mít logo z AK a tabulka paměti hodnoty po AM. Písmeno AI je vynechané, pletlo by se.
 
-**Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel. Etapy AJ, AK a AM hlavní stránku ani její snímky nemění, to udělá AL; mění jen návody, kterých se týkají.
-
-### AJ · Obecný název zařízení a zrušení CHECKTHAT_PUBLIC_URL
-
-Cíl: žádný příkaz nepředepisuje konkrétní název zařízení a server nemá nastavení, které slouží jen k doplnění textu.
-
-1. **Zrušit `CHECKTHAT_PUBLIC_URL` úplně**, bez náhrady a bez mostu:
-   - `server/main.go`: funkce `publicURL` a její komentář; `placeholderURL` zůstane jako konstanta.
-   - `server/cli.go`: `token create` vypíše příkazy vždy s `http://<server>:<port>` a pod nimi větu, že se má nahradit adresou serveru. Závorka o nastavení v compose zmizí, podmínka také.
-   - `deploy/README.md` (řádek tabulky Settings) a `deploy/docker-compose.yml` (komentář i zakomentovaný řádek).
-   - Kontrola: `git grep -nE 'PUBLIC_URL|publicURL'` nic nenajde mimo tento plán a archiv. Kdo má proměnnou nastavenou, tomu server běží dál a ignoruje ji.
-   - Hlavičky `X-Forwarded-*` s tím nesouvisejí a zůstávají, instalátor z nich dál pozná vlastní adresu.
-2. **Název zařízení**: místo `phone` a `laptop` všude `device-name`.
-   - V návodech kurzívou. Blok kódu ohraničený ``` kurzívu neumí, proto `<pre><code>… <i>device-name</i></code></pre>`. Bez lomených závorek: zkopírovaný příkaz by jinak shell pochopil jako přesměrování. Pod prvním výskytem věta „Replace *device-name* with a name of your choice.“
-   - Soubory: `deploy/README.md` (create, revoke, delete), `android/README.md`, `desktop/README.md`, `desktop/gnome/README.md`, `desktop/cinnamon/README.md`, `windows/README.md` (instalace i odinstalace). V prostém textu, tedy v komentáři `deploy/docker-compose.yml` a v nápovědě příkazu `checkthat`, `<device-name>`.
-   - Ukázky výstupu (`checkthat status`, `token list`) a testy smějí mít vymyšlené názvy.
-   - Nápověda ve widgetech (`token_help`) a hlášení instalátoru už obecný název mají, nemění se.
-3. **Aplikace, průvodce krok 3** podle [design/android/nazev-zarizeni.html](design/android/nazev-zarizeni.html): `TOKEN_COMMAND` v `SetupScreen.kt` končí `device-name`, v příkazu i v textu kurzívou (čtečka obrazovky ho čte normálně). Kopírování vloží prostý text `… token create device-name`, který je platný i bez úpravy.
-   - `tokenNote` rozdělit na dva odstavce: „Replace device-name with a name of your choice. The token is shown only once.“ a „The command applies to Docker and the default container name; adjust it otherwise.“ Ve všech 34 jazycích, `device-name` se nepřekládá. Potom `node shared/i18n/generate.mjs`.
-   - Příkaz se nesmí oříznout ani v `de`, `el`, `fi` a s velkým písmem.
-4. Rozhodnutí obou bodů zapsat do `rozhodnuti.md`, upravit `architektura.md`, pokud se jich týká.
-
-Ověřit: testy serveru (výstup `token create`), snímky kroku 3 v `cs,en,de,fi,el`, vykreslení kurzívy v náhledu PR na GitHubu.
+**Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel. Etapy AK a AM hlavní stránku ani její snímky nemění, to udělá AL; mění jen návody, kterých se týkají.
 
 ### AK · Logo v aplikaci a widgetech, nová animace synchronizace
 

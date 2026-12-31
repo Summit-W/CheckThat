@@ -47,6 +47,8 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Nastavení `CHECKTHAT_PUBLIC_URL` je zrušené bez náhrady; `token create` vypisuje příkazy vždy s `http://<server>:<port>` a větou, že se má nahradit. Kdo proměnnou má, tomu server běží dál a ignoruje ji. | Sloužilo jen k doplnění textu a adresu server spolehlivě nezná. |
+| 2026-12 | Příkazy v návodech i v aplikaci mají místo názvu zařízení `device-name` (kurzívou, nepřekládá se), v prostém textu `<device-name>`. Příkaz ke zkopírování je bez lomených závorek. | Žádný konkrétní název se nepředepisuje; lomené závorky by shell pochopil jako přesměrování, `device-name` je platný i bez úpravy. |
 | 2026-12 | Podkladové kalendáře jde stahovat i ze soukromých adres (LAN, `localhost`); server je neblokuje. | Kalendáře z domácí sítě (Nextcloud, NAS) mají fungovat; adresu může zadat jen zařízení s platným tokenem. |
 | 2026-12 | CI APK nepodepisuje (podpis jen ve vydání); vydání odmítne commit, na kterém CI neprošlo; workflow mají jen nutná oprávnění (zápis jen úloha, která vydává). Úlohy CI říkají, které testy musí opravdu běžet (`CHECKTHAT_REQUIRE`, `CI=true` u testů proti serveru): chybějící nástroj tam test shodí, místo aby se přeskočil. | APK podepsané vydávacím klíčem z kteréhokoli commitu do main by si telefon vzal jako aktualizaci; zelená úloha, která nic neotestovala, by klamala. |
 | 2026-12 | Zip pro Windows není v image; server si ho stáhne z GitHub releasu své verze a ověří SHA-256 zabudovaný v binárce. Bez internetu jde zip vložit ručně. | Image ~18 MB místo ~80 MB pro všechny, i bez Windows. Instalace i verze zůstávají vázané na vlastní server. |
