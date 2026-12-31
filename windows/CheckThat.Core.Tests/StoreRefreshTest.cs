@@ -42,6 +42,7 @@ public sealed class StoreRefreshTest : IDisposable
         await store.RefreshAsync();
         await store.RefreshAsync();
         Assert.Equal(before + 3, server.Pulls);
+        Assert.Equal(before + 3, store.Finished);
         Assert.False(store.Busy);
     }
 }

@@ -4,7 +4,7 @@ import org.kde.plasma.configuration
 ConfigModel {
     ConfigCategory {
         name: "CheckThat"
-        icon: "view-calendar-tasks"
+        icon: "cz.checkthat.tasks"
         source: "configGeneral.qml"
     }
 }

@@ -51,6 +51,11 @@ public sealed class Store : IDisposable
     public Dictionary<string, bool> Collapsed { get; private set; } = new();
 
     public bool Busy { get; private set; }
+    /// <summary>How many syncs have ended, well or not.</summary>
+    public int Finished { get; private set; }
+    /// <summary>The last sync failed, or the server refused a change in it.</summary>
+    public bool Failed => Offline || Error != "" || refusedSome;
+    bool refusedSome;
     bool again;
     public bool Offline { get; private set; }
     public string Error { get; private set; } = "";
@@ -72,7 +77,7 @@ public sealed class Store : IDisposable
     /// <summary>The badge: overdue and today's tasks, and today's countdowns.</summary>
     public int DueCount => Counts["overdue"] + Counts["today"] + CountdownsToday;
     public string Summary => Rules.Summary(Counts, Lang);
-    /// <summary>Under 'Synchronizovat' in the settings.</summary>
+    /// <summary>The state of the sync, beside 'Synchronizovat' on the logo.</summary>
     public string SyncText => rules.SyncText(Configured, Busy, Offline, Error, WaitingCount, LastSync, clock(), Lang);
     public int WaitingCount => Outbox.Count + CountdownOutbox.Count;
 
@@ -82,6 +87,8 @@ public sealed class Store : IDisposable
 
     /// <summary>Raised after anything shown changed.</summary>
     public event Action? Changed;
+    /// <summary>Raised when a sync starts and ends.</summary>
+    public event Action? SyncChanged;
 
     // ── settings ────────────────────────────────────────────────
 
@@ -125,6 +132,7 @@ public sealed class Store : IDisposable
         Collapsed = (saved?["collapsed"] as JsonObject)?.ToDictionary(p => p.Key, p => J.Truthy(p.Value)) ?? new();
         Offline = false;
         Error = "";
+        refusedSome = false;
         LastSync = null;
         DropUndo();
         Rebuild();
@@ -429,6 +437,8 @@ public sealed class Store : IDisposable
     async Task RunAsync()
     {
         Busy = true;
+        refusedSome = false;
+        SyncChanged?.Invoke();
         try
         {
             do
@@ -449,6 +459,7 @@ public sealed class Store : IDisposable
                     // that quietly fails every minute
                     Fail(new Problem(-1, e.GetType().Name + ": " + e.Message));
                 }
+                Finished++;
                 Rebuild();
             } while (again && Configured);
         }
@@ -457,7 +468,7 @@ public sealed class Store : IDisposable
             Busy = false;
             running = null;
         }
-        Changed?.Invoke();  // (no longer syncing: the settings show it)
+        SyncChanged?.Invoke();
     }
 
     async Task PullAsync()
@@ -659,6 +670,7 @@ public sealed class Store : IDisposable
         }
         if (refused.Count == 0)
             return;
+        refusedSome = true;
         foreach (var (kind, record) in refused)
         {
             // Never on the server, and never will be: take it off the list too. One the server

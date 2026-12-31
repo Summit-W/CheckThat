@@ -1,14 +1,16 @@
 // What the top bar's menu shows, laid out as on the agreed design (variant C): a
-// Tasks / Calendar / Countdowns switch and the settings, the add field with its calendar, the rows
+// Tasks / Calendar / Countdowns switch, the logo (it syncs) and the settings, the add field with its calendar, the rows
 // by group with check boxes, or the month. The form of a task or a countdown, a day of the
 // calendar, an event's detail and the settings slide in as a page inside the menu, not as windows of their own.
 
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {MonthView} from './calendar.js';
 import {calendarPage, calendarsPage, pickCalendarFile} from './calendars.js';
 import * as Logic from './logic.js';
+import {LogoButton} from './logo.js';
 import {countdownPage, dayPage, eventPage, repeatPage, settingsPage, taskPage, visibilityPage} from './pages.js';
 import {DIM_OPACITY, Look, ScrollView, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
 
@@ -74,7 +76,7 @@ export class View {
         return ['calendar', 'countdowns'].includes(view) ? view : 'tasks';
     }
 
-    // ── the heading: Úkoly / Kalendář / Odpočty and the settings ──────────────────────
+    // ── the heading: Úkoly / Kalendář / Odpočty, the logo and the settings ──────────────────────
 
     _buildHeader() {
         const head = hbox({style_class: 'checkthat-head', x_expand: true});
@@ -86,12 +88,50 @@ export class View {
             pages.add_child(tab);
             this._tabs[name] = tab;
         }
+        pages.connect('notify::width', () => this._refit());
+        pages.connect('destroy', () => this._stopRefit());
         head.add_child(pages);
+        this._logo = new LogoButton(this.store, () => this._showStatus());
+        this.store.onSync = () => this._logo.step();
+        head.add_child(this._logo.actor);
         this._gear = iconButton('', '', () => this._openSettings(), {
             style_class: 'checkthat-icon-button checkthat-more', child: fileIcon(this.dir, 'checkthat-settings-symbolic'),
         });
         head.add_child(this._gear);
         this._main.add_child(head);
+    }
+
+    _refit() {
+        this._refitSource ||= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._refitSource = 0;
+            this._fitTabs();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _stopRefit() {
+        if (this._refitSource)
+            GLib.source_remove(this._refitSource);
+        this._refitSource = 0;
+    }
+
+    // Smaller gaps, then smaller letters where the names of the pages would not fit; with
+    // letters enlarged in the system even more, the whole widget grows by what is missing
+    _fitTabs() {
+        const pages = this._tabs.tasks.get_parent();
+        if (!pages.get_stage() || pages.width === 0)
+            return;
+        let missing = 0;
+        for (const look of ['', 'checkthat-switch-tight', 'checkthat-switch-tight checkthat-switch-small']) {
+            pages.style_class = `checkthat-switch ${look}`.trim();
+            for (const actor of [pages, ...Object.values(this._tabs), ...Object.values(this._tabs).flatMap(tab => tab.get_children())])
+                actor.ensure_style?.();
+            missing = pages.get_preferred_width(-1)[1] - pages.width;
+            if (missing <= 0)
+                return;
+        }
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        this.actor.style = `width: ${Math.ceil((this.actor.width + missing) / scale)}px;`;
     }
 
     // 'Dokončeno: Nákup   Vrátit zpět', over the end of the list and of an open day
@@ -230,9 +270,12 @@ export class View {
                 tab.remove_style_pseudo_class('checked');
             tab.accessible_name = tab.label;
         }
-        // (smaller in the languages whose names would not fit)
-        const names = Object.values(this._tabs).map(tab => tab.label).join('');
-        this._tabs.tasks.get_parent()[names.length > 30 ? 'add_style_class_name' : 'remove_style_class_name']('checkthat-switch-small');
+        if (this._fitted !== this.lang) {
+            this._fitted = this.lang;
+            this.actor.style = null;
+            this._refit();
+        }
+        this._logo.step();
         this._gear.accessible_name = Logic.t(this.lang, 'settings');
         this._taskAdd.calendar.accessible_name = Logic.t(this.lang, 'add_task');
         this._taskAdd.box.visible = tasks;
@@ -263,7 +306,14 @@ export class View {
         this._showUndo();
         this._subUpdate?.();
 
-        const status = this.store.statusText;
+        this._showStatus();
+    }
+
+    // (what is wrong shows only once the logo stands crossed out)
+    _showStatus() {
+        if (!this._status)
+            return;
+        const status = this._logo.tells ? this.store.statusText : '';
         this._status.text = status;
         this._status.visible = status !== '';
         const error = this.store.error && !this.store.offline && !this.store.notice;
@@ -600,16 +650,13 @@ export class View {
             this._gear.grab_key_focus();
         };
         const icons = {eye: fileIcon(this.dir, 'checkthat-eye-symbolic'), calendars: this._calendarsIcon()};
-        const built = settingsPage(this.lang, this.store.configured, icons, () => this._openVisibility(), () => this._openCalendars(() => this._openSettings(-1)), () => {
-            this.store.refresh();
-            this._subUpdate?.();
-            this.store.whenIdle(() => this._subUpdate?.());
-        }, () => {
-            this.back();
-            this.openPreferences();
-        }, back);
+        const built = settingsPage(this.lang, this.store.configured, icons, () => this._openVisibility(),
+            () => this._openCalendars(() => this._openSettings(-1)), () => {
+                this.back();
+                this.openPreferences();
+            }, back);
         this._push(built, back, side);
-        this._subUpdate = () => built.update(this.store.syncText, Logic.calendarsShown(this.store.cache.calendars, this.lang));
+        this._subUpdate = () => built.update(Logic.calendarsShown(this.store.cache.calendars, this.lang));
         this._subUpdate();
     }
 
@@ -711,6 +758,7 @@ export class View {
     destroy() {
         this._stopPicking?.();
         this.store.onUndo = null;
+        this.store.onSync = null;
         this.store.calendarContent = null;
         this.settings.disconnect(this._viewId);
         this.actor.destroy();

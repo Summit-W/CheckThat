@@ -8,16 +8,19 @@
 .checkthat { width: 360px; padding: 6px; }
 .checkthat-main { spacing: 8px; }
 
-/* Úkoly / Odpočty and the settings */
+/* Úkoly / Kalendář / Odpočty, the logo and the settings */
 .checkthat-head { spacing: 8px; }
 .checkthat-switch { padding: 3px; border-radius: 12px; background-color: rgba(127, 127, 127, 0.16); spacing: 2px; }
 .checkthat-tab { height: 30px; border-radius: 9px; font-weight: 600; padding: 0 8px; color: inherit; }
 .checkthat-tab:hover, .checkthat-tab:focus { background-color: rgba(127, 127, 127, 0.14); }
 .checkthat-tab:checked { background-color: rgba(127, 127, 127, 0.32); font-weight: bold; }
+.checkthat-switch-tight { padding: 2px; spacing: 0; }
+.checkthat-switch-tight .checkthat-tab { padding: 0 3px; }
 .checkthat-switch-small { font-size: 0.82em; }
-.checkthat-switch-small .checkthat-tab { padding: 0 4px; }
 .checkthat-icon-button { width: 34px; height: 34px; border-radius: 17px; padding: 0; color: inherit; }
 .checkthat-icon-button:hover, .checkthat-icon-button:focus { background-color: rgba(127, 127, 127, 0.18); }
+/* the logo's name under the pointer */
+.checkthat-tip { background-color: rgba(30, 30, 30, 0.96); color: #ffffff; border-radius: 6px; padding: 5px 9px; font-size: 0.9em; }
 .checkthat-more { background-color: rgba(127, 127, 127, 0.16); }
 
 /* the add field */

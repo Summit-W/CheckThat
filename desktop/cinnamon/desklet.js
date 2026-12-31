@@ -121,6 +121,7 @@ class CheckThatDesklet extends Desklet.Desklet {
             this.settings.setValue('show-background', true);
         }
         this.store = new Store({lang: this._lang()});
+        Look.still = () => Main.animations_enabled === false;
         this.view = new View(this.store, new PageSetting(this.settings), this._dir, () => this.configureDesklet());
         this._card = new St.Bin({child: this.view.actor});
         this.setContent(this._card);

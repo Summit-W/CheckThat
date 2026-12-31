@@ -57,7 +57,7 @@ class Package(unittest.TestCase):
         self.assertEqual(metadata["uuid"], "checkthat@summit-w")
         self.assertEqual(metadata["version-name"], "9.9.9")
         self.assertIn("46", metadata["shell-version"])
-        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logic.js",
+        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "logic.js",
                      "stylesheet.css", "schemas/org.gnome.shell.extensions.checkthat.gschema.xml"):
             self.assertTrue((self.ext / name).is_file(), name)
         self.assertIn("export {", (self.ext / "logic.js").read_text())
@@ -305,7 +305,17 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(seen["taskRange"], ["short", "short", True])
         self.assertTrue(seen["escToSettings"])
         self.assertEqual(seen["settings"][-1], "Server · Jazyk · Vzhled")
-        self.assertTrue(seen["settings"][-2].startswith("Synchronizováno "), seen["settings"])
+        self.assertTrue(seen["logoName"].startswith("Synchronizovat · Synchronizováno "), seen["logoName"])
+        self.assertEqual(seen["logoGood"]["phases"], ["tap waits", "tap answered"])
+        self.assertFalse(seen["logoGood"]["problem"])
+        self.assertFalse(seen["logoGood"]["playing"])  # at rest nothing runs
+        self.assertEqual(seen["logoOffline"]["phases"], ["tap waits", "tap answered"])
+        self.assertFalse(seen["logoOffline"]["told"])
+        self.assertTrue(seen["logoOffline"]["problem"])
+        self.assertTrue(seen["logoOffline"]["status"].startswith("Server není dostupný"), seen["logoOffline"])
+        self.assertEqual(seen["logoStill"]["phases"][-1], "still answered")
+        self.assertFalse(seen["logoStill"]["problem"])
+        self.assertEqual(seen["cutTabs"], [])
         # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back
         self.assertTrue(seen["dayHint"].startswith("Přidat na "), seen["dayHint"])
         self.assertIn("Do dne 9:00", seen["day"])

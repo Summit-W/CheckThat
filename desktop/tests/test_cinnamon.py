@@ -32,7 +32,7 @@ class Package(unittest.TestCase):
             metadata = json.loads((folder / "metadata.json").read_text())
             self.assertEqual(metadata["uuid"], "checkthat@summit-w")
             self.assertEqual(metadata["version"], "9.9.9")
-            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logic.js", "stylesheet.css",
+            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "logic.js", "stylesheet.css",
                          "settings-schema.json", "icons/checkthat-birthday-symbolic.svg"):
                 self.assertTrue((folder / name).is_file(), name)
             # Cinnamon's loader: no ES modules left, its require() instead
@@ -41,6 +41,7 @@ class Package(unittest.TestCase):
                 self.assertNotRegex(text, r"(?m)^(import |export )", path.name)
             self.assertIn("= require('./parts.js');", (folder / "widget.js").read_text())
             self.assertIn("imports.gi.versions.Soup = '3.0'; const Soup = imports.gi.Soup;", (folder / "store.js").read_text())
+            self.assertIn("const Cairo = imports.cairo;", (folder / "logo.js").read_text())
             self.assertIn("const PopupMenu = imports.ui.popupMenu;", (folder / "parts.js").read_text())
             # The language setting offers every language the widget speaks
             schema = json.loads((folder / "settings-schema.json").read_text())
@@ -109,7 +110,17 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["escFromRepeat"])
         self.assertEqual(seen["undo"], "Smazáno: Buy a present")
         self.assertIn("Buy a present", seen["afterUndo"])
-        self.assertTrue(seen["settings"][-2].startswith("Synchronizováno "), seen["settings"])
+        self.assertTrue(seen["logoName"].startswith("Synchronizovat · Synchronizováno "), seen["logoName"])
+        self.assertEqual(seen["logoGood"]["phases"], ["tap waits", "tap answered"])
+        self.assertFalse(seen["logoGood"]["problem"])
+        self.assertFalse(seen["logoGood"]["playing"])  # at rest nothing runs
+        self.assertEqual(seen["logoOffline"]["phases"], ["tap waits", "tap answered"])
+        self.assertFalse(seen["logoOffline"]["told"])
+        self.assertTrue(seen["logoOffline"]["problem"])
+        self.assertTrue(seen["logoOffline"]["status"].startswith("Server není dostupný"), seen["logoOffline"])
+        self.assertEqual(seen["logoStill"]["phases"][-1], "still answered")
+        self.assertFalse(seen["logoStill"]["problem"])
+        self.assertEqual(seen["cutTabs"], [])
         self.assertEqual(seen["taskRange"], ["short", "short", True])
         self.assertTrue(seen["escToSettings"])
         self.assertEqual(seen["settings"][-1], "Server · Jazyk · Vzhled")

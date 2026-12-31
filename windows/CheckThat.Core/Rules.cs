@@ -1862,4 +1862,15 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
         var date = ParseDay(day);
         return Texts.FormatDate(Texts.List(lang, "add_on")[((int)date.DayOfWeek + 6) % 7], date, lang);
     }
+
+    /// <summary>The names of the pages beside the logo and the gear, <paramref name="names"/> wide together in the size
+    /// <paramref name="font"/>: first the gaps shrink, then the letters; what doesn't fit even so scrolls sideways.</summary>
+    public static (double Gap, double Font) FitTabs(double width, double names, double gap, double minGap, double font, double minFont)
+    {
+        if (names <= 0 || names + 2 * gap <= width)
+            return (gap, font);
+        var left = Math.Floor((width - names) / 2);
+        return left >= minGap ? (left, font)
+            : (minGap, Math.Max(minFont, Math.Min(font, Math.Floor((width - 2 * minGap) / names * font * 2) / 2)));
+    }
 }

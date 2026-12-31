@@ -4,8 +4,8 @@ import org.kde.kirigami as Kirigami
 
 import "../code/logic.js" as Logic
 
-// The settings inside the widget, in place of the lists: syncing, and the way to Plasma's
-// own window with the server, language and look. The arrow or Esc goes back.
+// The settings inside the widget, in place of the lists: what is shown, the calendars, and the
+// way to Plasma's own window with the server, language and look. The arrow or Esc goes back.
 FocusScope {
     id: page
     objectName: "settingsPage"
@@ -50,17 +50,6 @@ FocusScope {
             sub: page.visible ? Logic.calendarsShown(page.store.cache.calendars, page.lang, page.store.revision) : ""
             enabled: page.store.configured
             onClicked: page.calendarsRequested()
-        }
-
-        SettingRow {
-            objectName: "syncRow"
-            icon: "view-refresh"
-            label: Logic.t(page.lang, "sync")
-            sub: page.store.syncText
-            subColor: page.store.error !== "" && !page.store.offline ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
-            arrow: false
-            enabled: page.store.configured
-            onClicked: page.store.refresh()
         }
 
         SettingRow {

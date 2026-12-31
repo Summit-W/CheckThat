@@ -55,7 +55,6 @@ static class Ui
     // Segoe Fluent Icons (Windows 11) / Segoe MDL2 Assets (Windows 10)
     public const string GlyphBack = "\uE72B";
     public const string GlyphCalendar = "";
-    public const string GlyphRefresh = "";
     public const string GlyphSettings = "";
     public const string GlyphClose = "";
     public const string GlyphChevronLeft = "\uE76B";
@@ -204,8 +203,6 @@ static class Ui
                 SetName();
             }
         }
-
-        public Brush SubBrush { set => sub.Foreground = value; }
 
         void SetName() => Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this,
             string.Join(": ", new[] { label, value.Text, sub.Text }.Where(text => text != "")));

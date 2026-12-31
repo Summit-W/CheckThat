@@ -121,6 +121,16 @@ public class SharedCasesTest
     static WeekBar BarOf(JsonNode? b) => new(J.Text(b!["itemId"]), J.Text(b["title"]), Int(b["from"]), Int(b["to"]), Int(b["lane"]),
         Bool(b["openLeft"]), Bool(b["openRight"]), Bool(b["done"]), Bool(b["dim"]), J.Text(b["stripe"]));
 
+    static LogoRun? LogoRunOf(JsonNode? a) => a == null ? null : new(J.Text(a["kind"]), Bool(a["was"]), J.Num(a["answer"]), Bool(a["problem"]));
+
+    static Logo LogoOf(JsonNode? a) => new(LogoRunOf(a!["run"]), J.Num(a["at"]), Int(a["before"]), Bool(a["problem"]), J.Num(a["since"]));
+
+    static JsonNode LogoNode(Logo l) => new JsonObject
+    {
+        ["run"] = l.Run is { } r ? new JsonObject { ["kind"] = r.Kind, ["was"] = r.Was, ["answer"] = r.Answer, ["problem"] = r.Problem } : null,
+        ["at"] = l.At, ["before"] = l.Before, ["problem"] = l.Problem, ["since"] = l.Since
+    };
+
     static CountdownForm CountdownFormOf(JsonNode? a) => new()
     {
         Name = J.Text(a!["name"]), Day = J.Text(a["day"]), Birthday = Bool(a["birthday"]), YearKnown = Bool(a["yearKnown"]), Reminders = Bool(a["reminders"])
@@ -323,6 +333,26 @@ public class SharedCasesTest
             }
             case "problemCode": return Rules.ProblemCode(Str(a[0]));
             case "calendarNameOf": return Rules.CalendarNameOf(Str(a[0]), Str(a[1]));
+            case "fitTabs":
+            {
+                var (gap, font) = Rules.FitTabs(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]), J.Num(a[3]), J.Num(a[4]), J.Num(a[5]));
+                return new JsonObject { ["gap"] = gap, ["font"] = font };
+            }
+            case "logoFrame":
+            {
+                var frame = Logo.Frame(LogoRunOf(a[0])!, J.Num(a[1]));
+                return new JsonObject
+                {
+                    ["bright"] = frame.Bright, ["grey"] = frame.Grey, ["shapes"] = Arr(frame.Shapes, s => s.At is { } at
+                        ? new JsonObject { ["kind"] = "circle", ["tone"] = s.Tone, ["at"] = Arr(at, v => v), ["r"] = s.R, ["width"] = s.Width, ["alpha"] = s.Alpha }
+                        : new JsonObject { ["kind"] = "lines", ["tone"] = s.Tone, ["lines"] = Arr(s.Lines!, l => Arr(l, v => v)), ["width"] = s.Width, ["alpha"] = s.Alpha })
+                };
+            }
+            case "logoTap": return LogoNode(LogoOf(a[0]).Tap(Int(a[1]), J.Num(a[2]), Bool(a[3])));
+            case "logoNext":
+                return LogoNode(LogoOf(a[0]).Next(Bool(a[1]!["configured"]), Bool(a[1]!["busy"]), Int(a[1]!["finished"]), Bool(a[1]!["problem"]), J.Num(a[2]), Bool(a[3])));
+            case "logoWake": return LogoOf(a[0]).WakeAt;
+            case "logoTells": return LogoOf(a[0]).Tells;
             default:
                 throw new InvalidOperationException("no C# counterpart for " + fn);
         }

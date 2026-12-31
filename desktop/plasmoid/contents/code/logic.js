@@ -8144,6 +8144,7 @@ var MAX_BATCH = 1000; // records of each kind the server takes in one POST
 //   s.request(method, path, body, ok, fail)  fail({status, text}); status 0: no connection
 //   s.persist(parts)    saves those parts of the state ("cache", "outbox", "countdownOutbox", "events")
 //   s.notify(text)      a passing notice
+//   s.refused           set when the server refused a change
 //   s.synced(problem)   the end: problem null once the changes came down, else {status, text}
 function syncWith(s) {
     sendBatches(s, s.outbox.slice(), s.countdownOutbox.slice(), 0, [], function (refused) {
@@ -8205,6 +8206,7 @@ function dropRefused(s, refused) {
             s.cache.data = 0;  // the server has its own version: the pull that follows brings everything back
     });
     s.persist(["cache"]);
+    s.refused = true;
     s.notify(t(s.lang, "refused", { title: refused.map(function (e) { return e.record.title || e.record.name; }).join(", ") }));
 }
 
@@ -8303,7 +8305,7 @@ function undoLabel(before, after, now, lang) {
     return m ? label + " · " + t(lang, "undo_next", { when: shortPoint(m.start, now, m.allDay, lang).text }) : label;
 }
 
-// Under 'Synchronizovat': what went wrong or the time of the last sync.
+// The state of the sync: what went wrong or the time of the last one.
 // state: {configured, busy, offline, error, waiting, lastSync (a Date or null)}
 function syncText(state, now, lang) {
     if (!state.configured)
@@ -9240,4 +9242,354 @@ function calendarNameOf(ics, fileName) {
     var line = ics.replace(/\r?\n[ \t]/g, "").split(/\r?\n/).filter(function (l) { return /^X-WR-CALNAME/i.test(l); })[0] || "";
     var name = line.slice(line.indexOf(":") + 1).trim().replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\n/g, " ").replace(/\\\\/g, "\\");
     return line.indexOf(":") >= 0 && name !== "" ? name : fileName.slice(fileName.lastIndexOf("/") + 1).replace(/\.ics$/i, "").trim();
+}
+
+// ── the logo as the sync button (docs/design/logo/logo-a-synchronizace.html) ──────────
+//
+// A disc with two clock hands cut out of it. In a field of 24 × 24, times in ms, angles in
+// degrees clockwise from the right. The hands: a is the short one (up at rest), b the long
+// one (right at rest, cut out to the edge). A tap winds the hands up until the server
+// answers; then a bang and a tick, or the hands brake and the logo is crossed out. A sync
+// nobody asked for only turns them calmly, and only when it takes over a second.
+
+var LOGO_CHARGE = 2100;
+var LOGO_BOOM = 620;
+var LOGO_HOLD = 620;
+var LOGO_BACK = 460;
+var LOGO_BRAKE = 1600;
+var LOGO_CROSS = 340;
+var LOGO_PATIENCE = 1000;     // a sync nobody asked for shows after this
+var LOGO_TOP = [5.2, 3.7];    // the full speed of the hands, degrees per ms
+var LOGO_CALM = [0.3, 0.4];
+var LOGO_TAIL = [1.75, 1.2];  // what a display can still show of the full speed
+var LOGO_REST = { la: 4.4, lb: 11.4, x: 11.6, y: 12.3, w: 3 };
+var LOGO_SPIN = { la: 4.8, lb: 6.2, x: 12, y: 12, w: 2.7 };
+var LOGO_TICK = { la: 3.8, lb: 7.4, x: 10.5, y: 15, w: 2.8 };
+
+function part(x) {
+    return Math.max(0, Math.min(1, x));
+}
+
+function mix(a, b, k) {
+    return a + (b - a) * k;
+}
+
+function easeInOut(x) {
+    x = part(x);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+function blendHands(p, q, k) {
+    return { la: mix(p.la, q.la, k), lb: mix(p.lb, q.lb, k), x: mix(p.x, q.x, k), y: mix(p.y, q.y, k), w: mix(p.w, q.w, k) };
+}
+
+// How far hand i has turned after a tap: faster and faster, then at the full speed
+function woundUp(i, t) {
+    var c = Math.min(t, LOGO_CHARGE);
+    return LOGO_TOP[i] * c * c * c * c / (4 * LOGO_CHARGE * LOGO_CHARGE * LOGO_CHARGE) + LOGO_TOP[i] * (t - c);
+}
+
+function turnedCalmly(i, t) {
+    return LOGO_CALM[i] * (t - 200 * (1 - Math.exp(-t / 200)));
+}
+
+// Braking from `speed`, having turned by `over`: always forward, slower and slower, and it stops
+// exactly at rest. {angle, speed (0-1 of the full one)} at the part p of the braking
+function braked(speed, over, p, calm) {
+    var left = speed * LOGO_BRAKE;
+    over = over % 360;
+    var way = (calm ? Math.ceil((left / 4 + over) / 360) : Math.floor((left / 3 + over) / 360 + 0.5)) * 360 - over;
+    var e = left / way;
+    return { angle: over + way * (1 - Math.pow(1 - p, e)), speed: Math.pow(1 - p, e - 1) };
+}
+
+// Waiting at the full speed, for as long as it takes: a slow breath in the light and in the
+// shaking. Functions of time only, so there is no loop and no seam
+function logoStrain(w) {
+    var k = easeInOut(w / 500) * (0.5 - 0.5 * Math.cos(w / 1900 * Math.PI * 2));
+    return { bright: 0.96 - 0.26 * k, shake: 0.95 - 0.4 * k, scale: 0.87 + 0.04 * k };
+}
+
+// run: what goes on. {kind: "tap", "quiet" (a sync nobody asked for), "cross" (only the line comes
+// or goes), "still" (a tap with animations switched off) or "rest"; was: crossed out before;
+// answer: when the server answered, ms from the start, -1 not yet; problem: ends crossed out}
+function logoLength(run) {
+    if (run.kind === "rest")
+        return 0;
+    if (run.kind === "cross")
+        return LOGO_CROSS;
+    if (run.answer < 0)
+        return Infinity;
+    if (run.kind === "still")
+        return run.answer + (run.problem ? 0 : LOGO_BOOM + LOGO_HOLD);
+    if (run.problem)
+        return run.answer + LOGO_BRAKE + LOGO_CROSS;
+    return run.answer + (run.kind === "tap" ? LOGO_BOOM + LOGO_HOLD + LOGO_BACK : LOGO_BRAKE);
+}
+
+// Where everything is at the time t of a run
+function logoPose(run, t) {
+    var pose = { hands: LOGO_REST, a: -90, b: 0, bright: 0, shake: 0, scale: 1, fan: 0, sweep: [0, 0],
+                 blur: 0, tails: [0, 0], ring: 0, slash: 0, grey: 0 };
+    // (the crossing line of the last time goes as something new starts)
+    var leaving = function () {
+        pose.slash = run.was ? 1 - easeInOut(t / 240) : 0;
+        pose.grey = run.was ? 1 - easeInOut(t / 320) : 0;
+    };
+    var arriving = function (s) {
+        pose.slash = easeInOut(s / LOGO_CROSS);
+        pose.grey = easeInOut(s / LOGO_CROSS * 1.2);
+    };
+    var tick = function () {
+        pose.hands = LOGO_TICK;
+        pose.a = -135;
+        pose.b = -45;
+    };
+    var answered = run.answer >= 0 && t >= run.answer;
+    var s = t - run.answer;
+    if (run.kind === "rest" || (run.kind === "still" && (!answered || run.problem))) {
+        pose.slash = pose.grey = run.problem && (run.kind === "rest" || answered) ? 1 : 0;
+    } else if (run.kind === "still") {
+        tick();
+    } else if (run.kind === "cross") {
+        if (run.problem)
+            arriving(t);
+        else
+            leaving();
+    } else if (run.kind === "quiet") {
+        if (!answered) {
+            pose.hands = blendHands(LOGO_REST, LOGO_SPIN, easeInOut(t / 260));
+            pose.a += turnedCalmly(0, t);
+            pose.b += turnedCalmly(1, t);
+            leaving();
+        } else {
+            var q = part(s / LOGO_BRAKE);
+            pose.hands = blendHands(LOGO_SPIN, LOGO_REST, easeInOut((q - 0.62) / 0.38));
+            pose.a += braked(LOGO_CALM[0], turnedCalmly(0, run.answer), q, true).angle;
+            pose.b += braked(LOGO_CALM[1], turnedCalmly(1, run.answer), q, true).angle;
+            if (run.problem)
+                arriving(s - LOGO_BRAKE);
+        }
+    } else if (t < LOGO_CHARGE) {
+        // Winding up: faster and faster, shaking more and more, turning white. From the middle the
+        // hands are smeared by the way they make in a frame, or they would seem to jump
+        var k = t / LOGO_CHARGE;
+        pose.hands = blendHands(LOGO_REST, LOGO_SPIN, easeInOut(t / 260));
+        pose.a += woundUp(0, t);
+        pose.b += woundUp(1, t);
+        pose.bright = 0.96 * Math.pow(k, 3.2);
+        pose.shake = 0.95 * Math.pow(k, 2.6);
+        pose.scale = 1 - 0.13 * Math.pow(k, 4);
+        pose.fan = part((k - 0.45) / 0.45);
+        pose.sweep = [LOGO_TOP[0] * k * k * k * 45, LOGO_TOP[1] * k * k * k * 45];
+        leaving();
+    } else {
+        // At the full speed the hands would seem to stand or go back on a display: a smeared disc
+        // with two slower tails takes their place
+        var wait = (answered ? run.answer : t) - LOGO_CHARGE;
+        var held = logoStrain(wait);
+        var tail = function (i) { return woundUp(i, LOGO_CHARGE) - (i ? 0 : 90) + LOGO_TAIL[i] * (t - LOGO_CHARGE); };
+        if (!answered) {
+            pose.hands = LOGO_SPIN;
+            pose.a += woundUp(0, t);
+            pose.b += woundUp(1, t);
+            pose.bright = held.bright;
+            pose.shake = held.shake;
+            pose.scale = held.scale;
+            pose.fan = 1;
+            pose.sweep = [LOGO_TOP[0] * 45, LOGO_TOP[1] * 45];
+            pose.blur = part(wait / 180);
+            pose.tails = [tail(0), tail(1)];
+        } else if (run.problem) {
+            var p = part(s / LOGO_BRAKE);
+            var a = braked(LOGO_TOP[0], woundUp(0, run.answer), p, false);
+            var b = braked(LOGO_TOP[1], woundUp(1, run.answer), p, false);
+            pose.hands = blendHands(LOGO_SPIN, LOGO_REST, easeInOut((p - 0.62) / 0.38));
+            pose.a += a.angle;
+            pose.b += b.angle;
+            pose.bright = held.bright * Math.pow(1 - p, 2.2);
+            pose.shake = held.shake * Math.pow(1 - p, 4);
+            pose.scale = mix(held.scale, 1, easeInOut(p * 1.6));
+            pose.fan = part((a.speed - 0.09) / 0.5);
+            pose.sweep = [LOGO_TOP[0] * a.speed * 45, LOGO_TOP[1] * b.speed * 45];
+            pose.blur = part(wait / 180) * (1 - part(s / 260));
+            pose.tails = [tail(0), tail(1)];
+            arriving(s - LOGO_BRAKE);
+        } else if (s < LOGO_BOOM) {
+            // The bang: the tick is there at once, the disc jumps and settles, one ring runs out
+            var o = s / LOGO_BOOM;
+            tick();
+            pose.bright = Math.pow(1 - o, 2.4);
+            pose.scale = 1 + 0.36 * Math.exp(-5.2 * o) * Math.cos(o * 15);
+            pose.ring = part(o + 0.02);
+            pose.shake = 0.7 * Math.exp(-9 * o) * part(s / 90);
+        } else {
+            var r = easeInOut((s - LOGO_BOOM - LOGO_HOLD) / LOGO_BACK);
+            pose.hands = blendHands(LOGO_TICK, LOGO_REST, r);
+            pose.a = mix(-135, -90, r);
+            pose.b = mix(-45, 0, r);
+        }
+    }
+    return pose;
+}
+
+function thousandths(x) {
+    return Math.floor(x * 1000 + 0.5) / 1000;
+}
+
+// What to draw at the time t of a run, one over another. bright and grey (0-1) mix white and then
+// grey into the colour of the shapes in the tone "disc"; a cut takes away what is under it.
+// {kind: "circle", at: [x, y], r, width (0: filled)} or {kind: "lines", lines: [[x1, y1, x2, y2]…], width}
+// with round ends, all of the lines as one shape; each with alpha and tone "disc", "color" or "cut"
+function logoFrame(run, t) {
+    var pose = logoPose(run, t);
+    var shapes = [];
+    var h = pose.hands;
+    var rad = Math.PI / 180;
+    // The whole logo shakes, turns a little and changes its size
+    var dx = pose.shake * (Math.sin(t * 0.151) + 0.6 * Math.sin(t * 0.267 + 1));
+    var dy = pose.shake * (Math.sin(t * 0.173 + 2) + 0.6 * Math.sin(t * 0.241));
+    var turn = pose.shake * 5 * Math.sin(t * 0.133 + 0.5) * rad;
+    var cos = Math.cos(turn) * pose.scale, sin = Math.sin(turn) * pose.scale;
+    var moved = function (x, y) {
+        x -= 12;
+        y -= 12;
+        return [thousandths(12 + dx + x * cos - y * sin), thousandths(12 + dy + x * sin + y * cos)];
+    };
+    var circle = function (tone, at, r, width, alpha) {
+        if (alpha > 0.001)
+            shapes.push({ kind: "circle", tone: tone, at: at, r: thousandths(r), width: thousandths(width), alpha: thousandths(alpha) });
+    };
+    var lines = function (tone, list, width, alpha) {
+        if (alpha > 0.001 && list.length > 0)
+            shapes.push({ kind: "lines", tone: tone, lines: list, width: thousandths(width), alpha: thousandths(alpha) });
+    };
+    var line = function (x1, y1, x2, y2) {
+        return moved(x1, y1).concat(moved(x2, y2));
+    };
+    var hand = function (deg, length) {
+        return line(h.x, h.y, h.x + length * Math.cos(deg * rad), h.y + length * Math.sin(deg * rad));
+    };
+    // The way of a hand, as lines close to each other
+    var fan = function (deg, length, sweep) {
+        var list = [];
+        if (sweep >= 4)
+            for (var k = 0; k <= Math.ceil(sweep / 9); k++)
+                list.push(hand(deg - Math.min(sweep, k * 9), length));
+        return list;
+    };
+
+    circle("disc", [12, 12], 8.6 + 3.4 * pose.bright, 0, 0.3 * pose.bright);
+    if (pose.ring > 0) {
+        var left = 1 - pose.ring;
+        var reach = 1 - left * left * left;
+        circle("color", [12, 12], 8.6 + 8.5 * reach, 0.2 + 1.8 * left, 0.7 * left * left);
+        var sparks = [];
+        for (var i = 0; i < 12; i++) {
+            var way = (i * 30 + 15) * rad;
+            var from = 10 + (i % 2 ? 10 : 7) * reach;
+            var to = from + 6 * left * Math.min(1, pose.ring * 6);
+            sparks.push([from * Math.cos(way), from * Math.sin(way), to * Math.cos(way), to * Math.sin(way)]
+                .map(function (v) { return thousandths(12 + v); }));
+        }
+        lines("color", sparks, 0.7, 1 - pose.ring * pose.ring);
+    }
+    circle("disc", moved(12, 12), 8.6 * pose.scale, 0, 1);
+    var sharp = 1 - pose.blur;
+    lines("cut", fan(pose.a, h.la, pose.sweep[0]), 2.7 * pose.scale, 0.5 * pose.fan * sharp);
+    lines("cut", fan(pose.b, h.lb, pose.sweep[1]), 2.7 * pose.scale, 0.5 * pose.fan * sharp);
+    if (pose.blur > 0) {
+        circle("cut", moved(12, 12), 7.3 * pose.scale, 0, 0.2 * pose.blur);
+        circle("cut", moved(12, 12), 4.6 * pose.scale, 0, 0.16 * pose.blur);
+        [150, 105, 62, 24].forEach(function (sweep) {
+            lines("cut", fan(pose.tails[0], h.la, sweep).concat(fan(pose.tails[1], h.lb, sweep)), 2.7 * pose.scale, 0.16 * pose.blur);
+        });
+    }
+    lines("cut", [hand(pose.a, h.la), hand(pose.b, h.lb)], h.w * pose.scale, (1 - 0.72 * pose.fan) * sharp);
+    if (pose.slash > 0) {
+        var end = mix(4.6, 19.4, pose.slash);
+        lines("cut", [line(4.6, 4.6, end, end)], 4.4 * pose.scale, 1);
+        lines("disc", [line(4.6, 4.6, end, end)], 1.7 * pose.scale, 1);
+    }
+    return { bright: thousandths(pose.bright), grey: thousandths(pose.grey), shapes: shapes };
+}
+
+// The colour of the tone "disc": white and grey (0-1) mixed into [r, g, b] of 0-1
+function logoColor(color, frame) {
+    return color.map(function (v, i) { return mix(mix(v, 1, frame.bright), [0.608, 0.584, 0.576][i], frame.grey); });
+}
+
+// The button: what it shows between the taps and the syncs. problem: crossed out;
+// since: when a sync nobody asked for began, -1 none; before: the syncs that had ended by the start
+function logoAt(problem) {
+    return { run: null, at: 0, before: 0, problem: !!problem, since: -1 };
+}
+
+// A tap; ignored (the same button returned) while the logo moves. still: animations are switched off
+function logoTap(logo, finished, now, still) {
+    if (logo.run)
+        return logo;
+    return { run: { kind: still ? "still" : "tap", was: logo.problem, answer: -1, problem: false },
+             at: now, before: finished, problem: false, since: -1 };
+}
+
+// The button at the time `now`. sync: {configured, busy, finished (how many syncs ended), problem (of the last one)}
+function logoNext(logo, sync, now, still) {
+    if (!sync.configured)
+        return logo.run || logo.problem || logo.since >= 0 ? logoAt(false) : logo;
+    var run = logo.run;
+    var t = now - logo.at;
+    if (run && run.answer < 0) {
+        // One more that ended is the answer; the winding up always ends
+        if (sync.busy || sync.finished <= logo.before || t < (run.kind === "tap" ? LOGO_CHARGE : run.kind === "quiet" ? LOGO_PATIENCE : 0))
+            return logo;
+        run = { kind: run.kind, was: run.was, answer: t, problem: !!sync.problem };
+        logo = { run: run, at: logo.at, before: logo.before, problem: logo.problem, since: -1 };
+    }
+    if (run) {
+        if (t < logoLength(run))
+            return logo;
+        logo = logoAt(run.problem);
+    }
+    if (sync.busy) {
+        var since = logo.since < 0 ? now : logo.since;
+        if (still || now - since < LOGO_PATIENCE)
+            return since === logo.since ? logo : { run: null, at: 0, before: 0, problem: logo.problem, since: since };
+        return { run: { kind: "quiet", was: logo.problem, answer: -1, problem: false }, at: now, before: sync.finished,
+                 problem: logo.problem, since: -1 };
+    }
+    if (!!sync.problem !== logo.problem)
+        return still ? logoAt(sync.problem)
+            : { run: { kind: "cross", was: logo.problem, answer: 0, problem: !!sync.problem }, at: now, before: 0, problem: logo.problem, since: -1 };
+    return logo.since < 0 ? logo : logoAt(logo.problem);
+}
+
+// When to look at the button again although nothing came: 0 with the next frame, -1 not at all
+function logoWake(logo) {
+    if (!logo.run)
+        return logo.since < 0 ? -1 : logo.since + LOGO_PATIENCE;
+    if (logo.run.kind !== "still")
+        return 0;
+    return logo.run.answer < 0 ? -1 : logo.at + logoLength(logo.run);
+}
+
+// What to draw now, for logoFrame()
+function logoRun(logo) {
+    return logo.run || { kind: "rest", was: false, answer: -1, problem: logo.problem };
+}
+
+// After a tap, what is wrong is told once the logo stands crossed out
+function logoTells(logo) {
+    return !logo.run || (logo.run.kind !== "tap" && logo.run.kind !== "still");
+}
+
+// The names of the pages beside the logo and the gear, `names` wide together in the font size `font`
+// with `gap` between the three: first the gaps shrink, then the letters, down to minGap and minFont;
+// what doesn't fit even so scrolls sideways. {gap, font}
+function fitTabs(width, names, gap, minGap, font, minFont) {
+    if (names <= 0 || names + 2 * gap <= width)
+        return { gap: gap, font: font };
+    var left = Math.floor((width - names) / 2);
+    return left >= minGap ? { gap: left, font: font }
+        : { gap: minGap, font: Math.max(minFont, Math.min(font, Math.floor((width - 2 * minGap) / names * font * 2) / 2)) };
 }

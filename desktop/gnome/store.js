@@ -46,6 +46,9 @@ export class Store {
         this.collapsed = {};       // group → true when folded away
         this.busy = false;
         this.again = false;
+        this.finished = 0;         // how many syncs have ended, well or not
+        this.refused = false;      // the server refused a change in the last one
+        this.onSync = null;        // the view's, called when a sync starts or ends
         this.offline = false;
         this.error = '';
         this.notice = '';
@@ -93,7 +96,12 @@ export class Store {
         return this.error;
     }
 
-    // Under 'Synchronizovat' in the settings
+    // The last sync didn't go well: the logo is crossed out
+    get problem() {
+        return this.offline || this.error !== '' || this.refused;
+    }
+
+    // The state of the sync, beside 'Synchronizovat' on the logo
     get syncText() {
         return Logic.syncText({configured: this.configured, busy: this.busy, offline: this.offline, error: this.error,
             waiting: this.waitingCount, lastSync: this.lastSync}, new Date(), this.lang);
@@ -196,6 +204,7 @@ export class Store {
         this.collapsed = saved.collapsed || {};
         this.offline = false;
         this.error = '';
+        this.refused = false;
         this.lastSync = null;
         this._dropUndo();
         this.rebuild(true);
@@ -523,6 +532,8 @@ export class Store {
             return;
         }
         this.busy = true;
+        this.refused = false;
+        this.onSync?.();
         Logic.syncWith(this);
     }
 
@@ -542,13 +553,17 @@ export class Store {
             this.offline = false;
             this.error = Logic.t(this.lang, 'error', {error: problem.status + (problem.text ? ` ${problem.text}` : '')});
         }
-        this.busy = false;
-        this.rebuild();
         if (this.again) {
             this.again = false;
-            this.refresh();
+            this.rebuild();
+            Logic.syncWith(this);
+            return;
         }
-        if (!this.busy && this._idle) {
+        this.finished++;
+        this.busy = false;
+        this.rebuild();
+        this.onSync?.();
+        if (this._idle) {
             const idle = this._idle;
             this._idle = null;
             idle();

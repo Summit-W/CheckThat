@@ -517,6 +517,46 @@ function cases() {
     add("problemCode", "<html>");
     add("calendarNameOf", "BEGIN:VCALENDAR\r\nX-WR-CALNAME;VALUE=TEXT:Rozvrh\\, zimní\r\n  semestr\r\nEND:VCALENDAR\r\n", "a.ics");
     add("calendarNameOf", "BEGIN:VCALENDAR\nEND:VCALENDAR\n", "Státní svátky.ICS");
+
+    for (const width of [400, 270, 262, 200, 100, 0])
+        add("fitTabs", width, 240, 18, 8, 20, 14);
+    add("fitTabs", 100, 0, 18, 8, 20, 14);
+
+    // The logo as the sync button: its picture through every kind of run, and the button itself
+    const logoRun = (kind, answer = -1, problem = false, was = false) => ({ kind, was, answer, problem });
+    for (const [run, times] of [
+        [logoRun("rest"), [0]], [logoRun("rest", -1, true), [0]], [logoRun("cross", 0, true), [100, 340]], [logoRun("cross", 0, false, true), [100]],
+        [logoRun("tap", -1, false, true), [0, 100, 700, 1500, 2000, 2180, 4000]],
+        [logoRun("tap", 2100), [2100, 2160, 2400, 3000, 3500, 3800]],
+        [logoRun("tap", 2600, true), [2600, 2700, 3300, 4100, 4300, 4540]],
+        [logoRun("quiet", 1500, true), [100, 1200, 2000, 3000, 3200]],
+        [logoRun("still", 400), [100, 500]], [logoRun("still", 400, true, true), [100, 500]]
+    ])
+        for (const t of times)
+            add("logoFrame", run, t);
+    const syncIs = (busy, finished, problem = false) => ({ configured: true, busy, finished, problem });
+    const button = (run, at, more = {}) => ({ run, at, before: 1, problem: false, since: -1, ...more });
+    const rest = button(null, 0, { before: 0 });
+    for (const still of [false, true]) {
+        add("logoTap", { ...rest, problem: true }, 1, 50, still);
+        add("logoTap", button(logoRun("quiet"), 0), 1, 50, still);
+        for (const [logo, sync, now] of [
+            [button(logoRun("tap"), 0), syncIs(true, 1), 3000], [button(logoRun("tap"), 0), syncIs(false, 2), 2000],
+            [button(logoRun("tap"), 0), syncIs(false, 2), 2110], [button(logoRun("tap"), 0), syncIs(false, 2, true), 5000],
+            [button(logoRun("tap", 2100, true), 0), syncIs(false, 2, true), 9000], [button(logoRun("still"), 0), syncIs(false, 2), 300],
+            [button(logoRun("still", 300), 0), syncIs(false, 2), 1539], [button(logoRun("still", 300), 0), syncIs(false, 2), 1540],
+            [rest, syncIs(true, 1), 100], [{ ...rest, since: 100 }, syncIs(true, 1), 900], [{ ...rest, since: 100 }, syncIs(true, 1), 1100],
+            [{ ...rest, since: 100 }, syncIs(false, 2), 900], [button(logoRun("quiet"), 0), syncIs(false, 2), 1008],
+            [rest, syncIs(false, 2, true), 100], [{ ...rest, problem: true }, syncIs(false, 2), 100], [rest, syncIs(false, 1), 100],
+            [button(logoRun("tap"), 0), { configured: false, busy: false, finished: 1, problem: false }, 100]
+        ])
+            add("logoNext", logo, sync, now, still);
+    }
+    for (const logo of [rest, { ...rest, since: 100 }, button(logoRun("tap"), 0), button(logoRun("still"), 0), button(logoRun("still", 300), 50),
+                        button(logoRun("still", 300, true), 50)]) {
+        add("logoWake", logo);
+        add("logoTells", logo);
+    }
     return list;
 }
 

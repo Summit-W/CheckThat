@@ -347,14 +347,80 @@ class PlasmoidAgainstServer(unittest.TestCase):
         QMetaObject.invokeMethod(widget.find("settingsButton"), "clicked")
         self.assertTrue(page.property("visible"))
         self.assertFalse(widget.find("quickAdd").property("visible"))
-        self.assertTrue(widget.wait(lambda: widget.find("syncRow").property("sub").startswith("Synchronizováno")))
         self.assertEqual(widget.find("moreSettingsRow").property("sub"), "Server · Jazyk · Vzhled")
-        self.push({"id": "n", "title": "Nový"})
-        QMetaObject.invokeMethod(widget.find("syncRow"), "clicked")
-        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Nový"]))
         QTest.keyClick(widget.window, Qt.Key.Key_Escape)
         self.assertFalse(page.property("visible"))
         self.assertTrue(widget.find("settingsButton").property("activeFocus"))
+        self.assertNoWarnings(widget)
+
+    def run_of(self, widget):
+        return (widget.get(widget.find("logoButton"), "logo")["run"] or {}).get("kind", "")
+
+    def shot(self, widget, name):
+        """The heading with the logo, large, into CHECKTHAT_SHOTS when set"""
+        shots = os.environ.get("CHECKTHAT_SHOTS")
+        if shots:
+            Path(shots).mkdir(parents=True, exist_ok=True)
+            widget.window.grabWindow().copy(0, 0, widget.window.width(), 90).save(str(Path(shots) / f"{name}.png"))
+
+    def test_the_logo_syncs_and_says_when(self):
+        for dark in (True, False):
+            with self.subTest(dark=dark):
+                self.push({"id": "n", "title": "Starý"})
+                widget = self.widget(dark=dark)
+                logo = widget.find("logoButton")
+                self.assertTrue(widget.wait(lambda: logo.property("name").startswith("Synchronizovat · Synchronizováno")))
+                self.assertEqual(self.run_of(widget), "")   # a quick sync nobody asked for doesn't show
+                self.shot(widget, f"logo-rest-{dark}")
+                self.push({"id": "n", "title": "Nový", "updated_at": "2026-11-24T14:00:00Z"})
+                self.click(widget, "logoButton")
+                self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Nový"]))
+                started, before = widget.get(logo, "logo")["at"], widget.get(widget.store, "finished")
+                self.assertEqual(logo.property("name"), "Synchronizovat")
+                self.assertEqual(self.run_of(widget), "tap")
+                self.click(widget, "logoButton")              # moving: another click does nothing
+                self.assertEqual(widget.get(logo, "logo")["at"], started)
+                self.assertEqual(widget.get(widget.store, "finished"), before)
+                for name, at in (("winding", 1500), ("full", 1980)):
+                    widget.wait(lambda: time.time() * 1000 - started > at)
+                    self.shot(widget, f"logo-{name}-{dark}")
+                self.assertTrue(widget.wait(lambda: widget.get(logo, "logo")["run"]["answer"] > 0))
+                widget.process(0.1)
+                self.shot(widget, f"logo-bang-{dark}")
+                widget.process(0.6)
+                self.shot(widget, f"logo-tick-{dark}")
+                self.assertTrue(widget.wait(lambda: self.run_of(widget) == ""))
+                self.assertEqual(widget.get(logo, "wake"), -1)   # at rest nothing runs
+                self.assertNoWarnings(widget)
+
+    def test_without_a_connection_the_logo_ends_crossed_out_and_then_tells(self):
+        widget = self.widget()
+        logo, status = widget.find("logoButton"), widget.find("statusText")
+        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "finished") > 0))
+        self.stop_server()
+        self.click(widget, "logoButton")
+        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "offline")))
+        self.assertEqual(status.property("text"), "")
+        self.assertTrue(widget.wait(lambda: self.run_of(widget) == ""))
+        self.assertTrue(widget.get(logo, "logo")["problem"])
+        self.assertNotEqual(status.property("text"), "")
+        self.assertIn(" · ", logo.property("name"))
+        self.shot(widget, "logo-offline")
+        self.start_server()
+        self.click(widget, "logoButton")
+        self.assertTrue(widget.wait(lambda: self.run_of(widget) == ""))
+        self.assertFalse(widget.get(logo, "logo")["problem"])
+        self.assertNoWarnings(widget)
+
+    def test_with_animations_switched_off_the_logo_only_changes_to_the_tick(self):
+        widget = self.widget(still=True)
+        logo = widget.find("logoButton")
+        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "finished") > 0))
+        self.click(widget, "logoButton")
+        self.assertTrue(widget.wait(lambda: widget.get(logo, "logo")["run"]["answer"] >= 0))
+        self.assertGreater(widget.get(logo, "wake"), 0)
+        self.shot(widget, "logo-still-tick")
+        self.assertTrue(widget.wait(lambda: self.run_of(widget) == ""))
         self.assertNoWarnings(widget)
 
     def test_everything_can_be_reached_from_the_keyboard(self):
@@ -368,7 +434,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
             names.append(widget.window.activeFocusItem().objectName())
             if names[-1] == "taskRow-a":
                 break
-        self.assertEqual([n for n in names if n], ["calendarTab", "countdownsTab", "settingsButton", "quickAddField", "calendarButton", "taskRow-a"])
+        self.assertEqual([n for n in names if n], ["calendarTab", "countdownsTab", "logoButton", "settingsButton", "quickAddField", "calendarButton", "taskRow-a"])
         QTest.keyClick(widget.window, Qt.Key.Key_Return)
         widget.process(0.2)
         self.assertTrue(widget.find("taskDialog").property("visible"))
@@ -440,12 +506,22 @@ class PlasmoidAgainstServer(unittest.TestCase):
                 widget = self.widget(language=lang, size=(240, 240))   # the grid's step above the minimum
                 self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
                 left = right = 0
-                for name in ("tasksTab", "calendarTab", "countdownsTab", "settingsButton"):
+                for name in ("tabs", "logoButton", "settingsButton"):
                     item = widget.find(name)
                     left = item.mapToScene(QPointF(0, 0)).x()
                     self.assertGreaterEqual(left, right - 0.5, name)   # nothing over the one before
                     right = left + item.property("width")
                     self.assertLessEqual(right, 240, name)
+                # A name is never cut: the one the keyboard is on scrolls into view whole
+                tabs = widget.find("tabs")
+                for name in ("countdownsTab", "tasksTab", "calendarTab"):
+                    tab = widget.find(name)
+                    self.assertGreaterEqual(tab.property("width"), tab.property("implicitWidth"), name)
+                    tab.forceActiveFocus()
+                    widget.process(0.05)
+                    left = tab.mapToItem(tabs, QPointF(0, 0)).x()
+                    self.assertGreaterEqual(left, -0.5, name)
+                    self.assertLessEqual(left + tab.property("width"), tabs.property("width") + 0.5, name)
                 field = widget.find("quickAdd")
                 self.assertLessEqual(field.mapToScene(QPointF(0, field.property("height"))).y(), 240)
                 self.assertGreater(widget.find("taskList").property("height"), 80)

@@ -6,7 +6,9 @@ QtObject {
     readonly property int smallSpacing: 4
     readonly property int largeSpacing: 8
     readonly property int shortDuration: 100
-    readonly property int longDuration: 200
+    // (1 with animations switched off in Plasma)
+    readonly property int longDuration: typeof testStill !== "undefined" && testStill ? 1 : 200
+    readonly property int toolTipDelay: 700
     readonly property QtObject iconSizes: QtObject {
         readonly property int small: 16
         readonly property int smallMedium: 22

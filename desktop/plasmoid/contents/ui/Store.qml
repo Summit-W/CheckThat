@@ -33,6 +33,9 @@ Item {
     property var events: ({})       // calendar id → {events_rev, events}
     property bool busy: false
     property bool again: false
+    property int finished: 0        // how many syncs have ended, well or not
+    property bool refused: false    // the server refused a change in the last one
+    readonly property bool problem: offline || error !== "" || refused
     property bool offline: false
     property string error: ""
     property string notice: ""
@@ -47,7 +50,7 @@ Item {
     readonly property string statusText: notice !== "" ? notice
         : offline ? Logic.t(lang, "offline") + (waitingCount ? " · " + Logic.t(lang, "waiting", { n: waitingCount }) : "")
         : error
-    // Under 'Synchronizovat' in the settings
+    // The state of the sync, beside 'Synchronizovat' on the logo
     readonly property string syncText: Logic.syncText({ configured: configured, busy: busy, offline: offline, error: error,
                                                         waiting: waitingCount, lastSync: lastSync }, new Date(), lang)
     readonly property int waitingCount: outbox.length + countdownOutbox.length
@@ -119,6 +122,7 @@ Item {
         collapsed = load("collapsed", {})
         offline = false
         error = ""
+        refused = false
         lastSync = null
         undo = null
         shownSignature = ""
@@ -385,6 +389,7 @@ Item {
             return
         }
         busy = true
+        refused = false
         Logic.syncWith(store)
     }
 
@@ -409,12 +414,14 @@ Item {
             offline = false
             error = Logic.t(lang, "error", { error: problem.status + (problem.text ? " " + problem.text : "") })
         }
-        busy = false
         rebuild()
         if (again) {
             again = false
-            refresh()
+            Logic.syncWith(store)
+            return
         }
+        finished++
+        busy = false
     }
 
     // ── background calendars ─────────────────────────────────
