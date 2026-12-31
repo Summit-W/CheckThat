@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CheckThat README, light</title>
+</head>
+<body>
+<style>
+body{margin:0;background:#ffffff;color:#1f2328;font:16px/1.5 -apple-system,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}
+h2{margin:40px 0 16px;padding-bottom:8px;border-bottom:1px solid #d1d9e0;font-size:24px;line-height:1.25;font-weight:600}
+h3{margin:24px 0 12px;font-size:19px;line-height:1.25;font-weight:600}
+p{margin:0 0 16px}ul{margin:0 0 16px;padding-left:28px}li{margin:6px 0}
+code{font:13.6px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#eff1f3;border-radius:6px;padding:3px 6px}
+pre{margin:0 0 16px;padding:16px;background:#f6f8fa;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border-top:1px solid #d1d9e0;border-left:1px solid #d1d9e0;margin:0 0 16px}
+.t th,.t td{padding:8px 13px;border-right:1px solid #d1d9e0;border-bottom:1px solid #d1d9e0;text-align:left;vertical-align:top}
+.t th{font-weight:600}
+figure{margin:0}figcaption{margin-top:10px;font-size:14px;color:#59636e;text-align:center}
+</style>
+<div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; border: 1px solid #d1d9e0; border-radius: 6px">
+<div style="padding: 14px 24px; border-bottom: 1px solid #d1d9e0; font-size: 14px; display: flex; gap: 24px"><strong>README</strong><span style="color: #59636e">Contributing</span><span style="color: #59636e">MIT license</span><span style="color: #59636e">Security</span></div>
+<div style="padding: 40px 32px 48px">
+
+<div style="text-align: center">
+<img src="../../../fastlane/metadata/android/en-US/images/icon.png" alt="CheckThat icon" style="width: 96px; height: 96px">
+<h1 style="margin: 12px 0 8px; font-size: 32px; line-height: 1.25; font-weight: 600">CheckThat</h1>
+<p style="margin: 0 auto 16px; max-width: 600px; font-size: 18px">Lightweight, self-hosted tasks, calendar and countdowns. Designed with respect for hardware and privacy.</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font: 11px/20px Verdana, sans-serif; color: #ffffff">
+<span style="display: inline-flex"><span style="background: #555555; padding: 0 7px; border-radius: 3px 0 0 3px">release</span><span style="background: #3f51b5; padding: 0 7px; border-radius: 0 3px 3px 0">v0.19.0</span></span>
+<span style="display: inline-flex"><span style="background: #555555; padding: 0 7px; border-radius: 3px 0 0 3px">CI</span><span style="background: #1a7f37; padding: 0 7px; border-radius: 0 3px 3px 0">passing</span></span>
+<span style="display: inline-flex"><span style="background: #555555; padding: 0 7px; border-radius: 3px 0 0 3px">license</span><span style="background: #3f51b5; padding: 0 7px; border-radius: 0 3px 3px 0">MIT</span></span>
+</div>
+<p style="margin: 18px 0 28px"><a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp; <a href="#platforms">Platforms</a> &nbsp;·&nbsp; <a href="#documentation">Documentation</a> &nbsp;·&nbsp; <a href="#releases">Releases</a></p>
+</div>
+
+<div style="position: relative; width: 100%; aspect-ratio: 844 / 450; background: #4a5fd0; border-radius: 12px; overflow: hidden">
+<img src="../../screenshots/plasma.png" alt="Tasks in the KDE Plasma widget" style="position: absolute; left: 4.5%; top: 15%; width: 28.5%; border-radius: 9px; box-shadow: 0 12px 32px rgba(10,16,60,.35)">
+<img src="../../screenshots/windows.png" alt="Tasks in the Windows widget" style="position: absolute; right: 4.5%; top: 15%; width: 28.5%; border-radius: 9px; box-shadow: 0 12px 32px rgba(10,16,60,.35)">
+<div style="position: absolute; left: 36.75%; top: 8%; width: 26.5%; box-sizing: border-box; padding: 5px; background: #0c0d14; border-radius: 26px; box-shadow: 0 16px 40px rgba(10,16,60,.5)"><img src="../../screenshots/android-agenda.png" alt="Agenda in the Android app" style="display: block; width: 100%; border-radius: 21px"></div>
+</div>
+
+<p style="margin-top: 28px">CheckThat keeps tasks, events and birthday countdowns on a server you operate and synchronizes them with an Android phone and native desktop widgets for KDE Plasma, GNOME, Cinnamon and Windows.</p>
+
+<h2>Lightweight by design</h2>
+<p>No WebView, no Electron and no bundled browser. Each app and widget is built with the native toolkit of its platform.</p>
+<div style="overflow-x: auto"><table class="t">
+<thead><tr><th scope="col" style="width: 26%">Component</th><th scope="col" style="width: 42%">Technology</th><th scope="col" style="width: 32%">Memory</th></tr></thead>
+<tbody>
+<tr><th scope="row">Server</th><td>Go, SQLite</td><td>10–20 MB</td></tr>
+<tr><th scope="row">KDE Plasma widget</th><td>QML, inside Plasma</td><td>10–15 MB</td></tr>
+<tr><th scope="row">GNOME extension</th><td>GJS, inside GNOME Shell</td><td>[to be measured]</td></tr>
+<tr><th scope="row">Cinnamon desklet</th><td>CJS, inside Cinnamon</td><td>[to be measured]</td></tr>
+<tr><th scope="row">Windows widget</th><td>WinUI 3, .NET</td><td>58 MB</td></tr>
+</tbody>
+</table></div>
+<p>For widgets that run inside a desktop environment, the value is the increase in its memory. For Windows, it is the private memory of the process.</p>
+
+<h2>Private by design</h2>
+<ul>
+<li><strong>Own server.</strong> Tasks and calendars are stored only on the server you operate, on your devices and in the copies you configure.</li>
+<li><strong>No account, no telemetry.</strong> There is no registration, no advertising and no usage analytics.</li>
+<li><strong>One token per device.</strong> Access of a lost device can be revoked separately.</li>
+</ul>
+
+<h2>Features</h2>
+<ul>
+<li><strong>Tasks and events.</strong> All-day, timed or spanning several days, with notes, reminders and repeats.</li>
+<li><strong>Text recognition.</strong> “Dentist tomorrow 9:00” becomes a task with the date and time filled in.</li>
+<li><strong>Countdowns.</strong> Birthdays with the age, and other yearly dates.</li>
+<li><strong>Background calendars.</strong> Any <code>.ics</code> calendar, such as a timetable, shifts or holidays, shown read-only in its own colour.</li>
+<li><strong>Offline use.</strong> Changes are stored on the device and synchronized when the server is available.</li>
+<li><strong>Live copies.</strong> The complete database and a readable JSON export are written to other disks after every change, with 14 days of history.</li>
+<li><strong>34 European languages.</strong> The language follows the system.</li>
+</ul>
+
+<h2 id="platforms">Platforms</h2>
+<div style="overflow-x: auto"><table class="t">
+<thead><tr><th scope="col" style="width: 19%">Platform</th><th scope="col" style="width: 37%">Form</th><th scope="col" style="width: 31%">Requirements</th><th scope="col" style="width: 13%">Guide</th></tr></thead>
+<tbody>
+<tr><th scope="row">Android</th><td>App with three home-screen widgets</td><td>Android 12 or newer</td><td><a href="#a">Install</a></td></tr>
+<tr><th scope="row">KDE Plasma</th><td>Widget on the desktop or in a panel</td><td>Plasma 6 or newer</td><td><a href="#b">Install</a></td></tr>
+<tr><th scope="row">GNOME</th><td>Extension in the top bar</td><td>GNOME 46 or newer</td><td><a href="#c">Install</a></td></tr>
+<tr><th scope="row">Cinnamon</th><td>Desklet</td><td>Cinnamon 6 or newer</td><td><a href="#d">Install</a></td></tr>
+<tr><th scope="row">Windows</th><td>Native WinUI 3 widget</td><td>Windows 10 (1809) or newer</td><td><a href="#e">Install</a></td></tr>
+<tr><th scope="row">Server</th><td>Docker image for amd64 and arm64</td><td>Docker or Podman</td><td><a href="#f">Install</a></td></tr>
+</tbody>
+</table></div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 28px 0 32px">
+<figure><img src="../../screenshots/android-agenda.png" alt="Android agenda grouped by day" style="display: block; width: 100%"><figcaption>Agenda</figcaption></figure>
+<figure><img src="../../screenshots/android-calendar.png" alt="Android calendar by weeks" style="display: block; width: 100%"><figcaption>Calendar</figcaption></figure>
+<figure><img src="../../screenshots/android-countdowns.png" alt="Android countdowns with days left" style="display: block; width: 100%"><figcaption>Countdowns</figcaption></figure>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start">
+<figure><img src="../../screenshots/plasma.png" alt="KDE Plasma widget" style="display: block; width: 100%"><figcaption>KDE Plasma</figcaption></figure>
+<figure><img src="../../screenshots/gnome.png" alt="GNOME extension" style="display: block; width: 100%"><figcaption>GNOME</figcaption></figure>
+<figure><img src="../../screenshots/cinnamon.png" alt="Cinnamon desklet" style="display: block; width: 100%"><figcaption>Cinnamon</figcaption></figure>
+<figure><img src="../../screenshots/windows.png" alt="Windows widget" style="display: block; width: 100%"><figcaption>Windows</figcaption></figure>
+</div>
+
+<h2 id="quick-start">Quick start</h2>
+<h3>1. Server</h3>
+<p>Save the following as <code>docker-compose.yml</code> and adjust the time zone:</p>
+<pre><code>services:
+  checkthat:
+    image: ghcr.io/summit-w/checkthat-server:latest
+    container_name: checkthat
+    restart: unless-stopped
+    ports:
+      - "16384:16384"
+    environment:
+      TZ: Europe/Prague  # your time zone
+      PUID: 1000
+      PGID: 1000
+    volumes:
+      - checkthat-data:/data
+      # - /mnt/backup/checkthat:/mirrors/backup  # copy on another disk, recommended
+
+volumes:
+  checkthat-data:</code></pre>
+<p>Start the server:</p>
+<pre><code>docker compose up -d</code></pre>
+<p>All settings are described in the <a href="#s">server guide</a>.</p>
+
+<h3>2. Access token</h3>
+<p>Create a separate token for each device. Replace <i>device-name</i> with a name of your choice:</p>
+<pre><code>docker exec checkthat checkthat token create <i>device-name</i></code></pre>
+<p>The token is shown only once, together with the installation commands for the desktop widgets.</p>
+
+<h3>3. Android app</h3>
+<ol style="margin: 0 0 16px; padding-left: 28px">
+<li>In <a href="#obtainium">Obtainium</a>, select <strong>Add app</strong> and enter <code>https://github.com/Summit-W/CheckThat</code>. Updates are then provided automatically. Alternatively, download the APK file from the <a href="#releases">latest release</a>.</li>
+<li>Open the app and enter the server address and the token.</li>
+<li>Add the widgets: long-press the home screen and select <strong>Widgets → CheckThat</strong>.</li>
+</ol>
+
+<h3>4. Desktop widgets</h3>
+<p>The widgets are downloaded from your own server and updated automatically. Run the command on the computer where the widget is to be installed, with the address of the server and the token of the computer.</p>
+<p><strong>KDE Plasma, GNOME and Cinnamon</strong> (the desktop environment is detected automatically):</p>
+<pre><code>curl -fsSL http://<i>server-address</i>:16384/desktop/install | sh -s <i>token</i></code></pre>
+<p><strong>Windows</strong> (PowerShell, administrator rights are not required):</p>
+<pre><code>&amp; ([scriptblock]::Create((irm http://<i>server-address</i>:16384/windows/install))) <i>token</i></code></pre>
+<ul>
+<li><strong>KDE Plasma, Cinnamon, Windows:</strong> the widget appears on the desktop after installation.</li>
+<li><strong>GNOME:</strong> log out and log in again; the icon then appears in the top bar.</li>
+</ul>
+<div style="margin: 24px 0 16px; padding: 8px 16px; border-left: 4px solid #8250df">
+<p style="margin: 0 0 8px; color: #8250df; font-weight: 500; font-size: 15px">Important</p>
+<p style="margin: 0">The server uses unencrypted HTTP. Operate it on a local network, over a VPN or behind an HTTPS reverse proxy. Do not expose the port to the internet. See <a href="#reach">Make it reachable</a>.</p>
+</div>
+
+<h2>How it works</h2>
+<div style="padding: 32px 24px; background: #f6f8fa; border-radius: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; font-size: 15px; text-align: center">
+<div style="display: flex; flex-direction: column; gap: 10px; flex: 0 1 170px"><div style="padding: 10px; background: #ffffff; border: 1px solid #818b98; border-radius: 6px">Android app</div><div style="padding: 10px; background: #ffffff; border: 1px solid #818b98; border-radius: 6px">Desktop widgets</div></div>
+<div style="color: #59636e; flex: 0 1 84px">HTTP(S)<br>⟷</div>
+<div style="padding: 22px 16px; background: #4a5fd0; color: #ffffff; border-radius: 6px; flex: 0 1 165px"><strong>CheckThat server</strong><br>Go, SQLite</div>
+<div style="color: #59636e; flex: 0 1 84px">every change<br>⟶</div>
+<div style="padding: 10px; background: #ffffff; border: 1px solid #818b98; border-radius: 6px; flex: 0 1 140px">Live copies<br>on other disks</div>
+</div>
+<p style="margin-top: 16px">Every device keeps its own copy of the data and has its own token, which can be revoked. The server also distributes the desktop widgets and their updates.</p>
+
+<h2>Scope</h2>
+<p>CheckThat is intentionally small. It is designed for one user and does not include shared lists, tags, priorities or a web interface.</p>
+
+<h2 id="documentation">Documentation</h2>
+<div style="overflow-x: auto"><table class="t">
+<thead><tr><th scope="col" style="width: 34%">Guide</th><th scope="col" style="width: 66%">Contents</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#s">Server</a></th><td>Installation, settings, secure access, backup and restore, all commands</td></tr>
+<tr><th scope="row"><a href="#an">Android app</a></th><td>Installation, connection, widgets, background calendars</td></tr>
+<tr><th scope="row">Desktop widgets</th><td><a href="#p">KDE Plasma</a>, <a href="#g">GNOME</a>, <a href="#ci">Cinnamon</a>, <a href="#w">Windows</a></td></tr>
+<tr><th scope="row"><a href="#sy">Sync protocol</a></th><td>Data exchange between the server and the devices</td></tr>
+</tbody>
+</table></div>
+
+<h2>Contributing</h2>
+<p>Bug reports, ideas, translations and pull requests are welcome. <a href="#co">CONTRIBUTING.md</a> describes how to build and test each part. Report security issues privately according to the <a href="#se">security policy</a>.</p>
+
+<h2>Acknowledgements</h2>
+<p>The project originated from the TickTick Linux Widget by <a href="#ab">abdullah-a8</a> (MIT license). The current Plasma widget has been rewritten from scratch.</p>
+
+<h2>License</h2>
+<p style="margin: 0"><a href="#li">MIT</a> © Summit-W</p>
+</div>
+</main>
+
+<aside style="flex: 1 1 280px; min-width: 0; font-size: 14px">
+<h2 style="margin: 0 0 14px; padding: 0; border: 0; font-size: 16px">About</h2>
+<p style="font-size: 16px">Lightweight, self-hosted tasks, calendar and countdowns for one person. Android app and native widgets for KDE Plasma, GNOME, Cinnamon and Windows. No WebView, no telemetry.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; line-height: 22px; color: #0969da">
+<span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">self-hosted</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">todo-app</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">calendar</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">android</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">android-widget</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">kde-plasma</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">gnome-shell-extension</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">cinnamon-desklet</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">winui3</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">docker</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">golang</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">sqlite</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">icalendar</span><span style="background: #ddf4ff; border-radius: 12px; padding: 0 10px">ticktick-alternative</span>
+</div>
+<div style="margin-top: 20px; color: #59636e; line-height: 2">Readme<br>MIT license<br>Contributing<br>Security policy</div>
+<div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #d1d9e0"><strong style="font-size: 16px">Releases</strong><p style="margin: 10px 0 0">CheckThat 0.19.0 <span style="border: 1px solid #1a7f37; color: #1a7f37; border-radius: 12px; padding: 1px 8px; font-size: 12px">Latest</span></p></div>
+</aside>
+</div>
+</body>
+</html>

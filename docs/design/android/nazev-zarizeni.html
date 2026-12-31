@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Android setup, access verification</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Roboto+Mono:ital@0;1&display=swap">
+<style>
+body{margin:0}
+</style>
+<div style="width: 412px; height: 892px; box-sizing: border-box; background: #17151c; color: #ffffff; font: 14px/20px Roboto, sans-serif; display: flex; flex-direction: column; padding: 31px 8px 24px">
+<div style="display: flex; align-items: center; gap: 12px; padding-left: 23px"><button type="button" aria-label="Back" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #25222c; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8494f2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 700">Access verification</h1></div>
+<div style="padding: 4px 0 12px 79px; color: #b9b5c0">Step 3 of 3</div>
+<div style="display: flex; gap: 6px; padding: 0 23px 18px"><div style="flex: 1; height: 4px; border-radius: 2px; background: #4a5fd0"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #4a5fd0"></div><div style="flex: 1; height: 4px; border-radius: 2px; background: #4a5fd0"></div></div>
+<p style="margin: 0; padding: 0 23px 14px; color: #b9b5c0">Every device has its own access token. Create it on the server with this command:</p>
+<div style="background: #0f0d13; border-radius: 14px; padding: 8px 10px 16px 20px; margin-bottom: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; color: #b9b5c0"><span>Commands for the server</span><button type="button" aria-label="Copy" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #25222c; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8494f2" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></div>
+<div style="font: 14px/20px 'Roboto Mono', monospace; color: #8494f2; padding: 6px 0 0 14px; text-indent: -14px">docker exec checkthat checkthat token create <i>device-name</i></div>
+</div>
+<p style="margin: 0; padding: 0 23px 10px; color: #b9b5c0">Replace <i>device-name</i> with a name of your choice. The token is shown only once.</p>
+<p style="margin: 0; padding: 0 23px 14px; color: #b9b5c0">The command applies to Docker and the default container name; adjust it otherwise.</p>
+<div style="background: #25222c; border-radius: 14px; padding: 8px 23px 10px"><label for="tk" style="display: block; font-size: 13px; color: #b9b5c0">Access token</label><input id="tk" placeholder="Paste the token" style="width: 100%; box-sizing: border-box; border: 0; background: transparent; color: #ffffff; font: 16px/24px Roboto, sans-serif; padding: 0"></div>
+<div style="flex: 1"></div>
+<button type="button" style="margin: 0 8px; height: 52px; border: 0; border-radius: 14px; background: #4a5fd0; color: #ffffff; font: 700 16px Roboto, sans-serif">Connect</button>
+</div>
+</body>
+</html>
