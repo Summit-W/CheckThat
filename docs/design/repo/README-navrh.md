@@ -161,7 +161,7 @@ Bug reports, ideas, translations and pull requests are welcome. [CONTRIBUTING.md
 
 I design and direct CheckThat and make all design and system decisions. The code is written by [Claude](https://claude.com/product/claude-code), an AI model developed by Anthropic, according to my decisions.
 
-This project is primarily a hobby, and I work on it irregularly, only at night. It was and still is designed mainly for my own needs, but I will be glad if others try it and test it on devices I do not have. **Testers with GNOME, Cinnamon and Windows** are needed most. Results and problems can be reported in [issues](https://github.com/Summit-W/CheckThat/issues).
+This project is primarily a hobby, and I work on it irregularly. It was and still is designed mainly for my own needs, but I will be glad if others try it and test it on devices I do not have. **Testers with GNOME, Cinnamon and Windows** are needed most. I will also be glad for reviews of the translations, especially by native speakers. Results and problems can be reported in [issues](https://github.com/Summit-W/CheckThat/issues).
 
 The project originated from the TickTick Linux Widget by [abdullah-a8](https://github.com/abdullah-a8) (MIT license). The current Plasma widget has been rewritten from scratch.
 
