@@ -12,7 +12,7 @@ Lightweight, self-hosted tasks, calendar and countdowns.<br>Designed with respec
 
 [**Quick start**](#quick-start) · [Platforms](#platforms) · [Documentation](#documentation) · [Releases](https://github.com/Summit-W/CheckThat/releases)
 
-<img src="docs/images/showcase.png" width="844" alt="CheckThat in the Android app and in the widgets for KDE Plasma and Windows">
+<img src="docs/images/showcase.png" width="844" alt="CheckThat in the Android app and in the widgets for KDE Plasma, GNOME, Cinnamon and Windows">
 
 </div>
 
@@ -59,7 +59,7 @@ For widgets that run inside a desktop environment, the value is the increase in 
 | **Windows** | Native WinUI 3 widget | Windows 10 (1809) or newer | [Install](windows/README.md) |
 | **Server** | Docker image for amd64 and arm64 | Docker or Podman | [Install](deploy/README.md) |
 
-<!-- Snímky: řada tří z Androidu (Agenda, Calendar, Countdowns), pod ní řada čtyř widgetů (KDE Plasma, GNOME, Cinnamon, Windows), s popisky, viz hlavni-stranka.html -->
+<!-- Snímky: řada tří z Androidu (Agenda, Calendar, Countdowns), pod ní řada čtyř widgetů (KDE Plasma, GNOME, Cinnamon, Windows), s popisky; u widgetů je před názvem ikona prostředí z docs/images/os/, viz hlavni-stranka.html -->
 
 ## Quick start
 
