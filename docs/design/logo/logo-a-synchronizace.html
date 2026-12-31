@@ -83,19 +83,25 @@ class DCLogic { setState(f) { this.state = { ...this.state, ...(typeof f === 'fu
 const cl = (x) => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
 const io = (x) => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 // Everything in ms and degrees. The hands: A is the short one (up at rest), B the long one (right at rest, cut out to the edge)
-const CHARGE = 2100, BOOM = 620, HOLD = 620, BACK = 460, FAIL = 700, TOP = [5.2, 3.7];
+const CHARGE = 2100, BOOM = 620, HOLD = 620, BACK = 460, BRAKE = 1600, CROSS = 340, TOP = [5.2, 3.7];
 const REST = { a: -90, b: 0, la: 4.4, lb: 11.4, x: 11.6, y: 12.3, w: 3 }, SPIN = { la: 4.8, lb: 6.2, x: 12, y: 12, w: 2.7 }, TICK = { a: -135, b: -45, la: 3.8, lb: 7.4, x: 10.5, y: 15, w: 2.8 };
-const TOTAL = CHARGE + BOOM + HOLD + BACK;
+const TOTAL = CHARGE + Math.max(BOOM + HOLD + BACK, BRAKE + CROSS);
 const turned = (i, t) => TOP[i] * t * t * t * t / (4 * CHARGE * CHARGE * CHARGE);
+// Braking from full speed: always forward, slower and slower, and it stops exactly at rest. [angle, speed 0-1]
+const brake = (i, p) => {
+  const left = TOP[i] * BRAKE, over = turned(i, CHARGE) % 360, way = Math.round((left / 3 + over) / 360) * 360 - over, e = left / way;
+  return [over + way * (1 - Math.pow(1 - p, e)), Math.pow(1 - p, e - 1)];
+};
 const n = (x) => x.toFixed(2), end = (p, deg, l) => n(p.x + l * Math.cos(deg * Math.PI / 180)) + ' ' + n(p.y + l * Math.sin(deg * Math.PI / 180));
 const white = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(mix(parseInt(hex.slice(i, i + 2), 16), 255, k)).toString(16).padStart(2, '0')).join('');
+const toGrey = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(mix(parseInt(hex.slice(i, i + 2), 16), [155, 149, 147][(i - 1) / 2], k)).toString(16).padStart(2, '0')).join('');
 const blend = (p, q, k) => { const o = {}; for (const m of ['la', 'lb', 'x', 'y', 'w']) o[m] = mix(p[m], q[m], k); return o; };
 function figure(p, color, o = {}) {
-  const { bright = 0, shake = 0, t = 0, scale = 1, sweep = [0, 0], fan = 0, ring = 0, slash = 0, grow = 1 } = o;
+  const { bright = 0, shake = 0, t = 0, scale = 1, sweep = [0, 0], fan = 0, ring = 0, slash = 0, grey = 0, grow = 1 } = o;
   const dx = shake * (Math.sin(t * 0.151) + 0.6 * Math.sin(t * 0.267 + 1)), dy = shake * (Math.sin(t * 0.173 + 2) + 0.6 * Math.sin(t * 0.241)), dr = shake * 5 * Math.sin(t * 0.133 + 0.5);
   const lines = (deg, l, w) => w < 4 ? '' : Array.from({ length: Math.ceil(w / 9) + 1 }, (_, k) => 'M' + n(p.x) + ' ' + n(p.y) + 'L' + end(p, deg - Math.min(w, k * 9), l)).join('');
   const q = { ...p, la: p.la * grow, lb: p.lb * grow, w: p.w * grow }, reach = 1 - Math.pow(1 - ring, 3);
-  return { color, disc: slash > 0.5 ? '#9b9593' : white(color, bright),
+  return { color, disc: toGrey(white(color, bright), grey),
     move: 'translate(' + n(12 + dx) + ' ' + n(12 + dy) + ') rotate(' + n(dr) + ') scale(' + n(scale) + ') translate(-12 -12)',
     hands: 'M' + end(q, p.a, q.la) + 'L' + n(p.x) + ' ' + n(p.y) + 'L' + end(q, p.b, q.lb), w: n(q.w), sharp: n(1 - 0.72 * fan), fan: n(0.5 * fan),
     fanA: lines(p.a, p.la, sweep[0]), fanB: lines(p.b, p.lb, sweep[1]),
@@ -104,17 +110,18 @@ function figure(p, color, o = {}) {
     spark: ring > 0 ? n(1 - ring * ring) : '0', sparks: ring > 0 ? Array.from({ length: 12 }, (_, k) => { const c = { x: 12, y: 12 }, far = 10 + (k % 2 ? 10 : 7) * reach; return 'M' + end(c, k * 30 + 15, far) + 'L' + end(c, k * 30 + 15, far + 6 * (1 - ring) * Math.min(1, ring * 6)); }).join('') : 'M0 0',
     slash: slash > 0 ? 'M4.6 4.6L' + n(mix(4.6, 19.4, slash)) + ' ' + n(mix(4.6, 19.4, slash)) : 'M0 0' };
 }
-function pose(t, off, color) {
+function pose(t, off, color, was) {
   // Winding up: faster and faster, shaking more and more, turning white
   if (t < CHARGE) {
     const k = t / CHARGE, fast = cl((k - 0.45) / 0.45);
     return figure({ ...blend(REST, SPIN, io(t / 260)), a: -90 + turned(0, t), b: turned(1, t) }, color,
-      { t, bright: 0.96 * Math.pow(k, 3.2), shake: 0.95 * Math.pow(k, 2.6), scale: 1 - 0.13 * Math.pow(k, 4), fan: fast, sweep: TOP.map((v) => v * k * k * k * 45) });
+      { t, bright: 0.96 * Math.pow(k, 3.2), shake: 0.95 * Math.pow(k, 2.6), scale: 1 - 0.13 * Math.pow(k, 4), fan: fast, sweep: TOP.map((v) => v * k * k * k * 45), slash: was ? 1 - io(t / 240) : 0, grey: was ? 1 - io(t / 320) : 0 });
   }
   const s = t - CHARGE;
   if (off) {
-    const p = cl(s / FAIL), k = io(p);
-    return figure({ ...blend(SPIN, REST, k), a: -90 + 200 * (1 - k) * (1 - p), b: 120 * (1 - k) * (1 - p) }, color, { bright: 0.96 * Math.pow(1 - p, 4), scale: mix(0.87, 1, k), slash: io((p - 0.45) / 0.5) });
+    const p = cl(s / BRAKE), [a, va] = brake(0, p), [b, vb] = brake(1, p), v = va, c = cl((s - BRAKE) / CROSS);
+    return figure({ ...blend(SPIN, REST, io((p - 0.62) / 0.38)), a: -90 + a, b }, color,
+      { t, bright: 0.96 * Math.pow(1 - p, 2.2), shake: 0.95 * Math.pow(1 - p, 4), scale: mix(0.87, 1, io(p * 1.6)), fan: cl((v - 0.09) / 0.5), sweep: [TOP[0] * va * 45, TOP[1] * vb * 45], slash: io(c), grey: io(c * 1.2) });
   }
   // The bang: the tick slams in, the disc jumps and settles, one ring runs out
   if (s < BOOM) {
@@ -137,7 +144,7 @@ class Component extends DCLogic {
   tap = (key) => () => {
     const now = performance.now(), old = this.state.runs[key], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (old && (now - old.at) / old.slow < TOTAL) return;
-    const run = { at: still ? now - CHARGE - BOOM : now, slow: this.state.slow ? 4 : 1, off: this.state.off };
+    const run = { at: still ? now - CHARGE - (this.state.off ? BRAKE + CROSS : BOOM) : now, slow: this.state.slow ? 4 : 1, off: this.state.off, was: !!old && old.off };
     this.setState((s) => ({ runs: { ...s.runs, [key]: run }, now }));
     if (!this.raf) this.raf = requestAnimationFrame(this.tick);
   };
@@ -145,10 +152,10 @@ class Component extends DCLogic {
     const s = this.state, out = {};
     for (const key in LOOK) {
       const run = s.runs[key], [color, bg] = LOOK[key];
-      const p = run ? pose(Math.max(0, (s.now - run.at) / run.slow), run.off, color) : figure(REST, color);
+      const p = run ? pose(Math.max(0, (s.now - run.at) / run.slow), run.off, color, run.was) : figure(REST, color);
       out[key] = { ...p, bg, tap: this.tap(key) };
     }
-    const run = s.runs.app, bad = !!run && run.off && (s.now - run.at) / run.slow > CHARGE + FAIL * 0.6;
+    const run = s.runs.app, bad = !!run && run.off && (s.now - run.at) / run.slow > CHARGE + BRAKE;
     return { ...out, isSlow: s.slow, isOff: s.off, slowBg: s.slow ? '#4a403c' : 'transparent', offBg: s.off ? '#4a403c' : 'transparent',
       slow: () => this.setState((q) => ({ slow: !q.slow })), off: () => this.setState((q) => ({ off: !q.off })),
       dateText: bad ? 'Server unavailable' : 'Thursday 31 December', dateColor: bad ? '#ffb4ab' : '#cfc4bf' };
