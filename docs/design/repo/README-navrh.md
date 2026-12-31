@@ -105,9 +105,11 @@ The token is shown only once, together with the installation commands for the de
 
 ### 3. Android app
 
-1. In [Obtainium](https://github.com/ImranR98/Obtainium), select **Add app** and enter `https://github.com/Summit-W/CheckThat`. Updates are then provided automatically. Alternatively, download the APK file from the [latest release](https://github.com/Summit-W/CheckThat/releases/latest).
+1. Download the APK file from the [latest release](https://github.com/Summit-W/CheckThat/releases/latest) and install it.
 2. Open the app and enter the server address and the token.
 3. Add the widgets: long-press the home screen and select **Widgets → CheckThat**.
+
+For automatic updates, [Obtainium](https://github.com/ImranR98/Obtainium) can be used.
 
 ### 4. Desktop widgets
 

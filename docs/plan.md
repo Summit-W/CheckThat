@@ -46,7 +46,7 @@ Cíl: stránka na úrovni nejlepších repozitářů. Sdělení: **lehký softwa
    - GNOME a Cinnamon (chybí): rozdíl PSS (paměť procesu včetně poměrné části sdílené) procesu `gnome-shell` / `cinnamon` bez widgetu a s ním, po ustálení, medián aspoň z pěti měření se stejnými daty. Stejně ověřit Plasmu.
    - Windows: vlastní paměť procesu (CI ji už vypisuje, 57–58 MB). Server: `docker stats` v klidu a po zátěži.
    - Hodnoty zaokrouhlit nahoru, postup popsat v `architektura.md`. Kdyby GNOME nebo Cinnamon vyšly vysoko, napsat skutečnost a v PR na to upozornit. Neuvádět srovnání s jinými programy.
-5. **Stejné sdělení i jinde**: `fastlane/…/full_description.txt` a `short_description.txt` (limit 80 znaků), úvody návodů v podsložkách. U požadavků všude „or newer“.
+5. **Stejné sdělení i jinde**: `fastlane/…/full_description.txt` a `short_description.txt` (limit 80 znaků), úvody návodů v podsložkách. U požadavků všude „or newer“. V `android/README.md` je hlavní způsob instalace stažení APK z posledního vydání; Obtainium jen jedna věta s odkazem jako možnost pro automatické aktualizace, bez postupu.
 6. **Soubory pro komunitu** (anglicky, stručně, formálně):
    - `SECURITY.md`: podporovaná je poslední verze, hlášení přes GitHub → Security → Report a vulnerability, neuvádět osobní e-mail.
    - `.github/ISSUE_TEMPLATE/`: hlášení chyby (verze, část, prostředí, postup, očekávaný a skutečný stav, upozornění nevkládat tokeny a osobní data) a návrh funkce s odkazem na rozsah projektu; `config.yml`.
