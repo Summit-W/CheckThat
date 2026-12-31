@@ -436,6 +436,10 @@ async function motion(view, store) {
             store.rows.filter(r => !r.placeholder).every(r => children.some(c => c.checkthatKey === r.taskId));
     };
     const seen = {};
+    // The Shell itself inhibits animations where nothing accelerates the drawing, as in CI
+    const inhibited = !St.Settings.get().enable_animations;
+    if (inhibited)
+        St.Settings.get().uninhibit_animations();
     ['M1', 'M2', 'M3'].forEach(add);
     await wait(60);
     seen.middle = moving(row('M2'));
@@ -466,7 +470,8 @@ async function motion(view, store) {
     store.deleteItem(id('M4'));
     await wait(30);
     seen.still = settled();
-    St.Settings.get().uninhibit_animations();
+    if (!inhibited)
+        St.Settings.get().uninhibit_animations();
     await wait(1000);
     return seen;
 }

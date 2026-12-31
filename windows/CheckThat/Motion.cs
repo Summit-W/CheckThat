@@ -36,6 +36,7 @@ static class Motion
     /// <summary>Puts an element away from its place, before it is moved to it.</summary>
     public static void Place(UIElement element, double x, double y, double opacity)
     {
+        latest.AddOrUpdate(element, new object());  // (what was to be done after the movement it stops, isn't)
         ElementCompositionPreview.SetIsTranslationEnabled(element, true);
         var visual = ElementCompositionPreview.GetElementVisual(element);
         visual.StopAnimation("Translation");

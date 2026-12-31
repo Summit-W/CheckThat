@@ -1188,6 +1188,8 @@
 {"fn":"listChanges","args":[["a","b","c","d","e","f"],["c","x","a","f"]],"result":[{"op":"remove","at":4},{"op":"remove","at":3},{"op":"remove","at":1},{"op":"move","at":0,"to":2},{"op":"insert","at":1},{"op":"move","at":3,"to":2}]},
 {"fn":"listChanges","args":[["a","b"],["b","a"]],"result":[{"op":"move","at":1,"to":0}]},
 {"fn":"listChanges","args":[["a","b","c"],["b","c","a"]],"result":[{"op":"move","at":0,"to":2}]},
+{"fn":"listChanges","args":[["a","b","a"],["a","b"]],"result":[{"op":"remove","at":2}]},
+{"fn":"listChanges","args":[["a","b"],["a","a","b"]],"result":[{"op":"insert","at":1}]},
 {"fn":"logoWake","args":[{"run":null,"at":0,"before":0,"problem":false,"since":-1}],"result":-1},
 {"fn":"logoTells","args":[{"run":null,"at":0,"before":0,"problem":false,"since":-1}],"result":true},
 {"fn":"logoWake","args":[{"run":null,"at":0,"before":0,"problem":false,"since":100}],"result":1100},

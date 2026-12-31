@@ -7486,6 +7486,9 @@ function listChanges(before, after) {
             now.splice(i, 0, now.splice(at, 1)[0]);
         }
     }
+    // (left only when a key was there twice)
+    for (i = now.length - 1; i >= after.length; i--)
+        changes.push({ op: "remove", at: i });
     return changes;
 }
 
