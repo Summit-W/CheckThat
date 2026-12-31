@@ -36,12 +36,17 @@ Ověřit: testy serveru (výstup `token create`), snímky kroku 3 v `cs,en,de,fi
 
 Cíl: stránka na úrovni nejlepších repozitářů. Sdělení: **lehký software s respektem k hardwaru a soukromí**, bez WebView. Schválený vzhled: [design/repo/hlavni-stranka.html](design/repo/hlavni-stranka.html), přesný text: [design/repo/README-navrh.md](design/repo/README-navrh.md), obrázek pro sdílení: [design/repo/nahled-odkazu.html](design/repo/nahled-odkazu.html). Návrhy ukazují dnešní snímky, ve výsledku budou nové podle bodu 2.
 
+**Barvy projektu** (rozhodnuto): lahvová zelená `#0f4a3c` jako plocha a oranžová `#ff8250` jako doplněk, na zelené bílý text; na oranžové ploše jen tmavý text, bílý na ní není čitelný. Používají se jen navenek: README, obrázky, odznaky, ikona v obchodě. Aplikace a widgety dál berou barvy z tapety a ze systému.
+
+**Logo není schválené.** Kotouč s vyříznutými ručičkami v návrzích je pracovní. Před začátkem etapy se zeptat uživatele, jestli platí; když ne, použít tvar dnešní ikony v barvách projektu. Ikona v zařízeních se v této etapě nemění.
+
 1. **README.md** přepsat podle schváleného textu. První osoba v Acknowledgements je záměr autora, neměnit. Všechny odkazy a kotvy musí fungovat. Každé tvrzení ověřit proti kódu, co neplatí, opravit a uvést v PR. Ukázku `docker-compose.yml` spustit přesně tak, jak je na stránce; nesmí odporovat souboru `deploy/docker-compose.yml`.
 2. **Snímky jednotné**: všechny **tmavé**, anglicky, se stejnými vymyšlenými úkoly, stejným pořadím skupin a stejným datem, ve stejném poměru stran a dvojnásobném rozlišení, bez okolí widgetu (panel GNOME, tapeta, černé okraje) a s průhlednými rohy.
    - Snímky vznikají v testech: Android (Roborazzi), Plasma, GNOME, Cinnamon a Windows (CI). Dnes má každý test jiný motiv i data. Připravit jednu sdílenou sadu dat a zvláštní snímek pro README, ať se kvůli němu nemění ostatní testy.
    - Windows tmavý snímek nemá vůbec: v úloze CI před spuštěním přepnout `AppsUseLightTheme` na 0. Snímky se nesmějí přebarvovat dodatečně.
+   - Snímky pro README mají zvýraznění v oranžové projektu: Android přes ukázkovou paletu v testu (text na oranžové tmavý, tak jak ho dává Material You), widgety přes barvu zvýraznění daného prostředí, kde to jde.
    - Nahradit `docs/screenshots/` a zkontrolovat, co na ně odkazuje v podsložkách.
-3. **Složený obrázek a ikona**: `docs/images/showcase.png` (1688 × 900: uprostřed telefon, vlevo Plasma, vpravo Windows, pozadí `#4a5fd0`), `docs/images/social.png` (1280 × 640, do 1 MB) a `docs/images/icon.png`. Vykreslit z HTML návrhů malým skriptem uloženým u nich, aby šly po změně vzhledu vytvořit znovu. Žádná nová závislost projektu.
+3. **Složený obrázek a ikona**: `docs/images/showcase.png` (1688 × 900: uprostřed telefon, vlevo Plasma, vpravo Windows, pozadí `#0f4a3c`, za telefonem velký oranžový znak), `docs/images/social.png` (1280 × 640, do 1 MB) a `docs/images/icon.png`. Vykreslit z HTML návrhů malým skriptem uloženým u nich, aby šly po změně vzhledu vytvořit znovu. Žádná nová závislost projektu.
 4. **Paměť změřit, ne odhadnout.** Čísla na stránce musí mít zdroj:
    - GNOME a Cinnamon (chybí): rozdíl PSS (paměť procesu včetně poměrné části sdílené) procesu `gnome-shell` / `cinnamon` bez widgetu a s ním, po ustálení, medián aspoň z pěti měření se stejnými daty. Stejně ověřit Plasmu.
    - Windows: vlastní paměť procesu (CI ji už vypisuje, 57–58 MB). Server: `docker stats` v klidu a po zátěži.

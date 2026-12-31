@@ -6,9 +6,9 @@
 
 Lightweight, self-hosted tasks, calendar and countdowns.<br>Designed with respect for hardware and privacy.
 
-[![Release](https://img.shields.io/github/v/release/Summit-W/CheckThat?label=release&color=3f51b5)](https://github.com/Summit-W/CheckThat/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Summit-W/CheckThat?label=release&color=0f4a3c)](https://github.com/Summit-W/CheckThat/releases/latest)
 [![CI](https://github.com/Summit-W/CheckThat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Summit-W/CheckThat/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-3f51b5)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0f4a3c)](LICENSE)
 
 [**Quick start**](#quick-start) · [Platforms](#platforms) · [Documentation](#documentation) · [Releases](https://github.com/Summit-W/CheckThat/releases)
 
