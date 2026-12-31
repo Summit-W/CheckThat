@@ -513,3 +513,28 @@ test("every language's example is recognised", () => {
         assert.ok(found.day !== "" && found.minutes >= 0, code + ": " + example);
     }
 });
+
+test("a list becomes another by the changes, and one that moved is one change", () => {
+    const apply = (before, after) => {
+        const now = [...before];
+        for (const { op, at, to } of L.listChanges(before, after)) {
+            if (op === "remove") now.splice(at, 1);
+            else if (op === "insert") now.splice(at, 0, after[at]);
+            else now.splice(to, 0, now.splice(at, 1)[0]);
+        }
+        return now;
+    };
+    let seed = 7;
+    const random = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    const some = () => {
+        const left = [..."abcdefghij"], list = [];
+        for (let n = random(11); n > 0; n--) list.push(left.splice(random(left.length), 1)[0]);
+        return list;
+    };
+    for (let i = 0; i < 2000; i++) {
+        const [before, after] = [some(), some()];
+        assert.deepEqual(apply(before, after), after);
+    }
+    assert.equal(L.listChanges([..."abcdef"], [..."bcdeaf"]).length, 1);
+    assert.equal(L.listChanges([..."abcdef"], [..."eabcdf"]).length, 1);
+});

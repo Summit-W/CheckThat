@@ -22,6 +22,7 @@ static class Ui
     public static Brush AccentFill => Brush("AccentFillColorDefaultBrush");
     public static Brush OnAccent => Brush("TextOnAccentFillColorPrimaryBrush");
     public static Brush Hover => Brush("SubtleFillColorSecondaryBrush");
+    public static Brush Pressed => Brush("SubtleFillColorTertiaryBrush");
     public static Brush Divider => Brush("DividerStrokeColorDefaultBrush");
     public static Brush Transparent { get; } = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
@@ -211,7 +212,10 @@ static class Ui
     public static void HoverHighlight(Panel panel)
     {
         panel.Background = Transparent;
+        panel.BackgroundTransition = Motion.Brush();
         panel.PointerEntered += (_, _) => panel.Background = Hover;
+        panel.PointerPressed += (_, _) => panel.Background = Pressed;
+        panel.PointerReleased += (_, _) => panel.Background = Hover;
         panel.PointerExited += (_, _) => panel.Background = Transparent;
         panel.PointerCanceled += (_, _) => panel.Background = Transparent;
     }

@@ -13,7 +13,8 @@
 .checkthat-switch { padding: 3px; border-radius: 12px; background-color: rgba(127, 127, 127, 0.16); spacing: 2px; }
 .checkthat-tab { height: 30px; border-radius: 9px; font-weight: 600; padding: 0 8px; color: inherit; }
 .checkthat-tab:hover, .checkthat-tab:focus { background-color: rgba(127, 127, 127, 0.14); }
-.checkthat-tab:checked { background-color: rgba(127, 127, 127, 0.32); font-weight: bold; }
+.checkthat-tab:checked { font-weight: bold; }
+.checkthat-pill { height: 30px; border-radius: 9px; background-color: rgba(127, 127, 127, 0.32); }
 .checkthat-switch-tight { padding: 2px; spacing: 0; }
 .checkthat-switch-tight .checkthat-tab { padding: 0 3px; }
 .checkthat-switch-small { font-size: 0.82em; }

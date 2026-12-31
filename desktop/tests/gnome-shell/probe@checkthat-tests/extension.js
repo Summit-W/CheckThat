@@ -457,6 +457,7 @@ async function motion(view, store) {
         await wait(70);
     }
     await wait(700);
+    seen.pill = view._pill.translation_x === view._tabs.tasks.get_allocation_box().x1;
     seen.pages = Object.entries(view._pages).filter(([, p]) => p.visible).map(([name, p]) => `${name} ${p.translation_x}`);
     seen.afterPages = settled();
 

@@ -166,6 +166,14 @@ public class SharedCasesTest
             case "listRows":
                 return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Str(a[5]), Str(a[6])), ListRow);
             case "rangeText": return Rules.RangeText(Str(a[0]), Str(a[1]));
+            case "listChanges":
+                return Arr(Rules.ListChanges(a[0]!.AsArray().Select(Str), a[1]!.AsArray().Select(Str)), change =>
+                {
+                    var o = new JsonObject { ["op"] = change.Op, ["at"] = change.At };
+                    if (change.Op == "move")
+                        o["to"] = change.To;
+                    return o;
+                });
             case "visibleRows":
                 return Arr(Rules.VisibleRows(a[0]!.AsArray().Select(RowOf),
                     a[1]!.AsObject().ToDictionary(p => p.Key, p => Bool(p.Value))), VisibleRow);

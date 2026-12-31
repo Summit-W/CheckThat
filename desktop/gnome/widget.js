@@ -129,10 +129,16 @@ export class View {
             tab.connect('clicked', () => this.settings.set_string('view', name));
             pages.add_child(tab);
             this._tabs[name] = tab;
+            tab.connect('notify::allocation', () => this._placePill());
         }
+        // The highlight of the chosen one, under them
+        this._pill = new St.Widget({style_class: 'checkthat-pill', width: 0, y_align: Clutter.ActorAlign.CENTER, x_align: Clutter.ActorAlign.START});
+        const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true});
+        holder.add_child(this._pill);
+        holder.add_child(pages);
         pages.connect('notify::width', () => this._refit());
         pages.connect('destroy', () => this._stopRefit());
-        head.add_child(pages);
+        head.add_child(holder);
         this._logo = new LogoButton(this.store, () => this._showStatus());
         this.store.onSync = () => this._logo.step();
         head.add_child(this._logo.actor);
@@ -152,9 +158,26 @@ export class View {
     }
 
     _stopRefit() {
-        if (this._refitSource)
-            GLib.source_remove(this._refitSource);
-        this._refitSource = 0;
+        for (const source of [this._refitSource, this._pillSource]) {
+            if (source)
+                GLib.source_remove(source);
+        }
+        this._refitSource = this._pillSource = 0;
+    }
+
+    // The highlight goes to the chosen tab with the page (after the layout, which it follows)
+    _placePill() {
+        this._pillSource ||= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._pillSource = 0;
+            const box = this._tabs[this.page].get_allocation_box();
+            const width = box.x2 - box.x1;
+            if (width > 0) {
+                const moving = (this._pillPage && this._pillPage !== this.page) || this._pill.get_transition('translation-x');
+                this._pillPage = this.page;
+                ease(this._pill, {translation_x: box.x1, width}, moving && this._pill.mapped ? Motion.appear : 0);
+            }
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     // Smaller gaps, then smaller letters where the names of the pages would not fit; with
@@ -362,6 +385,7 @@ export class View {
                 key: 'empty', data: [this.lang, this.store.configured], build: () => this._empty(!this.store.configured),
             }]);
         }
+        this._placePill();
         this._showPage(calendar ? 'calendar' : countdowns ? 'countdowns' : 'tasks');
 
         this._showUndo();
