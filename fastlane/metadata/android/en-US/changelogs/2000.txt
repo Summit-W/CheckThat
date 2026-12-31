@@ -1,0 +1,4 @@
+• New logo of CheckThat in the app, its icon, the notifications and the widgets
+• New animation and vibration of synchronization, the logo is its button
+• The widgets show the course and result of a synchronization started from them
+• Clearer commands in the setup guide
