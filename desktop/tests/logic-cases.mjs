@@ -552,6 +552,9 @@ function cases() {
         ])
             add("logoNext", logo, sync, now, still);
     }
+    for (const [before, after] of [["", ""], ["", "abc"], ["abc", ""], ["abcde", "bcde"], ["abcde", "acde"], ["abcde", "bcdae"], ["abcde", "bcdea"],
+                                   ["abcde", "eabcd"], ["abcde", "axbcye"], ["abcde", "edcba"], ["abcdef", "cxaf"], ["ab", "ba"], ["abc", "bca"]])
+        add("listChanges", [...before], [...after]);
     for (const logo of [rest, { ...rest, since: 100 }, button(logoRun("tap"), 0), button(logoRun("still"), 0), button(logoRun("still", 300), 50),
                         button(logoRun("still", 300, true), 50)]) {
         add("logoWake", logo);

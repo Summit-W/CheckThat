@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.LocalStorage
 
 import "../code/logic.js" as Logic
+import "../code/rows.js" as Rows
 
 // The local copy of the items, kept in step with the server.
 //
@@ -60,6 +61,7 @@ Item {
     property string countdownSignature: ""
     property var shown: []          // what the list shows, as plain data
     property string shownSignature: ""
+    property var rowsShown: []      // what is in the model, headings too
     property string today: Logic.isoDay(new Date())
     property int revision: 0        // counts the changes of what the calendar shows
     property var inFlight: []
@@ -142,10 +144,7 @@ Item {
         var countdownSig = JSON.stringify(countdownList)
         if (countdownSig !== countdownSignature) {
             countdownSignature = countdownSig
-            countdownsShown = countdownList
-            countdownRows.clear()
-            for (var c = 0; c < countdownList.length; c++)
-                countdownRows.append(countdownList[c])
+            countdownsShown = Rows.fill(countdownRows, countdownsShown, countdownList, "countdownId")
         }
         var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, taskRange, backgroundRange)
         counts = Logic.groupCounts(list)
@@ -155,9 +154,12 @@ Item {
             return
         shownSignature = signature
         shown = visible
-        rows.clear()
-        for (var i = 0; i < visible.length; i++)
-            rows.append(visible[i])
+        // (every row with all the roles: a ListModel takes them from the first one)
+        rowsShown = Rows.fill(rows, rowsShown, Logic.listed(visible).map(function (entry) {
+            var row = entry.row || { taskId: "", title: "", date: "", tone: "", note: "", group: entry.heading, stripe: "" }
+            return { key: entry.key, kind: entry.row ? "task" : "heading", heading: entry.heading, taskId: row.taskId, title: row.title, date: row.date,
+                     tone: row.tone, note: row.note, group: row.group, stripe: row.stripe }
+        }), "key")
     }
 
     // ── the calendar ─────────────────────────────────────────

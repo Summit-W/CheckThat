@@ -32,15 +32,24 @@ Item {
     }
 
     TapHandler {
+        id: tap
         enabled: area.clickable
         gesturePolicy: TapHandler.WithinBounds   // takes the press, so nothing under a window gets it too
         onTapped: area.clicked()
     }
 
+    // (lights up more while it is pressed)
+    property real lit: !clickable ? 0 : tap.pressed ? shade * 1.8 : hover.hovered ? shade : 0
+    Behavior on lit {
+        NumberAnimation {
+            duration: Look.hover(Kirigami.Units)
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: area.radius
-        color: Look.fade(Kirigami.Theme.textColor, hover.hovered && area.clickable ? area.shade : 0)
+        color: Look.fade(Kirigami.Theme.textColor, area.lit)
         border.width: area.activeFocus ? 1.5 : 0
         border.color: Kirigami.Theme.highlightColor
     }

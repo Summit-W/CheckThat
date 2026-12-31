@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
+import Qt.labs.qmlmodels
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
@@ -49,8 +50,9 @@ Item {
     signal dismissed()
 
     function summon() {
-        if (page !== "tasks")
-            showPage("tasks")
+        lists.jumping = true
+        showPage("tasks")
+        lists.jumping = false
         settingsShown = false
         visibilityShown = false
         calendarsShown = false
@@ -122,307 +124,381 @@ Item {
         border.color: Look.fade(Kirigami.Theme.textColor, 0.08)
     }
 
-    SettingsPage {
+    // The pages, sliding inside the card
+    Item {
+        id: pages
         anchors.fill: parent
-        anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
-        visible: view.settingsShown && !view.calendarsShown && !view.visibilityShown
-        store: view.store
-        lang: view.lang
-        onClosed: view.closeSettings()
-        onConfigureRequested: configureAction.trigger()
-        onCalendarsRequested: view.calendarsShown = true
-        onVisibilityRequested: view.visibilityShown = true
-    }
+        clip: true
 
-    VisibilityPage {
-        anchors.fill: parent
-        anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
-        visible: view.visibilityShown
-        lang: view.lang
-        onClosed: view.visibilityShown = false
-    }
+        readonly property real margin: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
 
-    CalendarsPage {
-        id: calendarsPage
-        anchors.fill: parent
-        anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
-        shown: view.calendarsShown
-        store: view.store
-        lang: view.lang
-        onClosed: view.closeCalendars()
-    }
+        Slide {
+            anchors.fill: parent
+            anchors.margins: pages.margin
+            shown: view.settingsShown
+            covered: view.calendarsShown || view.visibilityShown
 
-    ColumnLayout {
-        visible: !view.settingsShown && !view.calendarsShown
-        anchors.fill: parent
-        anchors.margins: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
-        spacing: Kirigami.Units.smallSpacing * 2
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 0
-
-            // Úkoly / Kalendář / Odpočty: the one shown in full colour, the others dimmed (closer
-            // together, then in smaller letters when a narrow widget hasn't room for them; when even
-            // that isn't enough, they scroll sideways)
-            Flickable {
-                id: tabs
-                objectName: "tabs"
-                Layout.fillWidth: true
-                implicitHeight: names.implicitHeight
-                contentWidth: names.implicitWidth
-                contentHeight: height
-                interactive: contentWidth > width
-                boundsBehavior: Flickable.StopAtBounds
-                clip: true
-
-                readonly property real fullSize: Kirigami.Theme.defaultFont.pointSize * 1.6
-                // (whole pixels: letters are never drawn narrower than they were measured)
-                readonly property var look: Logic.fitTabs(width, Math.ceil(tasksTab.fullWidth) + Math.ceil(calendarTab.fullWidth)
-                                                              + Math.ceil(countdownsTab.fullWidth) + 6,
-                                                          Kirigami.Units.largeSpacing * 1.5, Kirigami.Units.largeSpacing,
-                                                          fullSize, Kirigami.Theme.defaultFont.pointSize * 0.8)
-                readonly property Item focused: [tasksTab, calendarTab, countdownsTab].find(tab => tab.activeFocus) || null
-                readonly property Item current: view.page === "calendar" ? calendarTab : view.page === "countdowns" ? countdownsTab : tasksTab
-
-                // The tab shown, or the one the keyboard is on, is always in view
-                function follow() {
-                    var tab = focused || current
-                    contentX = Math.max(0, Math.min(contentX, tab.x), tab.x + tab.width - width)
-                }
-
-                onFocusedChanged: follow()
-                onCurrentChanged: follow()
-                onWidthChanged: Qt.callLater(follow)
-                onContentWidthChanged: Qt.callLater(follow)
-
-                WheelHandler {
-                    enabled: tabs.interactive
-                    onWheel: event => {
-                        var by = event.angleDelta.x || event.angleDelta.y
-                        tabs.contentX = Math.max(0, Math.min(tabs.contentWidth - tabs.width, tabs.contentX - by / 3))
-                    }
-                }
-
-                Row {
-                    id: names
-                    spacing: tabs.look.gap
-
-                    PageTab {
-                        id: tasksTab
-                        objectName: "tasksTab"
-                        size: tabs.look.font
-                        text: Logic.t(view.lang, "title")
-                        active: view.page === "tasks"
-                        onActivated: view.showPage("tasks")
-                    }
-
-                    PageTab {
-                        id: calendarTab
-                        objectName: "calendarTab"
-                        size: tabs.look.font
-                        text: Logic.t(view.lang, "title_calendar")
-                        active: view.page === "calendar"
-                        onActivated: view.showPage("calendar")
-                    }
-
-                    PageTab {
-                        id: countdownsTab
-                        objectName: "countdownsTab"
-                        size: tabs.look.font
-                        text: Logic.t(view.lang, "title_countdowns")
-                        active: view.page === "countdowns"
-                        onActivated: view.showPage("countdowns")
-                    }
-                }
-            }
-
-            LogoButton {
-                id: logoButton
-                objectName: "logoButton"
+            SettingsPage {
+                id: settingsPage
+                anchors.fill: parent
                 store: view.store
                 lang: view.lang
-            }
-
-            IconPressable {
-                id: settingsButton
-                objectName: "settingsButton"
-                icon: Qt.resolvedUrl("../icons/checkthat-settings.svg")
-                iconSize: Kirigami.Units.iconSizes.smallMedium
-                name: Logic.t(view.lang, "settings")
-                onClicked: view.settingsShown = true
-            }
-        }
-
-        QuickAdd {
-            id: taskAdd
-            Layout.fillWidth: true
-            visible: view.page === "tasks"
-            lang: view.lang
-            enabled: view.store.configured
-            onSubmitted: fields => view.store.add(fields)
-            onDone: {
-                if (view.summoned) {
-                    view.summoned = false
-                    view.dismissed()
+                onClosed: view.closeSettings()
+                onConfigureRequested: configureAction.trigger()
+                onCalendarsRequested: view.calendarsShown = true
+                onVisibilityRequested: {
+                    view.visibilityShown = true
+                    visibilityPage.forceActiveFocus()
                 }
             }
         }
 
-        CountdownAdd {
-            id: countdownAdd
-            Layout.fillWidth: true
-            visible: view.page === "countdowns"
-            lang: view.lang
-            enabled: view.store.configured
-            onOpenRequested: name => view.openCountdown("", name)
-        }
+        Slide {
+            anchors.fill: parent
+            anchors.margins: pages.margin
+            shown: view.visibilityShown
 
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            ListView {
-                id: countdownList
-                objectName: "countdownList"
+            VisibilityPage {
+                id: visibilityPage
                 anchors.fill: parent
-                visible: view.page === "countdowns"
-                model: view.store.countdownModel
-                clip: true
-                reuseItems: false
-                boundsBehavior: Flickable.StopAtBounds
-                QQC2.ScrollBar.vertical: PlasmaComponents.ScrollBar {
-                    id: countdownScroll
-                    opacity: countdownScroll.active || countdownScroll.hovered ? 1 : 0
+                lang: view.lang
+                onClosed: {
+                    view.visibilityShown = false
+                    settingsPage.forceActiveFocus()
                 }
+            }
+        }
 
-                delegate: CountdownRow {
-                    required property int index
-                    width: countdownList.width
-                    onActiveFocusChanged: {
-                        if (activeFocus)
-                            countdownList.positionViewAtIndex(index, ListView.Contain)
+        Slide {
+            anchors.fill: parent
+            anchors.margins: pages.margin
+            shown: view.calendarsShown
+
+            CalendarsPage {
+                id: calendarsPage
+                anchors.fill: parent
+                shown: view.calendarsShown
+                store: view.store
+                lang: view.lang
+                onClosed: view.closeCalendars()
+            }
+        }
+
+        Slide {
+            id: mainSlide
+            anchors.fill: parent
+            anchors.margins: pages.margin
+            covered: view.settingsShown || view.calendarsShown
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: Kirigami.Units.smallSpacing * 2
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    // Úkoly / Kalendář / Odpočty: the one shown in full colour, the others dimmed (closer
+                    // together, then in smaller letters when a narrow widget hasn't room for them; when even
+                    // that isn't enough, they scroll sideways)
+                    Flickable {
+                        id: tabs
+                        objectName: "tabs"
+                        Layout.fillWidth: true
+                        implicitHeight: names.implicitHeight
+                        contentWidth: names.implicitWidth
+                        contentHeight: height
+                        interactive: contentWidth > width
+                        boundsBehavior: Flickable.StopAtBounds
+                        clip: true
+
+                        readonly property real fullSize: Kirigami.Theme.defaultFont.pointSize * 1.6
+                        // (whole pixels: letters are never drawn narrower than they were measured)
+                        readonly property var look: Logic.fitTabs(width, Math.ceil(tasksTab.fullWidth) + Math.ceil(calendarTab.fullWidth)
+                                                                      + Math.ceil(countdownsTab.fullWidth) + 6,
+                                                                  Kirigami.Units.largeSpacing * 1.5, Kirigami.Units.largeSpacing,
+                                                                  fullSize, Kirigami.Theme.defaultFont.pointSize * 0.8)
+                        readonly property Item focused: [tasksTab, calendarTab, countdownsTab].find(tab => tab.activeFocus) || null
+                        readonly property Item current: view.page === "calendar" ? calendarTab : view.page === "countdowns" ? countdownsTab : tasksTab
+
+                        // The tab shown, or the one the keyboard is on, is always in view
+                        function follow() {
+                            var tab = focused || current
+                            contentX = Math.max(0, Math.min(contentX, tab.x), tab.x + tab.width - width)
+                        }
+
+                        onFocusedChanged: follow()
+                        onCurrentChanged: follow()
+                        onWidthChanged: Qt.callLater(follow)
+                        onContentWidthChanged: Qt.callLater(follow)
+
+                        WheelHandler {
+                            enabled: tabs.interactive
+                            onWheel: event => {
+                                var by = event.angleDelta.x || event.angleDelta.y
+                                tabs.contentX = Math.max(0, Math.min(tabs.contentWidth - tabs.width, tabs.contentX - by / 3))
+                            }
+                        }
+
+                        Row {
+                            id: names
+                            spacing: tabs.look.gap
+
+                            PageTab {
+                                id: tasksTab
+                                objectName: "tasksTab"
+                                size: tabs.look.font
+                                text: Logic.t(view.lang, "title")
+                                active: view.page === "tasks"
+                                onActivated: view.showPage("tasks")
+                            }
+
+                            PageTab {
+                                id: calendarTab
+                                objectName: "calendarTab"
+                                size: tabs.look.font
+                                text: Logic.t(view.lang, "title_calendar")
+                                active: view.page === "calendar"
+                                onActivated: view.showPage("calendar")
+                            }
+
+                            PageTab {
+                                id: countdownsTab
+                                objectName: "countdownsTab"
+                                size: tabs.look.font
+                                text: Logic.t(view.lang, "title_countdowns")
+                                active: view.page === "countdowns"
+                                onActivated: view.showPage("countdowns")
+                            }
+                        }
                     }
-                    onOpenRequested: id => view.openCountdown(id, "")
-                }
-            }
 
-            ListView {
-                id: list
-                objectName: "taskList"
-                anchors.fill: parent
-                visible: view.page === "tasks"
-                model: view.store.model
-                clip: true
-                reuseItems: false
-                boundsBehavior: Flickable.StopAtBounds
+                    LogoButton {
+                        id: logoButton
+                        objectName: "logoButton"
+                        store: view.store
+                        lang: view.lang
+                    }
 
-                // Shown only while scrolling or under the mouse
-                QQC2.ScrollBar.vertical: PlasmaComponents.ScrollBar {
-                    id: scrollBar
-                    opacity: scrollBar.active || scrollBar.hovered ? 1 : 0
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Kirigami.Units.longDuration
+                    IconPressable {
+                        id: settingsButton
+                        objectName: "settingsButton"
+                        icon: Qt.resolvedUrl("../icons/checkthat-settings.svg")
+                        iconSize: Kirigami.Units.iconSizes.smallMedium
+                        name: Logic.t(view.lang, "settings")
+                        onClicked: {
+                            view.settingsShown = true
+                            settingsPage.forceActiveFocus()
                         }
                     }
                 }
 
-                section.property: "group"
-                section.delegate: SectionHeader {
-                    width: list.width
-                    lang: view.lang
-                    counts: view.store.counts
-                    collapsed: view.store.collapsed
-                    onToggled: group => view.store.toggleGroup(group)
-                }
+                Item {
+                    id: lists
+                    objectName: "lists"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: moving
 
-                delegate: TaskRow {
-                    required property int index
-                    width: list.width
-                    onActiveFocusChanged: {
-                        if (activeFocus)
-                            list.positionViewAtIndex(index, ListView.Contain)
+                    // The three pages are side by side; which one is in the middle, on its way to `target`
+                    readonly property int target: view.page === "calendar" ? 1 : view.page === "countdowns" ? 2 : 0
+                    property real at: target
+                    readonly property bool moving: at !== target
+                    property bool jumping: false     // (opened by the shortcut: there at once)
+
+                    Behavior on at {
+                        enabled: !lists.jumping && lists.width > 0
+                        NumberAnimation {
+                            duration: Look.appear(Kirigami.Units)
+                            easing.type: Easing.OutCubic
+                        }
                     }
-                    lang: view.lang
-                    onCompleteRequested: id => view.store.complete(id)
-                    onOpenRequested: id => view.openTask(id)
-                    onEventRequested: key => view.openEvent(key)
-                }
-            }
 
-            // (exists only while shown, so the other pages cost nothing)
-            Loader {
-                id: calendarLoader
-                anchors.fill: parent
-                active: view.page === "calendar" && view.store.configured
-                sourceComponent: CalendarPage {
-                    store: view.store
-                    lang: view.lang
-                    onCalendarsRequested: view.calendarsShown = true
-                    onDayRequested: day => {
-                        view.openDay = day
-                        dayPanel.takeFocus()
+                    ColumnLayout {
+                        x: Math.round((0 - lists.at) * lists.width)
+                        width: lists.width
+                        height: lists.height
+                        visible: Math.abs(lists.at) < 1
+                        spacing: Kirigami.Units.smallSpacing * 2
+
+                        QuickAdd {
+                            id: taskAdd
+                            Layout.fillWidth: true
+                            lang: view.lang
+                            enabled: view.store.configured
+                            onSubmitted: fields => view.store.add(fields)
+                            onDone: {
+                                if (view.summoned) {
+                                    view.summoned = false
+                                    view.dismissed()
+                                }
+                            }
+                        }
+
+                        MovingList {
+                            id: list
+                            objectName: "taskList"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            model: view.store.model
+
+                            // A heading or a task
+                            delegate: DelegateChooser {
+                                role: "kind"
+
+                                DelegateChoice {
+                                    roleValue: "heading"
+
+                                    SectionHeader {
+                                        required property int index
+                                        width: list.width
+                                        lang: view.lang
+                                        counts: view.store.counts
+                                        collapsed: view.store.collapsed
+                                        onActiveFocusChanged: {
+                                            if (activeFocus)
+                                                list.positionViewAtIndex(index, ListView.Contain)
+                                        }
+                                        onToggled: group => view.store.toggleGroup(group)
+                                    }
+                                }
+
+                                DelegateChoice {
+                                    TaskRow {
+                                        required property int index
+                                        width: list.width
+                                        onActiveFocusChanged: {
+                                            if (activeFocus)
+                                                list.positionViewAtIndex(index, ListView.Contain)
+                                        }
+                                        lang: view.lang
+                                        onCompleteRequested: id => view.store.complete(id)
+                                        onOpenRequested: id => view.openTask(id)
+                                        onEventRequested: key => view.openEvent(key)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // (exists only while shown, so the other pages cost nothing)
+                    Loader {
+                        id: calendarLoader
+                        x: Math.round((1 - lists.at) * lists.width)
+                        width: lists.width
+                        height: lists.height
+                        active: view.store.configured && (view.page === "calendar" || item !== null && Math.abs(lists.at - 1) < 1)
+                        sourceComponent: CalendarPage {
+                            store: view.store
+                            lang: view.lang
+                            onCalendarsRequested: view.calendarsShown = true
+                            onDayRequested: day => {
+                                view.openDay = day
+                                dayPanel.takeFocus()
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        x: Math.round((2 - lists.at) * lists.width)
+                        width: lists.width
+                        height: lists.height
+                        visible: Math.abs(lists.at - 2) < 1
+                        spacing: Kirigami.Units.smallSpacing * 2
+
+                        CountdownAdd {
+                            id: countdownAdd
+                            Layout.fillWidth: true
+                            lang: view.lang
+                            enabled: view.store.configured
+                            onOpenRequested: name => view.openCountdown("", name)
+                        }
+
+                        MovingList {
+                            id: countdownList
+                            objectName: "countdownList"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            model: view.store.countdownModel
+
+                            delegate: CountdownRow {
+                                required property int index
+                                width: countdownList.width
+                                onActiveFocusChanged: {
+                                    if (activeFocus)
+                                        countdownList.positionViewAtIndex(index, ListView.Contain)
+                                }
+                                onOpenRequested: id => view.openCountdown(id, "")
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: parent.width - Kirigami.Units.gridUnit * 4
+                        visible: opacity > 0
+                        opacity: !lists.moving && (view.page === "calendar" ? !view.store.configured
+                                                   : (view.page === "tasks" ? list.count : countdownList.count) === 0) ? 1 : 0
+                        spacing: Kirigami.Units.largeSpacing
+
+                        Behavior on opacity {
+                            enabled: !lists.moving
+                            NumberAnimation {
+                                duration: Look.change(Kirigami.Units)
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
+                            objectName: "emptyText"
+                            text: Logic.t(view.lang, !view.store.configured ? "not_configured"
+                                                     : view.page === "tasks" ? "empty" : "countdowns_empty")
+                            color: Look.fade(Kirigami.Theme.textColor, 0.6)
+                            font.family: Kirigami.Theme.defaultFont.family
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: !view.store.configured
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
+                            text: Logic.t(view.lang, "not_configured_help")
+                            color: Look.fade(Kirigami.Theme.textColor, 0.5)
+                            font: Kirigami.Theme.smallFont
+                        }
+
+                        PlasmaComponents.Button {
+                            Layout.alignment: Qt.AlignHCenter
+                            visible: !view.store.configured
+                            action: configureAction
+                        }
+                    }
+
+                    UndoBar {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        lang: view.lang
+                        undo: view.store.undo
+                        onClicked: view.store.takeBack()
                     }
                 }
-            }
-
-            ColumnLayout {
-                anchors.centerIn: parent
-                width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: view.page === "calendar" ? !view.store.configured : (view.page === "tasks" ? list.count : countdownList.count) === 0
-                spacing: Kirigami.Units.largeSpacing
 
                 Text {
                     Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
+                    visible: text !== ""
+                    objectName: "statusText"
+                    text: logoButton.tells ? view.store.statusText : ""
+                    textFormat: Text.PlainText
                     wrapMode: Text.Wrap
-                    objectName: "emptyText"
-                    text: Logic.t(view.lang, !view.store.configured ? "not_configured"
-                                             : view.page === "tasks" ? "empty" : "countdowns_empty")
-                    color: Look.fade(Kirigami.Theme.textColor, 0.6)
-                    font.family: Kirigami.Theme.defaultFont.family
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    visible: !view.store.configured
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    text: Logic.t(view.lang, "not_configured_help")
-                    color: Look.fade(Kirigami.Theme.textColor, 0.5)
                     font: Kirigami.Theme.smallFont
-                }
-
-                PlasmaComponents.Button {
-                    Layout.alignment: Qt.AlignHCenter
-                    visible: !view.store.configured
-                    action: configureAction
+                    color: view.store.error !== "" && !view.store.offline
+                           ? Kirigami.Theme.negativeTextColor : Look.fade(Kirigami.Theme.textColor, 0.55)
                 }
             }
-
-            UndoBar {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                lang: view.lang
-                undo: view.store.undo
-                onClicked: view.store.takeBack()
-            }
-        }
-
-        Text {
-            Layout.fillWidth: true
-            visible: text !== ""
-            objectName: "statusText"
-            text: logoButton.tells ? view.store.statusText : ""
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            font: Kirigami.Theme.smallFont
-            color: view.store.error !== "" && !view.store.offline
-                   ? Kirigami.Theme.negativeTextColor : Look.fade(Kirigami.Theme.textColor, 0.55)
         }
     }
 
@@ -510,7 +586,13 @@ Item {
         }
 
         text: ""
-        color: active ? Kirigami.Theme.textColor : Look.fade(Kirigami.Theme.textColor, 0.38)
+        color: Look.fade(Kirigami.Theme.textColor, strength)
+        property real strength: active ? 1 : 0.38
+        Behavior on strength {
+            NumberAnimation {
+                duration: Look.change(Kirigami.Units)
+            }
+        }
         font.family: Kirigami.Theme.defaultFont.family
         font.pointSize: size
         font.weight: Font.Bold

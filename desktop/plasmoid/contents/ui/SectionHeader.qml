@@ -8,19 +8,19 @@ import "../code/look.js" as Look
 Pressable {
     id: header
 
-    required property string section
+    required property string heading     // the group
     property string lang: "cs"
     property var counts: ({})
     property var collapsed: ({})
-    readonly property bool folded: collapsed[section] === true
+    readonly property bool folded: collapsed[heading] === true
 
     signal toggled(string group)
 
     implicitHeight: Kirigami.Units.gridUnit * 1.9
     shade: 0
-    Accessible.name: Logic.t(lang, "group_" + section)
+    Accessible.name: Logic.t(lang, "group_" + heading)
 
-    onClicked: toggled(section)
+    onClicked: toggled(heading)
     Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
     Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
 
@@ -36,15 +36,23 @@ Pressable {
             anchors.verticalCenter: parent.verticalCenter
             width: Kirigami.Units.gridUnit * 0.8
             horizontalAlignment: Text.AlignHCenter
-            text: header.folded ? "›" : "⌄"
+            text: "›"
+            rotation: header.folded ? 0 : 90
             color: Look.fade(Kirigami.Theme.textColor, header.hovered ? 0.8 : 0.45)
-            font.pixelSize: Kirigami.Units.gridUnit * 0.75
+            font.pixelSize: Kirigami.Units.gridUnit * 0.95
             font.bold: true
+
+            Behavior on rotation {
+                NumberAnimation {
+                    duration: Look.change(Kirigami.Units)
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: Logic.t(header.lang, "group_" + header.section)
+            text: Logic.t(header.lang, "group_" + header.heading)
             color: Look.fade(Kirigami.Theme.textColor, 0.75)
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.95
@@ -54,8 +62,8 @@ Pressable {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             // The user's own items only; a day with nothing but background events shows none
-            visible: (header.counts[header.section] || 0) > 0
-            text: header.counts[header.section] || 0
+            visible: (header.counts[header.heading] || 0) > 0
+            text: header.counts[header.heading] || 0
             color: Look.fade(Kirigami.Theme.textColor, 0.4)
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.95

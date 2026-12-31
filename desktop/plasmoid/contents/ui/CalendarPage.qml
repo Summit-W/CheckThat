@@ -37,14 +37,38 @@ ColumnLayout {
 
     function shift(months) {
         var index = year * 12 + month - 1 + months
-        year = Math.floor(index / 12)
-        month = index % 12 + 1
+        go(Math.floor(index / 12), index % 12 + 1)
     }
 
     function show(day) {
         cursor = day
-        year = Logic.parseDay(day).getFullYear()
-        month = Logic.parseDay(day).getMonth() + 1
+        go(Logic.parseDay(day).getFullYear(), Logic.parseDay(day).getMonth() + 1)
+    }
+
+    // The month before goes out as the other one comes in, from the side where it lies in time
+    property var leaving: null
+    property real way: 0                 // how far the month still is from its place, in widths
+    property int side: 1
+    function go(toYear, toMonth) {
+        var by = (toYear - year) * 12 + toMonth - month
+        if (by === 0)
+            return
+        leaving = { weeks: weeks, month: month }
+        side = by > 0 ? 1 : -1
+        year = toYear
+        month = toMonth
+        arriving.restart()
+    }
+
+    NumberAnimation {
+        id: arriving
+        target: page
+        property: "way"
+        from: 1
+        to: 0
+        duration: Look.appear(Kirigami.Units)
+        easing.type: Easing.OutCubic
+        onFinished: page.leaving = null
     }
 
     function moveCursor(days) {
@@ -182,8 +206,37 @@ ColumnLayout {
             }
         }
 
+        Weeks {
+            objectName: "weeks"
+            x: Math.round(page.side * page.way * grid.width)
+            weeks: page.weeks
+            month: page.month
+        }
+
+        Loader {
+            active: page.leaving !== null
+            x: Math.round(page.side * (page.way - 1) * grid.width)
+            sourceComponent: Weeks {
+                weeks: page.leaving ? page.leaving.weeks : []
+                month: page.leaving ? page.leaving.month : 0
+                enabled: false
+            }
+        }
+    }
+
+    // The days of one month
+    component Weeks: Item {
+        id: shownMonth
+
+        property var weeks
+        property int month
+        readonly property real rowHeight: weeks.length > 0 ? grid.height / weeks.length : 0
+
+        width: grid.width
+        height: grid.height
+
         Repeater {
-            model: page.weeks
+            model: shownMonth.weeks
 
             Item {
                 id: week
@@ -198,8 +251,8 @@ ColumnLayout {
                 readonly property var dots: Logic.weekDots(bars)
 
                 width: grid.width
-                height: page.weekHeight
-                y: index * page.weekHeight
+                height: shownMonth.rowHeight
+                y: index * shownMonth.rowHeight
 
                 Rectangle {
                     width: parent.width
@@ -217,7 +270,7 @@ ColumnLayout {
                         readonly property date date: Logic.addDays(Logic.parseDay(week.modelData), index)
                         readonly property string day: Logic.isoDay(date)
                         readonly property bool isToday: day === page.today
-                        readonly property bool inMonth: date.getMonth() + 1 === page.month
+                        readonly property bool inMonth: date.getMonth() + 1 === shownMonth.month
                         readonly property bool current: grid.activeFocus && page.cursor === day
 
                         objectName: "day-" + day

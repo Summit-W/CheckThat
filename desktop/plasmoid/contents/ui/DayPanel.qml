@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as QQC2
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 
 import "../code/logic.js" as Logic
 import "../code/look.js" as Look
+import "../code/rows.js" as Rows
 
 // An open day, from below over the month: its name, the field that adds to it, and what is on it
 // (the ticked-off ones last). Esc, the cross or a click above it close it.
@@ -40,22 +40,9 @@ FocusScope {
     onContentChanged: fill()
 
     // Row by row, so the list keeps its place and the keyboard its row
+    property var filled: []
     function fill() {
-        var rows = JSON.parse(content)
-        for (var i = 0; i < rows.length; i++) {
-            var at = i
-            while (at < dayModel.count && dayModel.get(at).taskId !== rows[i].taskId)
-                at++
-            if (at < dayModel.count) {
-                if (at !== i)
-                    dayModel.move(at, i, 1)
-                dayModel.set(i, rows[i])
-            } else {
-                dayModel.insert(i, rows[i])
-            }
-        }
-        while (dayModel.count > rows.length)
-            dayModel.remove(dayModel.count - 1)
+        filled = Rows.fill(dayModel, filled, JSON.parse(content), "taskId")
     }
 
     function takeFocus() {
@@ -77,7 +64,7 @@ FocusScope {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: Kirigami.Units.longDuration
+                duration: panel.shown ? Look.appear(Kirigami.Units) : Look.vanish(Kirigami.Units)
             }
         }
 
@@ -104,7 +91,7 @@ FocusScope {
         Behavior on y {
             enabled: panel.shownDay !== ""
             NumberAnimation {
-                duration: Kirigami.Units.longDuration
+                duration: panel.shown ? Look.appear(Kirigami.Units) : Look.vanish(Kirigami.Units)
                 easing.type: Easing.OutCubic
             }
         }
@@ -165,25 +152,17 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                ListView {
+                MovingList {
                     id: list
                     objectName: "dayList"
                     anchors.fill: parent
                     model: dayModel
-                    clip: true
-                    reuseItems: false
-                    boundsBehavior: Flickable.StopAtBounds
-                    QQC2.ScrollBar.vertical: PlasmaComponents.ScrollBar {
-                        id: scrollBar
-                        opacity: scrollBar.active || scrollBar.hovered ? 1 : 0
-                    }
 
                     delegate: TaskRow {
                         required property int index
                         required done
                         required dim
                         required canTick
-                        placeholder: false
                         width: list.width
                         lang: panel.lang
                         onActiveFocusChanged: {

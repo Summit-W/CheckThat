@@ -346,11 +346,118 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertFalse(page.property("visible"))
         QMetaObject.invokeMethod(widget.find("settingsButton"), "clicked")
         self.assertTrue(page.property("visible"))
-        self.assertFalse(widget.find("quickAdd").property("visible"))
+        self.assertTrue(widget.wait(lambda: not widget.find("quickAdd").property("visible")))  # (slid away)
         self.assertEqual(widget.find("moreSettingsRow").property("sub"), "Server · Jazyk · Vzhled")
         QTest.keyClick(widget.window, Qt.Key.Key_Escape)
-        self.assertFalse(page.property("visible"))
         self.assertTrue(widget.find("settingsButton").property("activeFocus"))
+        self.assertTrue(widget.wait(lambda: not page.property("visible")))
+        # Opened again on its way out: it turns round
+        QMetaObject.invokeMethod(widget.find("settingsButton"), "clicked")
+        widget.process(0.1)
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        widget.process(0.06)
+        QMetaObject.invokeMethod(widget.find("settingsButton"), "clicked")
+        self.assertTrue(widget.wait(lambda: page.mapToScene(QPointF(0, 0)).x() < 30))
+        self.assertTrue(page.property("activeFocus"))
+        self.assertNoWarnings(widget)
+
+    # ── motion ──────────────────────────────────────────────
+
+    def places(self, widget):
+        """Where each task of the list is drawn: id → (y, opacity)"""
+        rows = [i for i in widget.find("taskList").property("contentItem").childItems() if i.objectName().startswith("taskRow-")]
+        return {i.objectName()[8:]: (i.y(), round(i.opacity(), 2)) for i in rows}
+
+    def settled(self, widget, ids, first, step):
+        places = self.places(widget)
+        return sorted(places) == sorted(ids) and all(abs(places[i][0] - first - n * step) < 1 and places[i][1] == 1 for n, i in enumerate(ids))
+
+    def test_rows_move_only_when_something_changed_and_end_in_order(self):
+        ids = [f"t{n:02}" for n in range(12)]
+        self.push(*({"id": i, "title": i.upper()} for i in ids))
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(self.places(widget)) == 12))
+        self.assertTrue(all(o == 1 for _, o in self.places(widget).values()))    # the first filling is just there
+        widget.process(0.1)
+        step = self.places(widget)["t01"][0] - self.places(widget)["t00"][0]
+        first = self.places(widget)["t00"][0]
+        self.assertGreater(step, 30)
+        # Ticked: the tick is drawn, a moment later the row fades and the ones under it come up
+        row = self.item_named(widget.find("taskList"), "taskRow-t03")
+        widget.call(row, "tick")
+        widget.process(0.09)
+        self.assertGreater(row.property("drawn"), 0)
+        self.assertLess(row.property("drawn"), 1)
+        self.assertAlmostEqual(self.places(widget)["t04"][0], first + 4 * step, delta=1)
+        self.assertTrue(widget.wait(lambda: first + 3 * step < self.places(widget)["t04"][0] < first + 4 * step))
+        self.assertLess(self.places(widget)["t03"][1], 1)
+        # Others ticked in the middle of it, and a change from the server
+        for quick in ("t05", "t06", "t00"):
+            widget.call(self.item_named(widget.find("taskList"), "taskRow-" + quick), "tick")
+            widget.process(0.03)
+        self.push({"id": "t99", "title": "T99"})
+        widget.call(widget.store, "refresh")
+        left = ["t01", "t02", "t04", "t07", "t08", "t09", "t10", "t11", "t99"]
+        self.assertTrue(widget.wait(lambda: [r["taskId"] for r in widget.rows()] == left))
+        self.assertTrue(widget.wait(lambda: self.settled(widget, left, first, step)))
+        # Taken back in the middle: it comes to its place
+        widget.call(widget.store, "deleteItem", "t02")
+        widget.process(0.08)
+        widget.call(widget.store, "takeBack")
+        left.sort()
+        self.assertTrue(widget.wait(lambda: self.settled(widget, left, first, step)))
+        self.assertNoWarnings(widget)
+
+    def test_two_hundred_tasks_and_a_folded_group(self):
+        self.push(*({"id": f"n{n:03}", "title": f"Úkol {n}"} for n in range(200)))
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 200))
+        widget.process(0.1)
+        started = time.monotonic()
+        widget.call(widget.store, "toggleGroup", "nodate")
+        self.assertLess(time.monotonic() - started, 0.5)
+        self.assertTrue(widget.wait(lambda: widget.rows() == [] and self.places(widget) == {}))
+        started = time.monotonic()
+        widget.call(widget.store, "toggleGroup", "nodate")
+        self.assertLess(time.monotonic() - started, 0.5)
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 200 and self.places(widget).get("n000", (0, 0))[1] == 1))
+        self.assertNoWarnings(widget)
+
+    def test_pages_slide_and_turn_round(self):
+        self.push({"id": "a", "title": "A"})
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
+        lists, tasks = widget.find("lists"), widget.find("taskList")
+        widget.set_config("view", "countdowns")
+        widget.process(0.08)
+        self.assertGreater(lists.property("at"), 0)
+        self.assertLess(lists.property("at"), 2)
+        widget.set_config("view", "tasks")   # back before it got there
+        self.assertTrue(widget.wait(lambda: lists.property("at") == 0))
+        self.assertTrue(tasks.property("visible"))
+        self.assertFalse(widget.find("countdownList").property("visible"))
+        widget.set_config("view", "calendar")
+        self.assertTrue(widget.wait(lambda: lists.property("at") == 1))
+        page = widget.find("calendarPage")
+        for months in (1, 1, -1):
+            widget.call(page, "shift", months)
+            widget.process(0.05)
+        self.assertTrue(widget.wait(lambda: page.property("way") == 0 and widget.get(page, "leaving") is None))
+        self.assertEqual(widget.find("weeks").property("month"), page.property("month"))
+        self.assertNoWarnings(widget)
+
+    def test_nothing_moves_with_animations_switched_off(self):
+        self.push(*({"id": i, "title": i} for i in "abc"))
+        widget = self.widget(still=True)
+        self.assertTrue(widget.wait(lambda: len(self.places(widget)) == 3))
+        widget.process(0.1)
+        top = self.places(widget)["a"][0]
+        widget.call(widget.store, "deleteItem", "a")
+        widget.process(0.06)
+        self.assertEqual((sorted(self.places(widget)), self.places(widget)["b"]), (["b", "c"], (top, 1)))
+        widget.set_config("view", "countdowns")
+        widget.process(0.06)
+        self.assertEqual(widget.find("lists").property("at"), 2)
         self.assertNoWarnings(widget)
 
     def run_of(self, widget):
@@ -906,6 +1013,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         widget.process(0.05)
         QMetaObject.invokeMethod(widget.find("calendarsRow"), "clicked")
         self.assertTrue(widget.wait(lambda: widget.find("calendarsPage").property("shown")))
+        widget.process(0.35)  # (it slides in)
 
     def test_background_calendars_are_added_edited_ordered_and_deleted(self):
         widget = self.widget()
@@ -1014,6 +1122,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         QTest.qWait(300)
         self.click_item(widget, check("d"))
         self.assertTrue(widget.wait(lambda: not rows()["d"]["done"]))
+        widget.process(0.35)  # (the row goes to its new place)
         self.click_item(widget, check("a"))
         self.assertTrue(widget.wait(lambda: rows()["a"]["done"]))
         self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is not None and self.on_server()["d"]["done_at"] is None))

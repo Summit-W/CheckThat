@@ -30,9 +30,15 @@ Rectangle {
     Accessible.role: Accessible.AlertMessage
     Accessible.name: label
 
+    // Comes up from below and goes back
+    transform: Translate {
+        y: (1 - bar.opacity) * bar.height / 2
+    }
+
     Behavior on opacity {
         NumberAnimation {
-            duration: Kirigami.Units.shortDuration
+            duration: bar.undo ? Look.appear(Kirigami.Units) : Look.vanish(Kirigami.Units)
+            easing.type: Easing.OutCubic
         }
     }
 

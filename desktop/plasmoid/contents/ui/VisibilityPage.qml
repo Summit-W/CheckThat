@@ -21,10 +21,6 @@ FocusScope {
     signal closed()
 
     Keys.onEscapePressed: closed()
-    onVisibleChanged: {
-        if (visible)
-            forceActiveFocus()
-    }
 
     ColumnLayout {
         anchors.fill: parent
