@@ -1,0 +1,63 @@
+name: Memory (temporary)
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - desktop: gnome
+            packages: gnome-shell gnome-shell-extension-prefs gjs gir1.2-soup-3.0 adwaita-icon-theme librsvg2-common dbus-daemon
+          - desktop: cinnamon
+            packages: cinnamon cjs xvfb xdotool adwaita-icon-theme librsvg2-common dbus-daemon dbus-x11
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v7
+        with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ${{ matrix.packages }}
+      - run: cd server && go build -o "$RUNNER_TEMP/checkthat" .
+      - run: git worktree add -q ../base origin/etapa-ak-logo
+      - run: |
+          sudo mkdir -p /run/dbus; [ -S /run/dbus/system_bus_socket ] || sudo dbus-daemon --system --fork
+          CHECKTHAT_SERVER_BIN="$RUNNER_TEMP/checkthat" python3 desktop/tests/memory.py ${{ matrix.desktop }} --runs 7 ../base .
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-go@v7
+        with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
+      - run: cd server; go build -o "$env:RUNNER_TEMP\checkthat.exe" .
+      - run: git worktree add -q ../base origin/etapa-ak-logo
+      - run: ./windows/packaging/pack.ps1 ci dist
+      - run: cd ../base; ./windows/packaging/pack.ps1 ci dist
+      - run: |
+          $data = "$env:RUNNER_TEMP\server"; New-Item -ItemType Directory -Force $data | Out-Null
+          $env:CHECKTHAT_DB = "$data\checkthat.db"; $env:CHECKTHAT_ADDR = "127.0.0.1:16384"; $env:CHECKTHAT_MIRRORS_DIR = "$data\mirrors"
+          Start-Process "$env:RUNNER_TEMP\checkthat.exe" -ArgumentList serve -NoNewWindow
+          Start-Sleep 2
+          $token = (& "$env:RUNNER_TEMP\checkthat.exe" token create ci | Select-Object -Last 1).Trim()
+          $stamp = '2026-12-01T10:00:00Z'
+          $items = 0..59 | ForEach-Object { @{ id = "m$_"; title = "Task number $_"; notes = $(if ($_ % 4) { '' } else { 'room B-201' }); all_day = ($_ -lt 45)
+            start = $(if ($_ -lt 45) { (Get-Date).Date.AddDays([Math]::Floor($_ / 3) - 2).ToString('yyyy-MM-dd') }); created_at = $stamp; updated_at = $stamp } }
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:16384/api/v1/sync -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' -Body (@{ items = $items; countdowns = @() } | ConvertTo-Json -Depth 5) | Out-Null
+          Expand-Archive dist/checkthat-windows.zip "$env:RUNNER_TEMP\after"
+          Expand-Archive ../base/dist/checkthat-windows.zip "$env:RUNNER_TEMP\before"
+          $found = @{ before = @(); after = @() }; $idle = @{ before = @(); after = @() }
+          foreach ($run in 1..7) { foreach ($which in 'before', 'after') {
+            $env:CHECKTHAT_HOME = "$env:RUNNER_TEMP\home-$which-$run"; New-Item -ItemType Directory -Force $env:CHECKTHAT_HOME | Out-Null
+            @{ server = 'http://127.0.0.1:16384'; token = $token; language = 'en' } | ConvertTo-Json | Set-Content -Encoding utf8 "$env:CHECKTHAT_HOME\settings.json"
+            $w = Start-Process "$env:RUNNER_TEMP\$which\CheckThat.exe" -PassThru
+            Start-Sleep 20; $w.Refresh(); $cpu = $w.TotalProcessorTime.TotalSeconds; Start-Sleep 5; $w.Refresh()
+            $found[$which] += $w.PrivateMemorySize64 / 1MB; $idle[$which] += $w.TotalProcessorTime.TotalSeconds - $cpu
+            if (-not (Select-String -Quiet -Path "$env:CHECKTHAT_HOME\data.json" -Pattern 'Task number 59')) { throw 'no tasks' }
+            Stop-Process -Id $w.Id; Start-Sleep 1
+          } }
+          foreach ($which in 'before', 'after') { "$which`: private median $([Math]::Round(($found[$which] | Sort-Object)[3], 1)) MB, idle $(($idle[$which] | Sort-Object)[3]) s of 5; $($found[$which] | ForEach-Object { [Math]::Round($_, 1) })" }
