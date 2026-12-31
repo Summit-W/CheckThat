@@ -350,8 +350,6 @@ jobs:
             Get-WinEvent -LogName Application -MaxEvents 3 | Format-List TimeCreated, ProviderName, Message
             throw "the widget quit (exit code $($widget.ExitCode))"
           }
-          New-Item -ItemType Directory -Force showcase | Out-Null
-          [Math]::Round($widget.PrivateMemorySize64 / 1MB) | Set-Content showcase/windows-memory.txt  # (for the table in the README)
           "memory: working set $([Math]::Round($widget.WorkingSet64 / 1MB)) MB, private $([Math]::Round($widget.PrivateMemorySize64 / 1MB)) MB"
           if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'ci1')) { throw 'the widget did not sync' }
           "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"
@@ -531,7 +529,12 @@ jobs:
             dist/checkthat-windows.zip
             dist/*.png
           if-no-files-found: ignore
-      # The picture for the README, taken over by prepare-release.yml
+      # The number and the picture for the README, taken over by prepare-release.yml
+      - name: Memory for the README
+        run: |
+          New-Item -ItemType Directory -Force showcase | Out-Null
+          $memory = ./windows/memory.ps1 "$env:RUNNER_TEMP\checkthat.exe" "$env:RUNNER_TEMP\widget"
+          $memory | Set-Content showcase/windows-memory.txt
       - name: Picture for the README
         run: ./windows/showcase.ps1 "$env:RUNNER_TEMP\checkthat.exe" "$env:RUNNER_TEMP\widget" showcase
       - uses: actions/upload-artifact@v7

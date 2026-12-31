@@ -82,7 +82,7 @@ $real = [DateTime]::UtcNow
 $passed = [Diagnostics.Stopwatch]::StartNew()
 $running = @()
 try {
-    Set-TimeZone 'Central Europe Standard Time'
+    Set-TimeZone -Id 'Central Europe Standard Time'
     Set-Date ([DateTimeOffset]$showcase.now).LocalDateTime | Out-Null
     $data = Join-Path $env:RUNNER_TEMP 'showcase'
     New-Item -ItemType Directory -Force "$data/home" | Out-Null
@@ -105,5 +105,5 @@ try {
 } finally {
     $running | ForEach-Object { Stop-Process -Id $_.Id -ErrorAction SilentlyContinue }
     Set-Date ($real + $passed.Elapsed).ToLocalTime() | Out-Null
-    Set-TimeZone $zone
+    Set-TimeZone -Id $zone
 }
