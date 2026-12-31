@@ -95,7 +95,6 @@ sealed class WidgetView : Grid
         heading.Children.Add(scrolled);
         logo = new LogoButton(store, lang);
         logo.Told += ShowStatus;
-        AutomationProperties.SetLiveSetting(status, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         SetColumn(logo, 1);
         heading.Children.Add(logo);
         gear = Ui.IconButton(Ui.GearIcon(18), Texts.T(lang, "settings"));
@@ -160,6 +159,7 @@ sealed class WidgetView : Grid
 
         status = Ui.Wrapped("", 12, Ui.Tertiary);
         status.IsTextSelectionEnabled = false;
+        AutomationProperties.SetLiveSetting(status, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         SetRow(status, 3);
         main.Children.Add(status);
 
