@@ -26,14 +26,18 @@ export class LogoButton {
         this._onTold = onTold;
         this._logo = Logic.logoAt(store.problem);
         this._told = true;
-        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const room = Math.ceil(SIDE * FIELD / 24);
         // (a fixed layout lets the picture reach over the edges)
         const place = new St.Widget({layout_manager: new Clutter.FixedLayout(), style: `width: ${SIDE}px; height: ${SIDE}px;`});
         place.set_x_align(Clutter.ActorAlign.CENTER);
         place.set_y_align(Clutter.ActorAlign.CENTER);
         this._picture = new St.DrawingArea({style: `width: ${room}px; height: ${room}px;`, reactive: false});
-        this._picture.set_position((SIDE - room) / 2 * scale, (SIDE - room) / 2 * scale);
+        const centre = () => {
+            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+            this._picture.set_position((SIDE - room) / 2 * scale, (SIDE - room) / 2 * scale);
+        };
+        centre();
+        place.connect('style-changed', centre);  // (also when the scale of the display changes)
         this._picture.connect('repaint', area => this._paint(area));
         place.add_child(this._picture);
         this.actor = new St.Button({style_class: 'checkthat-icon-button', can_focus: true, track_hover: true, child: place});
