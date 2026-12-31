@@ -8,7 +8,7 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 ## Další etapy
 
-Každá etapa = jedna větev a jeden PR. Pořadí AJ, AK, AL: hlavní stránka popisuje stav po AJ a její snímky mají mít nové logo z AK. Písmeno AI je vynechané, pletlo by se.
+Každá etapa = jedna větev a jeden PR. Pořadí AJ, AK, AM, AL: hlavní stránka přijde poslední, protože popisuje stav po AJ, její snímky mají mít logo z AK a tabulka paměti hodnoty po AM. Písmeno AI je vynechané, pletlo by se.
 
 ### AJ · Obecný název zařízení a zrušení CHECKTHAT_PUBLIC_URL
 
@@ -53,8 +53,8 @@ Cíl: jeden znak, který je vidět v aplikaci i ve všech widgetech a zároveň 
    - Výpočet polohy ručiček v čase napsat jednou v `logic.js` a shodně v Kotlinu a C#, společné případy do `shared/logic-cases.json`. Nahradit `SyncPose` v `SyncTile.kt`, stavový automat nechat. Smazat kreslení šipek a kruhu s fajfkou.
    - Překreslovat jen po dobu pohybu. V klidu nesmí widget brát procesor ani držet časovač; ověřit měřením.
 2. **Aplikace**: logo v kulaté dlaždici v záhlaví Agendy místo šipek, v barvě `primary`. Dál na úvodní obrazovce průvodce, v prázdném seznamu (tlumeně) a jako malá ikona oznámení. „Telefon je připojen“ zůstává s fajfkou.
-3. **Widgety na počítači** (Plasma, GNOME, Cinnamon, Windows): logo jako tlačítko vlevo od ozubeného kola, v barvě zvýraznění daného prostředí, popisek i text pro čtečky „Synchronizovat“, ovladatelné klávesnicí. Řádek „Synchronizovat“ v Nastavení widgetu zůstává kvůli času poslední synchronizace a důvodu chyby.
-   - V záhlaví je málo místa. Názvy záložek se nesmí uříznout ani v `de`, `el`, `fi` v nejmenší velikosti widgetu: nejdřív zmenšit mezery, potom písmo záložek; když ani to nestačí, skrýt logo, nikdy ne ozubené kolo.
+3. **Widgety na počítači** (Plasma, GNOME, Cinnamon, Windows): logo jako tlačítko vlevo od ozubeného kola, v barvě zvýraznění daného prostředí, popisek i text pro čtečky „Synchronizovat“, ovladatelné klávesnicí. **Řádek „Synchronizovat“ v Nastavení widgetu se ruší** ve všech čtyřech, logo je jediné ovládání. Co ukazoval, se přesune: čas poslední synchronizace do popisku loga („Synchronizovat · Synchronizováno 15:42“, i pro čtečky), chyba a stav bez spojení zůstávají v řádku se stavem ve widgetu, kde už jsou. Nepoužité texty a testy řádku smazat.
+   - V záhlaví je málo místa. Názvy záložek se nesmí uříznout ani v `de`, `el`, `fi` v nejmenší velikosti widgetu: nejdřív zmenšit mezery, potom písmo záložek; když ani to nestačí, záložky se posouvají do stran. Logo a ozubené kolo jsou vidět vždy.
    - Ikona v panelu GNOME a Plasmy, ikona widgetu v seznamu widgetů (Plasma dnes používá systémovou `view-calendar-tasks`) a `CheckThat.ico` pro Windows.
 4. **Widgety na telefonu**: logo jako tlačítko vpravo nahoře ve widgetu Agenda, v řádku prvního nadpisu, aby seznam nepřišel o místo; dotyková plocha aspoň 48 dp. Do Týdne a Odpočtů jen pokud nic nezmenší ani nepřekryje, jinak vynechat.
    - Widgety na ploše neumí libovolnou animaci, kreslí je launcher. Rána s paprsky tu nebude, cílem je roztočení a fajfka. Vyzkoušet na skutečném telefonu `ProgressBar` s vlastní animovanou kresbou (`AnimatedVectorDrawable`) přes `AndroidRemoteViews`. Když v One UI nefunguje spolehlivě, stačí vystřídat stavy logo, točení (statický snímek), fajfka, logo. Výsledek uvést v PR.
@@ -63,6 +63,30 @@ Cíl: jeden znak, který je vidět v aplikaci i ve všech widgetech a zároveň 
 7. **Úklid a dokumentace**: smazat osiřelé ikony, přepsat rozhodnutí o variantě E v `rozhodnuti.md`, `architektura.md` a návody widgetů (tlačítko v tabulce Controls). `design/android/synchronizace.html` označit jako nahrazený.
 
 Ověřit: snímky všech fází v aplikaci i ve čtyřech widgetech, světlý i tmavý motiv, čitelnost v 16 px, `de,el,fi` v nejmenší velikosti, animace vypnuté v systému, odpověď serveru hned, za 3 s a žádná. Plynulost posoudit na skutečném zařízení.
+
+### AM · Animace widgetů na počítači
+
+Cíl: widgety na počítači se pohybují stejně plynule jako aplikace. Návrh, vlevo dnešní stav a vpravo cíl, ovládají se společně: [design/desktop/animace.html](design/desktop/animace.html).
+
+Dnes animuje Plasma jen panel dne a řazení kalendářů, GNOME jen přechod do podstránky, Windows jen vyjetí panelu dne a Cinnamon nic.
+
+1. **Co se hýbe**, stejně ve všech čtyřech widgetech:
+   - **Odškrtnutí**: políčko se vyplní, fajfka se nakreslí (180–220 ms), text zešedne, řádek chvíli počká a sbalí se. Ostatní řádky dojedou na jeho místo. Totéž pozpátku u „Zpět“.
+   - **Přidání, smazání, změna data**: řádek se rozbalí, sbalí nebo přejede na nové místo, i když změna přišla ze synchronizace.
+   - **Záložky**: obsah přejede do strany podle směru, zvýraznění záložky se posune s ním. Měsíc v kalendáři stejně.
+   - **Nastavení a podstránky** zprava, návrat doprava. **Panel dne** zdola.
+   - **Skupiny úkolů** se rozbalují a sbalují, šipka se otočí. Lišta „Zpět“ vyjede a zajede.
+   - **Najetí myší a stisk**: pozadí se rozsvítí za 120 ms, nic neposkakuje.
+2. **Pravidla** jako na Androidu (`ui/Motion.kt`): změna 180 ms, objevení 280 ms, zmizení 200 ms, bez odskakování. Animace nikdy nebrání klepnutí a další vstup ji přesměruje. První zobrazení a otevření panelu GNOME neanimuje celý seznam. Délky na jednom místě v každém widgetu. Bez animací, když je má systém vypnuté.
+3. **Prostředky prostředí, žádná knihovna**: Plasma `Behavior`, `Transition` a délky z `Kirigami.Units`; GNOME a Cinnamon `actor.ease()`; Windows `ImplicitAnimations` a přechody WinUI. Každý widget si nechává vzhled svého systému.
+   - GNOME a Cinnamon dnes seznam při změně staví celý znovu. Musí najít řádek podle `id` a měnit jen rozdíl, jinak není co animovat. Totéž ověřit ve Windows.
+4. **Paměť a procesor hlídat měřením**, před a po, se stejnými 60 úkoly, medián aspoň ze sedmi spuštění:
+   - Paměť: Plasma, GNOME i Cinnamon nejvýš +2 MB, Windows nejvýš +3 MB.
+   - V klidu nesmí přibýt žádná práce procesoru: žádný běžící časovač ani překreslování. Při animaci krátký nárůst nevadí.
+   - Orientační předběžné měření v QML mimo Plasmu: animace řádků asi +0,7 MB, logo se synchronizací dalších asi +0,7 MB, v klidu rozdíl procesoru neměřitelný. Kdyby skutečnost limit překročila, uvést to v PR a neškrtat potichu.
+   - Výsledky doplnit do tabulky paměti na hlavní stránce (AL).
+
+Ověřit: testy widgetů (stav po animaci i přerušení uprostřed), rychlé odškrtnutí několika úkolů za sebou, synchronizace během animace, 200 úkolů, vypnuté animace. Plynulost posoudit na skutečném počítači, ne v CI.
 
 ### AL · Hlavní stránka repa
 
@@ -78,7 +102,7 @@ Cíl: stránka na úrovni nejlepších repozitářů. Sdělení: **lehký softwa
    - Windows tmavý snímek nemá vůbec: v úloze CI před spuštěním přepnout `AppsUseLightTheme` na 0. Snímky se nesmějí přebarvovat dodatečně.
    - Snímky pro README mají zvýraznění v oranžové projektu: Android přes ukázkovou paletu v testu (text na oranžové tmavý, tak jak ho dává Material You), widgety přes barvu zvýraznění daného prostředí, kde to jde.
    - Nahradit `docs/screenshots/` a zkontrolovat, co na ně odkazuje v podsložkách.
-3. **Složený obrázek a ikona**: `docs/images/showcase.png` (1688 × 900: uprostřed telefon, vlevo Plasma, vpravo Windows, pozadí `#0f4a3c`, za telefonem velký oranžový znak), `docs/images/social.png` (1280 × 640, do 1 MB) a `docs/images/icon.png`. Vykreslit z HTML návrhů malým skriptem uloženým u nich, aby šly po změně vzhledu vytvořit znovu. Žádná nová závislost projektu.
+3. **Složený obrázek a ikona**: `docs/images/showcase.png` (1688 × 900: uprostřed telefon, vlevo Plasma, vpravo Windows, pozadí `#0f4a3c`, za telefonem velký oranžový znak). Rámečky, zaoblení i stíny musí být součástí jednoho obrázku, aby se na telefonu zmenšily spolu s ním; žádný widget na něm nesmí mít useknutý řádek, `docs/images/social.png` (1280 × 640, do 1 MB) a `docs/images/icon.png`. Vykreslit z HTML návrhů malým skriptem uloženým u nich, aby šly po změně vzhledu vytvořit znovu. Žádná nová závislost projektu.
 4. **Paměť změřit, ne odhadnout.** Čísla na stránce musí mít zdroj:
    - GNOME a Cinnamon (chybí): rozdíl PSS (paměť procesu včetně poměrné části sdílené) procesu `gnome-shell` / `cinnamon` bez widgetu a s ním, po ustálení, medián aspoň z pěti měření se stejnými daty. Stejně ověřit Plasmu.
    - Windows: vlastní paměť procesu (CI ji už vypisuje, 57–58 MB). Server: `docker stats` v klidu a po zátěži.

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Animace widgetů na počítači</title>
+<style>
+body{margin:0}
+.still *{transition:none!important}
+.still .sheet{transition:transform .28s cubic-bezier(.2,0,0,1)!important}
+.row,.gear,.add,.day{transition:background .12s}
+.row:hover,.gear:hover,.day:hover{background:#30393f}
+.row:active,.gear:active{background:#3a444b}
+.still .row:active,.still .gear:active{background:#30393f}
+button:focus-visible{outline:2px solid #5cc0f2;outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>sc-for{display:contents}</style>
+</head>
+<body>
+<div id="view"></div>
+<script type="text/plain" id="page"><div style="width: 1000px; height: 700px; box-sizing: border-box; padding: 40px 50px; background: #121211; color: #ffffff; font: 16px/24px Roboto, 'Segoe UI', 'Noto Sans', sans-serif">
+<div style="display: flex; align-items: center; margin-bottom: 26px"><h1 style="flex: 1; margin: 0; font-size: 32px; line-height: 38px; font-weight: 700">Animace widgetů na počítači</h1><button type="button" data-on="reset" style="height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #ff8250; color: #1d0d06; font: inherit; font-weight: 700; cursor: pointer">Obnovit úkoly</button></div>
+<div style="display: flex; justify-content: space-between"><div><h2 style="margin: 0 0 16px; font-size: 21px; line-height: 28px; font-weight: 700; text-align: center">Dnes</h2>
+<div class="still" style="position: relative; width: 390px; height: 500px; border-radius: 14px; background: #20262a; color: #f1f3f4; font: 15px/20px 'Noto Sans', 'Segoe UI', sans-serif; overflow: hidden">
+<div style="position: absolute; inset: 0; box-sizing: border-box; padding: 14px; transform: translateX({{ mainX }}); opacity: {{ mainO }}; transition: transform .26s cubic-bezier(.2,0,0,1), opacity .2s">
+<div style="display: flex; align-items: center; margin-bottom: 14px"><div style="position: relative; display: flex"><button type="button" data-on="tab0" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 84px; height: 34px; text-align: center; font-size: 14px; font-weight: 700; color: {{ tc0 }}; transition: color .18s">Tasks</button><button type="button" data-on="tab1" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 84px; height: 34px; text-align: center; font-size: 14px; font-weight: 700; color: {{ tc1 }}; transition: color .18s">Calendar</button><button type="button" data-on="tab2" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 84px; height: 34px; text-align: center; font-size: 14px; font-weight: 700; color: {{ tc2 }}; transition: color .18s">Countdowns</button><span style="position: absolute; left: 14px; bottom: 0; width: 56px; height: 3px; border-radius: 2px; background: #5cc0f2; transform: translateX({{ lineX }}); transition: transform .26s cubic-bezier(.2,0,0,1)"></span></div><span style="flex: 1"></span><button type="button" data-on="plain.tap" aria-label="Synchronizovat" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 36px; height: 36px; display: grid; place-items: center"><svg width="20" height="20" viewBox="3.2 3.2 17.6 17.6" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; overflow: visible; "><circle cx="12" cy="12" r="{{ plain.glowR }}" fill="{{ plain.disc }}" opacity="{{ plain.glow }}"/><circle cx="12" cy="12" r="{{ plain.ringR }}" stroke="{{ plain.color }}" stroke-width="{{ plain.ringW }}" opacity="{{ plain.ring }}"/><path d="{{ plain.sparks }}" stroke="{{ plain.color }}" stroke-width=".7" opacity="{{ plain.spark }}"/><g transform="{{ plain.move }}"><circle cx="12" cy="12" r="8.6" fill="{{ plain.disc }}"/><path d="{{ plain.fanA }}" stroke="{{ plain.bg }}" stroke-width="2.700" opacity="{{ plain.fan }}"/><path d="{{ plain.fanB }}" stroke="{{ plain.bg }}" stroke-width="2.700" opacity="{{ plain.fan }}"/><g fill="none" stroke="{{ plain.bg }}" stroke-width="2.700" opacity="{{ plain.whirl }}"><circle cx="12" cy="12" r="7.300" fill="{{ plain.bg }}" stroke="none" opacity=".2"/><circle cx="12" cy="12" r="4.600" fill="{{ plain.bg }}" stroke="none" opacity=".16"/><path d="{{ plain.t1 }}" opacity=".16"/><path d="{{ plain.t2 }}" opacity=".16"/><path d="{{ plain.t3 }}" opacity=".16"/><path d="{{ plain.t4 }}" opacity=".16"/></g><path d="{{ plain.hands }}" stroke="{{ plain.bg }}" stroke-width="{{ plain.w }}" opacity="{{ plain.sharp }}"/><path d="{{ plain.slash }}" stroke="{{ plain.bg }}" stroke-width="4.4"/><path d="{{ plain.slash }}" stroke="{{ plain.disc }}" stroke-width="1.7"/></g></svg></button><button type="button" class="gear" data-on="settings" aria-label="Nastavení" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9b1b6" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.300 3h3.400l.6 2.600 2 1.150 2.550-.800 1.700 2.950-1.950 1.800v2.600l1.950 1.800-1.700 2.950-2.550-.800-2 1.150-.6 2.600h-3.400l-.6-2.600-2-1.150-2.550.800-1.700-2.950 1.950-1.800v-2.600L3.450 8.900l1.700-2.950 2.550.800 2-1.150z"/></svg></button></div>
+<div style="overflow: hidden"><div style="display: flex; width: 1086px; transform: translateX({{ pageX }}); transition: transform .28s cubic-bezier(.2,0,0,1)">
+<div style="width: 362px"><button type="button" class="add" data-on="add" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 100%; height: 38px; padding: 0 12px; box-sizing: border-box; border: 1px solid #4b5459; border-radius: 6px; background: #2b3237; color: #a9b1b6; margin-bottom: 12px">Add a task…</button><sc-for data-list="oRows" data-as="r"><div style="display: grid; grid-template-rows: {{ r.open }}; opacity: {{ r.op }}; transition: grid-template-rows .24s cubic-bezier(.2,0,0,1), opacity .2s"><div style="overflow: hidden; min-height: 0"><button type="button" class="row" data-on="r.tick" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 10px; box-sizing: border-box; border-radius: 6px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3" stroke="{{ r.line }}" stroke-width="1.500" fill="{{ r.box }}" style="transition: fill .18s, stroke .18s"/><path d="M5.800 10.200l3 3 5.400-6" stroke="#20262a" stroke-width="2.200" stroke-dasharray="13" stroke-dashoffset="{{ r.dash }}" style="transition: stroke-dashoffset .22s .04s"/></svg><span style="flex: 1; position: relative"><span style="opacity: {{ r.dim }}; transition: opacity .18s">{{ r.name }}</span></span><span style="font-size: 13px; color: {{ r.wc }}">{{ r.when }}</span></button></div></div></sc-for></div>
+<div style="width: 362px; position: relative"><div style="font-weight: 700; padding: 4px 10px 10px">January 2027</div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))"><sc-for data-list="days" data-as="d"><button type="button" class="day" data-on="d.pick" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; height: 44px; border-radius: 8px; text-align: center; font-size: 14px"><span style="display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: {{ d.bg }}; color: {{ d.fg }}; transition: background .18s">{{ d.n }}</span></button></sc-for></div></div>
+<div style="width: 362px"><div style="display: flex; align-items: center; height: 56px; padding: 0 10px"><span style="flex: 1">Jane<br><span style="font-size: 13px; color: #a9b1b6">6 Jan</span></span><span style="font-size: 22px; font-weight: 700; color: #5cc0f2">6</span></div><div style="display: flex; align-items: center; height: 56px; padding: 0 10px"><span style="flex: 1">Mary<br><span style="font-size: 13px; color: #a9b1b6">14 Jan</span></span><span style="font-size: 22px; font-weight: 700; color: #5cc0f2">14</span></div><div style="display: flex; align-items: center; height: 56px; padding: 0 10px"><span style="flex: 1">Paul<br><span style="font-size: 13px; color: #a9b1b6">28 Feb · turns 21</span></span><span style="font-size: 22px; font-weight: 700; color: #5cc0f2">59</span></div></div></div></div>
+</div>
+<div class="sheet" style="position: absolute; left: 0; right: 0; bottom: 0; height: 190px; box-sizing: border-box; padding: 16px 20px; border-radius: 14px 14px 0 0; background: #2e363b; box-shadow: 0 -8px 24px rgba(0,0,0,.35); transform: translateY({{ sheetY }}); transition: transform .28s cubic-bezier(.2,0,0,1)"><div style="display: flex; align-items: center"><strong style="flex: 1">{{ dayName }}</strong><button type="button" data-on="closeDay" aria-label="Zavřít" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 40px; height: 40px; text-align: center; font-size: 22px; color: #a9b1b6">×</button></div><div style="display: flex; height: 40px; align-items: center"><span style="flex: 1">Statics exam</span><span style="color: #5cc0f2; font-size: 13px">9:00</span></div><div style="display: flex; height: 40px; align-items: center"><span style="flex: 1">Buy a present</span><span style="color: #a9b1b6; font-size: 13px">all day</span></div></div>
+<div style="position: absolute; inset: 0; box-sizing: border-box; padding: 14px; background: #20262a; transform: translateX({{ setX }}); transition: transform .26s cubic-bezier(.2,0,0,1)"><div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px"><button type="button" class="gear" data-on="back" aria-label="Zpět" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 40px; height: 40px; border-radius: 50%; text-align: center; font-size: 24px">‹</button><strong style="font-size: 18px">Settings</strong></div><div class="row" style="display: flex; align-items: center; height: 54px; padding: 0 12px; border-radius: 6px"><span style="flex: 1; line-height: 19px">Task visibility<br><span style="font-size: 13px; color: #a9b1b6">Tasks, calendars, countdowns</span></span><span style="color: #a9b1b6">›</span></div><div class="row" style="display: flex; align-items: center; height: 54px; padding: 0 12px; border-radius: 6px"><span style="flex: 1; line-height: 19px">Background calendars<br><span style="font-size: 13px; color: #a9b1b6">2 of 3 shown</span></span><span style="color: #a9b1b6">›</span></div><div class="row" style="display: flex; align-items: center; height: 54px; padding: 0 12px; border-radius: 6px"><span style="flex: 1; line-height: 19px">More settings<br><span style="font-size: 13px; color: #a9b1b6">Server · Language · Appearance</span></span><span style="color: #a9b1b6">›</span></div></div>
+</div></div><div><h2 style="margin: 0 0 16px; font-size: 21px; line-height: 28px; font-weight: 700; text-align: center">Návrh</h2>
+<div style="position: relative; width: 390px; height: 500px; border-radius: 14px; background: #20262a; color: #f1f3f4; font: 15px/20px 'Noto Sans', 'Segoe UI', sans-serif; overflow: hidden">
+<div style="position: absolute; inset: 0; box-sizing: border-box; padding: 14px; transform: translateX({{ mainX }}); opacity: {{ mainO }}; transition: transform .26s cubic-bezier(.2,0,0,1), opacity .2s">
+<div style="display: flex; align-items: center; margin-bottom: 14px"><div style="position: relative; display: flex"><button type="button" data-on="tab0" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 84px; height: 34px; text-align: center; font-size: 14px; font-weight: 700; color: {{ tc0 }}; transition: color .18s">Tasks</button><button type="button" data-on="tab1" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 84px; height: 34px; text-align: center; font-size: 14px; font-weight: 700; color: {{ tc1 }}; transition: color .18s">Calendar</button><button type="button" data-on="tab2" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 84px; height: 34px; text-align: center; font-size: 14px; font-weight: 700; color: {{ tc2 }}; transition: color .18s">Countdowns</button><span style="position: absolute; left: 14px; bottom: 0; width: 56px; height: 3px; border-radius: 2px; background: #5cc0f2; transform: translateX({{ lineX }}); transition: transform .26s cubic-bezier(.2,0,0,1)"></span></div><span style="flex: 1"></span><button type="button" data-on="sync.tap" aria-label="Synchronizovat" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 36px; height: 36px; display: grid; place-items: center"><svg width="20" height="20" viewBox="3.2 3.2 17.6 17.6" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; overflow: visible; "><circle cx="12" cy="12" r="{{ sync.glowR }}" fill="{{ sync.disc }}" opacity="{{ sync.glow }}"/><circle cx="12" cy="12" r="{{ sync.ringR }}" stroke="{{ sync.color }}" stroke-width="{{ sync.ringW }}" opacity="{{ sync.ring }}"/><path d="{{ sync.sparks }}" stroke="{{ sync.color }}" stroke-width=".7" opacity="{{ sync.spark }}"/><g transform="{{ sync.move }}"><circle cx="12" cy="12" r="8.6" fill="{{ sync.disc }}"/><path d="{{ sync.fanA }}" stroke="{{ sync.bg }}" stroke-width="2.700" opacity="{{ sync.fan }}"/><path d="{{ sync.fanB }}" stroke="{{ sync.bg }}" stroke-width="2.700" opacity="{{ sync.fan }}"/><g fill="none" stroke="{{ sync.bg }}" stroke-width="2.700" opacity="{{ sync.whirl }}"><circle cx="12" cy="12" r="7.300" fill="{{ sync.bg }}" stroke="none" opacity=".2"/><circle cx="12" cy="12" r="4.600" fill="{{ sync.bg }}" stroke="none" opacity=".16"/><path d="{{ sync.t1 }}" opacity=".16"/><path d="{{ sync.t2 }}" opacity=".16"/><path d="{{ sync.t3 }}" opacity=".16"/><path d="{{ sync.t4 }}" opacity=".16"/></g><path d="{{ sync.hands }}" stroke="{{ sync.bg }}" stroke-width="{{ sync.w }}" opacity="{{ sync.sharp }}"/><path d="{{ sync.slash }}" stroke="{{ sync.bg }}" stroke-width="4.4"/><path d="{{ sync.slash }}" stroke="{{ sync.disc }}" stroke-width="1.7"/></g></svg></button><button type="button" class="gear" data-on="settings" aria-label="Nastavení" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9b1b6" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.300 3h3.400l.6 2.600 2 1.150 2.550-.800 1.700 2.950-1.950 1.800v2.600l1.950 1.800-1.700 2.950-2.550-.800-2 1.150-.6 2.600h-3.400l-.6-2.600-2-1.150-2.550.800-1.700-2.950 1.950-1.800v-2.600L3.450 8.900l1.700-2.950 2.550.800 2-1.150z"/></svg></button></div>
+<div style="overflow: hidden"><div style="display: flex; width: 1086px; transform: translateX({{ pageX }}); transition: transform .28s cubic-bezier(.2,0,0,1)">
+<div style="width: 362px"><button type="button" class="add" data-on="add" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 100%; height: 38px; padding: 0 12px; box-sizing: border-box; border: 1px solid #4b5459; border-radius: 6px; background: #2b3237; color: #a9b1b6; margin-bottom: 12px">Add a task…</button><sc-for data-list="nRows" data-as="r"><div style="display: grid; grid-template-rows: {{ r.open }}; opacity: {{ r.op }}; transition: grid-template-rows .24s cubic-bezier(.2,0,0,1), opacity .2s"><div style="overflow: hidden; min-height: 0"><button type="button" class="row" data-on="r.tick" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 10px; box-sizing: border-box; border-radius: 6px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3" stroke="{{ r.line }}" stroke-width="1.500" fill="{{ r.box }}" style="transition: fill .18s, stroke .18s"/><path d="M5.800 10.200l3 3 5.400-6" stroke="#20262a" stroke-width="2.200" stroke-dasharray="13" stroke-dashoffset="{{ r.dash }}" style="transition: stroke-dashoffset .22s .04s"/></svg><span style="flex: 1; position: relative"><span style="opacity: {{ r.dim }}; transition: opacity .18s">{{ r.name }}</span></span><span style="font-size: 13px; color: {{ r.wc }}">{{ r.when }}</span></button></div></div></sc-for></div>
+<div style="width: 362px; position: relative"><div style="font-weight: 700; padding: 4px 10px 10px">January 2027</div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))"><sc-for data-list="days" data-as="d"><button type="button" class="day" data-on="d.pick" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; height: 44px; border-radius: 8px; text-align: center; font-size: 14px"><span style="display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: {{ d.bg }}; color: {{ d.fg }}; transition: background .18s">{{ d.n }}</span></button></sc-for></div></div>
+<div style="width: 362px"><div style="display: flex; align-items: center; height: 56px; padding: 0 10px"><span style="flex: 1">Jane<br><span style="font-size: 13px; color: #a9b1b6">6 Jan</span></span><span style="font-size: 22px; font-weight: 700; color: #5cc0f2">6</span></div><div style="display: flex; align-items: center; height: 56px; padding: 0 10px"><span style="flex: 1">Mary<br><span style="font-size: 13px; color: #a9b1b6">14 Jan</span></span><span style="font-size: 22px; font-weight: 700; color: #5cc0f2">14</span></div><div style="display: flex; align-items: center; height: 56px; padding: 0 10px"><span style="flex: 1">Paul<br><span style="font-size: 13px; color: #a9b1b6">28 Feb · turns 21</span></span><span style="font-size: 22px; font-weight: 700; color: #5cc0f2">59</span></div></div></div></div>
+</div>
+<div class="sheet" style="position: absolute; left: 0; right: 0; bottom: 0; height: 190px; box-sizing: border-box; padding: 16px 20px; border-radius: 14px 14px 0 0; background: #2e363b; box-shadow: 0 -8px 24px rgba(0,0,0,.35); transform: translateY({{ sheetY }}); transition: transform .28s cubic-bezier(.2,0,0,1)"><div style="display: flex; align-items: center"><strong style="flex: 1">{{ dayName }}</strong><button type="button" data-on="closeDay" aria-label="Zavřít" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 40px; height: 40px; text-align: center; font-size: 22px; color: #a9b1b6">×</button></div><div style="display: flex; height: 40px; align-items: center"><span style="flex: 1">Statics exam</span><span style="color: #5cc0f2; font-size: 13px">9:00</span></div><div style="display: flex; height: 40px; align-items: center"><span style="flex: 1">Buy a present</span><span style="color: #a9b1b6; font-size: 13px">all day</span></div></div>
+<div style="position: absolute; inset: 0; box-sizing: border-box; padding: 14px; background: #20262a; transform: translateX({{ setX }}); transition: transform .26s cubic-bezier(.2,0,0,1)"><div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px"><button type="button" class="gear" data-on="back" aria-label="Zpět" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 40px; height: 40px; border-radius: 50%; text-align: center; font-size: 24px">‹</button><strong style="font-size: 18px">Settings</strong></div><div class="row" style="display: flex; align-items: center; height: 54px; padding: 0 12px; border-radius: 6px"><span style="flex: 1; line-height: 19px">Task visibility<br><span style="font-size: 13px; color: #a9b1b6">Tasks, calendars, countdowns</span></span><span style="color: #a9b1b6">›</span></div><div class="row" style="display: flex; align-items: center; height: 54px; padding: 0 12px; border-radius: 6px"><span style="flex: 1; line-height: 19px">Background calendars<br><span style="font-size: 13px; color: #a9b1b6">2 of 3 shown</span></span><span style="color: #a9b1b6">›</span></div><div class="row" style="display: flex; align-items: center; height: 54px; padding: 0 12px; border-radius: 6px"><span style="flex: 1; line-height: 19px">More settings<br><span style="font-size: 13px; color: #a9b1b6">Server · Language · Appearance</span></span><span style="color: #a9b1b6">›</span></div></div>
+</div></div></div>
+</div></script>
+<script>
+// Malá náhrada editoru návrhů: doplní hodnoty do šablony a při změně upraví jen to, co se liší, aby přechody běžely
+class DCLogic { setState(f) { this.state = { ...this.state, ...(typeof f === 'function' ? f(this.state) : f) }; draw(); } }
+const cl = (x) => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
+const io = (x) => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+// Everything in ms and degrees. The hands: A is the short one (up at rest), B the long one (right at rest, cut out to the edge)
+const CHARGE = 2100, BOOM = 620, HOLD = 620, BACK = 460, BRAKE = 1600, CROSS = 340, TOP = [5.2, 3.7];
+const REST = { a: -90, b: 0, la: 4.4, lb: 11.4, x: 11.6, y: 12.3, w: 3 }, SPIN = { la: 4.8, lb: 6.2, x: 12, y: 12, w: 2.7 }, TICK = { a: -135, b: -45, la: 3.8, lb: 7.4, x: 10.5, y: 15, w: 2.8 };
+const TOTAL = CHARGE + Math.max(BOOM + HOLD + BACK, BRAKE + CROSS);
+const turned = (i, t) => { const c = Math.min(t, CHARGE); return TOP[i] * c * c * c * c / (4 * CHARGE * CHARGE * CHARGE) + TOP[i] * (t - c); };
+// Waiting at full speed, for as long as it takes: a slow breath in the light and in the shaking, no loop and no seam
+const breath = (w) => 0.5 - 0.5 * Math.cos(w / 1900 * Math.PI * 2);
+const strain = (w) => { const k = io(w / 500) * breath(w); return { bright: 0.96 - 0.26 * k, shake: 0.95 - 0.4 * k, scale: 0.87 + 0.04 * k }; };
+// How far the smeared picture has replaced the hands. Its two tails turn at a speed the display can still show
+const whirl = (w) => cl(w / 180), TAIL = [1.75, 1.2];
+// Braking from full speed: always forward, slower and slower, and it stops exactly at rest. [angle, speed 0-1]
+const brake = (i, p, wait = 0) => {
+  const left = TOP[i] * BRAKE, over = turned(i, CHARGE + wait) % 360, way = Math.round((left / 3 + over) / 360) * 360 - over, e = left / way;
+  return [over + way * (1 - Math.pow(1 - p, e)), Math.pow(1 - p, e - 1)];
+};
+const n = (x) => x.toFixed(2), end = (p, deg, l) => n(p.x + l * Math.cos(deg * Math.PI / 180)) + ' ' + n(p.y + l * Math.sin(deg * Math.PI / 180));
+const white = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(mix(parseInt(hex.slice(i, i + 2), 16), 255, k)).toString(16).padStart(2, '0')).join('');
+const toGrey = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(mix(parseInt(hex.slice(i, i + 2), 16), [155, 149, 147][(i - 1) / 2], k)).toString(16).padStart(2, '0')).join('');
+const blend = (p, q, k) => { const o = {}; for (const m of ['la', 'lb', 'x', 'y', 'w']) o[m] = mix(p[m], q[m], k); return o; };
+function figure(p, color, o = {}) {
+  const { bright = 0, shake = 0, t = 0, scale = 1, sweep = [0, 0], fan = 0, ring = 0, slash = 0, grey = 0, grow = 1, blur = 0, tails = [0, 0] } = o;
+  const dx = shake * (Math.sin(t * 0.151) + 0.6 * Math.sin(t * 0.267 + 1)), dy = shake * (Math.sin(t * 0.173 + 2) + 0.6 * Math.sin(t * 0.241)), dr = shake * 5 * Math.sin(t * 0.133 + 0.5);
+  const lines = (deg, l, w) => w < 4 ? '' : Array.from({ length: Math.ceil(w / 9) + 1 }, (_, k) => 'M' + n(p.x) + ' ' + n(p.y) + 'L' + end(p, deg - Math.min(w, k * 9), l)).join('');
+  const q = { ...p, la: p.la * grow, lb: p.lb * grow, w: p.w * grow }, reach = 1 - Math.pow(1 - ring, 3);
+  return { color, disc: toGrey(white(color, bright), grey),
+    move: 'translate(' + n(12 + dx) + ' ' + n(12 + dy) + ') rotate(' + n(dr) + ') scale(' + n(scale) + ') translate(-12 -12)',
+    hands: 'M' + end(q, p.a, q.la) + 'L' + n(p.x) + ' ' + n(p.y) + 'L' + end(q, p.b, q.lb), w: n(q.w), sharp: n((1 - 0.72 * fan) * (1 - blur)), fan: n(0.5 * fan * (1 - blur)), whirl: n(blur),
+    ...Object.fromEntries([150, 105, 62, 24].map((w, i) => ['t' + (i + 1), blur > 0 ? lines(tails[0], p.la, w) + lines(tails[1], p.lb, w) : 'M0 0'])),
+    fanA: lines(p.a, p.la, sweep[0]), fanB: lines(p.b, p.lb, sweep[1]),
+    glow: n(0.3 * bright), glowR: n(8.6 + 3.4 * bright),
+    ring: ring > 0 ? n(0.7 * (1 - ring) * (1 - ring)) : '0', ringR: n(8.6 + 8.5 * reach), ringW: n(0.2 + 1.8 * (1 - ring)),
+    spark: ring > 0 ? n(1 - ring * ring) : '0', sparks: ring > 0 ? Array.from({ length: 12 }, (_, k) => { const c = { x: 12, y: 12 }, far = 10 + (k % 2 ? 10 : 7) * reach; return 'M' + end(c, k * 30 + 15, far) + 'L' + end(c, k * 30 + 15, far + 6 * (1 - ring) * Math.min(1, ring * 6)); }).join('') : 'M0 0',
+    slash: slash > 0 ? 'M4.6 4.6L' + n(mix(4.6, 19.4, slash)) + ' ' + n(mix(4.6, 19.4, slash)) : 'M0 0' };
+}
+function pose(t, off, color, was, wait) {
+  // Winding up: faster and faster, shaking more and more, turning white
+  if (t < CHARGE) {
+    const k = t / CHARGE, fast = cl((k - 0.45) / 0.45);
+    return figure({ ...blend(REST, SPIN, io(t / 260)), a: -90 + turned(0, t), b: turned(1, t) }, color,
+      { t, bright: 0.96 * Math.pow(k, 3.2), shake: 0.95 * Math.pow(k, 2.6), scale: 1 - 0.13 * Math.pow(k, 4), fan: fast, sweep: TOP.map((v) => v * k * k * k * 45), slash: was ? 1 - io(t / 240) : 0, grey: was ? 1 - io(t / 320) : 0 });
+  }
+  if (t < CHARGE + wait) {
+    const w = t - CHARGE;
+    return figure({ ...SPIN, a: -90 + turned(0, t), b: turned(1, t) }, color, { t, ...strain(w), fan: 1, sweep: TOP.map((v) => v * 45), blur: whirl(w), tails: TAIL.map((v, i) => turned(i, CHARGE) - (i ? 0 : 90) + v * w) });
+  }
+  const s = t - CHARGE - wait, held = strain(wait);
+  if (off) {
+    const p = cl(s / BRAKE), [a, va] = brake(0, p, wait), [b, vb] = brake(1, p, wait), v = va, c = cl((s - BRAKE) / CROSS);
+    return figure({ ...blend(SPIN, REST, io((p - 0.62) / 0.38)), a: -90 + a, b }, color,
+      { t, bright: held.bright * Math.pow(1 - p, 2.2), shake: held.shake * Math.pow(1 - p, 4), scale: mix(held.scale, 1, io(p * 1.6)), blur: whirl(wait) * (1 - cl(s / 260)), tails: TAIL.map((v, i) => turned(i, CHARGE) - (i ? 0 : 90) + v * (wait + s)), fan: cl((v - 0.09) / 0.5), sweep: [TOP[0] * va * 45, TOP[1] * vb * 45], slash: io(c), grey: io(c * 1.2) });
+  }
+  // The bang: the tick slams in, the disc jumps and settles, one ring runs out
+  if (s < BOOM) {
+    const p = s / BOOM, hit = cl(s / 90);
+    return figure(TICK, color, { t, bright: Math.pow(1 - p, 2.4), scale: 1 + 0.36 * Math.exp(-5.2 * p) * Math.cos(p * 15), grow: 1, ring: cl(p + 0.02), shake: 0.7 * Math.exp(-9 * p) * hit });
+  }
+  const k = io((s - BOOM - HOLD) / BACK);
+  return figure({ ...blend(TICK, REST, k), a: mix(-135, -90, k), b: mix(-45, 0, k) }, color);
+}
+const START = [['Return the library books', '27 Dec', '#f0888c'], ['Project meeting', '15:30', '#5cc0f2'], ['Statics exam', 'Tomorrow 9:00', '#a9b1b6'], ['Hand in the lab report', 'Sun', '#a9b1b6'], ['Buy a present', '', '#a9b1b6']];
+const EXTRA = ['Water the plants', 'Call the dentist', 'Print the tickets'];
+// The list never changes its length, rows only open and close, so every row keeps its own movement
+const fresh = () => [...EXTRA.map((name, i) => ({ id: 'n' + i, name, when: 'Today', wc: '#5cc0f2', done: false, out: false, into: true })), ...START.map((x, i) => ({ id: 's' + i, name: x[0], when: x[1], wc: x[2], done: false, out: false, into: false }))];
+class Component extends DCLogic {
+  state = { tab: 0, set: false, day: 0, sheet: false, items: fresh(), run: null, now: 0 };
+  timers = [];
+  componentWillUnmount() { cancelAnimationFrame(this.raf); this.timers.forEach(clearTimeout); }
+  later = (ms, f) => this.timers.push(setTimeout(f, ms));
+  change = (id, patch) => this.setState((s) => ({ items: s.items.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+  tick = (id) => () => {
+    const item = this.state.items.find((x) => x.id === id);
+    if (item.done) return;
+    this.change(id, { done: true });
+    this.later(850, () => this.change(id, { out: true }));
+  };
+  add = () => {
+    const slot = this.state.items.filter((x) => x.into).pop();
+    if (slot) this.change(slot.id, { into: false });
+  };
+  frame = () => { const now = performance.now(); this.setState({ now }); this.raf = now - this.state.run < TOTAL ? requestAnimationFrame(this.frame) : 0; };
+  sync = () => {
+    const now = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.state.run !== null && now - this.state.run < TOTAL) return;
+    this.setState({ run: still ? now - CHARGE - BOOM : now, now });
+    this.raf = requestAnimationFrame(this.frame);
+  };
+  renderVals() {
+    const s = this.state, look = { bg: '#20262a', tap: this.sync }, rest = figure(REST, '#5cc0f2');
+    const row = (x, shut) => ({ key: x.id, name: x.name, when: x.when, wc: x.wc, tick: this.tick(x.id), open: shut ? '0fr' : '1fr', op: shut ? 0 : 1, box: x.done ? '#5cc0f2' : 'transparent', line: x.done ? '#5cc0f2' : '#8d979d', dash: x.done ? 0 : 13, dim: x.done ? 0.5 : 1 });
+    const tabs = {};
+    for (const i of [0, 1, 2]) { tabs['tab' + i] = () => this.setState({ tab: i, sheet: false }); tabs['tc' + i] = s.tab === i ? '#f1f3f4' : '#a9b1b6'; }
+    return { ...tabs, reset: () => this.setState({ items: fresh(), tab: 0, set: false, sheet: false }), add: this.add,
+      nRows: s.items.map((x) => row(x, x.out || x.into)), oRows: s.items.filter((x) => !x.done && !x.into).map((x) => row(x, false)),
+      sync: { ...(s.run === null ? rest : pose(Math.max(0, s.now - s.run), false, '#5cc0f2', false, 0)), ...look }, plain: { ...rest, ...look },
+      lineX: s.tab * 84 + 'px', pageX: s.tab * -362 + 'px', mainX: s.set ? '-90px' : '0px', mainO: s.set ? 0.3 : 1, setX: s.set ? '0px' : '391px',
+      settings: () => this.setState({ set: true, sheet: false }), back: () => this.setState({ set: false }),
+      days: Array.from({ length: 31 }, (_, i) => ({ n: i + 1, bg: s.sheet && s.day === i + 1 ? '#5cc0f2' : 'transparent', fg: s.sheet && s.day === i + 1 ? '#20262a' : '#f1f3f4', pick: () => this.setState({ day: i + 1, sheet: true }) })),
+      sheetY: s.sheet && s.tab === 1 ? '0px' : '215px', dayName: (s.day || 1) + ' January', closeDay: () => this.setState({ sheet: false }) };
+  }
+}
+const page = document.getElementById('page').textContent, view = document.getElementById('view'), logic = new Component();
+const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
+const fill = (t, o) => t.replace(/{{ *([\w.]+) *}}/g, (all, path) => get(o, path) ?? all);
+function patch(a, b) {
+  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  const old = [...a.childNodes], next = [...b.childNodes], keyed = new Map(old.filter((n) => n.dataset?.key).map((n) => [n.dataset.key, n]));
+  next.forEach((n, i) => {
+    const m = n.dataset?.key ? keyed.get(n.dataset.key) : old[i], here = a.childNodes[i];
+    if (m && m.nodeName === n.nodeName) { if (here !== m) a.insertBefore(m, here ?? null); patch(m, n); } else if (n.dataset?.key || !here) a.insertBefore(n, here ?? null); else here.replaceWith(n);
+  });
+  while (a.childNodes.length > next.length) a.lastChild.remove();
+}
+function draw() {
+  const v = logic.renderVals(), box = document.createElement('div');
+  box.innerHTML = fill(page.replace(/(<sc-for data-list="(\w+)" data-as="(\w+)">)([\s\S]*?)<\/sc-for>/g, (_, head, list, as, one) =>
+    head + v[list].map((x, i) => fill(one, { [as]: x }).replace(/^<(\w+)/, `<$1 data-key="${x.key ?? i}"`).replaceAll(`data-on="${as}.`, `data-on="${list}.${i}.`)).join('') + '</sc-for>'), v);
+  patch(view, box);
+}
+view.addEventListener('click', (e) => { const b = e.target.closest('[data-on]'); if (b) get(logic.renderVals(), b.dataset.on)(); });
+draw();
+</script>
+</body>
+</html>
