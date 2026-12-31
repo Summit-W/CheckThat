@@ -39,10 +39,15 @@ Cíl: jeden znak, který je vidět v aplikaci i ve všech widgetech a zároveň 
 **Znak**: plný kotouč, ze kterého jsou vyříznuté hodinové ručičky ve tvaru L. Delší ručička prořezává okraj, takže kotouč je zároveň písmeno C. V síti 24 × 24: kruh se středem 12;12 a poloměrem 8,6, výřez `M11.6 7.9V12.3H23`, tloušťka 3, oblé konce. Výřez je opravdu průhledný, ne přebarvený, aby fungoval na každém pozadí.
 
 1. **Animace** (stejná všude, čísla jsou konstanty v návrhu):
-   - **Klepnutí**: dlouhá ručička se zkrátí, kotouč se uzavře a obě ručičky se začnou točit ve směru hodin, **každá jinou rychlostí a pořád rychleji**. Zrychlování má strop (asi 2,8 a 1,8 otáčky za sekundu), aby obraz neblikal.
-   - Točí se nejméně 1,7 s a dokud server neodpoví (dnešní `TURN` 1 s by nestačil, zrychlení by nebylo vidět).
-   - **Úspěch**: ručičky plynule doběhnou do fajfky, tedy do loga pootočeného o 45° proti směru hodin, chvíli počkají a pootočí se zpět do loga. Fajfka zůstává **celá uvnitř plného kotouče**. Nesmí vzniknout otevřený kruh s fajfkou, která z něj vyčnívá, to je logo TickTicku.
-   - **Chyba nebo bez spojení**: ručičky doběhnou do loga, kotouč zešedne a přeškrtne se. Počet čekajících změn, vykřičník a text pod nadpisem zůstávají jako dnes.
+   Vzorem je příprava easter eggu Androidu 17: napětí roste a skončí jednou ranou.
+   - **Nabíjení po klepnutí** (nejméně 2,1 s a dokud server neodpoví): dlouhá ručička se zkrátí a kotouč se uzavře. Ručičky se začnou točit, každá jinou rychlostí, a **zrychlují až do extrému** (konec asi 14 a 10 otáček za sekundu). Znak se přitom **čím dál víc klepe** a **světlá do bílé**, na konci se lehce stáhne jako před odpálením. Trvá-li odpověď déle, drží se na maximu.
+   - Při takové rychlosti by ostré ručičky na displeji poskakovaly nebo se zdánlivě točily pozpátku. Od poloviny nabíjení se proto kreslí rozmazaně: poloprůhledná výseč, kterou ručička za snímek urazí, a ostrá ručička slábne.
+   - **Rána** (úspěch): fajfka je tam **naráz, bez doběhu**. Bílý kotouč poskočí a pruží zpět, vyběhne z něj jeden kruh a krátké paprsky, barva se vrátí asi za 0,4 s. Bílý záblesk je jen jeden a jen v ploše znaku. Potom se fajfka pootočí o 45° zpět do loga.
+   - Fajfka je celá uvnitř plného kotouče. Nesmí vzniknout otevřený kruh s fajfkou, která z něj vyčnívá, to je logo TickTicku.
+   - **Telefon vibruje s animací**: slabé, houstnoucí ťukání při nabíjení a jedno silné při ráně (`VibrationEffect.Composition`, na zařízení bez podpory jen rána). Jen po klepnutí a jen když má systém odezvu dotyku zapnutou.
+   - **Chyba nebo bez spojení**: žádná rána. Světlo pohasne, ručičky se zastaví, znak zešedne a přeškrtne se. Počet čekajících změn, vykřičník a text pod nadpisem zůstávají jako dnes.
+   - **Synchronizace, kterou nikdo nespustil** a trvá přes 1 s: jen klidné otáčení ručiček a návrat do loga, bez klepání, světla, rány a vibrací. Efekt patří jen ke klepnutí.
+   - Kruh a paprsky přesahují tlačítko: nesmějí se oříznout ani posunout okolí a nezachytávají klepnutí.
    - Pravidla, kdy se tlačítko hýbe, se nemění: tichá synchronizace do 1 s se neukáže, další klepnutí během animace se ignoruje. S animacemi vypnutými v systému se jen vystřídají stavy logo, fajfka, logo.
    - Výpočet polohy ručiček v čase napsat jednou v `logic.js` a shodně v Kotlinu a C#, společné případy do `shared/logic-cases.json`. Nahradit `SyncPose` v `SyncTile.kt`, stavový automat nechat. Smazat kreslení šipek a kruhu s fajfkou.
    - Překreslovat jen po dobu pohybu. V klidu nesmí widget brát procesor ani držet časovač; ověřit měřením.
@@ -51,7 +56,7 @@ Cíl: jeden znak, který je vidět v aplikaci i ve všech widgetech a zároveň 
    - V záhlaví je málo místa. Názvy záložek se nesmí uříznout ani v `de`, `el`, `fi` v nejmenší velikosti widgetu: nejdřív zmenšit mezery, potom písmo záložek; když ani to nestačí, skrýt logo, nikdy ne ozubené kolo.
    - Ikona v panelu GNOME a Plasmy, ikona widgetu v seznamu widgetů (Plasma dnes používá systémovou `view-calendar-tasks`) a `CheckThat.ico` pro Windows.
 4. **Widgety na telefonu**: logo jako tlačítko vpravo nahoře ve widgetu Agenda, v řádku prvního nadpisu, aby seznam nepřišel o místo; dotyková plocha aspoň 48 dp. Do Týdne a Odpočtů jen pokud nic nezmenší ani nepřekryje, jinak vynechat.
-   - Widgety na ploše neumí libovolnou animaci, kreslí je launcher. Vyzkoušet na skutečném telefonu `ProgressBar` s vlastní animovanou kresbou (`AnimatedVectorDrawable`) přes `AndroidRemoteViews`. Když v One UI nefunguje spolehlivě, stačí vystřídat stavy logo, točení (statický snímek), fajfka, logo. Výsledek uvést v PR.
+   - Widgety na ploše neumí libovolnou animaci, kreslí je launcher. Rána s paprsky tu nebude, cílem je roztočení a fajfka. Vyzkoušet na skutečném telefonu `ProgressBar` s vlastní animovanou kresbou (`AnimatedVectorDrawable`) přes `AndroidRemoteViews`. Když v One UI nefunguje spolehlivě, stačí vystřídat stavy logo, točení (statický snímek), fajfka, logo. Výsledek uvést v PR.
 5. **Ikona aplikace**: adaptivní, barvy dál podle tapety, k ní vrstva `monochrome` pro tematické ikony. Znak se musí vejít do bezpečné zóny. Ikona pro F-Droid (`fastlane/…/icon.png`) v barvách projektu: plocha `#0f4a3c`, znak `#ff8250`.
 6. **Políčka úkolů se nemění**, zůstávají podle prostředí.
 7. **Úklid a dokumentace**: smazat osiřelé ikony, přepsat rozhodnutí o variantě E v `rozhodnuti.md`, `architektura.md` a návody widgetů (tlačítko v tabulce Controls). `design/android/synchronizace.html` označit jako nahrazený.
