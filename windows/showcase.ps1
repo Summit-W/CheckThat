@@ -53,6 +53,10 @@ public static class Desk {
         if (best.Height == 0) return "no display mode is tall enough: " + all;
         return "display " + best.Width + "x" + best.Height + ": " + ChangeDisplaySettingsW(ref best, 0);
     }
+    [StructLayout(LayoutKind.Sequential)] struct Bar { public int Size; public IntPtr Window; public uint Message, Edge; public Rect Area; public IntPtr Param; }
+    [DllImport("shell32.dll")] static extern IntPtr SHAppBarMessage(uint message, ref Bar bar);
+    public static void HideTaskbar() { var bar = new Bar { Param = new IntPtr(1) }; bar.Size = Marshal.SizeOf<Bar>(); SHAppBarMessage(10, ref bar); }
+
     // Steps above the recommended scale: 125, 150, 175, 200 %
     public static bool Scale(int steps) { return SystemParametersInfoW(0x009F, steps, IntPtr.Zero, 1); }
 
@@ -69,7 +73,8 @@ public static class Desk {
     }
 }
 '@ -ReferencedAssemblies System.Drawing.Common, System.Drawing.Primitives, System.Runtime, System.Runtime.InteropServices, System.Private.Windows.GdiPlus, System.Private.Windows.Core
-[Desk]::Tall(1250)
+[Desk]::Tall(1200)
+[Desk]::HideTaskbar()  # (the widget fits in 1200 only without it)
 "scale: $([Desk]::Scale(4))"
 
 $zone = (Get-TimeZone).Id
@@ -90,10 +95,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'the data' }
     $env:CHECKTHAT_HOME = "$data\home"
     @{ server = 'http://127.0.0.1:16385'; token = $token; language = 'en' } | ConvertTo-Json | Set-Content -Encoding utf8 "$data\home\settings.json"
-    $widget = Start-Process "$Widget\CheckThat.exe" -PassThru
-    $running += $widget
+    $app = Start-Process "$Widget\CheckThat.exe" -PassThru
+    $running += $app
     Start-Sleep 20
-    $width, $height, $dpi = [Desk]::Take($widget.Id, "$Out\windows.png")
+    $width, $height, $dpi = [Desk]::Take($app.Id, "$Out\windows.png")
     "window ${width}x$height at $dpi dpi"
     if ($dpi -ne 192) { throw 'the picture is not twice the size' }
     @{ radius = 16 } | ConvertTo-Json | Set-Content "$Out\windows.json"  # Windows 11 rounds windows by 8

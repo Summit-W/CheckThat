@@ -378,6 +378,8 @@ def showcase(size):
     time.sleep(2)  # Cinnamon loads the desklet again
     change_setting("language", "en")
     change_setting("opacity", 100)
+    # (what a display with 200 % sets: letters by this, everything else by the scale factor below)
+    subprocess.run(["gsettings", "set", "org.cinnamon.desktop.interface", "text-scaling-factor", "2.0"], check=True)
     wait_for("return !!d && !!d.store.lastSync && d.view._tabs.tasks.label === 'Tasks'", 30)
     ev("const St = imports.gi.St; St.ThemeContext.get_for_stage(global.stage).scale_factor = 2; d.actor.set_position(200, 60); "
        f"d.view.actor.style = 'width: {size['width'] - 20}px; min-height: {size['height'] - 20}px;'; return true")

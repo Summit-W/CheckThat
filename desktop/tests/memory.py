@@ -5,7 +5,7 @@ shared) of the desktop's process with the widget and without it, both settled, w
 
 checkout: folders with this repository, to compare versions (this one when none is given). The runs alternate,
 the medians are printed, also the processor at rest. Everything runs in a home and a session bus of its own, off screen.
-Plasma: plasmawindowed; without the widget stands an empty one.
+Plasma: plasmawindowed; without the widget stands an empty one with the controls every Plasma desktop has loaded.
 """
 
 import argparse
@@ -28,8 +28,22 @@ HERE = Path(__file__).resolve().parents[2]
 SETTLE = 20  # seconds
 EMPTY = """import QtQuick
 import org.kde.plasma.plasmoid
-PlasmoidItem { fullRepresentation: Item { implicitWidth: 380; implicitHeight: 660 } }
-"""
+import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
+PlasmoidItem {
+    fullRepresentation: ColumnLayout {
+        implicitWidth: 380; implicitHeight: 660
+        PlasmaComponents.TextField {}
+        PlasmaComponents.ToolButton { icon.name: "configure" }
+        PlasmaComponents.CheckBox {}
+        Kirigami.Icon { source: "configure" }
+        QQC2.ScrollView { ListView { model: 3; delegate: PlasmaComponents.Label { text: "Row" } } }
+    }
+}
+"""  # (with what plasmashell has loaded anyway)
 INNER = {
     "gnome": "gsettings set org.gnome.shell enabled-extensions '{enabled}'; exec gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800",
     "cinnamon": "gsettings set org.cinnamon.desktop.notifications display-notifications false; exec cinnamon --replace",
