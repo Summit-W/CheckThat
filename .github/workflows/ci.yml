@@ -45,6 +45,8 @@ jobs:
           part windows '^(windows/|desktop/plasmoid/contents/code/logic\.js$)'
           part android '^android/'
           cat "$GITHUB_OUTPUT"
+      # Requirements, numbers, the compose example, links and anchors in the guides
+      - run: node docs/images/check-readme.mjs
 
   server:
     name: Server tests
@@ -125,10 +127,31 @@ jobs:
           docker exec checkthat checkthat status
 
       - name: Memory use
-        run: docker stats --no-stream checkthat
+        run: |
+          token=$(docker exec checkthat checkthat token create load | tail -n 1)
+          for n in $(seq 1 300); do
+            curl -fsS -o /dev/null -X POST http://127.0.0.1:16384/api/v1/sync -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+              -d "{\"items\":[{\"id\":\"load$n\",\"title\":\"Task $n\",\"start\":null,\"created_at\":\"2026-11-24T13:00:00Z\",\"updated_at\":\"2026-11-24T13:00:00Z\"}]}"
+          done
+          docker stats --no-stream checkthat
+          sleep 30
+          docker stats --no-stream checkthat
 
       - if: always()
         run: docker logs checkthat
+
+      - name: The example from README.md, exactly as it is there
+        run: |
+          docker rm -f checkthat
+          mkdir "$RUNNER_TEMP/example" && node docs/images/check-readme.mjs --compose > "$RUNNER_TEMP/example/docker-compose.yml"
+          docker tag checkthat-server ghcr.io/summit-w/checkthat-server:latest
+          cd "$RUNNER_TEMP/example"
+          docker compose up -d
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:16384/api/v1/health && break; sleep 1; done
+          token="$(docker exec checkthat checkthat token create laptop | tail -n 1)"
+          curl -fsS "http://127.0.0.1:16384/desktop/install" | grep -q SERVER=
+          test -n "$token"
+          docker compose down -v
 
   desktop:
     name: Desktop widget
@@ -327,6 +350,8 @@ jobs:
             Get-WinEvent -LogName Application -MaxEvents 3 | Format-List TimeCreated, ProviderName, Message
             throw "the widget quit (exit code $($widget.ExitCode))"
           }
+          New-Item -ItemType Directory -Force showcase | Out-Null
+          [Math]::Round($widget.PrivateMemorySize64 / 1MB) | Set-Content showcase/windows-memory.txt  # (for the table in the README)
           "memory: working set $([Math]::Round($widget.WorkingSet64 / 1MB)) MB, private $([Math]::Round($widget.PrivateMemorySize64 / 1MB)) MB"
           if (-not (Select-String -Quiet -Path "$home_\data.json" -Pattern 'ci1')) { throw 'the widget did not sync' }
           "zip: $([Math]::Round((Get-Item dist/checkthat-windows.zip).Length / 1MB, 1)) MB"

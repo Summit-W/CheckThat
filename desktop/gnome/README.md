@@ -1,6 +1,6 @@
 # CheckThat · GNOME Shell extension
 
-An extension for GNOME Shell 46 and newer that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../README.md), [Cinnamon](../cinnamon/README.md) and [Windows](../../windows/README.md).
+A lightweight native extension for GNOME 46 or newer that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../README.md), [Cinnamon](../cinnamon/README.md) and [Windows](../../windows/README.md).
 
 Three tabs show what the app shows:
 
@@ -10,7 +10,7 @@ Three tabs show what the app shows:
 
 Reminders ring on the phone only. Without a connection to the server the widget keeps showing the stored tasks, and adding, ticking off, editing and deleting still work: the changes wait and are sent once the server is back.
 
-An icon in the top bar (a tick in a box) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the content in a menu of the top bar; forms, an open day, details and the settings slide in as a page inside the same menu. It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 and newer; on 46 it is Adwaita blue) and the Shell's own switches.
+An icon in the top bar (the logo of CheckThat) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the content in a menu of the top bar; forms, an open day, details and the settings slide in as a page inside the same menu. It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 or newer; on 46 it is Adwaita blue) and the Shell's own switches.
 
 It runs inside GNOME Shell, with no process of its own.
 
@@ -115,6 +115,6 @@ cd desktop/gnome && gnome-extensions pack . --force --extra-source={logic,store,
   && gnome-extensions install --force checkthat@summit-w.shell-extension.zip
 ```
 
-then log out and back in (or run a nested Shell: `dbus-run-session gnome-shell --devkit --wayland` on GNOME 49+, `--nested` before).
+then log out and back in (or run a nested Shell: `dbus-run-session gnome-shell --devkit --wayland` on GNOME 49 or newer, `--nested` before).
 
 Tests (see [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md)): `desktop/tests/test_gnome.py` runs `store.js` under gjs against a real server, then the whole extension inside a headless GNOME Shell (`desktop/tests/gnome-shell/`), installed the way the installer installs it and driven by a small test extension that also takes screenshots of the menu (CI keeps them as the `gnome-screenshots` artifact).

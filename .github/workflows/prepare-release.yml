@@ -2,7 +2,8 @@ name: Prepare release
 
 # Actions → Prepare release → Run workflow with a version such as 0.15.2: raises the app's
 # version in the sources (android/version.properties, which F-Droid reads at the tag) and adds
-# the F-Droid notes, on a branch verze-<version> with a pull request into main. Merge it, then
+# the F-Droid notes, and draws the pictures of the README and F-Droid again from the screenshots
+# CI took of the last commit in main, on a branch verze-<version> with a pull request into main. Merge it, then
 # publish the release with tag v<version> from main (release.yml checks that they match).
 #
 # A pull request opened by this workflow needs Settings → Actions → General → "Allow GitHub
@@ -20,8 +21,13 @@ on:
         description: "What's new in the app, for F-Droid: items separated by ';' (empty: a placeholder to edit in the pull request)"
         required: false
         default: ""
+      trial:
+        description: "Trial: from the branch chosen above, without a branch and a pull request; the result is attached to the run"
+        type: boolean
+        default: false
 
 permissions:
+  actions: read  # (the screenshots of CI)
   contents: write
   pull-requests: write
 
@@ -31,7 +37,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ inputs.trial && github.ref || 'main' }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
 
       - name: Raise the version
         env:
@@ -45,8 +55,9 @@ jobs:
           IFS=. read -r major minor patch <<< "$VERSION"
           code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
           old="$(sed -n 's/^versionCode=//p' android/version.properties)"
-          if [ "$code" -le "$old" ]; then
-            echo "::error::$VERSION (versionCode $code) is not above the current version (versionCode $old)."
+          # (the same version again: new pictures for one prepared but not released yet)
+          if [ "$code" -lt "$old" ] || git ls-remote --exit-code origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::$VERSION (versionCode $code) is below the current version (versionCode $old) or already released."
             exit 1
           fi
           if git ls-remote --exit-code origin "refs/heads/verze-$VERSION" >/dev/null; then
@@ -57,12 +68,76 @@ jobs:
           notes="fastlane/metadata/android/en-US/changelogs/$code.txt"
           if [ -n "$NOTES" ]; then
             printf '%s\n' "$NOTES" | tr ';' '\n' | sed 's/^ *//; s/ *$//; /^$/d; s/^/• /' > "$notes"
-          else
+          elif [ ! -s "$notes" ]; then
             echo "• Fixes and improvements" > "$notes"
           fi
           echo "CODE=$code" >> "$GITHUB_ENV"
 
+      # Every job runs on main, so a passed run of this very commit has all the screenshots
+      - name: Screenshots from CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit="$(git rev-parse HEAD)"
+          run="$(gh run list --workflow ci.yml --commit "$commit" --status success --limit 1 --json databaseId -q '.[0].databaseId')"
+          if [ -z "$run" ]; then
+            echo "::error::CI has not passed on $(git rev-parse --short HEAD), the last commit. Wait for it or fix it, then run this workflow again."
+            exit 1
+          fi
+          for part in android plasma gnome cinnamon windows; do
+            if ! gh run download "$run" --name "showcase-$part" --dir "$RUNNER_TEMP/screenshots"; then
+              echo "::error::The screenshots 'showcase-$part' are missing in CI run $run (they are kept for 90 days). Run CI again on this commit, then this workflow."
+              exit 1
+            fi
+          done
+
+      - name: README against the sources
+        run: node docs/images/check-readme.mjs --windows-memory "$(cat "$RUNNER_TEMP/screenshots/windows-memory.txt")"
+
+      - name: Draw the pictures
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends fonts-noto-core
+          node docs/images/render.mjs "$RUNNER_TEMP/screenshots" | tee "$RUNNER_TEMP/changed"
+          # What release.yml checks: the version, and the commit whose look the pictures show
+          printf '{\n  "version": "%s",\n  "commit": "%s"\n}\n' "$VERSION" "$(git rev-parse HEAD)" > docs/images/made-from.json
+
+      - name: Describe the pull request
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            echo "Raises the app's version to $VERSION (versionCode $CODE) and adds the F-Droid notes (fastlane/metadata/android/en-US/changelogs/$CODE.txt; edit them here if needed). After the merge, publish the release with tag v$VERSION from main."
+            echo
+            echo "**Pictures** drawn from the screenshots of $(git rev-parse --short HEAD):"
+            if [ -s "$RUNNER_TEMP/changed" ]; then sed '/^$/d; s/.*/- `&`/' "$RUNNER_TEMP/changed"; else echo "none changed"; fi
+            echo
+            echo "**Before merging**"
+            echo "- Read \`README.md\`: new and removed features are not recognized automatically."
+            if grep -q social.png "$RUNNER_TEMP/changed"; then
+              echo "- Upload \`docs/images/social.png\` in Settings → General → Social preview (it cannot be uploaded automatically)."
+            fi
+            last="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+            for one in "plasma:desktop/plasmoid" "gnome:desktop/gnome" "cinnamon:desktop/gnome desktop/cinnamon"; do
+              if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- ${one#*:}; then
+                echo "- Measure the memory of the ${one%%:*} widget again (\`desktop/tests/memory.py ${one%%:*}\`): its code changed since ${last:-the beginning}."
+              fi
+            done
+          } | tee "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach the result of a trial
+        if: inputs.trial
+        uses: actions/upload-artifact@v7
+        with:
+          name: trial
+          path: |
+            docs/images/
+            docs/screenshots/
+            fastlane/metadata/android/en-US/
+
       - name: Push the branch and open the pull request
+        if: ${{ !inputs.trial }}
         env:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
@@ -70,11 +145,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "verze-$VERSION"
-          git add android/version.properties fastlane/metadata/android/en-US/changelogs/
+          git add android/version.properties fastlane/metadata/android/en-US docs/images docs/screenshots
           git commit -q -m "Version $VERSION"
           git push -q origin "verze-$VERSION"
-          body="Raises the app's version to $VERSION (versionCode $CODE) and adds the F-Droid notes (fastlane/metadata/android/en-US/changelogs/$CODE.txt; edit them here if needed). After the merge, publish the release with tag v$VERSION from main."
-          if url="$(gh pr create --base main --head "verze-$VERSION" --title "Version $VERSION" --body "$body" 2>&1)"; then
+          if url="$(gh pr create --base main --head "verze-$VERSION" --title "Version $VERSION" --body-file "$RUNNER_TEMP/body.md" 2>&1)"; then
             echo "Pull request: $url" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::The pull request couldn't be opened here ($url). Open it from the link in the summary."

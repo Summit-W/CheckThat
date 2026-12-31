@@ -30,6 +30,7 @@ The UI matters most to the user and has to be uniform. When a look, icon, colour
 - Never commit personal data (TickTick exports, imports, tokens); sample data in tests and mock-ups stays made-up.
 - Every user-facing text is in `shared/i18n/<language>.json` for all 34 languages (see CONTRIBUTING.md → Translations); after a change run `node shared/i18n/generate.mjs` (`--check` is in the tests). Screens in other languages: `CHECKTHAT_SCREEN_LANGS=de,fi,el ./gradlew recordRoborazziDebug`. The server and installers speak English only.
 - Write to the user in Czech.
+- A stage that changes a feature or a requirement described in `README.md` updates its text in the same PR (`node docs/images/check-readme.mjs` compares it with the sources, also in CI). Leave the pictures to Prepare release; new made-up data for them go to `shared/showcase.json`.
 - When a stage is done: update `docs/architektura.md`, add its decisions to `docs/rozhodnuti.md`, remove it from `docs/plan.md`. Code that only moves older installs along goes to `docs/plan.md` → Mosty ke smazání.
 
 ## Keeping usage low

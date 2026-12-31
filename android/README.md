@@ -1,15 +1,13 @@
 # CheckThat for Android
 
-Agenda, calendar and countdowns on your phone, with three home-screen widgets and reminders that work offline. Android 12 or newer.
+A lightweight native app with the agenda, a calendar and countdowns from a CheckThat server, three home-screen widgets and reminders that work offline. No WebView, no telemetry. Requires Android 12 or newer.
 
 ## Install
 
-**With [Obtainium](https://github.com/ImranR98/Obtainium) (recommended – updates arrive by themselves):**
+1. Download `checkthat-<version>.apk` from the [latest release](https://github.com/Summit-W/CheckThat/releases/latest) on the phone.
+2. Open it and confirm the installation; allow installing from the browser or file manager when asked.
 
-1. In Obtainium: **Add app** → `https://github.com/Summit-W/CheckThat`
-2. Under *Filter APKs by regular expression* enter `checkthat-.*\.apk` → **Add** → **Install**.
-
-**Or by hand:** download `checkthat-<version>.apk` from the [latest release](https://github.com/Summit-W/CheckThat/releases/latest) and open it on the phone (allow installing from your browser or file manager when asked).
+For automatic updates, [Obtainium](https://github.com/ImranR98/Obtainium) can be used.
 
 ## Connect to your server
 

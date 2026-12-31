@@ -7,6 +7,10 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
 | 2026-12 | Projekt má jeden znak: kotouč s hodinovými ručičkami vyříznutými do tvaru písmene C (`design/logo/logo.svg`). Je v aplikaci, ve widgetech, v ikonách i v oznámeních a zároveň je tlačítkem synchronizace. Na desktopu má barvu zvýraznění prostředí. Políčka úkolů zůstávají podle prostředí. | Schválený návrh; dosud měla každá část jinou ikonu. |
+| 2026-12 | Barvy projektu navenek (README, obrázky, odznaky, ikona v obchodě): lahvová zelená `#0f4a3c` jako plocha, oranžová `#ff8250` jako doplněk; bílý text jen na zelené. Aplikace a widgety dál berou barvy z tapety a ze systému. | Jednotná tvář projektu; bílá na oranžové není čitelná. |
+| 2026-12 | Obrázky README vznikají jen z testů v CI, ze stejných vymyšlených dat, a obnovují se před vydáním, ne při každé změně. Text README upravuje etapa, která mění popsanou funkci nebo požadavek. | Obrázky odpovídají vydané verzi a historie repa zbytečně neroste. |
+| 2026-12 | Windows má na stránce obecnou ikonu okna a slovo „Windows“, ne logo. | Microsoft na použití loga vyžaduje licenci. |
+| 2026-12 | Paměť v README je vždy změřená (`desktop/tests/memory.py`, CI) a zaokrouhlená nahoru, bez srovnání s jinými programy. | Každé číslo musí mít zdroj. |
 | 2026-12 | Odmítnutou změnu ukazuje stav widgetu, dokud nezačne další synchronizace, ne jen 10 s. | Logo zůstávalo přeškrtnuté bez důvodu. |
 | 2026-12 | Pohyb loga se počítá jednou v `logic.js` jako seznam kruhů a čar a shodně v Kotlinu a C#; platformy ho jen vykreslí. | Animace je všude stejná a hlídají ji sdílené případy. |
 | 2026-12 | Proužek podkladové události je v aplikaci i ve všech widgetech na středu zaškrtávacích políček a názvy pod sebou lícují. Vedlejší tlačítka v úpravě kalendáře jsou pod sebou na celou šířku. | Přání uživatele; vedle sebe se popisky ve většině jazyků nevejdou. |

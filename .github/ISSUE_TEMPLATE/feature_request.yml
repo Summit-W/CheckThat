@@ -1,0 +1,26 @@
+name: Feature request
+description: A new function or a change of an existing one
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CheckThat is intentionally small and designed for one user. Shared lists, tags, priorities and a web interface are outside its [scope](https://github.com/Summit-W/CheckThat#scope).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What cannot be done now, or is inconvenient
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: input
+    id: parts
+    attributes:
+      label: Affected parts
+      placeholder: Android app, KDE Plasma widget

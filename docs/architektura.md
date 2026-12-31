@@ -24,8 +24,8 @@ CheckThat/
 ├── shared/     sync.md (protokol), logic-cases.json (sdílené testovací případy), i18n/ (texty všech jazyků)
 ├── deploy/     docker-compose.yml + návod k nasazení
 ├── fastlane/   popis aplikace a screenshoty pro F-Droid (jen en-US)
-├── docs/       tyto dokumenty, design/ (návrhy obrazovek), archiv/ (hotová zadání), screenshots/ (obrázky do README)
-└── .github/   workflows/ci.yml (testy), workflows/release.yml (sestavení a vydání), dependabot.yml
+├── docs/       tyto dokumenty, design/ (návrhy obrazovek), archiv/ (hotová zadání), images/ a screenshots/ (obrázky do README a skripty, které je kreslí a kontrolují)
+└── .github/   workflows/ci.yml (testy), workflows/prepare-release.yml a release.yml (příprava a vydání), dependabot.yml, šablony hlášení a PR
 ```
 
 ### Server (`server/`)
@@ -115,7 +115,15 @@ Zařízení si nové verze stahují sama, GitHub nepotřebuje přístup k server
 - **Linux a Windows:** jednou za hodinu se zeptají vlastního serveru (`/desktop/version`, `/windows/version`); nová verze widgetu přichází s image serveru.
 - **Server:** `docker compose pull && docker compose up -d`.
 
-Závislosti hlídá Dependabot (jednou měsíčně, menší a opravné verze v jednom PR na ekosystém). README jsou jen anglicky; screenshoty v `docs/screenshots/` pocházejí z CI (artefakty `android`, `gnome-screenshots`, `cinnamon-screenshots`, `windows`), z Plasmy s vymyšlenými daty, a ručně se obnovují, když se vzhled výrazně změní.
+Závislosti hlídá Dependabot (jednou měsíčně, menší a opravné verze v jednom PR na ekosystém). README jsou jen anglicky.
+
+### Obrázky a údaje hlavní stránky
+
+- **Data** všech snímků jsou v `shared/showcase.json`: vymyšlené úkoly, kalendář, odpočty a pevné datum.
+- **Snímky** (tmavé, anglicky, dvojnásobné rozlišení, bez okolí) pořizuje CI jako artefakty `showcase-*`: Android `ShowcaseTest.kt` (paleta z oranžové), Plasma, GNOME a Cinnamon `desktop/tests/showcase.py`, Windows `windows/showcase.ps1`. Widgety počítají dny od dneška, proto se v CI na chvíli nastaví hodiny (`at-showcase-time.sh`, ve Windows skript sám). Oranžové zvýraznění má Plasma, Cinnamon a Windows; GNOME 46 v CI volbu barvy nemá a zůstává modré.
+- **Kreslení**: `docs/images/render.mjs <složka>` (Node a Chrome, bez závislostí) z nich složí `docs/screenshots/`, `docs/images/showcase.png`, `social.png`, `icon.png` a snímky pro F-Droid. Obrázek nahradí jen při viditelném rozdílu a vypíše, co změnil.
+- **Údaje**: `docs/images/check-readme.mjs` porovná README se zdroji (nejnižší verze, počet jazyků, ukázka `docker-compose.yml`, paměť widgetu pro Windows) a ověří odkazy a kotvy v návodech. Běží v každém CI; ukázku z README navíc úloha „Server container“ spustí přesně tak, jak je na stránce.
+- **Před vydáním** workflow „Prepare release“ stáhne snímky z úspěšného CI na posledním commitu `main`, obrázky obnoví, přidá do PR s verzí a do `docs/images/made-from.json` zapíše verzi a commit. Volba `trial` vyzkouší totéž na větvi bez PR. `release.yml` odmítne značku, když verze nesedí nebo se od toho commitu změnil kód aplikace či widgetů.
 
 ## Testy
 
