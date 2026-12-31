@@ -10,6 +10,8 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 Každá etapa = jedna větev a jeden PR. Pořadí AJ, AK, AM, AL: hlavní stránka přijde poslední, protože popisuje stav po AJ, její snímky mají mít logo z AK a tabulka paměti hodnoty po AM. Písmeno AI je vynechané, pletlo by se.
 
+**Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel. Etapy AJ, AK a AM hlavní stránku ani její snímky nemění, to udělá AL; mění jen návody, kterých se týkají.
+
 ### AJ · Obecný název zařízení a zrušení CHECKTHAT_PUBLIC_URL
 
 Cíl: žádný příkaz nepředepisuje konkrétní název zařízení a server nemá nastavení, které slouží jen k doplnění textu.
@@ -122,6 +124,15 @@ Cíl: stránka na úrovni nejlepších repozitářů. Sdělení: **lehký softwa
    - About → Topics doplnit: `gnome-shell-extension`, `cinnamon-desklet`, `winui3`, `windows`, `lightweight`, `privacy` (celkem nejvýš 20).
    - Settings → General: Social preview (`docs/images/social.png`), vypnout Wiki a Projects, zapnout Automatically delete head branches.
    - Settings → Security: zapnout Private vulnerability reporting (dnes vypnuté, `SECURITY.md` na něj odkazuje).
+9. **Obnova stránky před každým vydáním.** Navázat na ruční workflow `prepare-release.yml`, které už zakládá větev `verze-X.Y.Z` a PR. Ne při každé změně: jedna sada obrázků na vydání stačí a historie repa zbytečně neroste.
+   - **Snímky**: workflow najde úspěšný běh CI na posledním commitu `main` (tam běží všechny úlohy), stáhne z něj artefakty se snímky Androidu, Plasmy, GNOME, Cinnamonu a Windows a skriptem z bodu 3 z nich složí `docs/screenshots/`, `showcase.png`, `social.png` a snímky pro F-Droid ve `fastlane/`. Změněné obrázky přidá do PR s verzí. Když běh nebo některý snímek chybí, workflow skončí srozumitelnou chybou a PR nezaloží; nikdy nepoužije potichu starý snímek. Potřebné oprávnění jen `actions: read` navíc.
+   - **Stálý výsledek**: snímky mají pevné datum, data i písma. Obrázek se nahradí jen při viditelném rozdílu, ne kvůli vyhlazování hran; malý práh určit podle dvou běhů bez změny kódu.
+   - **Údaje**: krátký skript porovná README se zdroji a při neshodě workflow zastaví s výpisem: nejnižší verze Androidu, GNOME, Cinnamonu a Windows, počet jazyků, ukázka `docker-compose.yml`, odkazy a kotvy uvnitř repa. Text sám nepřepisuje. Odznak verze se obnovuje sám.
+   - **Paměť**: Windows porovnat s hodnotou, kterou vypisuje CI. Plasmu, GNOME a Cinnamon připomene popis PR, když se od posledního vydání změnila jejich složka.
+   - **Popis PR** vypíše, které obrázky se změnily, a připomene přečíst text stránky: nové nebo zrušené funkce skript nepozná. Pravidlo do `CLAUDE.md`: etapa, která mění funkci nebo požadavky uvedené v README, upraví text README ve stejném PR; obrázky nechá na přípravu vydání.
+   - **Pojistka ve vydání**: příprava uloží vedle obrázků verzi a commit, ze kterého vznikly. `release.yml` ve stávající kontrole značky odmítne vydání, když verze nesedí nebo když se od toho commitu změnil vzhled aplikace či widgetů, a napíše, jak to napravit.
+   - Sociální náhled GitHub přes API nahrát nejde: když se `social.png` změní, popis PR připomene nahrát ho ručně.
+   - Popsat v `CONTRIBUTING.md` → Releases a v `architektura.md`. Vyzkoušet na větvi nanečisto, bez skutečného vydání.
 
 Ověřit: náhled README na větvi ve světlém i tmavém motivu GitHubu a na telefonu, diagram Mermaid, odznaky, kotvy, odkazy. Po dokončení smazat `docs/design/repo/README-navrh.md` (platí skutečné README).
 
