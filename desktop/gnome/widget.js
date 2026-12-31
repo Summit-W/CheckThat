@@ -133,9 +133,9 @@ export class View {
         }
         // The highlight of the chosen one, under them
         // (without x_expand the layout ignores where it should start and centres it)
-        this._pill = new St.Widget({style_class: 'checkthat-pill', width: 0, x_expand: true, y_expand: true,
+        this._pill = new St.Widget({style_class: 'checkthat-pill', width: 0, x_expand: true,
             x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER});
-        const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: false});
+        const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true});
         holder.add_child(this._pill);
         holder.add_child(pages);
         pages.connect('notify::width', () => this._refit());

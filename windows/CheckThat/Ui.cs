@@ -212,8 +212,11 @@ static class Ui
     public static void HoverHighlight(Panel panel)
     {
         panel.Background = Transparent;
-        panel.BackgroundTransition = Motion.Brush();
-        panel.PointerEntered += (_, _) => panel.Background = Hover;
+        panel.PointerEntered += (_, _) =>
+        {
+            panel.BackgroundTransition ??= Motion.Brush();  // (only for the rows a pointer reaches: it takes memory)
+            panel.Background = Hover;
+        };
         panel.PointerPressed += (_, _) => panel.Background = Pressed;
         panel.PointerReleased += (_, _) => panel.Background = Hover;
         panel.PointerExited += (_, _) => panel.Background = Transparent;
