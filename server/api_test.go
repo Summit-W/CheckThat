@@ -415,6 +415,10 @@ func TestCLITokens(t *testing.T) {
 	if run([]string{"token", "create", "telefon"}, &out, &errOut) != 0 {
 		t.Fatal(errOut.String())
 	}
+	if hint := out.String(); !strings.Contains(hint, "curl -fsSL http://<server>:<port>/desktop/install | sh -s ") ||
+		!strings.Contains(hint, "Replace http://<server>:<port> with") {
+		t.Fatal(hint)
+	}
 	if run([]string{"token", "create", "telefon"}, &out, &errOut) != 1 {
 		t.Fatal("duplicate device accepted")
 	}

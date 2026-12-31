@@ -151,6 +151,7 @@ class ScreenshotTest(private val lang: String) {
             .copy(rrule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=SA", reminders = listOf(Reminder.before(15)))
         shot("velke-pismo-polozka", fontScale = 1.3f) { NewItemContent(Draft.of(item, zone), onDraft = {}, onCancel = {}, onSave = {}, now = { now }) }
         shot("velke-pismo-odpocet", fontScale = 1.3f) { CountdownForm(countdown(tr("Petr", "Peter"), "2005-12-28"), onSave = {}, onDelete = {}, onCancel = {}) }
+        shot("velke-pismo-pristup", fontScale = 1.3f) { SetupAccess("", {}, false, "", {}) {} }
         shot("velke-pismo-odpocty", fontScale = 1.3f) { Countdowns() }
         shot("velke-pismo-widget", fontScale = 1.3f) { WidgetSettings(WidgetKind.Agenda, WidgetLook(opacity = 40), Visibility(ShowRange.Week, ShowRange.Week), true, emptyList(), onLook = {}, onSaveLook = {}, onShared = {}, onTasks = {}, onBackground = {}, onDone = {}) }
     }

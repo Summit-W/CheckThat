@@ -22,9 +22,9 @@ It is a native WinUI 3 program: the blurred desktop behind it (acrylic) on Windo
 
 **1. On the server,** create a token for the computer:
 
-```bash
-docker exec checkthat checkthat token create laptop
-```
+<pre><code>docker exec checkthat checkthat token create <i>device-name</i></code></pre>
+
+Replace *device-name* with a name of your choice.
 
 **2. On the computer,** open PowerShell (Start → type *PowerShell*) and run the command the server printed:
 

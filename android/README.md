@@ -18,9 +18,9 @@ The first start guides you through the setup in three steps:
 1. **Starting the server** – the details of the container to copy, and the commands for Docker. Skip it with **The server is already running**.
 2. **Address and security** – how the phone reaches your server, e.g. `http://192.168.1.5:16384`, `http://my-server:16384` over a VPN, or `https://tasks.example.com` behind a [reverse proxy](../deploy/README.md#2-make-it-reachable). If you type just a name or an IP, `http://` and port 16384 are added.
 3. **Access verification** – the token for the phone, created on the server:
-   ```bash
-   docker exec checkthat checkthat token create phone
-   ```
+   <pre><code>docker exec checkthat checkthat token create <i>device-name</i></code></pre>
+
+   Replace *device-name* with a name of your choice.
 
 At the end the app offers what reminders need: notifications and running in the background. Some phones (Samsung One UI, Xiaomi and others) delay reminders of apps whose background activity is limited.
 

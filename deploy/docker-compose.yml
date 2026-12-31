@@ -10,7 +10,7 @@
 #
 #  Start, or apply changes made here:   docker compose up -d
 #  Check that everything works:         docker exec checkthat checkthat status
-#  Add a device (prints its token):     docker exec checkthat checkthat token create phone
+#  Add a device (prints its token):     docker exec checkthat checkthat token create <device-name>
 #  Update to the newest version:        docker compose pull && docker compose up -d
 #  Stop (the data stays):               docker compose down
 #
@@ -50,9 +50,6 @@ services:
       PGID: 1000
 
       # Optional. Remove the # in front of a line to use it.
-      #
-      # The address your devices use. Only fills in the install commands that "token create" prints.
-      # CHECKTHAT_PUBLIC_URL: https://tasks.example.com
       #
       # For how many days the copies in ④ keep the state at the end of each day (14 if not set).
       # CHECKTHAT_HISTORY_DAYS: 30

@@ -40,7 +40,6 @@ docker exec checkthat checkthat status
 | port | `ports:` in compose | `16384:16384` | change the **left** number to use another port on your server |
 | `TZ` | `environment:` | `UTC` | your time zone, e.g. `Europe/Berlin`; used for daily history, backups and items without a zone |
 | `PUID` / `PGID` | `environment:` | `1000` | who owns the files in live copies (`id -u`, `id -g`) |
-| `CHECKTHAT_PUBLIC_URL` | `environment:` | – | the address devices use (e.g. `https://tasks.example.com`); only for the install hint `token create` prints |
 | `CHECKTHAT_PORT` | `environment:` | `16384` | the port **inside** the container; only needed with `network_mode: host` |
 | `CHECKTHAT_HISTORY_DAYS` | `environment:` | `14` | how many days of daily history live copies keep |
 | `CHECKTHAT_RELEASES_URL` | `environment:` | the project's GitHub releases | where the server downloads the Windows widget of its version from (see below) |
@@ -67,13 +66,12 @@ The operator of the server is responsible for securing the connection. It is str
 
 Every device gets its own token, shown only once:
 
-```bash
-docker exec checkthat checkthat token create phone
-docker exec checkthat checkthat token create laptop
+<pre><code>docker exec checkthat checkthat token create <i>device-name</i>
 docker exec checkthat checkthat token list
-docker exec checkthat checkthat token revoke phone
-docker exec checkthat checkthat token delete phone    # gone from the list, the name is free again
-```
+docker exec checkthat checkthat token revoke <i>device-name</i>
+docker exec checkthat checkthat token delete <i>device-name</i>    # gone from the list, the name is free again</code></pre>
+
+Replace *device-name* with a name of your choice.
 
 Then connect the [Android app](../android/README.md) and the widget for [KDE Plasma](../desktop/README.md), [GNOME](../desktop/gnome/README.md), [Cinnamon](../desktop/cinnamon/README.md) or [Windows](../windows/README.md). For the widgets, `token create` prints the whole install command.
 
@@ -153,19 +151,19 @@ Restore works from a live copy, its history or a backup, while the server runs. 
 ## All commands
 
 ```
-checkthat status                  overview of data, devices and copies
-checkthat token create <name>     create a token for a new device
-checkthat token list              list devices
-checkthat token revoke <name>     revoke a device's token
-checkthat token delete <name>     remove a device and its token (the name is free again)
-checkthat calendar list           list background calendars
+checkthat status                      overview of data, devices and copies
+checkthat token create <device-name>  create a token for a new device
+checkthat token list                  list devices
+checkthat token revoke <device-name>  revoke a device's token
+checkthat token delete <device-name>  remove a device and its token (the name is free again)
+checkthat calendar list               list background calendars
 checkthat calendar add <name> <url|file|-> [--color <colour>]
-                                  subscribe to an address or load a .ics file (- reads stdin)
-checkthat calendar refresh <name> download a calendar again now
-checkthat calendar remove <name>  delete a calendar
-checkthat backup [file]           save a backup
-checkthat restore <file>          restore data from a backup or a live copy
-checkthat serve                   run the server (default in the container)
+                                      subscribe to an address or load a .ics file (- reads stdin)
+checkthat calendar refresh <name>     download a calendar again now
+checkthat calendar remove <name>      delete a calendar
+checkthat backup [file]               save a backup
+checkthat restore <file>              restore data from a backup or a live copy
+checkthat serve                       run the server (default in the container)
 ```
 
 Run them with `docker exec checkthat checkthat …`.

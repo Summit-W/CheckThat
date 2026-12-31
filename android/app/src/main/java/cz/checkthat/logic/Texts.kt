@@ -251,6 +251,7 @@ interface Texts {
     val notTrusted: String
     val tokenText: String
     val tokenNote: String
+    val tokenCommandNote: String
     val tokenPlaceholder: String
     val phoneConnected: String
     val phoneConnectedText: String
@@ -661,6 +662,7 @@ class TableTexts(override val code: String) : Texts {
     override val notTrusted = s("notTrusted")
     override val tokenText = s("tokenText")
     override val tokenNote = s("tokenNote")
+    override val tokenCommandNote = s("tokenCommandNote")
     override val tokenPlaceholder = s("tokenPlaceholder")
     override val phoneConnected = s("phoneConnected")
     override val phoneConnectedText = s("phoneConnectedText")

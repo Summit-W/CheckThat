@@ -51,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -138,7 +139,10 @@ fun BigIcon(icon: Int) = Box(Modifier.size(88.dp).background(MaterialTheme.color
 
 /** Words between the cards */
 @Composable
-fun PageText(text: String, modifier: Modifier = Modifier) = Text(
+fun PageText(text: String, modifier: Modifier = Modifier) = PageText(AnnotatedString(text), modifier)
+
+@Composable
+fun PageText(text: AnnotatedString, modifier: Modifier = Modifier) = Text(
     text, modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 14.dp), fontSize = 14.sp, lineHeight = 20.sp,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
