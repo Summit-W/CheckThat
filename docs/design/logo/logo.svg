@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <mask id="hands" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+    <path fill="#fff" d="M0 0h24v24H0z"/>
+    <path d="M11.6 7.9V12.3H23" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </mask>
+  <circle cx="12" cy="12" r="8.6" fill="#ff8250" mask="url(#hands)"/>
+</svg>
