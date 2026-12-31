@@ -361,6 +361,15 @@ export function choiceRow(text, chosen, onPick) {
     return row;
 }
 
+// Another hint of an entry. Cinnamon keeps showing the old one until the text is set
+export function setHint(entry, hint) {
+    if (entry.hint_text === hint)
+        return;
+    entry.hint_text = hint;
+    if (!entry.get_text())
+        entry.set_text('');
+}
+
 // A one-line field; onActivate on Enter
 export function entry(hint, text = '', onActivate = null, props = {}) {
     const e = new St.Entry(Object.assign({hint_text: hint, text, can_focus: true, x_expand: true, style_class: 'checkthat-entry'}, props));

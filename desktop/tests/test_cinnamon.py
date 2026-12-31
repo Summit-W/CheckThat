@@ -148,6 +148,8 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertEqual(seen["takenLabel"], "Zkratka Alt+F4 je již obsazena. Zvolte jinou.")
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
         self.assertEqual(seen["english"], "Tasks")
+        self.assertEqual(seen["englishHint"], "Add a task…")
+        self.assertTrue(seen["pill"], "the highlight is not under its tab")
         self.assertTrue(seen["englishSettings"])
         self.assertTrue(seen["light"])
         items, _ = self.server_items()

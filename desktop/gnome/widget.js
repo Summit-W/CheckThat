@@ -13,8 +13,8 @@ import * as Logic from './logic.js';
 import {LogoButton} from './logo.js';
 import {countdownPage, dayPage, eventPage, repeatPage, settingsPage, taskPage, visibilityPage} from './pages.js';
 import {
-    DIM_OPACITY, Look, Motion, RowList, ScrollView, button, ease, fileIcon, foldArrow, hbox, icon, iconButton, label, rowButton, slide, spacer,
-    turnArrow, vbox,
+    DIM_OPACITY, Look, Motion, RowList, ScrollView, button, ease, fileIcon, foldArrow, hbox, icon, iconButton, label, rowButton, setHint, slide,
+    spacer, turnArrow, vbox,
 } from './parts.js';
 
 const PAGES = ['tasks', 'calendar', 'countdowns'];  // from the left
@@ -132,8 +132,10 @@ export class View {
             tab.connect('notify::allocation', () => this._placePill());
         }
         // The highlight of the chosen one, under them
-        this._pill = new St.Widget({style_class: 'checkthat-pill', width: 0, y_align: Clutter.ActorAlign.CENTER, x_align: Clutter.ActorAlign.START});
-        const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true});
+        // (without x_expand the layout ignores where it should start and centres it)
+        this._pill = new St.Widget({style_class: 'checkthat-pill', width: 0, x_expand: true, y_expand: true,
+            x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER});
+        const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: false});
         holder.add_child(this._pill);
         holder.add_child(pages);
         pages.connect('notify::width', () => this._refit());
@@ -371,7 +373,7 @@ export class View {
             this._month.update(this.lang);
         this._month.calendars.accessible_name = Logic.t(this.lang, 'background');
         for (const add of [this._taskAdd, this._countdownAdd]) {
-            add.entry.hint_text = Logic.t(this.lang, add.placeholder);
+            setHint(add.entry, Logic.t(this.lang, add.placeholder));
             add.box.reactive = this.store.configured;
             add.entry.reactive = this.store.configured;
             add.box.opacity = this.store.configured ? 255 : 128;
