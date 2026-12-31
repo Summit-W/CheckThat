@@ -70,7 +70,9 @@ Pressable {
 
     Timer {
         running: button.wake > 0
-        interval: running ? Math.max(1, button.wake - Date.now()) : 1
+        // (a timer can come a little early: a moment later, and again if that was not enough)
+        interval: running ? Math.max(1, button.wake - Date.now()) + 20 : 1
+        repeat: true
         onTriggered: button.step()
     }
 
