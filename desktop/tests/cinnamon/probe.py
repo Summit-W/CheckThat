@@ -94,6 +94,27 @@ def named(text):
 FIRST_ROW = "d.view._list.get_children().find(c => c.has_style_class_name('checkthat-row'))"
 
 
+def play_logo(name):
+    """A click on the logo; what it went through until it stood again"""
+    click("d.view._logo.actor")
+    phases, told, start = [], False, time.time()
+    shots = [1.4, 2.0, 2.5, 3.1]
+    while time.time() - start < 12:
+        run, visible = ev("return [d.view._logo._logo.run, d.view._status.visible]")
+        if not run:
+            break
+        phase = f"{run['kind']} {'waits' if run['answer'] < 0 else 'answered'}"
+        if phase not in phases:
+            phases.append(phase)
+        told = told or visible
+        if shots and time.time() - start > shots[0]:
+            shot(f"13-logo-{name}-{shots.pop(0)}")
+        time.sleep(0.05)
+    return {"phases": phases, "told": told, **ev(
+        "return {status: d.view._status.text, problem: d.view._logo._logo.problem, "
+        "playing: d.view._logo._frames.is_playing(), name: d.view._logo.actor.accessible_name}")}
+
+
 def main():
     seen = {}
     # Loaded, moved to the corner (Cinnamon loads it again there) and synced
@@ -182,6 +203,26 @@ def main():
         shot("5-event")
         ev("d.view.back(); return true")
         time.sleep(0.5)  # (the page slides away over the gear)
+    # The logo: a click syncs, winds up, bangs and shows the tick; without a server it ends
+    # crossed out, and only then the status tells why
+    seen["logoName"] = ev("return d.view._logo.actor.accessible_name")
+    animations = ev("const was = imports.ui.main.animations_enabled; imports.ui.main.animations_enabled = true; return was")
+    seen["logoGood"] = play_logo("good")
+    url = ev("const url = d.store.serverUrl; d.store.serverUrl = 'http://127.0.0.1:9'; return url")
+    seen["logoOffline"] = play_logo("offline")
+    shot("13-logo-offline")
+    ev(f"d.store.serverUrl = {json.dumps(url)}; imports.ui.main.animations_enabled = false; return true")
+    seen["logoStill"] = play_logo("still")
+    ev(f"imports.ui.main.animations_enabled = {json.dumps(animations)}; return true")
+    # The names of the pages whole in the languages where they are the longest
+    seen["cutTabs"] = []
+    for lang in ("de", "el", "fi", "cs"):
+        ev(f"d.store.setLang('{lang}'); return true")
+        time.sleep(0.6)
+        seen["cutTabs"] += [f"{lang} {name}" for name in ev(
+            "return Object.values(d.view._tabs).filter(tab => { const text = tab.get_children()[0]; "
+            "return text.get_preferred_width(-1)[1] > text.width + 1; }).map(tab => tab.label)")]
+        shot(f"14-tabs-{lang}")
     click("d.view._gear")
     time.sleep(0.8)
     seen["settings"] = ev(f"return ({WITHIN})(d.view._sub).filter(a => a.has_style_class_name && a.has_style_class_name('checkthat-small')).map(a => a.text)")

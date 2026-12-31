@@ -281,9 +281,9 @@ export function visibilityPage(lang, ranges, onPick, onBack) {
 // The settings: visibility, the background calendars, syncing, and the way to the system's own window with the
 // server, language and look. update(text, calendars) shows how the last sync went and how many
 // calendars are shown.
-export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, onVisibility, onCalendars, onSync, onMore, onBack) {
+export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, onVisibility, onCalendars, onMore, onBack) {
     const p = page(lang, Logic.t(lang, 'settings'), onBack);
-    const settingRow = (picture, title, sub, onClick, arrow) => {
+    const settingRow = (picture, title, sub, onClick) => {
         const line = hbox({style_class: 'checkthat-setting-line', x_expand: true});
         line.add_child(typeof picture === 'string' ? icon(picture, 16, {style_class: 'checkthat-setting-icon'}) : picture);
         const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
@@ -291,28 +291,21 @@ export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, 
         const under = para(sub, {style_class: 'checkthat-dim checkthat-small'});
         texts.add_child(under);
         line.add_child(texts);
-        if (arrow)
-            line.add_child(icon('pan-end-symbolic', 12, {style_class: 'checkthat-setting-icon'}));
+        line.add_child(icon('pan-end-symbolic', 12, {style_class: 'checkthat-setting-icon'}));
         const row = rowButton(line, onClick, 'checkthat-row checkthat-setting');
         row.accessible_name = title;
         p.body.add_child(row);
         return {row, under};
     };
-    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['title', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility, true);
-    const calendars = settingRow(calendarsIcon, Logic.t(lang, 'background'), '', onCalendars, true);
-    const sync = settingRow('view-refresh-symbolic', Logic.t(lang, 'sync'), '', onSync, false);
-    for (const {row} of [calendars, sync]) {
-        row.reactive = configured;
-        row.opacity = configured ? 255 : 128;
-    }
+    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['title', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility);
+    const calendars = settingRow(calendarsIcon, Logic.t(lang, 'background'), '', onCalendars);
+    calendars.row.reactive = configured;
+    calendars.row.opacity = configured ? 255 : 128;
     settingRow('emblem-system-symbolic', Logic.t(lang, 'more_settings'),
-        ['server', 'language', 'look'].map(key => Logic.t(lang, key)).join(' · '), onMore, true);
-    const update = (text, shown) => {
+        ['server', 'language', 'look'].map(key => Logic.t(lang, key)).join(' · '), onMore);
+    const update = shown => {
         calendars.under.text = shown;
         calendars.row.accessible_name = `${Logic.t(lang, 'background')}: ${shown}`;
-        sync.under.text = text;
-        sync.under.visible = text !== '';
-        sync.row.accessible_name = `${Logic.t(lang, 'sync')}: ${text}`;
     };
     return {actor: p.actor, focus: visibility.row, update};
 }

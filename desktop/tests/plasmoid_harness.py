@@ -69,7 +69,7 @@ class Plasmoid:
     """The widget in an off-screen window, with its settings and warnings at hand"""
 
     def __init__(self, server_url="", token="", language="cs", dark=True, compact=False, storage=None, view="tasks", shortcut_given=False,
-                 size=(380, 660), show_background=True):
+                 size=(380, 660), show_background=True, still=False):
         self.app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
         self.app.setPalette(palette(dark))
         self.warnings = []
@@ -87,6 +87,7 @@ class Plasmoid:
         context.setContextProperty("testConfig", self.config)
         context.setContextProperty("testDark", dark)
         context.setContextProperty("testCompact", compact)
+        context.setContextProperty("testStill", still)
         context.setContextProperty("WIDTH", size[0])
         context.setContextProperty("HEIGHT", size[1])
         context.setContextProperty("MAIN", QUrl.fromLocalFile(str(MAIN_QML)))

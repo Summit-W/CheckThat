@@ -3,7 +3,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 
-// In a panel: the icon, with how many items are overdue or due today
+// In a panel: the logo, with how many items are overdue or due today
 MouseArea {
     id: compact
 
@@ -15,7 +15,9 @@ MouseArea {
 
     Kirigami.Icon {
         anchors.fill: parent
-        source: Plasmoid.icon
+        source: Qt.resolvedUrl("../icons/checkthat.svg")
+        isMask: true
+        color: Kirigami.Theme.textColor
         active: compact.containsMouse
     }
 

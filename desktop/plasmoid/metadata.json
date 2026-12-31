@@ -41,7 +41,7 @@
         "Description[tr]": "CheckThat sunucusundaki açık görevler",
         "Description[ga]": "Tascanna oscailte ón bhfreastalaí CheckThat",
         "EnabledByDefault": true,
-        "Icon": "view-calendar-tasks",
+        "Icon": "cz.checkthat.tasks",
         "Id": "cz.checkthat.tasks",
         "License": "MIT",
         "Name": "CheckThat",

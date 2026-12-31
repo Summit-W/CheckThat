@@ -51,6 +51,11 @@ public sealed class Store : IDisposable
     public Dictionary<string, bool> Collapsed { get; private set; } = new();
 
     public bool Busy { get; private set; }
+    /// <summary>How many syncs have ended, well or not.</summary>
+    public int Finished { get; private set; }
+    /// <summary>The last sync failed, or the server refused a change in it.</summary>
+    public bool Failed => Offline || Error != "" || refusedText != "";
+    string refusedText = "";
     bool again;
     public bool Offline { get; private set; }
     public string Error { get; private set; } = "";
@@ -72,16 +77,19 @@ public sealed class Store : IDisposable
     /// <summary>The badge: overdue and today's tasks, and today's countdowns.</summary>
     public int DueCount => Counts["overdue"] + Counts["today"] + CountdownsToday;
     public string Summary => Rules.Summary(Counts, Lang);
-    /// <summary>Under 'Synchronizovat' in the settings.</summary>
-    public string SyncText => rules.SyncText(Configured, Busy, Offline, Error, WaitingCount, LastSync, clock(), Lang);
+    /// <summary>The state of the sync, beside 'Synchronizovat' on the logo.</summary>
+    public string SyncText => refusedText != "" && !Busy ? refusedText : rules.SyncText(Configured, Busy, Offline, Error, WaitingCount, LastSync, clock(), Lang);
     public int WaitingCount => Outbox.Count + CountdownOutbox.Count;
 
     public string StatusText => Notice != "" ? Notice
+        : refusedText != "" ? refusedText
         : Offline ? Texts.T(Lang, "offline") + (WaitingCount > 0 ? " · " + Texts.T(Lang, "waiting", "n", WaitingCount) : "")
         : Error;
 
     /// <summary>Raised after anything shown changed.</summary>
     public event Action? Changed;
+    /// <summary>Raised when a sync starts and ends.</summary>
+    public event Action? SyncChanged;
 
     // ── settings ────────────────────────────────────────────────
 
@@ -125,6 +133,7 @@ public sealed class Store : IDisposable
         Collapsed = (saved?["collapsed"] as JsonObject)?.ToDictionary(p => p.Key, p => J.Truthy(p.Value)) ?? new();
         Offline = false;
         Error = "";
+        refusedText = "";
         LastSync = null;
         DropUndo();
         Rebuild();
@@ -429,8 +438,10 @@ public sealed class Store : IDisposable
     async Task RunAsync()
     {
         Busy = true;
+        refusedText = "";
         try
         {
+            SyncChanged?.Invoke();
             do
             {
                 again = false;
@@ -449,6 +460,7 @@ public sealed class Store : IDisposable
                     // that quietly fails every minute
                     Fail(new Problem(-1, e.GetType().Name + ": " + e.Message));
                 }
+                Finished++;
                 Rebuild();
             } while (again && Configured);
         }
@@ -456,8 +468,8 @@ public sealed class Store : IDisposable
         {
             Busy = false;
             running = null;
+            SyncChanged?.Invoke();
         }
-        Changed?.Invoke();  // (no longer syncing: the settings show it)
     }
 
     async Task PullAsync()
@@ -670,8 +682,9 @@ public sealed class Store : IDisposable
                 Cache.Data = 0;
         }
         Save();
-        ShowNotice(Texts.T(Lang, "refused", "title",
-            string.Join(", ", refused.Select(e => J.Truthy(e.Record["title"]) ? J.Text(e.Record["title"]) : J.Text(e.Record["name"])))));
+        refusedText = Texts.T(Lang, "refused", "title",
+            string.Join(", ", refused.Select(e => J.Truthy(e.Record["title"]) ? J.Text(e.Record["title"]) : J.Text(e.Record["name"]))));
+        ShowNotice(refusedText);
     }
 
     // Shown for 10 s; the wait runs on its own (no async void: a failure there would end the program)

@@ -133,6 +133,11 @@ JSON.parse(decodeURIComponent('$(cat "$FROM_CORNER")')).forEach(function (old) {
 " >/dev/null
 }
 
+# The widget's icon in Plasma's list of widgets: Plasma looks it up by its name in the icon theme
+ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+mkdir -p "$ICONS"
+cp "$here/plasmoid/contents/icons/$PLUGIN.svg" "$ICONS/$PLUGIN.svg"
+
 # ── install or upgrade ───────────────────────────────────────
 upgraded=no
 if [ -d "$INSTALLED" ]; then

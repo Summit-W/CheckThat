@@ -34,6 +34,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import cz.checkthat.data.CheckThatJson
 import cz.checkthat.data.Item
+import cz.checkthat.R
 import cz.checkthat.repo
 import cz.checkthat.ui.MainActivity
 import cz.checkthat.ui.SystemColors
@@ -42,6 +43,7 @@ import cz.checkthat.logic.Tick
 import cz.checkthat.logic.Visibility
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -121,6 +123,36 @@ data class WidgetColors(
     val overdue: Color,
 ) {
     val lines: Color get() = text.copy(alpha = 0.12f)
+}
+
+/** What the logo shows in the widgets; the launcher draws them, so it only takes turns between still pictures. */
+enum class WidgetLogo(val icon: Int) {
+    Rest(R.drawable.ic_logo), Turning(R.drawable.ic_logo_turning), Tick(R.drawable.ic_logo_tick), Crossed(R.drawable.ic_logo_crossed);
+
+    /** Shown only for a moment, by the sync that was tapped */
+    val passing get() = this == Turning || this == Tick
+
+    companion object {
+        private const val DRAWN = "logo"
+        private var now: MutableStateFlow<WidgetLogo>? = null
+        private fun drawn(context: Context) = context.getSharedPreferences("widget_logo", Context.MODE_PRIVATE)
+
+        /** Turning and the tick belong to a sync of this process: after its end they are the logo again. */
+        @Synchronized
+        fun shown(context: Context): MutableStateFlow<WidgetLogo> = now
+            ?: MutableStateFlow(if (drawn(context).getString(DRAWN, null) == Crossed.name) Crossed else Rest).also { now = it }
+
+        /** Says how it goes and has the widgets with the logo drawn again. */
+        suspend fun show(context: Context, logo: WidgetLogo) {
+            // What the launcher has, also from a process that was ended in the middle
+            val launcher = drawn(context).getString(DRAWN, Rest.name)
+            shown(context).value = logo
+            if (launcher == logo.name) return
+            drawn(context).edit().putString(DRAWN, logo.name).apply()
+            AgendaWidget().updateAll(context)
+            WeekWidget().updateAll(context)
+        }
+    }
 }
 
 object Widgets {

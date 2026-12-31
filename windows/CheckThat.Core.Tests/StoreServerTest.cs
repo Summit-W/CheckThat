@@ -184,9 +184,13 @@ public sealed class StoreServerTest : IDisposable
         await a.RefreshAsync();
         // A title longer than the server takes: refused, and the item stays as the server has it
         a.EditItem(id, R.ItemForm(a.Cache.Items[id]) with { Title = new string('x', 600) });
+        Assert.False(a.Failed);
         await a.RefreshAsync();
         Assert.Empty(a.Outbox);
         Assert.Equal("Nákup", J.Text(a.Cache.Items[id]["title"]));
+        Assert.True(a.Failed);  // (the logo is crossed out until the next sync that goes well)
+        await a.RefreshAsync();
+        Assert.False(a.Failed);
     });
 
     [Fact]

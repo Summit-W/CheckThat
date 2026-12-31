@@ -46,6 +46,9 @@ export class Store {
         this.collapsed = {};       // group → true when folded away
         this.busy = false;
         this.again = false;
+        this.finished = 0;         // how many syncs have ended, well or not
+        this.refused = '';         // what the server refused in the last one
+        this.onSync = null;        // the view's, called when a sync starts or ends
         this.offline = false;
         this.error = '';
         this.notice = '';
@@ -88,13 +91,22 @@ export class Store {
     get statusText() {
         if (this.notice)
             return this.notice;
+        if (this.refused)
+            return this.refused;
         if (this.offline)
             return Logic.t(this.lang, 'offline') + (this.waitingCount ? ` · ${Logic.t(this.lang, 'waiting', {n: this.waitingCount})}` : '');
         return this.error;
     }
 
-    // Under 'Synchronizovat' in the settings
+    // The last sync didn't go well: the logo is crossed out
+    get problem() {
+        return this.offline || this.error !== '' || this.refused !== '';
+    }
+
+    // The state of the sync, beside 'Synchronizovat' on the logo
     get syncText() {
+        if (this.refused && !this.busy)
+            return this.refused;
         return Logic.syncText({configured: this.configured, busy: this.busy, offline: this.offline, error: this.error,
             waiting: this.waitingCount, lastSync: this.lastSync}, new Date(), this.lang);
     }
@@ -196,6 +208,7 @@ export class Store {
         this.collapsed = saved.collapsed || {};
         this.offline = false;
         this.error = '';
+        this.refused = '';
         this.lastSync = null;
         this._dropUndo();
         this.rebuild(true);
@@ -523,6 +536,8 @@ export class Store {
             return;
         }
         this.busy = true;
+        this.refused = '';
+        this.onSync?.();
         Logic.syncWith(this);
     }
 
@@ -542,13 +557,18 @@ export class Store {
             this.offline = false;
             this.error = Logic.t(this.lang, 'error', {error: problem.status + (problem.text ? ` ${problem.text}` : '')});
         }
+        if (this.again && this.configured) {
+            this.again = false;
+            this.rebuild();
+            Logic.syncWith(this);
+            return;
+        }
+        this.again = false;
+        this.finished++;
         this.busy = false;
         this.rebuild();
-        if (this.again) {
-            this.again = false;
-            this.refresh();
-        }
-        if (!this.busy && this._idle) {
+        this.onSync?.();
+        if (this._idle) {
             const idle = this._idle;
             this._idle = null;
             idle();

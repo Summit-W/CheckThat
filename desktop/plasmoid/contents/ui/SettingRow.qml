@@ -11,7 +11,6 @@ Pressable {
     property string icon
     property string label
     property string sub                // under the label
-    property color subColor: Kirigami.Theme.textColor
     property string value
     property bool toggle: false        // a switch instead of a value
     property bool checked: false
@@ -69,7 +68,7 @@ Pressable {
                 text: setting.sub
                 textFormat: Text.PlainText
                 font: Kirigami.Theme.smallFont
-                color: setting.subColor
+                color: Kirigami.Theme.textColor
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
                 opacity: 0.7

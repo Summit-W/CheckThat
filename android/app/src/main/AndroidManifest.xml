@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The phone moves with the logo after a tap on it -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Reminders ring on the minute: USE_EXACT_ALARM from Android 13, SCHEDULE_EXACT_ALARM before -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />

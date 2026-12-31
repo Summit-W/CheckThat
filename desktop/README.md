@@ -57,6 +57,7 @@ To add the widget to a panel, use "Add Widgets…" and search for CheckThat.
 | an open day | what is on it, done tasks last, and a field that adds to that day; tasks can be ticked, unticked and edited (of a repeating one only the next date can be ticked) |
 | a row with a coloured stripe | detail of a background calendar's event, with **Hide calendar** and **Create as a task** |
 | **Add a countdown…** and Enter | a new countdown; its form has the date, birthday, known year and reminders |
+| the logo | syncs now; its tooltip shows the last sync. It gets crossed out when the last sync failed, and the reason is shown below the tabs. Otherwise a sync runs every minute |
 | the gear | the settings, see below |
 | Tab, Enter, Space, Esc | walk through everything, open, tick off, close the topmost page |
 
@@ -72,7 +73,6 @@ The gear opens them inside the widget:
 
 - **Visibility** – how far ahead tasks and background calendars show, for each tab: today and tomorrow, 7 days, 30 days or all; background calendars can be left out. It applies to this computer only.
 - **Background calendars** – see above.
-- **Sync** – syncs now and shows when it last did; otherwise every minute.
 - **More settings** – Plasma's own window: server address, token, language (the system's or any of the 34) and transparency; the shortcut is on its Keyboard Shortcuts page.
 
 ## Updates

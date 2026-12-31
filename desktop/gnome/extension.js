@@ -16,7 +16,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import * as Logic from './logic.js';
-import {accentSettings, fileIcon, hbox, readAccent} from './parts.js';
+import {Look, accentSettings, fileIcon, hbox, readAccent} from './parts.js';
 import {Store} from './store.js';
 import {View} from './widget.js';
 
@@ -43,6 +43,7 @@ class Indicator extends PanelMenu.Button {
         this._accent = accentSettings();
         readAccent(this._accent);
 
+        Look.still = () => !St.Settings.get().enable_animations;
         this.view = new View(this.store, this._settings, extension.path, () => extension.openPreferences());
         this.view.onDismissed = () => this.menu.close();
         // The menu holds the screen: closed while the system's window for a file is open

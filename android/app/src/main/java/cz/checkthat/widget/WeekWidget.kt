@@ -86,6 +86,7 @@ internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
         val firstBackground = repo.backgroundEntries()
         provideContent {
             val version by repo.version.collectAsState()
+            val logo by WidgetLogo.shown(context).collectAsState()
             var items by remember { mutableStateOf(first) }
             var background by remember { mutableStateOf(firstBackground) }
             LaunchedEffect(version) {
@@ -101,7 +102,7 @@ internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
             val visibility = visibilityFrom(prefs, WidgetKind.Week)
             val bars = weekBars(items, zone, monday, notOver(background, LocalDateTime.now(), zone).within(visibility.background, today, zone),
                 lastDay = visibility.tasks.lastDay(today))
-            GlanceTheme { WeekContent(week, bars, today, WidgetLook.from(prefs, Widgets.sharedLook(context)).colors(systemColors(context))) }
+            GlanceTheme { WeekContent(week, bars, today, WidgetLook.from(prefs, Widgets.sharedLook(context)).colors(systemColors(context)), logo) }
         }
 }
 
@@ -133,7 +134,7 @@ private val NUMBER_HEIGHT = 28.dp
 private val SIDE = 8.dp
 
 @Composable
-internal fun WeekContent(week: List<LocalDate>, bars: List<Bar>, today: LocalDate, look: WidgetColors) {
+internal fun WeekContent(week: List<LocalDate>, bars: List<Bar>, today: LocalDate, look: WidgetColors, logo: WidgetLogo = WidgetLogo.Rest) {
     val context = LocalContext.current
     val text = ColorProvider(look.text)
     val muted = ColorProvider(look.muted)
@@ -170,7 +171,7 @@ internal fun WeekContent(week: List<LocalDate>, bars: List<Bar>, today: LocalDat
                 Image(ImageProvider(R.drawable.ic_add), contentDescription = T.addItem, GlanceModifier.size(23.dp), colorFilter = ColorFilter.tint(text))
             }
             Box(GlanceModifier.size(44.dp).cornerRadius(22.dp).clickable(actionRunCallback<SyncNow>()), contentAlignment = Alignment.Center) {
-                Image(ImageProvider(R.drawable.ic_sync), contentDescription = T.sync, GlanceModifier.size(23.dp), colorFilter = ColorFilter.tint(text))
+                Image(ImageProvider(logo.icon), contentDescription = T.sync, GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(text))
             }
         }
         // Seven children only: a Glance row shows at most ten, so each day carries its own dividing line

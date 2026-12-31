@@ -162,58 +162,86 @@ Item {
             Layout.fillWidth: true
             spacing: 0
 
-            // Úkoly / Kalendář / Odpočty: the one shown in full colour, the others dimmed
-            // (in smaller letters when a narrow widget hasn't room for them, and when even that
-            // isn't enough, the ones not shown are cut with …)
-            Row {
+            // Úkoly / Kalendář / Odpočty: the one shown in full colour, the others dimmed (closer
+            // together, then in smaller letters when a narrow widget hasn't room for them; when even
+            // that isn't enough, they scroll sideways)
+            Flickable {
                 id: tabs
+                objectName: "tabs"
                 Layout.fillWidth: true
-                spacing: gap * fit
+                implicitHeight: names.implicitHeight
+                contentWidth: names.implicitWidth
+                contentHeight: height
+                interactive: contentWidth > width
+                boundsBehavior: Flickable.StopAtBounds
                 clip: true
 
-                readonly property real gap: Kirigami.Units.largeSpacing * 1.5
-                readonly property real fullWidth: tasksTab.fullWidth + calendarTab.fullWidth + countdownsTab.fullWidth + 2 * gap
-                // (a little less than the ratio: small letters are relatively wider)
-                readonly property real fit: width >= fullWidth ? 1 : Math.max(0.55, 0.95 * width / fullWidth)
-                readonly property var current: view.page === "calendar" ? calendarTab : view.page === "countdowns" ? countdownsTab : tasksTab
-                readonly property var others: [tasksTab, calendarTab, countdownsTab].filter(tab => tab !== current)
-                readonly property real room: width - 2 * spacing - current.implicitWidth
+                readonly property real fullSize: Kirigami.Theme.defaultFont.pointSize * 1.6
+                // (whole pixels: letters are never drawn narrower than they were measured)
+                readonly property var look: Logic.fitTabs(width, Math.ceil(tasksTab.fullWidth) + Math.ceil(calendarTab.fullWidth)
+                                                              + Math.ceil(countdownsTab.fullWidth) + 6,
+                                                          Kirigami.Units.largeSpacing * 1.5, Kirigami.Units.largeSpacing,
+                                                          fullSize, Kirigami.Theme.defaultFont.pointSize * 0.8)
+                readonly property Item focused: [tasksTab, calendarTab, countdownsTab].find(tab => tab.activeFocus) || null
+                readonly property Item current: view.page === "calendar" ? calendarTab : view.page === "countdowns" ? countdownsTab : tasksTab
 
-                // The shorter of the two keeps its width when it needs less than half of the room
-                function widthOf(tab) {
-                    var other = others[0] === tab ? others[1] : others[0]
-                    return Math.min(tab.implicitWidth, Math.max(room / 2, room - other.implicitWidth))
+                // The tab shown, or the one the keyboard is on, is always in view
+                function follow() {
+                    var tab = focused || current
+                    contentX = Math.max(0, Math.min(contentX, tab.x), tab.x + tab.width - width)
                 }
 
-                PageTab {
-                    id: tasksTab
-                    objectName: "tasksTab"
-                    fit: tabs.fit
-                    width: active ? implicitWidth : tabs.widthOf(tasksTab)
-                    text: Logic.t(view.lang, "title")
-                    active: view.page === "tasks"
-                    onActivated: view.showPage("tasks")
+                onFocusedChanged: follow()
+                onCurrentChanged: follow()
+                onWidthChanged: Qt.callLater(follow)
+                onContentWidthChanged: Qt.callLater(follow)
+
+                WheelHandler {
+                    enabled: tabs.interactive
+                    onWheel: event => {
+                        var by = event.angleDelta.x || event.angleDelta.y
+                        tabs.contentX = Math.max(0, Math.min(tabs.contentWidth - tabs.width, tabs.contentX - by / 3))
+                    }
                 }
 
-                PageTab {
-                    id: calendarTab
-                    objectName: "calendarTab"
-                    fit: tabs.fit
-                    width: active ? implicitWidth : tabs.widthOf(calendarTab)
-                    text: Logic.t(view.lang, "title_calendar")
-                    active: view.page === "calendar"
-                    onActivated: view.showPage("calendar")
-                }
+                Row {
+                    id: names
+                    spacing: tabs.look.gap
 
-                PageTab {
-                    id: countdownsTab
-                    objectName: "countdownsTab"
-                    fit: tabs.fit
-                    width: active ? implicitWidth : tabs.widthOf(countdownsTab)
-                    text: Logic.t(view.lang, "title_countdowns")
-                    active: view.page === "countdowns"
-                    onActivated: view.showPage("countdowns")
+                    PageTab {
+                        id: tasksTab
+                        objectName: "tasksTab"
+                        size: tabs.look.font
+                        text: Logic.t(view.lang, "title")
+                        active: view.page === "tasks"
+                        onActivated: view.showPage("tasks")
+                    }
+
+                    PageTab {
+                        id: calendarTab
+                        objectName: "calendarTab"
+                        size: tabs.look.font
+                        text: Logic.t(view.lang, "title_calendar")
+                        active: view.page === "calendar"
+                        onActivated: view.showPage("calendar")
+                    }
+
+                    PageTab {
+                        id: countdownsTab
+                        objectName: "countdownsTab"
+                        size: tabs.look.font
+                        text: Logic.t(view.lang, "title_countdowns")
+                        active: view.page === "countdowns"
+                        onActivated: view.showPage("countdowns")
+                    }
                 }
+            }
+
+            LogoButton {
+                id: logoButton
+                objectName: "logoButton"
+                store: view.store
+                lang: view.lang
             }
 
             IconPressable {
@@ -388,7 +416,8 @@ Item {
         Text {
             Layout.fillWidth: true
             visible: text !== ""
-            text: view.store.statusText
+            objectName: "statusText"
+            text: logoButton.tells ? view.store.statusText : ""
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
@@ -468,7 +497,7 @@ Item {
         id: tab
 
         property bool active
-        property real fit: 1            // 1 = the full size of the letters
+        property real size              // of the letters, in points
         readonly property real fullWidth: metrics.advanceWidth
         signal activated()
 
@@ -483,9 +512,8 @@ Item {
         text: ""
         color: active ? Kirigami.Theme.textColor : Look.fade(Kirigami.Theme.textColor, 0.38)
         font.family: Kirigami.Theme.defaultFont.family
-        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6 * fit
+        font.pointSize: size
         font.weight: Font.Bold
-        elide: Text.ElideRight
         Accessible.role: Accessible.PageTab
         Accessible.name: text
         Accessible.selected: active

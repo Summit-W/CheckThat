@@ -90,6 +90,7 @@ test("refused records: one by one, the refused one dropped, a notice only when t
     assert.equal(s.outbox.length, 0);
     assert.deepEqual(Object.keys(s.cache.items).sort(), ["a", "c"]);
     assert.deepEqual(s.notices, ["Server položku odmítl: BAD"]);
+    assert.equal(s.refused, s.notices[0]);  // (kept until the next sync, the notice goes sooner)
 
     // The batch refused (e.g. too large) but every record taken on its own: no notice
     const s2 = store((method, path, body) => method === "POST" && body.items.length > 1 ? { fail: { status: 422, text: "" } } : nothingNew(method),

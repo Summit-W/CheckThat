@@ -17,7 +17,8 @@ const ACCENTS = {
     blue: '#3584e4', teal: '#2190a4', green: '#3a944a', yellow: '#c88800', orange: '#ed5b00',
     red: '#e62d42', pink: '#d56199', purple: '#9141ac', slate: '#6f8396',
 };
-export const Look = {accent: ACCENTS.blue, overdue: '#e5484d'};
+// still(): animations are switched off in the system (set by extension.js and desklet.js)
+export const Look = {accent: ACCENTS.blue, overdue: '#e5484d', still: () => false};
 
 // Gio.Settings of org.gnome.desktop.interface when it has accent-color, else null
 export function accentSettings() {

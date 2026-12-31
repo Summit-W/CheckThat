@@ -77,6 +77,7 @@ esac
     "kstart": "#!/bin/sh\n",
 }
 
+ICON = ".local/share/icons/hicolor/scalable/apps/cz.checkthat.tasks.svg"
 
 class FakeServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
@@ -213,6 +214,7 @@ class Packaging(unittest.TestCase):
         self.assertEqual(oct((self.home / ".config/checkthat/desktop.env").stat().st_mode & 0o777), "0o600")
         units = sorted(p.name for p in (self.home / ".config/systemd/user").iterdir())
         self.assertEqual(units, ["checkthat-update.service", "checkthat-update.timer"])
+        self.assertTrue((self.home / ICON).is_file())  # Plasma's own list of widgets shows it
 
     def test_the_first_install_waits_for_the_notice_about_security(self):
         english = json.loads((DESKTOP.parent / "shared/i18n/en.json").read_text())["widget"]
@@ -307,6 +309,7 @@ class Packaging(unittest.TestCase):
         self.assertIsNone(self.installed_version())
         self.assertFalse(self.app.exists())
         self.assertFalse((self.home / ".config/checkthat").exists())
+        self.assertFalse((self.home / ICON).exists())
         self.assertIn("w.remove()", self.scripts()[-1])
 
     # ── GNOME Shell ──────────────────────────────────────────

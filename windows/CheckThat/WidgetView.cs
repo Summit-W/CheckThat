@@ -1,4 +1,5 @@
 using CheckThat.Core;
+using Windows.Foundation;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -13,7 +14,7 @@ namespace CheckThat;
 
 /// <summary>
 /// The widget's content, laid out like the Plasma widget: a bold Tasks / Calendar / Countdowns
-/// switch with the settings; the month, or the add field, the rows by group (Overdue, Today, Tomorrow, Next 7 days,
+/// switch with the logo (it syncs) and the settings; the month, or the add field, the rows by group (Overdue, Today, Tomorrow, Next 7 days,
 /// Later, No date; a click on a heading folds it), and a status line at the bottom.
 /// The rows are rebuilt from the store whenever what they show changed. A day of the month
 /// slides over it from the bottom; the settings open in place of all that.
@@ -38,7 +39,8 @@ sealed class WidgetView : Grid
     readonly Button gear;
     readonly StackPanel settings;
     readonly Button back;
-    readonly Ui.SettingRow sync;
+    readonly LogoButton logo;
+    readonly StackPanel names;
     readonly Ui.SettingRow calendarsRow;
     CalendarsView? calendars;
     readonly Ui.SettingRow visibilityRow;
@@ -71,26 +73,33 @@ sealed class WidgetView : Grid
         var heading = new Grid();
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         tabs = new()
         {
             ["tasks"] = Tab(Texts.T(lang, "title"), "tasks"),
             ["calendar"] = Tab(Texts.T(lang, "title_calendar"), "calendar"),
             ["countdowns"] = Tab(Texts.T(lang, "title_countdowns"), "countdowns")
         };
-        var names = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Padding = new Thickness(4, 0, 0, 0) };
+        names = new StackPanel { Orientation = Orientation.Horizontal, Padding = new Thickness(4, 0, 0, 0) };
         foreach (var tab in tabs.Values)
             names.Children.Add(tab);
-        // (smaller in the languages whose names would not fit)
-        heading.Children.Add(new Viewbox
+        var scrolled = new ScrollViewer
         {
-            Child = names,
-            StretchDirection = StretchDirection.DownOnly,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            MaxHeight = 32
-        });
+            Content = names,
+            VerticalScrollMode = ScrollMode.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalScrollMode = ScrollMode.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
+        };
+        scrolled.SizeChanged += (_, e) => FitTabs(e.NewSize.Width);
+        heading.Children.Add(scrolled);
+        logo = new LogoButton(store, lang);
+        logo.Told += ShowStatus;
+        SetColumn(logo, 1);
+        heading.Children.Add(logo);
         gear = Ui.IconButton(Ui.GearIcon(18), Texts.T(lang, "settings"));
         gear.Click += (_, _) => ShowSettings(true);
-        SetColumn(gear, 1);
+        SetColumn(gear, 2);
         heading.Children.Add(gear);
         main.Children.Add(heading);
 
@@ -150,6 +159,7 @@ sealed class WidgetView : Grid
 
         status = Ui.Wrapped("", 12, Ui.Tertiary);
         status.IsTextSelectionEnabled = false;
+        AutomationProperties.SetLiveSetting(status, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         SetRow(status, 3);
         main.Children.Add(status);
 
@@ -197,15 +207,6 @@ sealed class WidgetView : Grid
         calendarsRow = new Ui.SettingRow(Texts.T(lang, "background"), Ui.CalendarLinkIcon(16)) { IsEnabled = store.Configured };
         calendarsRow.Click += (_, _) => ShowCalendars(true);
         settings.Children.Add(calendarsRow);
-        sync = new Ui.SettingRow(Texts.T(lang, "sync"), Ui.Icon(Ui.GlyphRefresh), arrow: false) { IsEnabled = store.Configured };
-        sync.Click += async (_, _) =>
-        {
-            var done = store.RefreshAsync();
-            ShowSync();
-            await done;
-            ShowSync();
-        };
-        settings.Children.Add(sync);
         var moreSettings = new Ui.SettingRow(Texts.T(lang, "more_settings"), Ui.Icon(Ui.GlyphSettings))
         {
             Sub = string.Join(" · ", new[] { "server", "language", "look" }.Select(key => Texts.T(lang, key)))
@@ -251,7 +252,6 @@ sealed class WidgetView : Grid
     {
         main.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
         settings.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-        ShowSync();
         (shown ? back : gear).Focus(FocusState.Programmatic);
     }
 
@@ -292,11 +292,34 @@ sealed class WidgetView : Grid
             month.FocusDay();
     }
 
-    void ShowSync()
+    // (what is wrong shows only once the logo stands crossed out)
+    void ShowStatus()
     {
-        calendarsRow.Sub = Rules.CalendarsShown(store.Cache.Calendars, lang);
-        sync.Sub = store.SyncText;
-        sync.SubBrush = store.Error != "" && !store.Offline ? Ui.Critical : Ui.Tertiary;
+        var before = status.Visibility == Visibility.Visible ? status.Text : "";
+        status.Text = store.StatusText;
+        status.Visibility = store.StatusText != "" && logo.Tells ? Visibility.Visible : Visibility.Collapsed;
+        status.Foreground = store.Error != "" && !store.Offline && store.Notice == "" ? Ui.Critical : Ui.Tertiary;
+        // Read out by screen readers when it appears
+        if (status.Visibility == Visibility.Visible && status.Text != before)
+            Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(status)
+                .RaiseAutomationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationEvents.LiveRegionChanged);
+    }
+
+    // Smaller gaps, then smaller letters in the languages whose names would not fit; the rest scrolls
+    void FitTabs(double width)
+    {
+        const double Full = 20;
+        double all = 0;
+        foreach (var tab in tabs.Values)
+        {
+            var text = Ui.Text((string)tab.Content, Full, weight: FontWeights.SemiBold);
+            text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            all += Math.Ceiling(text.DesiredSize.Width);
+        }
+        var (gap, font) = Rules.FitTabs(width - names.Padding.Left, all, 14, 8, Full, 14);
+        names.Spacing = gap;
+        foreach (var tab in tabs.Values)
+            tab.FontSize = font;
     }
 
     Button Tab(string text, string page)
@@ -316,6 +339,7 @@ sealed class WidgetView : Grid
             widget.ShowPage(page);
             CloseDay();
             Refresh();
+            button.StartBringIntoView();
             if (page == "calendar")
                 month.FocusDay();
             else
@@ -347,13 +371,11 @@ sealed class WidgetView : Grid
         emptyText.Text = Texts.T(lang, !store.Configured ? "not_configured" : tasks ? "empty" : "countdowns_empty");
         emptyHelp.Visibility = store.Configured ? Visibility.Collapsed : Visibility.Visible;
 
-        status.Text = store.StatusText;
-        status.Visibility = store.StatusText != "" ? Visibility.Visible : Visibility.Collapsed;
-        status.Foreground = store.Error != "" && !store.Offline && store.Notice == "" ? Ui.Critical : Ui.Tertiary;
+        ShowStatus();
 
         undoText.Text = store.UndoText;
         undo.Visibility = store.UndoText != "" ? Visibility.Visible : Visibility.Collapsed;
-        ShowSync();
+        calendarsRow.Sub = Rules.CalendarsShown(store.Cache.Calendars, lang);
 
         // The rows only when what they show changed (keeps the scroll position and the hover)
         var next = Page + "|" + string.Join("\n", tasks

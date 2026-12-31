@@ -152,6 +152,7 @@ private fun StepPage(number: Int, title: String, onBack: () -> Unit, bottom: @Co
 fun SetupIntro(onStart: () -> Unit, onRunning: () -> Unit) = Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding()) {
     PageHeader(PageTop("CheckThat") { HeaderLine(T.introSubtitle) }, onSettings = null)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 20.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 20.dp), contentAlignment = Alignment.Center) { BigIcon(R.drawable.ic_logo) }
         PageText(T.introText)
         GroupTitle(T.steps)
         Group {

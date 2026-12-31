@@ -208,6 +208,54 @@ async function run() {
         await wait(500);
     }
 
+    // The logo: a click syncs, winds up, bangs and shows the tick; without a server it ends
+    // crossed out, and only then the status tells why
+    const {Look} = await import(`${indicator._extension.dir.get_uri()}/parts.js`);
+    const still = Look.still;   // (the Shell switches animations off without a graphics card)
+    Look.still = () => false;
+    const logo = view._logo;
+    seen.logoName = logo.actor.accessible_name;
+    const playLogo = async name => {
+        await click(logo.actor);
+        const phases = [];
+        let told = false;
+        for (let i = 0; i < 120 && logo._logo.run; i++) {
+            const {kind, answer} = logo._logo.run;
+            const phase = `${kind} ${answer < 0 ? 'waits' : 'answered'}`;
+            if (phases[phases.length - 1] !== phase)
+                phases.push(phase);
+            told ||= view._status.visible;
+            if (SHOTS && [30, 42, 50, 60].includes(i))
+                await shot(`13-logo-${name}-${i}`, indicator);
+            await wait(50);
+        }
+        return {phases, told, status: view._status.text, problem: logo._logo.problem, playing: logo._frames.is_playing(),
+            name: logo.actor.accessible_name};
+    };
+    seen.logoGood = await playLogo('good');
+    const url = indicator.store.serverUrl;
+    indicator.store.serverUrl = 'http://127.0.0.1:9';
+    seen.logoOffline = await playLogo('offline');
+    await shot('13-logo-offline', indicator);
+    indicator.store.serverUrl = url;
+    Look.still = () => true;
+    seen.logoStill = await playLogo('still');
+    Look.still = still;
+    // The names of the pages whole in the languages where they are the longest
+    seen.cutTabs = [];
+    for (const lang of ['de', 'el', 'fi', 'cs']) {
+        indicator._settings.set_string('language', lang);
+        await wait(500);
+        for (const tab of Object.values(view._tabs)) {
+            const text = tab.get_children()[0];
+            if (text.get_preferred_width(-1)[1] > text.width + 1)
+                seen.cutTabs.push(`${lang} ${tab.label}`);
+        }
+        if (logo.actor.width < 30 || view._gear.width < 30)
+            seen.cutTabs.push(`${lang} logo or settings`);
+        await shot(`14-tabs-${lang}`, indicator);
+    }
+
     await click(view._gear);
     await wait(500);
     seen.settings = within(view._sub).filter(a => a.has_style_class_name?.('checkthat-small')).map(a => a.text);

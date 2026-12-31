@@ -170,7 +170,7 @@ object Notifications {
             PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_check)
+            .setSmallIcon(R.drawable.ic_logo)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(notes.takeIf { it.isNotBlank() }?.let {

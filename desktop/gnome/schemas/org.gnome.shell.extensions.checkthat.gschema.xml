@@ -12,14 +12,9 @@
       <description>Created on the server: checkthat token create &lt;device&gt;</description>
     </key>
     <key name="language" type="s">
-      <choices>
-        <choice value=''/>
-        <choice value='cs'/>
-        <choice value='en'/>
-      </choices>
       <default>''</default>
       <summary>Language</summary>
-      <description>cs, en, or empty for the system language</description>
+      <description>The code of a language the widget has (cs, en, de…), or empty for the system language</description>
     </key>
     <key name="show-background" type="b">
       <default>true</default>

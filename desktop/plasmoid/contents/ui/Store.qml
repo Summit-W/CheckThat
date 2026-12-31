@@ -33,6 +33,9 @@ Item {
     property var events: ({})       // calendar id → {events_rev, events}
     property bool busy: false
     property bool again: false
+    property int finished: 0        // how many syncs have ended, well or not
+    property string refused: ""     // what the server refused in the last one
+    readonly property bool problem: offline || error !== "" || refused !== ""
     property bool offline: false
     property string error: ""
     property string notice: ""
@@ -44,11 +47,11 @@ Item {
     // The panel badge: overdue and today's tasks, and today's countdowns
     readonly property int dueCount: counts.overdue + counts.today + countdownsToday
     readonly property string summary: Logic.summary(counts, lang)
-    readonly property string statusText: notice !== "" ? notice
+    readonly property string statusText: notice !== "" ? notice : refused !== "" ? refused
         : offline ? Logic.t(lang, "offline") + (waitingCount ? " · " + Logic.t(lang, "waiting", { n: waitingCount }) : "")
         : error
-    // Under 'Synchronizovat' in the settings
-    readonly property string syncText: Logic.syncText({ configured: configured, busy: busy, offline: offline, error: error,
+    // The state of the sync, beside 'Synchronizovat' on the logo
+    readonly property string syncText: refused !== "" && !busy ? refused : Logic.syncText({ configured: configured, busy: busy, offline: offline, error: error,
                                                         waiting: waitingCount, lastSync: lastSync }, new Date(), lang)
     readonly property int waitingCount: outbox.length + countdownOutbox.length
     property alias model: rows
@@ -119,6 +122,7 @@ Item {
         collapsed = load("collapsed", {})
         offline = false
         error = ""
+        refused = ""
         lastSync = null
         undo = null
         shownSignature = ""
@@ -385,6 +389,7 @@ Item {
             return
         }
         busy = true
+        refused = ""
         Logic.syncWith(store)
     }
 
@@ -409,12 +414,15 @@ Item {
             offline = false
             error = Logic.t(lang, "error", { error: problem.status + (problem.text ? " " + problem.text : "") })
         }
-        busy = false
         rebuild()
-        if (again) {
+        if (again && serverUrl !== "" && token !== "") {
             again = false
-            refresh()
+            Logic.syncWith(store)
+            return
         }
+        again = false
+        finished++
+        busy = false
     }
 
     // ── background calendars ─────────────────────────────────
