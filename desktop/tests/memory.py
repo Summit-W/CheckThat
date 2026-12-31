@@ -132,7 +132,7 @@ def main():
     args.add_argument("desktop", choices=["plasma", "gnome", "cinnamon"])
     args.add_argument("--runs", type=int, default=7)
     args.add_argument("checkouts", nargs="*", type=Path, default=[HERE])
-    args = args.parse_args()
+    args = args.parse_intermixed_args()  # (options may stand before the checkouts)
     server = Server()
     server.setUp()
     try:
