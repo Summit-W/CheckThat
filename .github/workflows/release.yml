@@ -75,7 +75,7 @@ jobs:
             echo "::error::The pictures in docs/images were made for version $pictures, not $version. $again"
             exit 1
           fi
-          if ! changed="$(git diff --name-only "$commit" HEAD -- android/app/src/main desktop/plasmoid desktop/gnome desktop/cinnamon windows/CheckThat shared/i18n/en.json shared/showcase.json)"; then
+          if ! changed="$(git diff --name-only "$commit" HEAD -- android/app/src/main desktop/plasmoid desktop/gnome desktop/cinnamon windows/CheckThat shared/i18n/en.json shared/showcase.json ':(exclude)*.md')"; then
             echo "::error::The commit $commit the pictures were made from is not in this repository. $again"
             exit 1
           fi
