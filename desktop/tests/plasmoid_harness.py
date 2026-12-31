@@ -16,7 +16,7 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Fusion")
 
 from PySide6.QtCore import QMetaObject, QObject, Qt, QUrl, Q_ARG, Q_RETURN_ARG  # noqa: E402
-from PySide6.QtGui import QColor, QGuiApplication, QPalette  # noqa: E402
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPalette  # noqa: E402
 from PySide6.QtQml import QJSValue, QQmlComponent, QQmlEngine, QQmlPropertyMap  # noqa: E402
 from PySide6.QtQuick import QQuickWindow  # noqa: E402
 from shiboken6 import Shiboken  # noqa: E402
@@ -43,11 +43,11 @@ Window {
 """
 
 
-def palette(dark):
-    colors = (dict(window="#202326", text="#fcfcfc", base="#141618", button="#292c30", highlight="#3daee9",
+def palette(dark, highlight="#3daee9"):
+    colors = (dict(window="#202326", text="#fcfcfc", base="#141618", button="#292c30", highlight=highlight,
                    link="#1d99f3", placeholder="#a1a9b1")
               if dark else
-              dict(window="#eff0f1", text="#232629", base="#ffffff", button="#fcfcfc", highlight="#3daee9",
+              dict(window="#eff0f1", text="#232629", base="#ffffff", button="#fcfcfc", highlight=highlight,
                    link="#2980b9", placeholder="#707d8a"))
     pal = QPalette()
     roles = QPalette.ColorRole
@@ -69,9 +69,11 @@ class Plasmoid:
     """The widget in an off-screen window, with its settings and warnings at hand"""
 
     def __init__(self, server_url="", token="", language="cs", dark=True, compact=False, storage=None, view="tasks", shortcut_given=False,
-                 size=(380, 660), show_background=True, still=False):
+                 size=(380, 660), show_background=True, still=False, highlight="#3daee9"):
         self.app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
-        self.app.setPalette(palette(dark))
+        self.app.setPalette(palette(dark, highlight))
+        QIcon.setThemeSearchPaths(["/usr/share/icons", *QIcon.themeSearchPaths()])
+        QIcon.setThemeName("breeze-dark" if dark else "breeze")
         self.warnings = []
         self.engine = QQmlEngine()
         self.engine.addImportPath(str(HERE / "qml-stubs"))
@@ -88,6 +90,7 @@ class Plasmoid:
         context.setContextProperty("testDark", dark)
         context.setContextProperty("testCompact", compact)
         context.setContextProperty("testStill", still)
+        context.setContextProperty("testHighlight", QColor(highlight))
         context.setContextProperty("WIDTH", size[0])
         context.setContextProperty("HEIGHT", size[1])
         context.setContextProperty("MAIN", QUrl.fromLocalFile(str(MAIN_QML)))

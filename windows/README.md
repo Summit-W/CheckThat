@@ -1,6 +1,6 @@
 # CheckThat · Windows widget
 
-A widget for Windows 11 and 10 that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../desktop/README.md), [GNOME](../desktop/gnome/README.md) and [Cinnamon](../desktop/cinnamon/README.md).
+A lightweight native widget for Windows 10 (1809) or newer that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../desktop/README.md), [GNOME](../desktop/gnome/README.md) and [Cinnamon](../desktop/cinnamon/README.md).
 
 Three tabs show what the app shows:
 

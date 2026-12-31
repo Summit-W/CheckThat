@@ -100,6 +100,8 @@ Every text a user sees is formal, neutral and precise, in every language. This i
 ## Pull requests
 
 - Branch from `main`, keep a pull request to one topic.
+- Write the title in English and name the change in it: the release notes are generated from the titles.
+- A change of a feature or a requirement described in `README.md` updates its text in the same pull request. Its pictures are left to the release.
 - Add or update tests for what you change.
 - Keep the existing style: plain code, short comments that say *why*.
 - Never commit personal data, tokens or keys.
@@ -107,12 +109,16 @@ Every text a user sees is formal, neutral and precise, in every language. This i
 
 ## Releases (maintainer)
 
-One version covers the whole project. First, in a pull request, raise the app's version in `android/version.properties` (`versionName=X.Y.Z`, `versionCode` = X·10000 + Y·100 + Z) and add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (what's new, shown by F-Droid). **Actions → Prepare release → Run workflow** with the version (and optionally the notes, items separated by `;`) does both on a branch `verze-X.Y.Z` and opens its pull request, or leaves a link to open it if Actions may not open pull requests in the repository settings. The release workflow stops if the tag and the file differ, or if CI fails on that commit (it waits for CI still running). Then on GitHub: **Releases → Draft a new release → tag `vX.Y.Z` on `main` → Generate release notes → Publish**. The release workflow then builds and attaches everything:
+One version covers the whole project. First, in a pull request, raise the app's version in `android/version.properties` (`versionName=X.Y.Z`, `versionCode` = X·10000 + Y·100 + Z) and add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (what's new, shown by F-Droid). **Actions → Prepare release → Run workflow** with the version (and optionally the notes, items separated by `;`) does both on a branch `verze-X.Y.Z` and opens its pull request, or leaves a link to open it if Actions may not open pull requests in the repository settings.
+
+It also renews the pictures of the main page and F-Droid: it takes the screenshots (`showcase-*`) of the passed CI run on the last commit in `main`, composes them with `docs/images/render.mjs`, checks `README.md` against the sources with `docs/images/check-readme.mjs` and records the version and the commit in `docs/images/made-from.json`. The pull request lists the changed pictures and what is left to a person. If a screenshot is missing or the text does not match, the workflow stops and says why. When a widget or the app changes after that, run it again with the same version (delete the branch `verze-X.Y.Z` first). The option *Trial* does everything on the chosen branch without a pull request and attaches the result to the run.
+
+The release workflow stops if the tag, the file and the pictures differ, if the app or a widget changed since the pictures were made, or if CI fails on that commit (it waits for CI still running). Then on GitHub: **Releases → Draft a new release → tag `vX.Y.Z` on `main` → Generate release notes → Publish**. The release workflow then builds and attaches everything:
 
 - the server image `ghcr.io/summit-w/checkthat-server:<version>` and `:latest` (amd64 and arm64), carrying the desktop widget,
 - `docker-compose.yml`,
 - `checkthat-windows.zip`, the Windows widget (the server fetches it from the release),
-- the signed `checkthat-<version>.apk` for Obtainium; F-Droid builds the same tag, checks that its build matches this APK and then publishes it (reproducible build, CI job "Android reproducible build").
+- the signed `checkthat-<version>.apk` (phones, also through Obtainium); F-Droid builds the same tag, checks that its build matches this APK and then publishes it (reproducible build, CI job "Android reproducible build").
 
 ### Android signing key
 

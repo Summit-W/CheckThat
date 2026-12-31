@@ -5,7 +5,8 @@
 #
 #   run.sh <unpacked checkthat-desktop folder> <scratch folder>
 #
-# Needs CHECKTHAT_URL and CHECKTHAT_TOKEN; CHECKTHAT_SHOTS for screenshots.
+# Needs CHECKTHAT_URL and CHECKTHAT_TOKEN; CHECKTHAT_SHOTS for screenshots; CHECKTHAT_SHOWCASE
+# for the picture of the README instead of the tests (showcase.py), CHECKTHAT_SCREEN its screen.
 set -eu
 pkg="$1"
 scratch="$2"
@@ -28,7 +29,7 @@ exec dbus-run-session -- sh -c '
     "$0/checkthat-setup" --place >&2
     cp -r "$1/probe@checkthat-tests" "$XDG_DATA_HOME/gnome-shell/extensions/"
     gsettings set org.gnome.shell enabled-extensions "[\"checkthat@summit-w\", \"probe@checkthat-tests\"]"
-    gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800 > "$2/shell.log" 2>&1 &
+    gnome-shell --headless --wayland --no-x11 --virtual-monitor "${CHECKTHAT_SCREEN:-1280x800}" > "$2/shell.log" 2>&1 &
     shell=$!
     for _ in $(seq 1 120); do
         grep -q "PROBE DONE" "$2/shell.log" && break

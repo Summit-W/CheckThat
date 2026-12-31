@@ -67,6 +67,22 @@ jobs:
             echo "::error::android/version.properties says versionName=$name, versionCode=$code, but the tag needs versionName=$version, versionCode=$((major * 10000 + minor * 100 + patch)). Raise it in a pull request, merge it, then delete the release and the tag and publish it again."
             exit 1
           fi
+          # The pictures of the README and F-Droid: drawn for this version, and nothing visible changed since
+          again="Run Actions → Prepare release with version $version, merge its pull request, then delete the release and the tag and publish it again."
+          pictures="$(jq -r .version docs/images/made-from.json)"
+          commit="$(jq -r .commit docs/images/made-from.json)"
+          if [ "$pictures" != "$version" ]; then
+            echo "::error::The pictures in docs/images were made for version $pictures, not $version. $again"
+            exit 1
+          fi
+          if ! changed="$(git diff --name-only "$commit" HEAD -- android/app/src/main desktop/plasmoid desktop/gnome desktop/cinnamon windows/CheckThat shared/i18n/en.json shared/showcase.json ':(exclude)*.md')"; then
+            echo "::error::The commit $commit the pictures were made from is not in this repository. $again"
+            exit 1
+          fi
+          if [ -n "$changed" ]; then
+            echo "::error::The app or a widget changed after the pictures were made ($(printf '%s\n' "$changed" | head -n 5 | paste -sd ' ')). $again"
+            exit 1
+          fi
           if [ ! -s "fastlane/metadata/android/en-US/changelogs/$code.txt" ]; then
             echo "::warning::fastlane/metadata/android/en-US/changelogs/$code.txt is missing – F-Droid shows no notes for this version."
           fi

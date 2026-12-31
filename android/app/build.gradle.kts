@@ -80,6 +80,8 @@ android {
             test.environment("CI", System.getenv("CI") ?: "")
             // The answers logic.js gives, which the Kotlin rules must give too (SharedCasesTest)
             test.systemProperty("checkthat.sharedCases", rootProject.file("../shared/logic-cases.json").absolutePath)
+            // The made-up data of the pictures in the README (ShowcaseTest)
+            test.systemProperty("checkthat.showcase", rootProject.file("../shared/showcase.json").absolutePath)
             // Where Maven Central can't be reached, a folder with the android-all jars Robolectric needs
             val depsDir = System.getenv("ROBOLECTRIC_DEPS_DIR")
             if (depsDir != null) {

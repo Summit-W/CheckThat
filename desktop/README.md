@@ -1,6 +1,6 @@
 # CheckThat · KDE Plasma widget
 
-A widget for Plasma 6 (a plasmoid) that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [GNOME](gnome/README.md), [Cinnamon](cinnamon/README.md) and [Windows](../windows/README.md).
+A lightweight native widget (plasmoid) for Plasma 6 or newer that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [GNOME](gnome/README.md), [Cinnamon](cinnamon/README.md) and [Windows](../windows/README.md).
 
 Three tabs show what the app shows:
 

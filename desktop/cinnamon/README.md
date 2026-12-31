@@ -1,6 +1,6 @@
 # CheckThat · Cinnamon desklet
 
-A desklet for Cinnamon 6 and newer (Linux Mint 21.3, 22 and later) that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../README.md), [GNOME](../gnome/README.md) and [Windows](../../windows/README.md).
+A lightweight native desklet for Cinnamon 6 or newer (Linux Mint 21.3 or newer) that shows your tasks, calendar and countdowns from a CheckThat server. The same widget exists for [KDE Plasma](../README.md), [GNOME](../gnome/README.md) and [Windows](../../windows/README.md).
 
 Three tabs show what the app shows:
 

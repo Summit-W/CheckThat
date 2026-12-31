@@ -14,7 +14,10 @@ Item {
 
     IconImage {
         anchors.fill: parent
-        name: typeof icon.source === "string" ? icon.source : ""
+        // (a name of the icon theme, or a file)
+        readonly property string wanted: String(icon.source || "")
+        name: wanted.indexOf("/") < 0 ? wanted : ""
+        source: wanted.indexOf("/") < 0 ? "" : wanted
         color: icon.isMask ? icon.color : "transparent"
         sourceSize: Qt.size(icon.width, icon.height)
     }

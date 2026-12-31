@@ -1,17 +1,17 @@
-CheckThat is a small to-do list and calendar for one person. Your tasks, events and birthday countdowns live on a server you run yourself (one small Docker container) and sync to the app. No account, no cloud, no subscription.
+CheckThat keeps tasks, events and birthday countdowns on a server you operate and synchronizes them with the phone and the desktop. It is lightweight and designed with respect for hardware and privacy: a native app without WebView, no account, no advertising and no telemetry.
 
-<b>Requires your own CheckThat server.</b> Setting it up takes one Docker Compose file: https://github.com/Summit-W/CheckThat
+<b>Requires your own CheckThat server.</b> It runs as one small Docker container: https://github.com/Summit-W/CheckThat
 
 <ul>
 <li><b>Agenda</b> grouped by day, with overdue items at the top</li>
 <li><b>Calendar</b> that scrolls week by week</li>
 <li><b>Tasks and events</b>: all-day, timed or spanning several days, with notes, repeats and reminders</li>
-<li><b>Quick add</b>: type "Dentist tomorrow 9:00" and the date and time are picked up from the text</li>
+<li><b>Text recognition</b>: "Dentist tomorrow 9:00" becomes a task with the date and time filled in</li>
 <li><b>Countdowns</b> for birthdays (with the age) and other yearly dates</li>
-<li><b>Background calendars</b>: other .ics calendars (a timetable, shifts, holidays) beside your items, read-only</li>
+<li><b>Background calendars</b>: other .ics calendars (a timetable, shifts, holidays) shown read-only in their own colour</li>
 <li><b>Three home-screen widgets</b>: Agenda, Countdowns and Week</li>
-<li><b>Works offline</b>: reminders ring without a connection and changes sync when the server is reachable</li>
+<li><b>Offline use</b>: reminders ring without a connection and changes are synchronized when the server is available</li>
 <li>Material You colours, 34 European languages</li>
 </ul>
 
-The same list is also on the desktop: widgets for KDE Plasma, GNOME, Cinnamon and Windows, installed from your server.
+Native desktop widgets for KDE Plasma, GNOME, Cinnamon and Windows are installed from your own server.

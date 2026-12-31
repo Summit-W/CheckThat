@@ -484,9 +484,43 @@ async function motion(view, store) {
     return seen;
 }
 
+// The picture for the README (showcase.py): the menu alone, twice the size
+async function showcase({width, height}) {
+    const desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    desktop.set_string('color-scheme', 'prefer-dark');
+    if (desktop.settings_schema.has_key('accent-color'))
+        desktop.set_string('accent-color', 'orange');
+    let indicator = null;
+    for (let i = 0; i < 60 && !indicator?.store.lastSync; i++) {
+        await wait(500);
+        indicator = Main.panel.statusArea['checkthat@summit-w'] ?? null;
+    }
+    // What a display with 200 % sets: letters by the first, everything else by the second
+    desktop.set_double('text-scaling-factor', 2);
+    St.ThemeContext.get_for_stage(global.stage).scale_factor = 2;
+    indicator._settings.set_string('language', 'en');
+    await wait(1000);
+    indicator.menu.open();
+    await wait(1000);
+    indicator.view.actor.style = `width: ${width - 14}px; min-height: ${height - 14}px;`;
+    await wait(1500);
+    const box = indicator.menu.box;
+    const [x, y] = box.get_transformed_position().map(Math.round);
+    const [w, h] = box.get_transformed_size().map(Math.round);
+    const stream = Gio.File.new_for_path(`${SHOTS}/gnome.png`).replace(null, false, Gio.FileCreateFlags.NONE, null);
+    const shooter = new Shell.Screenshot();
+    await new Promise(resolve => shooter.screenshot_area(x, y, w, h, stream, () => resolve()));
+    stream.close(null);
+    const about = {radius: box.get_theme_node().get_border_radius(St.Corner.TOPLEFT), size: [w, h],
+        list: [indicator.view._list.height, indicator.view._tasks.list.scroll.height]};
+    GLib.file_set_contents(`${SHOTS}/gnome.json`, JSON.stringify(about));
+    console.log(`PROBE RESULT ${JSON.stringify(about)}`);
+}
+
 export default class Probe extends Extension {
     enable() {
-        run().catch(e => console.log(`PROBE ERROR ${e}\n${e.stack}`)).finally(() => console.log('PROBE DONE'));
+        const wanted = GLib.getenv('CHECKTHAT_SHOWCASE');
+        (wanted ? showcase(JSON.parse(wanted)) : run()).catch(e => console.log(`PROBE ERROR ${e}\n${e.stack}`)).finally(() => console.log('PROBE DONE'));
     }
 
     disable() {}
