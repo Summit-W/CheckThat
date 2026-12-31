@@ -8,7 +8,7 @@ Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, k
 
 ## Další etapy
 
-Každá etapa = jedna větev a jeden PR. Nejdřív AJ, potom AK (hlavní stránka popisuje stav po AJ). Písmeno AI je vynechané, pletlo by se.
+Každá etapa = jedna větev a jeden PR. Pořadí AJ, AK, AL: hlavní stránka popisuje stav po AJ a její snímky mají mít nové logo z AK. Písmeno AI je vynechané, pletlo by se.
 
 ### AJ · Obecný název zařízení a zrušení CHECKTHAT_PUBLIC_URL
 
@@ -32,13 +32,39 @@ Cíl: žádný příkaz nepředepisuje konkrétní název zařízení a server n
 
 Ověřit: testy serveru (výstup `token create`), snímky kroku 3 v `cs,en,de,fi,el`, vykreslení kurzívy v náhledu PR na GitHubu.
 
-### AK · Hlavní stránka repa
+### AK · Logo v aplikaci a widgetech, nová animace synchronizace
+
+Cíl: jeden znak, který je vidět v aplikaci i ve všech widgetech a zároveň slouží jako tlačítko synchronizace. Schválený návrh, jde spustit klepnutím: [design/logo/logo-a-synchronizace.html](design/logo/logo-a-synchronizace.html). Předloha tvaru: [design/logo/logo.svg](design/logo/logo.svg).
+
+**Znak**: plný kotouč, ze kterého jsou vyříznuté hodinové ručičky ve tvaru L. Delší ručička prořezává okraj, takže kotouč je zároveň písmeno C. V síti 24 × 24: kruh se středem 12;12 a poloměrem 8,6, výřez `M11.6 7.9V12.3H23`, tloušťka 3, oblé konce. Výřez je opravdu průhledný, ne přebarvený, aby fungoval na každém pozadí.
+
+1. **Animace** (stejná všude, čísla jsou konstanty v návrhu):
+   - **Klepnutí**: dlouhá ručička se zkrátí, kotouč se uzavře a obě ručičky se začnou točit ve směru hodin, **každá jinou rychlostí a pořád rychleji**. Zrychlování má strop (asi 2,8 a 1,8 otáčky za sekundu), aby obraz neblikal.
+   - Točí se nejméně 1,7 s a dokud server neodpoví (dnešní `TURN` 1 s by nestačil, zrychlení by nebylo vidět).
+   - **Úspěch**: ručičky plynule doběhnou do fajfky, tedy do loga pootočeného o 45° proti směru hodin, chvíli počkají a pootočí se zpět do loga. Fajfka zůstává **celá uvnitř plného kotouče**. Nesmí vzniknout otevřený kruh s fajfkou, která z něj vyčnívá, to je logo TickTicku.
+   - **Chyba nebo bez spojení**: ručičky doběhnou do loga, kotouč zešedne a přeškrtne se. Počet čekajících změn, vykřičník a text pod nadpisem zůstávají jako dnes.
+   - Pravidla, kdy se tlačítko hýbe, se nemění: tichá synchronizace do 1 s se neukáže, další klepnutí během animace se ignoruje. S animacemi vypnutými v systému se jen vystřídají stavy logo, fajfka, logo.
+   - Výpočet polohy ručiček v čase napsat jednou v `logic.js` a shodně v Kotlinu a C#, společné případy do `shared/logic-cases.json`. Nahradit `SyncPose` v `SyncTile.kt`, stavový automat nechat. Smazat kreslení šipek a kruhu s fajfkou.
+   - Překreslovat jen po dobu pohybu. V klidu nesmí widget brát procesor ani držet časovač; ověřit měřením.
+2. **Aplikace**: logo v kulaté dlaždici v záhlaví Agendy místo šipek, v barvě `primary`. Dál na úvodní obrazovce průvodce, v prázdném seznamu (tlumeně) a jako malá ikona oznámení. „Telefon je připojen“ zůstává s fajfkou.
+3. **Widgety na počítači** (Plasma, GNOME, Cinnamon, Windows): logo jako tlačítko vlevo od ozubeného kola, v barvě zvýraznění daného prostředí, popisek i text pro čtečky „Synchronizovat“, ovladatelné klávesnicí. Řádek „Synchronizovat“ v Nastavení widgetu zůstává kvůli času poslední synchronizace a důvodu chyby.
+   - V záhlaví je málo místa. Názvy záložek se nesmí uříznout ani v `de`, `el`, `fi` v nejmenší velikosti widgetu: nejdřív zmenšit mezery, potom písmo záložek; když ani to nestačí, skrýt logo, nikdy ne ozubené kolo.
+   - Ikona v panelu GNOME a Plasmy, ikona widgetu v seznamu widgetů (Plasma dnes používá systémovou `view-calendar-tasks`) a `CheckThat.ico` pro Windows.
+4. **Widgety na telefonu**: logo jako tlačítko vpravo nahoře ve widgetu Agenda, v řádku prvního nadpisu, aby seznam nepřišel o místo; dotyková plocha aspoň 48 dp. Do Týdne a Odpočtů jen pokud nic nezmenší ani nepřekryje, jinak vynechat.
+   - Widgety na ploše neumí libovolnou animaci, kreslí je launcher. Vyzkoušet na skutečném telefonu `ProgressBar` s vlastní animovanou kresbou (`AnimatedVectorDrawable`) přes `AndroidRemoteViews`. Když v One UI nefunguje spolehlivě, stačí vystřídat stavy logo, točení (statický snímek), fajfka, logo. Výsledek uvést v PR.
+5. **Ikona aplikace**: adaptivní, barvy dál podle tapety, k ní vrstva `monochrome` pro tematické ikony. Znak se musí vejít do bezpečné zóny. Ikona pro F-Droid (`fastlane/…/icon.png`) v barvách projektu: plocha `#0f4a3c`, znak `#ff8250`.
+6. **Políčka úkolů se nemění**, zůstávají podle prostředí.
+7. **Úklid a dokumentace**: smazat osiřelé ikony, přepsat rozhodnutí o variantě E v `rozhodnuti.md`, `architektura.md` a návody widgetů (tlačítko v tabulce Controls). `design/android/synchronizace.html` označit jako nahrazený.
+
+Ověřit: snímky všech fází v aplikaci i ve čtyřech widgetech, světlý i tmavý motiv, čitelnost v 16 px, `de,el,fi` v nejmenší velikosti, animace vypnuté v systému, odpověď serveru hned, za 3 s a žádná. Plynulost posoudit na skutečném zařízení.
+
+### AL · Hlavní stránka repa
 
 Cíl: stránka na úrovni nejlepších repozitářů. Sdělení: **lehký software s respektem k hardwaru a soukromí**, bez WebView. Schválený vzhled: [design/repo/hlavni-stranka.html](design/repo/hlavni-stranka.html), přesný text: [design/repo/README-navrh.md](design/repo/README-navrh.md), obrázek pro sdílení: [design/repo/nahled-odkazu.html](design/repo/nahled-odkazu.html). Návrhy ukazují dnešní snímky, ve výsledku budou nové podle bodu 2.
 
 **Barvy projektu** (rozhodnuto): lahvová zelená `#0f4a3c` jako plocha a oranžová `#ff8250` jako doplněk, na zelené bílý text; na oranžové ploše jen tmavý text, bílý na ní není čitelný. Používají se jen navenek: README, obrázky, odznaky, ikona v obchodě. Aplikace a widgety dál berou barvy z tapety a ze systému.
 
-**Logo není schválené.** Kotouč s vyříznutými ručičkami v návrzích je pracovní. Před začátkem etapy se zeptat uživatele, jestli platí; když ne, použít tvar dnešní ikony v barvách projektu. Ikona v zařízeních se v této etapě nemění.
+**Logo** je hotové z etapy AK ([design/logo/logo.svg](design/logo/logo.svg)), na obrázcích oranžové na zelené.
 
 1. **README.md** přepsat podle schváleného textu. První osoba v Acknowledgements je záměr autora, neměnit. Všechny odkazy a kotvy musí fungovat. Každé tvrzení ověřit proti kódu, co neplatí, opravit a uvést v PR. Ukázku `docker-compose.yml` spustit přesně tak, jak je na stránce; nesmí odporovat souboru `deploy/docker-compose.yml`.
 2. **Snímky jednotné**: všechny **tmavé**, anglicky, se stejnými vymyšlenými úkoly, stejným pořadím skupin a stejným datem, ve stejném poměru stran a dvojnásobném rozlišení, bez okolí widgetu (panel GNOME, tapeta, černé okraje) a s průhlednými rohy.
