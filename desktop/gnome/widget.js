@@ -12,9 +12,12 @@ import {calendarPage, calendarsPage, pickCalendarFile} from './calendars.js';
 import * as Logic from './logic.js';
 import {LogoButton} from './logo.js';
 import {countdownPage, dayPage, eventPage, repeatPage, settingsPage, taskPage, visibilityPage} from './pages.js';
-import {DIM_OPACITY, Look, ScrollView, button, fileIcon, hbox, icon, iconButton, label, rowButton, spacer, vbox} from './parts.js';
+import {
+    DIM_OPACITY, Look, Motion, RowList, ScrollView, button, ease, fileIcon, foldArrow, hbox, icon, iconButton, label, rowButton, slide, spacer,
+    turnArrow, vbox,
+} from './parts.js';
 
-const SLIDE = 180;  // ms
+const PAGES = ['tasks', 'calendar', 'countdowns'];  // from the left
 // The settings of how far ahead each tab shows
 const RANGE_KEYS = {tasks: 'task-range', background: 'background-range', calendar: 'calendar-range'};
 
@@ -38,26 +41,26 @@ export class View {
         this._dayText = '';  // what is typed in its field
 
         this._buildHeader();
+        // The three pages lie over each other; two are seen only while they slide
+        this._area = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true, clip_to_allocation: true});
+        this._main.add_child(this._area);
         this._buildAdd();
-        this._list = vbox({style_class: 'checkthat-list-box', x_expand: true});
-        this._scroll = new ScrollView({
-            style_class: 'checkthat-list', x_expand: true, y_expand: true,
-            hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
-        });
-        this._scroll.hold(this._list);
-        // Over the end of the list for a few seconds: 'Dokončeno: Nákup   Vrátit zpět'
-        const listArea = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-        listArea.add_child(this._scroll);
-        this._undo = this._undoBar();
-        listArea.add_child(this._undo);
-        this._main.add_child(listArea);
-        this._listArea = listArea;
+        this._tasks = this._listPage(this._taskAdd.box, this._hint);
+        this._countdowns = this._listPage(this._countdownAdd.box);
+        this._list = this._tasks.list.actor;
         this._month = new MonthView(monday => store.weekBars(monday), day => this._openDay(day),
             iconButton('', '', () => this._openCalendars(() => {
                 this.back();
                 this._month.focus();
             }), {child: this._calendarsIcon()}));
-        this._main.add_child(this._month.actor);
+        this._pages = {tasks: this._tasks.actor, calendar: this._month.actor, countdowns: this._countdowns.actor};
+        for (const page of Object.values(this._pages)) {
+            page.hide();
+            this._area.add_child(page);
+        }
+        // Over the end of the list for a few seconds: 'Dokončeno: Nákup   Vrátit zpět'
+        this._undo = this._undoBar();
+        this._area.add_child(this._undo);
         this._status = label('', {style_class: 'checkthat-status', visible: false});
         this._status.clutter_text.line_wrap = true;
         this._status.clutter_text.ellipsize = 0;
@@ -76,13 +79,52 @@ export class View {
         return ['calendar', 'countdowns'].includes(view) ? view : 'tasks';
     }
 
+    // An add field with the list under it
+    _listPage(...above) {
+        const actor = vbox({style_class: 'checkthat-main', x_expand: true, y_expand: true});
+        above.forEach(part => actor.add_child(part));
+        const scroll = new ScrollView({
+            style_class: 'checkthat-list', x_expand: true, y_expand: true,
+            hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
+        });
+        const list = new RowList('checkthat-list-box', scroll);
+        scroll.hold(list.actor);
+        actor.add_child(scroll);
+        return {actor, list};
+    }
+
+    // The page of the chosen tab comes from the side where its tab is; the list left behind is
+    // emptied, so only one costs memory
+    _showPage(name) {
+        const last = this._shownPage;
+        if (last === name)
+            return;
+        this._shownPage = name;
+        if (!last) {
+            this._pages[name].show();
+            return;
+        }
+        const leave = page => {
+            this._pages[page].hide();
+            this._pages[page].translation_x = 0;
+            (page === 'tasks' ? this._tasks : page === 'countdowns' ? this._countdowns : null)?.list.clear();
+        };
+        for (const other of PAGES) {
+            if (other !== name && other !== last && this._pages[other].visible) {
+                this._pages[other].remove_all_transitions();
+                leave(other);
+            }
+        }
+        slide(this._area, this._pages[last], this._pages[name], Math.sign(PAGES.indexOf(name) - PAGES.indexOf(last)), () => leave(last));
+    }
+
     // ── the heading: Úkoly / Kalendář / Odpočty, the logo and the settings ──────────────────────
 
     _buildHeader() {
         const head = hbox({style_class: 'checkthat-head', x_expand: true});
         const pages = hbox({style_class: 'checkthat-switch', x_expand: true});
         this._tabs = {};
-        for (const name of ['tasks', 'calendar', 'countdowns']) {
+        for (const name of PAGES) {
             const tab = new St.Button({style_class: 'checkthat-tab', x_expand: true, can_focus: true, toggle_mode: false});
             tab.connect('clicked', () => this.settings.set_string('view', name));
             pages.add_child(tab);
@@ -157,8 +199,22 @@ export class View {
         for (const bar of [this._undo, this._subUndo]) {
             if (!bar)
                 continue;
-            bar.visible = !!undo;
-            bar.checkthatText.text = undo ? undo.text : '';
+            // (the month has no room for it; a day of it has its own)
+            const shown = !!undo && (bar !== this._undo || this._shownPage !== 'calendar');
+            if (shown !== bar.checkthatShown) {
+                bar.checkthatShown = shown;
+                if (shown && !bar.visible) {
+                    bar.opacity = 0;
+                    bar.translation_y = 20;
+                    bar.show();
+                }
+                bar.checkthatButton.reactive = shown;
+                ease(bar, {opacity: shown ? 255 : 0, translation_y: shown ? 0 : 20}, shown ? Motion.appear : Motion.vanish,
+                    () => bar.visible = shown);
+            }
+            if (!undo)
+                continue;
+            bar.checkthatText.text = undo.text;
             bar.checkthatButton.label = Logic.t(this.lang, 'undo');
             bar.checkthatButton.style = `color: ${Look.accent};`;
         }
@@ -172,15 +228,12 @@ export class View {
         this._taskAdd = this._addField('add_placeholder', () => this._submitTask(),
             () => this._openTyped());
         this._recognized = this._taskAdd.recognized;
-        this._main.add_child(this._taskAdd.box);
         this._hint = label('', {style_class: 'checkthat-hint checkthat-dim checkthat-small', visible: false});
-        this._main.add_child(this._hint);
         this._taskAdd.entry.clutter_text.connect('text-changed', () => this._typed());
 
         // Countdowns: the name, then the page with the date (Enter or the calendar)
         this._countdownAdd = this._addField('add_countdown_placeholder', () => this._openCountdown('', this._countdownAdd.entry.get_text()),
             () => this._openCountdown('', this._countdownAdd.entry.get_text()));
-        this._main.add_child(this._countdownAdd.box);
     }
 
     _addField(placeholder, onEnter, onCalendar) {
@@ -284,10 +337,13 @@ export class View {
         this._logo.step();
         this._gear.accessible_name = Logic.t(this.lang, 'settings');
         this._taskAdd.calendar.accessible_name = Logic.t(this.lang, 'add_task');
-        this._taskAdd.box.visible = tasks;
-        this._countdownAdd.box.visible = this.page === 'countdowns';
-        this._listArea.visible = !calendar;
-        this._month.actor.visible = calendar;
+        // (colours and hovering move by the stylesheet)
+        if (Look.still())
+            this.actor.remove_style_class_name('checkthat-moving');
+        else
+            this.actor.add_style_class_name('checkthat-moving');
+        const countdowns = this.page === 'countdowns';
+        this._taskAdd.box.visible = tasks || this.store.configured;
         if (calendar)
             this._month.update(this.lang);
         this._month.calendars.accessible_name = Logic.t(this.lang, 'background');
@@ -299,15 +355,14 @@ export class View {
         }
         this._typed();
 
-        const focused = this._focusedRow(this._list);
-        this._list.destroy_all_children();
-        if (!this.store.configured)
-            this._empty(true);
-        else if (tasks)
-            this._fillTasks();
-        else if (!calendar)
-            this._fillCountdowns();
-        this._focusRow(this._list, focused);
+        // (before the page slides in, so its height is known)
+        if (!calendar) {
+            const items = !this.store.configured ? [] : tasks ? this._taskItems() : this._countdownItems();
+            (countdowns ? this._countdowns : this._tasks).list.fill(items.length > 0 ? items : [{
+                key: 'empty', data: [this.lang, this.store.configured], build: () => this._empty(!this.store.configured),
+            }]);
+        }
+        this._showPage(calendar ? 'calendar' : countdowns ? 'countdowns' : 'tasks');
 
         this._showUndo();
         this._subUpdate?.();
@@ -330,29 +385,6 @@ export class View {
         this._status.opacity = error ? 255 : DIM_OPACITY;
     }
 
-    // Filling the list again keeps the keyboard where it was: on the same row, or on the one
-    // that took its place
-    _focusedRow(list) {
-        const rows = list.get_children();
-        const index = rows.findIndex(row => row.has_key_focus() || row.checkthatTick?.has_key_focus());
-        return index < 0 ? null : {key: rows[index].checkthatKey, index};
-    }
-
-    _focusRow(list, was) {
-        if (!was)
-            return;
-        const rows = list.get_children();
-        const row = rows.find(r => r.checkthatKey === was.key) ?? rows[Math.min(was.index, rows.length - 1)];
-        if (row?.can_focus)
-            row.grab_key_focus();
-    }
-
-    _addRow(row, key, list = this._list, scroll = this._scroll) {
-        row.checkthatKey = key;
-        row.connect('key-focus-in', () => scroll.reveal(row));
-        list.add_child(row);
-    }
-
     _empty(notConfigured) {
         const box = vbox({style_class: 'checkthat-empty', x_expand: true});
         box.add_child(label(Logic.t(this.lang, notConfigured ? 'not_configured'
@@ -366,43 +398,47 @@ export class View {
             configure.set_x_align(Clutter.ActorAlign.CENTER);
             box.add_child(configure);
         }
-        this._list.add_child(box);
+        return box;
     }
 
-    _fillTasks() {
-        const rows = this.store.rows;
-        if (rows.length === 0) {
-            this._empty(false);
-            return;
-        }
-        let group = '';
-        for (const row of rows) {
-            if (row.group !== group) {
-                group = row.group;
-                this._addRow(this._groupHeader(group), group);
-            }
-            if (!row.placeholder)
-                this._addRow(this._taskRow(row), row.taskId);
-        }
+    // The rows for RowList
+    _taskItems() {
+        return Logic.listed(this.store.rows).map(({key, heading, row}) => row ? this._taskItem(row) : {
+            key, data: [this.lang, this.store.collapsed[heading] === true, this.store.counts[heading] || 0],
+            build: () => this._groupHeader(heading), update: header => header.checkthatUpdate(),
+        });
+    }
+
+    _taskItem(row) {
+        return {key: row.taskId, data: [row, this.lang, Look.accent], build: () => this._taskRow(row)};
     }
 
     // 'Prošlé 1': a click folds the group away or back
     _groupHeader(group) {
-        const folded = this.store.collapsed[group] === true;
+        const folded = () => this.store.collapsed[group] === true;
         const line = hbox({style_class: 'checkthat-group-line', x_expand: true});
-        line.add_child(icon(folded ? 'pan-end-symbolic' : 'pan-down-symbolic', 12, {style_class: 'checkthat-group-arrow'}));
-        const name = label(Logic.t(this.lang, `group_${group}`), {style_class: 'checkthat-group-name'});
+        const arrow = foldArrow(!folded(), {style_class: 'checkthat-group-arrow'});
+        line.add_child(arrow);
+        const name = label('', {style_class: 'checkthat-group-name'});
         if (group === 'overdue') {
             name.style = `color: ${Look.overdue};`;
             name.opacity = 255;
         }
         line.add_child(name);
         line.add_child(spacer());
-        const count = this.store.counts[group] || 0;
-        if (count > 0)
-            line.add_child(label(String(count), {style_class: 'checkthat-group-count'}));
+        const count = label('', {style_class: 'checkthat-group-count'});
+        line.add_child(count);
         const header = rowButton(line, () => this.store.toggleGroup(group), 'checkthat-group');
-        header.accessible_name = Logic.t(this.lang, `group_${group}`);
+        const write = () => {
+            name.text = header.accessible_name = Logic.t(this.lang, `group_${group}`);
+            count.text = String(this.store.counts[group] || 0);
+            count.visible = count.text !== '0';
+        };
+        write();
+        header.checkthatUpdate = () => {
+            write();
+            turnArrow(arrow, !folded());
+        };
         return header;
     }
 
@@ -418,25 +454,28 @@ export class View {
         } else {
             check = new St.Button({
                 style_class: 'checkthat-check', can_focus: true,
-                accessible_name: `${Logic.t(this.lang, row.done ? 'undo' : 'mark_done')}: ${row.title}`, child: new St.Icon({icon_size: 12}),
+                accessible_name: `${Logic.t(this.lang, row.done ? 'undo' : 'mark_done')}: ${row.title}`,
             });
             check.set_y_align(Clutter.ActorAlign.CENTER);
             if (row.canTick === false) {
                 check.reactive = check.can_focus = false;
                 check.opacity = 100;
             }
-            const tick = () => {
+            const tick = drawn => {
                 check.add_style_pseudo_class('checked');
                 check.style = `background-color: ${Look.accent}; border-color: ${Look.accent};`;
-                check.child.icon_name = 'object-select-symbolic';
+                check.child = this._tickMark(drawn);
                 title.add_style_class_name('checkthat-done');
+                if (drawn)
+                    ease(title, {opacity: 115}, Motion.change);
             };
             check.connect('clicked', () => {
                 if (row.done) {
                     this.store.reopen(row.taskId);
                 } else if (!check.has_style_pseudo_class('checked')) {
-                    tick();
-                    b.checkthatTicked = true;
+                    tick(true);
+                    // (taken back meanwhile: the box is to be empty again)
+                    b.checkthatStale = () => !this.store.cache.items[row.taskId]?.done_at;
                     this.store.complete(row.taskId);
                 }
             });
@@ -446,7 +485,7 @@ export class View {
         const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         const title = label(row.title, {style_class: 'checkthat-row-title'});
         if (row.done)
-            check.checkthatShowTick();
+            check.checkthatShowTick(false);
         if (row.dim)
             title.opacity = 115;
         texts.add_child(title);
@@ -469,13 +508,22 @@ export class View {
         return b;
     }
 
-    _fillCountdowns() {
-        const rows = this.store.countdownList;
-        if (rows.length === 0) {
-            this._empty(false);
-            return;
-        }
-        for (const row of rows) {
+    // The tick in a box, drawn from the left or there at once
+    _tickMark(drawn) {
+        const size = 12 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const place = new St.Widget({layout_manager: new Clutter.FixedLayout(), width: size, height: size});
+        place.set_x_align(Clutter.ActorAlign.CENTER);
+        place.set_y_align(Clutter.ActorAlign.CENTER);
+        const part = new St.Widget({layout_manager: new Clutter.FixedLayout(), width: drawn ? 0 : size, height: size, clip_to_allocation: true});
+        part.add_child(icon('object-select-symbolic', 12));
+        place.add_child(part);
+        if (drawn)
+            ease(part, {width: size}, Motion.change);
+        return place;
+    }
+
+    _countdownItems() {
+        return this.store.countdownList.map(row => ({key: row.countdownId, data: [row, Look.accent], build: () => {
             const line = hbox({style_class: 'checkthat-row-line', x_expand: true});
             line.add_child(row.birthday ? fileIcon(this.dir, 'checkthat-birthday-symbolic', 16, {style_class: 'checkthat-countdown-icon'})
                 : icon('starred-symbolic', 16, {style_class: 'checkthat-countdown-icon'}));
@@ -492,8 +540,8 @@ export class View {
             line.add_child(days);
             const b = rowButton(line, () => this._openCountdown(row.countdownId, ''));
             b.accessible_name = `${row.name}, ${row.days} ${row.word}`;
-            this._addRow(b, row.countdownId);
-        }
+            return b;
+        }}));
     }
 
     // ── pages that slide in ──────────────────────────────────────
@@ -511,13 +559,10 @@ export class View {
         this._sub = sub;
         const width = this.actor.width || 360;
         sub.translation_x = side * width;
-        sub.ease({translation_x: 0, duration: SLIDE, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-        this._main.ease({
-            translation_x: -width / 3, opacity: 0, duration: SLIDE, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => {
-                if (this._sub === sub)
-                    this._main.hide();
-            },
+        ease(sub, {translation_x: 0}, Motion.appear);
+        ease(this._main, {translation_x: -width / 3, opacity: 0}, Motion.appear, () => {
+            if (this._sub === sub)
+                this._main.hide();
         });
         // Typing goes into the page's first field
         if (built.focus) {
@@ -555,11 +600,8 @@ export class View {
             return;
         }
         const width = this.actor.width || 360;
-        this._main.ease({translation_x: 0, opacity: 255, duration: SLIDE, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-        sub.ease({
-            translation_x: width, duration: SLIDE, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => sub.destroy(),
-        });
+        ease(this._main, {translation_x: 0, opacity: 255}, Motion.vanish);
+        ease(sub, {translation_x: width}, Motion.vanish, () => sub.destroy());
     }
 
     // Opened by the keyboard shortcut: the cursor in the add field; adding an item or Esc
@@ -721,23 +763,19 @@ export class View {
             this._recognize(add, day);
         });
         this._recognize(add, day);
-        let shown = null;
         const undo = this._undoBar();
-        const built = dayPage(this.lang, Logic.dayTitle(day, new Date(), this.lang), add, (list, scroll) => {
+        const list = new RowList('checkthat-day-list', null);
+        const fill = () => {
             const rows = this.store.dayRows(day);
-            if (JSON.stringify(rows) === shown && !list.get_children().some(row => row.checkthatTicked))
-                return;
-            shown = JSON.stringify(rows);
-            const focused = this._focusedRow(list);
-            list.destroy_all_children();
-            for (const row of rows)
-                this._addRow(this._taskRow(row), row.taskId, list, scroll);
-            if (rows.length === 0)
-                list.add_child(label(Logic.t(this.lang, 'nothing_planned'), {style_class: 'checkthat-empty checkthat-dim', x_align: Clutter.ActorAlign.CENTER}));
-            this._focusRow(list, focused);
-        }, undo, back);
+            list.fill(rows.length > 0 ? rows.map(row => this._taskItem(row)) : [{
+                key: 'empty', data: this.lang,
+                build: () => label(Logic.t(this.lang, 'nothing_planned'), {style_class: 'checkthat-empty checkthat-dim', x_align: Clutter.ActorAlign.CENTER}),
+            }]);
+        };
+        const built = dayPage(this.lang, Logic.dayTitle(day, new Date(), this.lang), add, list, undo, back);
+        fill();
         this._push(built, back, side);
-        this._subUpdate = built.update;
+        this._subUpdate = fill;
         this._subUndo = undo;
         this.dayAdd = add;
         this._showUndo();

@@ -340,6 +340,8 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(seen["escToCalendars"], 2)
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
+        self.assertEqual(seen["motion"], {"middle": True, "settled": True, "left": ["M2", "M4"], "pages": ["tasks 0"], "afterPages": True,
+                                          "still": True})
         self.assertEqual(seen["english"], "Tasks")
         self.assertTrue(seen["shortcutOpens"])
         self.assertTrue(seen["shortcutFocus"])

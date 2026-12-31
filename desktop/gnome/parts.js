@@ -20,6 +20,15 @@ const ACCENTS = {
 // still(): animations are switched off in the system (set by extension.js and desklet.js)
 export const Look = {accent: ACCENTS.blue, overdue: '#e5484d', still: () => false};
 
+// How long things move, the same as in the app (ms); hovering is in the stylesheet
+export const Motion = {change: 180, appear: 280, vanish: 200};
+
+// Moves an actor's properties to their new values, from wherever they are now: a new one takes over
+// one still running (whose onComplete then never comes)
+export function ease(actor, to, duration, onComplete = null) {
+    actor.ease({...to, duration: Look.still() ? 0 : duration, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete: () => onComplete?.()});
+}
+
 // Gio.Settings of org.gnome.desktop.interface when it has accent-color, else null
 export function accentSettings() {
     const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.desktop.interface', true);
@@ -122,6 +131,146 @@ class CheckThatScrollView extends St.ScrollView {
 
 export function spacer() {
     return new St.Widget({x_expand: true});
+}
+
+// ── what moves ──────────────────────────────────────────────
+
+// `next` takes the place of `last` in the area that holds both: from the right (side 1) or from the
+// left, with the area growing or shrinking to it. gone(): last is out of sight
+export function slide(area, last, next, side, gone) {
+    const width = area.width, height = area.height;
+    if (!area.mapped || !(width > 0) || Look.still()) {
+        for (const actor of [area, last, next])
+            actor.remove_all_transitions();
+        area.set_height(-1);
+        last.translation_x = next.translation_x = 0;
+        next.show();
+        gone();
+        return;
+    }
+    // (coming back before it was gone, it goes on from where it is)
+    if (!next.visible || next.translation_x === 0)
+        next.translation_x = last.translation_x + side * width;
+    next.show();
+    ease(last, {translation_x: -side * width}, Motion.appear, gone);
+    ease(next, {translation_x: 0}, Motion.appear);
+    const wanted = next.get_preferred_height(width)[1];
+    area.set_height(height);
+    ease(area, {height: wanted}, Motion.appear, () => area.set_height(-1));
+}
+
+// The arrow of what folds: › turned down when open
+export function foldArrow(open, props = {}) {
+    const arrow = icon('pan-end-symbolic', 12, props);
+    arrow.set_pivot_point(0.5, 0.5);
+    arrow.rotation_angle_z = open ? 90 : 0;
+    return arrow;
+}
+
+export function turnArrow(arrow, open) {
+    ease(arrow, {rotation_angle_z: open ? 90 : 0}, Motion.change);
+}
+
+const MOVING_ROWS = 30;  // more than are seen at once
+
+// Rows known by their keys: filled again, only what changed is built, and what comes or goes
+// grows or shrinks, so the others slide. The first filling and one nobody sees are just there.
+export class RowList {
+    // scroll: the ScrollView around it, which keeps the row with the keyboard in sight
+    constructor(styleClass, scroll) {
+        this.actor = vbox({style_class: styleClass, x_expand: true});
+        this.scroll = scroll;
+        this.rows = [];  // the actors that stay, without those on their way out
+    }
+
+    // items: [{key, data, build(), update(row)}]; data: what the row shows (another one is built
+    // when it differs); update instead: the row is kept and changes itself
+    fill(items) {
+        const data = item => JSON.stringify(item.data);
+        const byKey = new Map(items.map(item => [item.key, item]));
+        const moving = this.actor.mapped && this.rows.length > 0 && !Look.still();
+        // The keyboard stays on its row, or goes to the one that takes its place
+        const index = this.rows.findIndex(row => row.has_key_focus() || row.checkthatTick?.has_key_focus());
+        const focused = this.rows[index];
+
+        const changes = Logic.listChanges(this.rows.map(row => row.checkthatKey), items.map(item => item.key));
+        let leaving = changes.filter(change => change.op === 'remove').length, coming = 0;
+        for (const {op, at, to} of changes) {
+            if (op === 'insert') {
+                this._enter(items[at], at, moving && coming++ < MOVING_ROWS);
+                continue;
+            }
+            const [row] = this.rows.splice(at, 1);
+            this._leave(row, moving && (op === 'move' || leaving-- <= MOVING_ROWS));
+            if (op === 'move')
+                this._enter(byKey.get(row.checkthatKey), to, moving);
+        }
+        items.forEach((item, i) => {
+            const row = this.rows[i];
+            if (row.checkthatData === data(item) && !row.checkthatStale?.())
+                return;
+            if (item.update) {
+                row.checkthatData = data(item);
+                item.update(row);
+            } else {
+                this.rows.splice(i, 1);
+                this._enter(item, i, false);
+                row.destroy();
+            }
+        });
+
+        if (focused && this.rows[index] !== focused) {
+            const row = this.rows.find(r => r.checkthatKey === focused.checkthatKey) ?? this.rows[Math.min(index, this.rows.length - 1)];
+            if (row?.can_focus)
+                row.grab_key_focus();
+        }
+    }
+
+    clear() {
+        this.rows = [];
+        this.actor.destroy_all_children();
+    }
+
+    _enter(item, at, moving) {
+        const row = item.build();
+        row.checkthatKey = item.key;
+        row.checkthatData = JSON.stringify(item.data);
+        row.connect('key-focus-in', () => this.scroll.reveal(row));
+        // (its earlier self may still be going away: it takes over from there)
+        const last = moving ? this.actor.get_children().find(c => c.checkthatLeaving && c.checkthatKey === item.key) : null;
+        const [height, opacity] = last ? [last.height, last.opacity] : [0, 0];
+        last?.destroy();
+        const before = this.rows[at - 1];
+        if (before)
+            this.actor.insert_child_above(row, before);
+        else
+            this.actor.insert_child_at_index(row, 0);
+        this.rows.splice(at, 0, row);
+        if (!moving)
+            return;
+        const wanted = row.get_preferred_height(this.actor.width)[1];
+        row.clip_to_allocation = true;
+        row.set_height(height);
+        row.opacity = opacity;
+        ease(row, {height: wanted, opacity: 255}, Motion.appear, () => {
+            row.set_height(-1);
+            row.clip_to_allocation = false;
+        });
+    }
+
+    _leave(row, moving) {
+        if (!moving) {
+            row.destroy();
+            return;
+        }
+        row.checkthatLeaving = true;
+        row.reactive = false;
+        if (row.checkthatTick)
+            row.checkthatTick.reactive = false;
+        row.clip_to_allocation = true;
+        row.set_height(row.height);
+        ease(row, {height: 0, opacity: 0, margin_bottom: 0}, Motion.vanish, () => row.destroy());
+    }
 }
 
 // ── buttons ─────────────────────────────────────────────────
@@ -244,7 +393,7 @@ export class FoldRow {
             line.add_child(spacer());
             line.add_child(this._value);
         }
-        this._arrow = icon('pan-end-symbolic', 12, {style_class: 'checkthat-setting-icon'});
+        this._arrow = foldArrow(false, {style_class: 'checkthat-setting-icon'});
         line.add_child(this._arrow);
         this.button = rowButton(line, onClick ?? (() => this.toggle()), 'checkthat-row checkthat-setting');
         this.actor.add_child(this.button);
@@ -276,7 +425,7 @@ export class FoldRow {
         this._body.destroy_all_children();
         this._body.add_child(this._build(this));
         this._body.show();
-        this._arrow.icon_name = 'pan-down-symbolic';
+        turnArrow(this._arrow, true);
     }
 
     // Fills the open body again (after a choice changed what it shows)
@@ -288,7 +437,7 @@ export class FoldRow {
     close() {
         this._body.hide();
         this._body.destroy_all_children();
-        this._arrow.icon_name = 'pan-end-symbolic';
+        turnArrow(this._arrow, false);
     }
 }
 

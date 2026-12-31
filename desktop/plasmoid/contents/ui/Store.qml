@@ -279,7 +279,7 @@ Item {
 
     Timer {
         id: tickDelay
-        interval: 300
+        interval: 400
         onTriggered: {
             store.rebuild()
             store.refresh()

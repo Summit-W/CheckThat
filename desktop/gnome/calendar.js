@@ -6,7 +6,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import * as Logic from './logic.js';
-import {Look, dayButton, hbox, iconButton, label, vbox} from './parts.js';
+import {Look, Motion, dayButton, ease, hbox, iconButton, label, slide, vbox} from './parts.js';
 
 const LANES = 3;
 
@@ -54,8 +54,10 @@ export class MonthView {
         this.actor.add_child(head);
         this._names = sevenColumns({style_class: 'checkthat-cal-names'});
         this.actor.add_child(this._names.actor);
-        this._weeks = vbox({x_expand: true, reactive: true});
-        this.actor.add_child(this._weeks);
+        // (two months while one takes the other's place)
+        this._area = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, clip_to_allocation: true});
+        this.actor.add_child(this._area);
+        this._weeks = null;
 
         // A notch of the wheel is a month (a touchpad adds up to one)
         this._turned = 0;
@@ -77,7 +79,6 @@ export class MonthView {
             }
             return Clutter.EVENT_STOP;
         });
-        this._weeks.connect('key-press-event', (actor, event) => this._key(event.get_key_symbol()));
     }
 
     _setMonth(day) {
@@ -159,8 +160,25 @@ export class MonthView {
 
         const focused = !!this._cursorDay?.has_key_focus();
         this._cursorDay = null;
-        this._weeks.destroy_all_children();
+        const last = this._weeks, index = this.year * 12 + this.month, by = index - this._drawn;
+        this._drawn = index;
+        this._weeks = vbox({x_expand: true, reactive: true});
+        this._weeks.connect('key-press-event', (actor, event) => this._key(event.get_key_symbol()));
         weeks.forEach((monday, w) => this._weeks.add_child(this._week(days.slice(w * 7, w * 7 + 7), content[w])));
+        for (const older of this._area.get_children()) {
+            if (older !== last)
+                older.destroy();
+        }
+        this._area.add_child(this._weeks);
+        if (last && by) {
+            this._weeks.hide();
+            slide(this._area, last, this._weeks, Math.sign(by), () => last.destroy());
+        } else if (last) {
+            this._weeks.translation_x = last.translation_x;  // (filled again on its way)
+            last.destroy();
+            if (this._weeks.translation_x)
+                ease(this._weeks, {translation_x: 0}, Motion.change);
+        }
         if (focused)
             this.focus();
     }

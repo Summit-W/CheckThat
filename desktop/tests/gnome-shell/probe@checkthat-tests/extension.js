@@ -5,6 +5,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -373,6 +374,9 @@ async function run() {
     view.back();
     indicator._settings.set_string('view', 'tasks');
 
+    await wait(500);
+    seen.motion = await motion(view, indicator.store);
+
     // English, from the settings
     indicator._settings.set_string('language', 'en');
     await wait(400);
@@ -415,6 +419,55 @@ async function run() {
         stream.close(null);
     }
     console.log(`PROBE RESULT ${JSON.stringify(seen)}`);
+}
+
+// Rows and pages in the middle of their motion and after it, interrupted on the way
+async function motion(view, store) {
+    const add = title => {
+        view._taskAdd.entry.text = title;
+        view._submitTask();
+    };
+    const id = title => store.rows.find(r => r.title === title)?.taskId;
+    const row = title => view._tasks.list.rows.find(r => r.checkthatKey === id(title));
+    const moving = actor => Math.round(actor.height) < Math.round(actor.get_first_child().get_preferred_height(-1)[1]);
+    const settled = () => {
+        const children = view._list.get_children();
+        return children.length === view._tasks.list.rows.length && children.every(c => c.opacity === 255 && !moving(c)) &&
+            store.rows.filter(r => !r.placeholder).every(r => children.some(c => c.checkthatKey === r.taskId));
+    };
+    const seen = {};
+    ['M1', 'M2', 'M3'].forEach(add);
+    await wait(60);
+    seen.middle = moving(row('M2'));
+    store.deleteItem(id('M2'));
+    await wait(60);
+    store.takeBack();
+    for (const title of ['M1', 'M3']) {
+        row(title).checkthatTick.emit('clicked', 1);
+        await wait(40);
+    }
+    add('M4');
+    store.refresh();
+    await wait(1800);
+    seen.settled = settled();
+    seen.left = ['M1', 'M2', 'M3', 'M4'].filter(id);
+
+    for (const page of ['calendar', 'countdowns', 'tasks', 'calendar', 'tasks']) {
+        view.settings.set_string('view', page);
+        await wait(70);
+    }
+    await wait(700);
+    seen.pages = Object.entries(view._pages).filter(([, p]) => p.visible).map(([name, p]) => `${name} ${p.translation_x}`);
+    seen.afterPages = settled();
+
+    St.Settings.get().inhibit_animations();
+    store.deleteItem(id('M2'));
+    store.deleteItem(id('M4'));
+    await wait(30);
+    seen.still = settled();
+    St.Settings.get().uninhibit_animations();
+    await wait(1000);
+    return seen;
 }
 
 export default class Probe extends Extension {
