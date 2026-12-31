@@ -48,7 +48,7 @@ export default class CheckThatPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: 'CheckThat', icon_name: 'emblem-system-symbolic'});
         window.add(page);
 
-        const server = new Adw.PreferencesGroup({title: text('server'), description: text('token_help')});
+        const server = new Adw.PreferencesGroup({title: text('server'), description: GLib.markup_escape_text(text('token_help'), -1)});
         page.add(server);
         const url = new Adw.EntryRow({title: text('server_url')});
         url.text = settings.get_string('server-url');
