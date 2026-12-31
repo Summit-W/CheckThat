@@ -4,37 +4,13 @@ Co přijde dál. Hotový stav popisuje [architektura.md](architektura.md), rozho
 
 ## Hotovo
 
-Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev · viditelnost úkolů a podkladových kalendářů všude · Android: přejíždění mezi stránkami · návody ověřené proti aplikaci, stejná osnova pro čtyři widgety · obecný název zařízení v příkazech · logo v aplikaci a widgetech, nová animace synchronizace. Podrobnosti etap v [archiv/](archiv/).
+Server se živými kopiemi a obnovou · import z TickTicku · Android (agenda, kalendář, odpočty, opakování, připomínky, 3 widgety) · widget pro Plasmu · zveřejnění (MIT, EN + CS) · podkladové kalendáře a kalendář po týdnech · rozšíření pro GNOME · widget pro Windows · desklet pro Cinnamon · úklid repa (prosinec 2026: data_id, razítka změn, `shared/`, zip pro Windows mimo image, dokumentace, úspornější synchronizace) · příprava ke zveřejnění (kontrola osobních dat, README jen anglicky se screenshoty, Dependabot) · Android reprodukovatelně pro F-Droid · Plasma: hostitel karty v rohu nechytá myš · Windows na .NET 10 · Android: sdílení do CheckThatu · zkratka pro rychlé přidání (všechny desktopy) · Plasma: políčko a datum na střed řádku · Android: Material You všude · widget Týden s pruhy přes víc dní · server a desktopy: barva z palety a pořadí podkladových kalendářů · Android: barva podkladového kalendáře podle tapety · Android: výběr, mazání a řazení podkladových kalendářů · Android: jedno odsazení a zakulacení · Android: kulatá dlaždice synchronizace · Android: plynulé přechody v celé aplikaci · formální texty ve všech jazycích · stejné záhlaví hlavních stránek · Nastavení a průvodce prvním spuštěním · jednotný vzhled widgetů · Plasma: obyčejný widget na ploše místo karty v rohu · pravidla formuláře, vrácení a měsíce společná s aplikací · widgety na počítači: celý formulář, opakování, vrácení a Nastavení uvnitř · widgety na počítači: záložka Kalendář · widgety na počítači: správa podkladových kalendářů, 16 pevných barev · viditelnost úkolů a podkladových kalendářů všude · Android: přejíždění mezi stránkami · návody ověřené proti aplikaci, stejná osnova pro čtyři widgety · obecný název zařízení v příkazech · logo v aplikaci a widgetech, nová animace synchronizace · animace widgetů na počítači. Podrobnosti etap v [archiv/](archiv/).
 
 ## Další etapy
 
-Každá etapa = jedna větev a jeden PR. Pořadí AM, AL: hlavní stránka přijde poslední, její tabulka paměti má mít hodnoty po AM. Písmeno AI je vynechané, pletlo by se.
+Každá etapa = jedna větev a jeden PR.
 
-**Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel. Etapa AM hlavní stránku ani její snímky nemění, to udělá AL; mění jen návody, kterých se týká.
-
-### AM · Animace widgetů na počítači
-
-Cíl: widgety na počítači se pohybují stejně plynule jako aplikace. Návrh, vlevo dnešní stav a vpravo cíl, ovládají se společně: [design/desktop/animace.html](design/desktop/animace.html).
-
-Dnes animuje Plasma jen panel dne a řazení kalendářů, GNOME jen přechod do podstránky, Windows jen vyjetí panelu dne a Cinnamon nic.
-
-1. **Co se hýbe**, stejně ve všech čtyřech widgetech:
-   - **Odškrtnutí**: políčko se vyplní, fajfka se nakreslí (180–220 ms), text zešedne, řádek chvíli počká a sbalí se. Ostatní řádky dojedou na jeho místo. Totéž pozpátku u „Zpět“.
-   - **Přidání, smazání, změna data**: řádek se rozbalí, sbalí nebo přejede na nové místo, i když změna přišla ze synchronizace.
-   - **Záložky**: obsah přejede do strany podle směru, zvýraznění záložky se posune s ním. Měsíc v kalendáři stejně.
-   - **Nastavení a podstránky** zprava, návrat doprava. **Panel dne** zdola.
-   - **Skupiny úkolů** se rozbalují a sbalují, šipka se otočí. Lišta „Zpět“ vyjede a zajede.
-   - **Najetí myší a stisk**: pozadí se rozsvítí za 120 ms, nic neposkakuje.
-2. **Pravidla** jako na Androidu (`ui/Motion.kt`): změna 180 ms, objevení 280 ms, zmizení 200 ms, bez odskakování. Animace nikdy nebrání klepnutí a další vstup ji přesměruje. První zobrazení a otevření panelu GNOME neanimuje celý seznam. Délky na jednom místě v každém widgetu. Bez animací, když je má systém vypnuté.
-3. **Prostředky prostředí, žádná knihovna**: Plasma `Behavior`, `Transition` a délky z `Kirigami.Units`; GNOME a Cinnamon `actor.ease()`; Windows `ImplicitAnimations` a přechody WinUI. Každý widget si nechává vzhled svého systému.
-   - GNOME a Cinnamon dnes seznam při změně staví celý znovu. Musí najít řádek podle `id` a měnit jen rozdíl, jinak není co animovat. Totéž ověřit ve Windows.
-4. **Paměť a procesor hlídat měřením**, před a po, se stejnými 60 úkoly, medián aspoň ze sedmi spuštění:
-   - Paměť: Plasma, GNOME i Cinnamon nejvýš +2 MB, Windows nejvýš +3 MB.
-   - V klidu nesmí přibýt žádná práce procesoru: žádný běžící časovač ani překreslování. Při animaci krátký nárůst nevadí.
-   - Orientační předběžné měření v QML mimo Plasmu: animace řádků asi +0,7 MB, logo se synchronizací dalších asi +0,7 MB, v klidu rozdíl procesoru neměřitelný. Kdyby skutečnost limit překročila, uvést to v PR a neškrtat potichu.
-   - Výsledky doplnit do tabulky paměti na hlavní stránce (AL).
-
-Ověřit: testy widgetů (stav po animaci i přerušení uprostřed), rychlé odškrtnutí několika úkolů za sebou, synchronizace během animace, 200 úkolů, vypnuté animace. Plynulost posoudit na skutečném počítači, ne v CI.
+**Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel.
 
 ### AL · Hlavní stránka repa
 

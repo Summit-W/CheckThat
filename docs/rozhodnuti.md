@@ -112,6 +112,10 @@ Co bylo rozhodnuto a proč, aby se to znovu neotevíralo bez důvodu. Nejnověj�
 
 | Kdy | Rozhodnutí | Proč |
 | --- | --- | --- |
+| 2026-12 | Widgety na počítači se hýbou jako aplikace (180, 280 a 200 ms). Řádky se hledají podle `id` a mění se jen rozdíl; který to je, počítá `listChanges` společně pro všechny. | Bez řádků, které zůstávají, není co animovat; jedno pravidlo hlídají sdílené případy. |
+| 2026-12 | Nadpis skupiny je řádek seznamu jako každý jiný, i v Plasmě (dřív `section` v `ListView`). | Nadpisy sekcí při přesunech řádků v `ListView` přeskakují. |
+| 2026-12 | Zvýraznění záložky se posouvá v GNOME a Cinnamonu, kde má záložka podklad. V Plasmě a ve Windows, kde ji odlišuje jen barva písma, se barvy prolnou. | Každý widget si nechává vzhled svého prostředí. |
+| 2026-12 | Odškrtnutý řádek čeká 400 ms (dřív 300), než zmizí. | Fajfka se 180 ms kreslí a má být chvíli vidět hotová. |
 | 2026-12 | Plasma: widget je obyčejný widget na ploše (mřížka, velikost, režim úprav), karta v rohu přes layer-shell je zrušená bez volby v nastavení. Převod z rohu proběhne jednou: hostitel se odebere a nový widget se přidá vpravo nahoře se stejným nastavením. | Přání uživatele: chovat se jako ostatní widgety. Místo existujícího widgetu skript Plasmy změnit neumí a stará místa pro jiná rozlišení by ho jinak po přepnutí monitoru vrátila. |
 | 2026-12 | Plasma: zkratka na ploše otevře malé okno jen s polem pro přidání, ne celý widget. | Widget na ploše se nad okna vytáhnout nedá. |
 | 2026-12 | Plasma: zaškrtávací políčko (u podkladů proužek) i datum jsou svisle uprostřed celého řádku, i když má úkol popisek; dřív byly v úrovni názvu. GNOME, Cinnamon a Windows zůstávají. | Přání uživatele; stejně to mají řádky odpočtů. |
