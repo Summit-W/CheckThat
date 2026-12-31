@@ -25,7 +25,9 @@ sealed class MonthView : Grid
     readonly Button title;
     readonly Button previous;
     readonly Button next;
-    readonly Grid weeks = new();
+    readonly Grid area = new();  // two months in it while one takes the other's place
+    Grid weeks = new();
+    int drawn;
     Button? cursorDay;
     string today, cursor;  // the cursor: the day the keyboard is on
     int year, month;
@@ -87,10 +89,12 @@ sealed class MonthView : Grid
         }
         SetRow(names, 1);
         Children.Add(names);
-        SetRow(weeks, 2);
-        Children.Add(weeks);
+        SetRow(area, 2);
+        area.Children.Add(weeks);
+        Children.Add(area);
+        Motion.Clip(area);
 
-        weeks.SizeChanged += (_, _) => Refresh();
+        area.SizeChanged += (_, _) => Refresh();
         // A notch of the wheel is a month (a touchpad adds up to one)
         PointerWheelChanged += (_, e) =>
         {
@@ -102,7 +106,7 @@ sealed class MonthView : Grid
             Shift(turned > 0 ? -1 : 1);
             turned = 0;
         };
-        weeks.KeyDown += (_, e) =>
+        area.KeyDown += (_, e) =>
         {
             var from = Rules.ParseDay(cursor);
             DateTime? to = e.Key switch
@@ -157,7 +161,7 @@ sealed class MonthView : Grid
     /// <summary>Filled again only when something shown changed; the keyboard stays on its day.</summary>
     public void Refresh()
     {
-        if (weeks.ActualHeight <= 0)
+        if (area.ActualHeight <= 0)
             return;
         if (cursor == today)
             cursor = Today();
@@ -169,8 +173,8 @@ sealed class MonthView : Grid
             cursor = Rules.IsoDay(new DateTime(year, month, 1));
         var bars = mondays.Select(store.WeekBars).ToList();
         // How much fits decides between titles and dots
-        var lanes = Math.Max(0, (int)((weeks.ActualHeight / mondays.Count - ChipsTop) / (Chip + ChipGap)));
-        if (weeks.ActualWidth / 7 < 38 || lanes < 2)
+        var lanes = Math.Max(0, (int)((area.ActualHeight / mondays.Count - ChipsTop) / (Chip + ChipGap)));
+        if (area.ActualWidth / 7 < 38 || lanes < 2)
             lanes = 0;
         var content = $"{year}|{month}|{today}|{cursor}|{lanes}|" + string.Join("\n", bars.Select(week => string.Join(";", week)));
         if (content == signature)
@@ -192,6 +196,16 @@ sealed class MonthView : Grid
 
         var focused = cursorDay is { FocusState: not FocusState.Unfocused };
         cursorDay = null;
+        // Another month slides in from the side where it lies in time
+        var (last, by) = (weeks, year * 12 + month - drawn);
+        if (drawn > 0 && by != 0)
+        {
+            foreach (var older in area.Children.Where(one => !ReferenceEquals(one, last)).ToList())
+                area.Children.Remove(older);
+            weeks = new Grid { Visibility = Visibility.Collapsed };
+            area.Children.Add(weeks);
+        }
+        drawn = year * 12 + month;
         weeks.Children.Clear();
         weeks.RowDefinitions.Clear();
         for (var w = 0; w < mondays.Count; w++)
@@ -201,6 +215,8 @@ sealed class MonthView : Grid
             SetRow(week, w);
             weeks.Children.Add(week);
         }
+        if (!ReferenceEquals(last, weeks))
+            Motion.Swap(last, weeks, Math.Sign(by), area.ActualWidth, () => area.Children.Remove(last));
         if (focused)
             FocusDay();
     }

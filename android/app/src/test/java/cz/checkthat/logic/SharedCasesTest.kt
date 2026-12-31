@@ -211,7 +211,7 @@ class SharedCasesTest {
         "reminderChoices", "reminderLabel", "reminderOptions", "reopenedVersion", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
         "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows", "weekDots",
         "calendarChanges", "calendarColors", "calendarForm", "calendarFormReady", "calendarProblem", "calendarRows", "calendarsShown", "freeColor",
-        "movedCalendar", "newCalendarFields", "problemCode", "fitTabs", "logoTap", "logoNext", "logoWake", "logoTells",
+        "movedCalendar", "newCalendarFields", "problemCode", "fitTabs", "logoTap", "logoNext", "logoWake", "logoTells", "listChanges",
     )
 
     @Test fun sameAnswersAsLogicJs() {

@@ -13,7 +13,8 @@
 .checkthat-switch { padding: 3px; border-radius: 12px; background-color: rgba(127, 127, 127, 0.16); spacing: 2px; }
 .checkthat-tab { height: 30px; border-radius: 9px; font-weight: 600; padding: 0 8px; color: inherit; }
 .checkthat-tab:hover, .checkthat-tab:focus { background-color: rgba(127, 127, 127, 0.14); }
-.checkthat-tab:checked { background-color: rgba(127, 127, 127, 0.32); font-weight: bold; }
+.checkthat-tab:checked { font-weight: bold; }
+.checkthat-pill { height: 30px; border-radius: 9px; background-color: rgba(127, 127, 127, 0.32); }
 .checkthat-switch-tight { padding: 2px; spacing: 0; }
 .checkthat-switch-tight .checkthat-tab { padding: 0 3px; }
 .checkthat-switch-small { font-size: 0.82em; }
@@ -39,7 +40,12 @@
 
 /* the list */
 .checkthat-list { max-height: 460px; }
-.checkthat-list-box { spacing: 2px; padding-bottom: 2px; }
+.checkthat-list-box .checkthat-row, .checkthat-list-box .checkthat-group, .checkthat-day-list .checkthat-row { margin-bottom: 2px; }
+/* colours change in the time of parts.js (Motion), under the pointer faster; none when animations are off */
+.checkthat-moving .checkthat-row, .checkthat-moving .checkthat-group, .checkthat-moving .checkthat-icon-button,
+.checkthat-moving .checkthat-chip, .checkthat-moving .checkthat-button, .checkthat-moving .checkthat-cal-day,
+.checkthat-moving .checkthat-cal-title { transition-duration: 120ms; }
+.checkthat-moving .checkthat-tab, .checkthat-moving .checkthat-check { transition-duration: 180ms; }
 .checkthat-group { border-radius: 9px; padding: 6px 8px 2px; }
 .checkthat-group:hover, .checkthat-group:focus { background-color: rgba(127, 127, 127, 0.1); }
 .checkthat-group-line { spacing: 6px; }
@@ -117,7 +123,6 @@
 .checkthat-cal-bars { padding-top: 29px; }
 .checkthat-cal-bar { height: 15px; font-size: 0.75em; padding: 0 3px; }
 .checkthat-cal-more { text-align: center; }
-.checkthat-day-list { spacing: 2px; }
 .checkthat-dot { width: 10px; height: 10px; border-radius: 5px; }
 .checkthat-event-label { width: 96px; }
 

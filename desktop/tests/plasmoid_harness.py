@@ -137,9 +137,10 @@ class Plasmoid:
         """What the list shows; checks the list view holds as many rows"""
         rows = self.get(self.store, "shown") or []
         listed = self.window.findChild(QObject, "taskList")
-        if listed is not None and listed.property("count") != len(rows):
+        tasks = [row for row in rows if not row.get("placeholder")]
+        if listed is not None and listed.property("count") != len(tasks) + len({row["group"] for row in rows}):
             return []  # not drawn yet
-        return [row for row in rows if not row.get("placeholder")]
+        return tasks
 
     def get(self, obj, name):
         return plain(obj.property(name))

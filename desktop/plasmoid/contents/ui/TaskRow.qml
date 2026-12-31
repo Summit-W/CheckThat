@@ -18,7 +18,6 @@ Pressable {
     required property string date
     required property string tone
     required property string note
-    required property bool placeholder   // the stand-in row of a folded group
     required property string stripe      // a background event's colour, "" for an item
     readonly property bool event: stripe !== ""
     property string lang: "cs"
@@ -47,6 +46,16 @@ Pressable {
     }
 
     onDoneChanged: ticking = false
+    onDateChanged: ticking = false       // (a repeating item moved on to its next date)
+
+    // How much of the tick is drawn
+    property real drawn: ticked ? 1 : 0
+    Behavior on drawn {
+        NumberAnimation {
+            duration: Look.change(Kirigami.Units)
+            easing.type: Easing.OutCubic
+        }
+    }
 
     // (a tick taken back before the item changed)
     Timer {
@@ -55,11 +64,8 @@ Pressable {
         onTriggered: row.ticking = false
     }
 
-    visible: !placeholder
-    implicitHeight: placeholder ? 0 : Math.max(Kirigami.Units.gridUnit * 2.2,
-                                              texts.implicitHeight + Kirigami.Units.smallSpacing * 3)
+    implicitHeight: Math.max(Kirigami.Units.gridUnit * 2.2, texts.implicitHeight + Kirigami.Units.smallSpacing * 3)
 
-    clickable: !placeholder
     shade: 0.05
     Accessible.role: Accessible.ListItem
     Accessible.name: [title, note, date].filter(text => text !== "").join(", ")
@@ -117,24 +123,38 @@ Pressable {
         }
 
         Rectangle {
+            id: box
             anchors.centerIn: parent
             visible: !row.event
             opacity: row.canTick ? 1 : 0.4
             width: Math.round(Kirigami.Units.gridUnit * 0.95)
             height: width
             radius: 3
-            color: row.ticked ? Kirigami.Theme.highlightColor : "transparent"
+            color: Look.fade(Kirigami.Theme.highlightColor, row.drawn)
             border.width: 1.5
             border.color: row.ticked || checkHover.hovered ? Kirigami.Theme.highlightColor
                                                            : Look.fade(Kirigami.Theme.textColor, 0.45)
 
-            Text {
-                anchors.centerIn: parent
-                visible: row.ticked
-                text: "✓"
-                color: Kirigami.Theme.highlightedTextColor
-                font.pixelSize: parent.height * 0.8
-                font.bold: true
+            // The tick, drawn from the left
+            Loader {
+                active: row.drawn > 0
+                anchors.fill: parent
+                sourceComponent: Item {
+                    Item {
+                        width: parent.width * row.drawn
+                        height: parent.height
+                        clip: row.drawn < 1
+
+                        Text {
+                            x: Math.round((box.width - width) / 2)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "✓"
+                            color: Kirigami.Theme.highlightedTextColor
+                            font.pixelSize: box.height * 0.8
+                            font.bold: true
+                        }
+                    }
+                }
             }
         }
     }
@@ -156,8 +176,7 @@ Pressable {
             text: row.title
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: row.ticked || row.dim ? Look.fade(Kirigami.Theme.textColor, 0.45)
-                 : row.event ? Look.fade(Kirigami.Theme.textColor, 0.8) : Kirigami.Theme.textColor
+            color: Look.fade(Kirigami.Theme.textColor, row.dim ? 0.45 : row.event ? 0.8 : 1 - 0.55 * row.drawn)
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.08
             font.strikeout: row.ticked

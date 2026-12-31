@@ -29,7 +29,6 @@ FocusScope {
 
     signal closed()
 
-    visible: shown
     Keys.onEscapePressed: {
         if (asking !== "")
             asking = ""

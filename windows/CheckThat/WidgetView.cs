@@ -16,7 +16,7 @@ namespace CheckThat;
 /// The widget's content, laid out like the Plasma widget: a bold Tasks / Calendar / Countdowns
 /// switch with the logo (it syncs) and the settings; the month, or the add field, the rows by group (Overdue, Today, Tomorrow, Next 7 days,
 /// Later, No date; a click on a heading folds it), and a status line at the bottom.
-/// The rows are rebuilt from the store whenever what they show changed. A day of the month
+/// The rows are filled from the store whenever what they show changed (RowList). A day of the month
 /// slides over it from the bottom; the settings open in place of all that.
 /// </summary>
 sealed class WidgetView : Grid
@@ -29,11 +29,11 @@ sealed class WidgetView : Grid
     readonly MonthView month;
     readonly QuickAdd taskAdd;
     readonly QuickAdd countdownAdd;
-    readonly ScrollViewer scroller;
-    readonly StackPanel list = new() { Spacing = 0 };
-    readonly StackPanel empty;
-    readonly TextBlock emptyText;
-    readonly UIElement emptyHelp;
+    // The pages of the three tabs lie over each other; two are seen only while they slide
+    readonly Grid pages = new();
+    readonly ListPage taskPage;
+    readonly ListPage countdownPage;
+    FrameworkElement? page;
     readonly TextBlock status;
     readonly Grid main = new() { RowSpacing = 8 };
     readonly Button gear;
@@ -45,16 +45,15 @@ sealed class WidgetView : Grid
     CalendarsView? calendars;
     readonly Ui.SettingRow visibilityRow;
     VisibilityView? visibility;
-    UIElement behindCalendars;
+    FrameworkElement behindCalendars;
     readonly Border undo;
     readonly TextBlock undoText = Ui.Text("", 13);
-    string signature = "";
     // The open day of the calendar
     Grid? dayPanel;
+    Border? daySheet;
     string day = "";
     QuickAdd? dayAdd;
-    StackPanel dayList = new();
-    string daySignature = "";
+    RowList dayList = new();
 
     public WidgetView(Widget widget)
     {
@@ -119,43 +118,20 @@ sealed class WidgetView : Grid
         };
         countdownAdd = new QuickAdd(rules, lang, countdowns: true);
         countdownAdd.CountdownRequested += name => _ = widget.OpenCountdownAsync(null, name, () => countdownAdd.Reset());
-        SetRow(taskAdd, 1);
-        SetRow(countdownAdd, 1);
-        main.Children.Add(taskAdd);
-        main.Children.Add(countdownAdd);
 
-        // ── the calendar ──
+        // ── the pages ──
+        taskPage = new ListPage(widget, taskAdd);
+        countdownPage = new ListPage(widget, countdownAdd);
         month = new MonthView(store, rules, OpenDay, () => ShowCalendars(true));
-        SetRow(month, 1);
-        SetRowSpan(month, 2);
-        main.Children.Add(month);
-
-        // ── the list ──
-        scroller = new ScrollViewer
+        foreach (var one in new FrameworkElement[] { taskPage, month, countdownPage })
         {
-            Content = list,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-        SetRow(scroller, 2);
-        main.Children.Add(scroller);
-
-        emptyText = Ui.Wrapped("", 15, Ui.Secondary);
-        emptyText.TextAlignment = TextAlignment.Center;
-        emptyText.IsTextSelectionEnabled = false;
-        var help = Ui.Wrapped(Texts.T(lang, "not_configured_help"), 12, Ui.Tertiary);
-        help.TextAlignment = TextAlignment.Center;
-        var configure = new Button { Content = Texts.T(lang, "configure"), HorizontalAlignment = HorizontalAlignment.Center };
-        configure.Click += (_, _) => _ = widget.OpenSettingsAsync();
-        var helpPanel = new StackPanel { Spacing = 12 };
-        helpPanel.Children.Add(help);
-        helpPanel.Children.Add(configure);
-        emptyHelp = helpPanel;
-        empty = new StackPanel { Spacing = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 24, 0) };
-        empty.Children.Add(emptyText);
-        empty.Children.Add(emptyHelp);
-        SetRow(empty, 2);
-        main.Children.Add(empty);
+            one.Visibility = Visibility.Collapsed;
+            pages.Children.Add(one);
+        }
+        Motion.Clip(pages);
+        SetRow(pages, 1);
+        SetRowSpan(pages, 2);
+        main.Children.Add(pages);
 
         status = Ui.Wrapped("", 12, Ui.Tertiary);
         status.IsTextSelectionEnabled = false;
@@ -240,7 +216,7 @@ sealed class WidgetView : Grid
         {
             widget.ShowPage("tasks");
             CloseDay();
-            Refresh();
+            Refresh(sliding: false);
         }
         ShowCalendars(false);
         ShowVisibility(false);
@@ -250,8 +226,10 @@ sealed class WidgetView : Grid
 
     void ShowSettings(bool shown)
     {
-        main.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
-        settings.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        if (shown)
+            Motion.Cover(main, settings, ActualWidth);
+        else if (settings.Visibility == Visibility.Visible)
+            Motion.Uncover(main, settings, ActualWidth, () => settings.Visibility = Visibility.Collapsed);
         (shown ? back : gear).Focus(FocusState.Programmatic);
     }
 
@@ -259,14 +237,15 @@ sealed class WidgetView : Grid
     {
         if (shown == (visibility != null))
             return;
-        settings.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
         if (shown)
         {
             Children.Add(visibility = new VisibilityView(widget, () => ShowVisibility(false)));
+            Motion.Cover(settings, visibility, ActualWidth);
             return;
         }
-        Children.Remove(visibility);
+        var closed = visibility!;
         visibility = null;
+        Motion.Uncover(settings, closed, ActualWidth, () => Children.Remove(closed));
         visibilityRow.Focus(FocusState.Programmatic);
     }
 
@@ -277,15 +256,15 @@ sealed class WidgetView : Grid
             return;
         if (shown)
         {
-            behindCalendars = settings.Visibility == Visibility.Visible ? settings : main;
-            behindCalendars.Visibility = Visibility.Collapsed;
+            behindCalendars = settings.Visibility == Visibility.Visible && settings.IsHitTestVisible ? settings : main;
             calendars = new CalendarsView(widget, () => ShowCalendars(false));
             Children.Add(calendars);
+            Motion.Cover(behindCalendars, calendars, ActualWidth);
             return;
         }
-        Children.Remove(calendars);
+        var closed = calendars!;
         calendars = null;
-        behindCalendars.Visibility = Visibility.Visible;
+        Motion.Uncover(behindCalendars, closed, ActualWidth, () => Children.Remove(closed));
         if (behindCalendars == settings)
             calendarsRow.Focus(FocusState.Programmatic);
         else
@@ -332,6 +311,8 @@ sealed class WidgetView : Grid
             Padding = new Thickness(0),
             Background = Ui.Transparent,
             BorderThickness = new Thickness(0),
+            Foreground = Ui.Primary,
+            OpacityTransition = Motion.Scalar(Motion.Change)
         };
         AutomationProperties.SetName(button, text);
         button.Click += (_, _) =>
@@ -348,81 +329,139 @@ sealed class WidgetView : Grid
         return button;
     }
 
-    // ── rebuilding ───────────────────────────────────────────────
+    // ── filling ──────────────────────────────────────────────────
 
-    void Refresh()
+    void Refresh() => Refresh(sliding: true);
+
+    void Refresh(bool sliding)
     {
         var tasks = Page == "tasks";
         var calendar = Page == "calendar" && store.Configured;
         foreach (var (page, tab) in tabs)
-            tab.Foreground = page == Page ? Ui.Primary : Ui.Tertiary;
-        month.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
+            tab.Opacity = page == Page ? 1 : 0.5;
+        ShowPage(calendar ? month : Page == "countdowns" ? countdownPage : taskPage, sliding);
         if (calendar)
             month.Refresh();
         RefreshDay();
-        taskAdd.Visibility = tasks ? Visibility.Visible : Visibility.Collapsed;
-        countdownAdd.Visibility = Page == "countdowns" ? Visibility.Visible : Visibility.Collapsed;
+        taskAdd.Visibility = tasks || store.Configured ? Visibility.Visible : Visibility.Collapsed;
         taskAdd.IsHitTestVisible = countdownAdd.IsHitTestVisible = store.Configured;
         taskAdd.Opacity = countdownAdd.Opacity = store.Configured ? 1 : 0.5;
 
-        var count = tasks ? store.Rows.Count : store.CountdownRows.Count;
-        empty.Visibility = count == 0 && !calendar ? Visibility.Visible : Visibility.Collapsed;
-        scroller.Visibility = count == 0 || calendar ? Visibility.Collapsed : Visibility.Visible;
-        emptyText.Text = Texts.T(lang, !store.Configured ? "not_configured" : tasks ? "empty" : "countdowns_empty");
-        emptyHelp.Visibility = store.Configured ? Visibility.Collapsed : Visibility.Visible;
-
         ShowStatus();
 
-        undoText.Text = store.UndoText;
-        undo.Visibility = store.UndoText != "" ? Visibility.Visible : Visibility.Collapsed;
+        if (store.UndoText != "")  // (still written there while the bar goes away)
+            undoText.Text = store.UndoText;
+        ShowUndo(store.UndoText != "");
         calendarsRow.Sub = Rules.CalendarsShown(store.Cache.Calendars, lang);
 
-        // The rows only when what they show changed (keeps the scroll position and the hover)
-        var next = Page + "|" + string.Join("\n", tasks
-            ? store.Rows.Select(r => $"{r.TaskId}|{r.Title}|{r.Date}|{r.Tone}|{r.Note}|{r.Group}|{r.Stripe}|{r.Placeholder}|{store.Counts[r.Group]}")
-            : store.CountdownRows.Select(r => $"{r.CountdownId}|{r.Name}|{r.Sub}|{r.Days}|{r.Word}|{r.Birthday}"));
-        if (next == signature)
+        if (!calendar)
+            (Page == "countdowns" ? countdownPage : taskPage).Fill(!store.Configured ? []
+                : tasks ? Rules.Listed(store.Rows).Select(TaskItem).ToList()
+                : store.CountdownRows.Select(row => new RowItem(row.CountdownId, row.ToString(), () => CountdownRow(row))).ToList(),
+                Texts.T(lang, !store.Configured ? "not_configured" : tasks ? "empty" : "countdowns_empty"), !store.Configured);
+    }
+
+    RowItem TaskItem((string Key, string Heading, Row? Row) one)
+    {
+        if (one.Row is not { } row)
+            return new RowItem(one.Key, $"{store.Counts[one.Heading]}|{store.Collapsed.GetValueOrDefault(one.Heading)}",
+                () => Header(one.Heading), header => UpdateHeader(header, one.Heading));
+        return row.Stripe != "" ? new RowItem(row.TaskId, row.ToString(), () => EventRow(row.TaskId, row.Title, "", row.Date, row.Stripe))
+            : DayItem(new DayRow(row.TaskId, row.Title, row.Note, row.Date, row.Tone, "", false, false, true));
+    }
+
+    RowItem DayItem(DayRow row) => row.Stripe != ""
+        ? new RowItem(row.TaskId, row.ToString(), () => EventRow(row.TaskId, row.Title, row.Note, row.Date, row.Stripe, row.Dim))
+        : new RowItem(row.TaskId, row.ToString(), () => TaskRow(row), Stale: shown => ((Grid)shown).Children[0] is CheckBox check
+            && check.IsChecked != row.Done && store.IsDone(row.TaskId) == row.Done);
+
+    // The page of the chosen tab comes from the side where its tab is; the list left behind is emptied
+    void ShowPage(FrameworkElement next, bool sliding)
+    {
+        if (ReferenceEquals(page, next))
             return;
-        signature = next;
-        KeepingFocus(list, () =>
+        var last = page;
+        page = next;
+        void Leave(UIElement one)
         {
-            if (tasks)
-                AddTaskRows();
-            else
-                foreach (var row in store.CountdownRows)
-                    list.Children.Add(CountdownRow(row));
-        });
-    }
-
-    void AddTaskRows()
-    {
-        string? group = null;
-        foreach (var row in store.Rows)
-        {
-            if (row.Group != group)
-            {
-                group = row.Group;
-                list.Children.Add(Header(row.Group));
-            }
-            if (!row.Placeholder)
-                list.Children.Add(row.Stripe != "" ? EventRow(row.TaskId, row.Title, "", row.Date, row.Stripe)
-                    : TaskRow(new DayRow(row.TaskId, row.Title, row.Note, row.Date, row.Tone, "", false, false, true)));
+            one.Visibility = Visibility.Collapsed;
+            (one as ListPage)?.List.Clear();
         }
+        foreach (var other in pages.Children.Where(one => !ReferenceEquals(one, next) && (!sliding || !ReferenceEquals(one, last))))
+            Leave(other);
+        if (last != null && sliding)
+        {
+            Motion.Swap(last, next, Math.Sign(pages.Children.IndexOf(next) - pages.Children.IndexOf(last)), pages.ActualWidth, () => Leave(last));
+            return;
+        }
+        Motion.Place(next, 0, 0, 1);
+        next.IsHitTestVisible = true;
+        next.Visibility = Visibility.Visible;
     }
 
-    // Fills a list again: the keyboard stays on the same row, or goes to the one that took its place
-    void KeepingFocus(StackPanel list, Action fill)
+    // Comes up from below and goes back
+    void ShowUndo(bool shown)
     {
-        var focused = XamlRoot != null ? FocusManager.GetFocusedElement(XamlRoot) as DependencyObject : null;
-        while (focused != null && VisualTreeHelper.GetParent(focused) is { } parent && !ReferenceEquals(parent, list))
-            focused = parent;
-        var index = focused is UIElement row_ ? list.Children.IndexOf(row_) : -1;
-        var tag = index >= 0 ? ((FrameworkElement)list.Children[index]).Tag as string : null;
-        list.Children.Clear();
-        fill();
-        if (index >= 0 && list.Children.Count > 0)
-            (list.Children.FirstOrDefault(row => ((FrameworkElement)row).Tag as string == tag)
-                ?? list.Children[Math.Min(index, list.Children.Count - 1)]).Focus(FocusState.Keyboard);
+        if (shown == undo.IsHitTestVisible && shown == (undo.Visibility == Visibility.Visible))
+            return;
+        if (shown && undo.Visibility == Visibility.Collapsed)
+            Motion.Place(undo, 0, 20, 0);
+        undo.IsHitTestVisible = shown;
+        if (shown)
+            undo.Visibility = Visibility.Visible;
+        Motion.Move(undo, 0, shown ? 0 : 20, shown ? 1 : 0, shown ? Motion.Appear : Motion.Vanish,
+            () => undo.Visibility = shown ? Visibility.Visible : Visibility.Collapsed);
+    }
+
+    /// <summary>An add field with the list under it, or what stands there when it is empty.</summary>
+    sealed class ListPage : Grid
+    {
+        public RowList List { get; } = new();
+        readonly ScrollViewer scroller;
+        readonly StackPanel empty = new() { Spacing = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 24, 0) };
+        readonly TextBlock text = Ui.Wrapped("", 15, Ui.Secondary);
+        readonly StackPanel help = new() { Spacing = 12 };
+
+        public ListPage(Widget widget, QuickAdd add)
+        {
+            var lang = widget.Store.Lang;
+            RowSpacing = 8;
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            Children.Add(add);
+            scroller = new ScrollViewer
+            {
+                Content = List,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+            text.TextAlignment = TextAlignment.Center;
+            text.IsTextSelectionEnabled = false;
+            var more = Ui.Wrapped(Texts.T(lang, "not_configured_help"), 12, Ui.Tertiary);
+            more.TextAlignment = TextAlignment.Center;
+            var configure = new Button { Content = Texts.T(lang, "configure"), HorizontalAlignment = HorizontalAlignment.Center };
+            configure.Click += (_, _) => _ = widget.OpenSettingsAsync();
+            help.Children.Add(more);
+            help.Children.Add(configure);
+            empty.Children.Add(text);
+            empty.Children.Add(help);
+            empty.OpacityTransition = Motion.Scalar(Motion.Change);
+            foreach (var part in new FrameworkElement[] { scroller, empty })
+            {
+                SetRow(part, 1);
+                Children.Add(part);
+            }
+        }
+
+        public void Fill(List<RowItem> items, string nothing, bool helped)
+        {
+            List.Fill(items);
+            // (the last row fades away under the text)
+            empty.Opacity = items.Count == 0 ? 1 : 0;
+            empty.IsHitTestVisible = items.Count == 0;
+            text.Text = items.Count == 0 ? nothing : "";
+            help.Visibility = helped ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     // ── an open day of the calendar ──────────────────────────────
@@ -432,7 +471,7 @@ sealed class WidgetView : Grid
     {
         CloseDay();
         day = opened;
-        dayList = new StackPanel();
+        dayList = new RowList();
         var add = dayAdd = new QuickAdd(rules, lang, countdowns: false, day);
         add.Submitted += fields => store.Add(fields);
         add.Escaped += CloseDay;
@@ -477,9 +516,9 @@ sealed class WidgetView : Grid
             Child = content,
             Background = Ui.Brush("SolidBackgroundFillColorBaseBrush"),
             CornerRadius = new CornerRadius(8, 8, 0, 0),
-            Padding = new Thickness(12, 8, 12, 8),
-            Transitions = new TransitionCollection { new EdgeUIThemeTransition { Edge = EdgeTransitionLocation.Bottom } }
+            Padding = new Thickness(12, 8, 12, 8)
         };
+        daySheet = sheet;
         SetRow(sheet, 1);
         dayPanel.Children.Add(sheet);
         dayPanel.KeyDown += (_, e) =>
@@ -491,8 +530,15 @@ sealed class WidgetView : Grid
         };
         SetRowSpan(dayPanel, 4);
         main.Children.Add(dayPanel);
-        daySignature = "";
         RefreshDay();
+        // Comes up from below, the month behind it goes darker
+        if (!Motion.Still)
+        {
+            Motion.Place(sheet, 0, 300, 1);
+            Motion.Place(behind, 0, 0, 0);
+            Motion.Move(sheet, 0, 0, 1, Motion.Appear);
+            Motion.Move(behind, 0, 0, 1, Motion.Appear);
+        }
         add.Loaded += (_, _) => add.Focus();
     }
 
@@ -500,8 +546,11 @@ sealed class WidgetView : Grid
     {
         if (dayPanel == null)
             return;
-        main.Children.Remove(dayPanel);
+        var closed = dayPanel;
         dayPanel = null;
+        closed.IsHitTestVisible = false;
+        Motion.Move(closed.Children[0], 0, 0, 0, Motion.Vanish);
+        Motion.Move(daySheet!, 0, daySheet!.ActualHeight, 1, Motion.Vanish, () => main.Children.Remove(closed));
         month.FocusDay();
     }
 
@@ -510,29 +559,20 @@ sealed class WidgetView : Grid
         if (dayPanel == null)
             return;
         var rows = store.DayRows(day);
-        var next = "|" + string.Join("\n", rows);
-        if (next == daySignature)
-            return;
-        daySignature = next;
-        KeepingFocus(dayList, () =>
+        dayList.Fill(rows.Count > 0 ? rows.Select(DayItem).ToList() : [new RowItem("nothing", "", () =>
         {
-            foreach (var row in rows)
-                dayList.Children.Add(row.Stripe != "" ? EventRow(row.TaskId, row.Title, row.Note, row.Date, row.Stripe, row.Dim) : TaskRow(row));
-            if (rows.Count > 0)
-                return;
             var nothing = Ui.Text(Texts.T(lang, "nothing_planned"), 14, Ui.Secondary);
             nothing.HorizontalAlignment = HorizontalAlignment.Center;
             nothing.Margin = new Thickness(0, 24, 0, 0);
-            dayList.Children.Add(nothing);
-        });
+            return nothing;
+        })]);
     }
 
     // ── rows ─────────────────────────────────────────────────────
 
     // '⌄ Prošlé 1' above each group; a click folds the group away
-    UIElement Header(string group)
+    FrameworkElement Header(string group)
     {
-        var folded = store.Collapsed.GetValueOrDefault(group);
         var panel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -541,16 +581,31 @@ sealed class WidgetView : Grid
             CornerRadius = new CornerRadius(4)
         };
         var color = group == "overdue" ? Ui.Critical : Ui.Secondary;
-        panel.Children.Add(Ui.Icon(folded ? Ui.GlyphChevronRight : Ui.GlyphChevronDown, 10, color));
+        // (one arrow, turned)
+        var arrow = Ui.Icon(Ui.GlyphChevronRight, 10, color);
+        arrow.Width = arrow.Height = 10;
+        arrow.VerticalAlignment = VerticalAlignment.Center;
+        arrow.CenterPoint = new System.Numerics.Vector3(5, 5, 0);
+        arrow.Rotation = store.Collapsed.GetValueOrDefault(group) ? 0 : 90;
+        arrow.RotationTransition = Motion.Scalar(Motion.Change);
+        panel.Children.Add(arrow);
         var name = Texts.T(lang, "group_" + group);
         panel.Children.Add(Ui.Text(name, 12, color, FontWeights.SemiBold));
-        var n = store.Counts[group];
-        if (n > 0)  // the user's own items only; a day with nothing but background events shows none
-            panel.Children.Add(Ui.Text(n.ToString(), 12, Ui.Tertiary));
-        AutomationProperties.SetName(panel, n > 0 ? name + " " + n : name);
+        panel.Children.Add(Ui.Text("", 12, Ui.Tertiary));
         Ui.Pressable(panel, () => store.ToggleGroup(group));
-        panel.Tag = group;
+        UpdateHeader(panel, group);
         return panel;
+    }
+
+    // Its count and which way the arrow points
+    void UpdateHeader(FrameworkElement header, string group)
+    {
+        var parts = ((StackPanel)header).Children;
+        parts[0].Rotation = store.Collapsed.GetValueOrDefault(group) ? 0 : 90;
+        var n = store.Counts[group];
+        ((TextBlock)parts[2]).Text = n > 0 ? n.ToString() : "";  // the user's own items only; a day with nothing but background events shows none
+        var name = Texts.T(lang, "group_" + group);
+        AutomationProperties.SetName(header, n > 0 ? name + " " + n : name);
     }
 
     static Grid RowGrid()
@@ -586,7 +641,7 @@ sealed class WidgetView : Grid
     }
 
     // An item: the check box ticks (in a day of the calendar also unticks), the rest of the row opens the edit window
-    UIElement TaskRow(DayRow row)
+    FrameworkElement TaskRow(DayRow row)
     {
         var grid = RowGrid();
         var check = new CheckBox
@@ -601,14 +656,20 @@ sealed class WidgetView : Grid
         };
         var tick = Texts.T(lang, row.Done ? "undo" : "mark_done");
         AutomationProperties.SetName(check, tick + ": " + row.Title);
+        var titles = Titles(row.Title, row.Note, row.Dim ? Ui.Tertiary : Ui.Primary);
         ToolTipService.SetToolTip(check, tick);
         if (row.Done)
             check.Unchecked += (_, _) => store.Reopen(row.TaskId);
         else
-            check.Checked += (_, _) => _ = store.CompleteAsync(row.TaskId);
+            check.Checked += (_, _) =>
+            {
+                titles.Children[0].OpacityTransition = Motion.Scalar(Motion.Change);
+                titles.Children[0].Opacity = 0.5;
+                ((TextBlock)titles.Children[0]).TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;
+                _ = store.CompleteAsync(row.TaskId);
+            };
         check.Tapped += (_, e) => e.Handled = true;
         grid.Children.Add(check);
-        var titles = Titles(row.Title, row.Note, row.Dim ? Ui.Tertiary : Ui.Primary);
         if (row.Done)
             ((TextBlock)titles.Children[0]).TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;
         grid.Children.Add(titles);
@@ -620,12 +681,11 @@ sealed class WidgetView : Grid
             if (row.CanTick)
                 check.IsChecked = !row.Done;
         });
-        grid.Tag = row.TaskId;
         return grid;
     }
 
     // A background event: a stripe in its calendar's colour, a dimmer title; a click shows its detail
-    UIElement EventRow(string key, string title, string note, string date, string color, bool over = false)
+    FrameworkElement EventRow(string key, string title, string note, string date, string color, bool over = false)
     {
         var grid = RowGrid();
         var stripe = new Rectangle
@@ -643,12 +703,11 @@ sealed class WidgetView : Grid
         grid.Children.Add(DateText(date));
         AutomationProperties.SetName(grid, title + ", " + date);
         Ui.Pressable(grid, () => _ = widget.OpenEventAsync(key));
-        grid.Tag = key;
         return grid;
     }
 
     // A countdown: a round badge, the name with '28. 12. · bude 21' under it, the days left on the right
-    UIElement CountdownRow(CountdownRow row)
+    FrameworkElement CountdownRow(CountdownRow row)
     {
         var grid = RowGrid();
         grid.MinHeight = 48;
@@ -681,7 +740,6 @@ sealed class WidgetView : Grid
         grid.Children.Add(days);
         AutomationProperties.SetName(grid, row.Name + ", " + row.Sub + ", " + row.Days + " " + row.Word);
         Ui.Pressable(grid, () => _ = widget.OpenCountdownAsync(row.CountdownId, "", null));
-        grid.Tag = row.CountdownId;
         return grid;
     }
 }

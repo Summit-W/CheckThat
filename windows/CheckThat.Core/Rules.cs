@@ -330,6 +330,69 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
         return shown;
     }
 
+    /// <summary>The rows with one for every heading before its group (a folded group has only that): the heading's
+    /// group or "", the row or null, and what tells them apart between two fillings.</summary>
+    public static List<(string Key, string Heading, Row? Row)> Listed(IEnumerable<Row> rows)
+    {
+        var all = new List<(string, string, Row?)>();
+        var group = "";
+        foreach (var row in rows)
+        {
+            if (row.Group != group)
+            {
+                group = row.Group;
+                all.Add(("group:" + group, group, null));
+            }
+            if (!row.Placeholder)
+                all.Add((row.TaskId, "", row));
+        }
+        return all;
+    }
+
+    /// <summary>How a list becomes another, so that only what changed moves: "remove" at, "insert" at, "move" at → to,
+    /// in the order to be done. Keys, each at most once.</summary>
+    public static List<(string Op, int At, int To)> ListChanges(IEnumerable<string> before, IEnumerable<string> after)
+    {
+        var changes = new List<(string, int, int)>();
+        var wanted = after.ToList();
+        var places = new Dictionary<string, int>();
+        for (var i = 0; i < wanted.Count; i++)
+            places[wanted[i]] = i;
+        var now = before.ToList();
+        for (var i = now.Count - 1; i >= 0; i--)
+        {
+            if (places.ContainsKey(now[i]))
+                continue;
+            changes.Add(("remove", i, 0));
+            now.RemoveAt(i);
+        }
+        for (var i = 0; i < wanted.Count;)
+        {
+            if (i < now.Count && now[i] == wanted[i])
+            {
+                i++;
+                continue;
+            }
+            var at = i < now.Count ? now.IndexOf(wanted[i], i) : -1;
+            if (at < 0)
+            {
+                changes.Add(("insert", i, 0));
+                now.Insert(i, wanted[i]);
+                continue;
+            }
+            // (when the one before it goes further down, one row moves, not all under it)
+            var (from, to) = at == i + 1 && now.Count > i + 2 ? (i, Math.Max(i + 1, Math.Min(places[now[i]], now.Count - 1))) : (at, i);
+            changes.Add(("move", from, to));
+            var key = now[from];
+            now.RemoveAt(from);
+            now.Insert(to, key);
+        }
+        // (left only when a key was there twice)
+        for (var i = now.Count - 1; i >= wanted.Count; i--)
+            changes.Add(("remove", i, 0));
+        return changes;
+    }
+
     /// <summary>The user's own items per group (background events don't count: not in the badge, not in the headings).</summary>
     public static Dictionary<string, int> GroupCounts(IEnumerable<Row> rows)
     {

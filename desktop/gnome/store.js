@@ -20,7 +20,7 @@ import * as Logic from './logic.js';
 const TIMEOUT = 15;          // seconds before a request counts as unanswered
 const SLOW_TIMEOUT = 45;     // the same where the server itself downloads a calendar
 const INTERVAL = 60;         // seconds between syncs
-const TICK_DELAY = 300;      // ms a ticked row stays, so the tick can be seen
+const TICK_DELAY = 400;      // ms a ticked row stays, so the tick can be seen
 const NOTICE_TIME = 10;      // seconds a notice stays
 const UNDO_TIME = 6000;      // ms a ticked or deleted item can be taken back
 

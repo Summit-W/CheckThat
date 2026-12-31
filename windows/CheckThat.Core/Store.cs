@@ -250,7 +250,7 @@ public sealed class Store : IDisposable
     }
 
     /// <summary>Ticked off: the row goes a moment later, so the tick can be seen.</summary>
-    public async Task CompleteAsync(string id, int delayMs = 300)
+    public async Task CompleteAsync(string id, int delayMs = 400)
     {
         if (!Cache.Items.TryGetValue(id, out var item))
             return;
@@ -264,6 +264,8 @@ public sealed class Store : IDisposable
         Rebuild();
         await RefreshAsync();
     }
+
+    public bool IsDone(string id) => Cache.Items.TryGetValue(id, out var item) && item["done_at"] != null;
 
     /// <summary>The tick of a finished item taken off, in the calendar.</summary>
     public void Reopen(string id)

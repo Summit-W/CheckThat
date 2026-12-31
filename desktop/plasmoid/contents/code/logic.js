@@ -7434,6 +7434,64 @@ function visibleRows(rows, collapsed) {
     return shown;
 }
 
+// The rows of the list with a row for every heading: {heading: "today"} before its group (a folded
+// group has only that), otherwise the row; key: what tells them apart between two fillings
+function listed(rows) {
+    var all = [];
+    var group = "";
+    for (var i = 0; i < rows.length; i++) {
+        if (rows[i].group !== group) {
+            group = rows[i].group;
+            all.push({ key: "group:" + group, heading: group, row: null });
+        }
+        if (!rows[i].placeholder)
+            all.push({ key: rows[i].taskId, heading: "", row: rows[i] });
+    }
+    return all;
+}
+
+// How a list becomes another, so that only what changed moves: [{op: "remove", at},
+// {op: "insert", at}, {op: "move", at, to}] in the order to be done (at: where it is by then;
+// what is inserted at a place is what `after` has there). Keys, each at most once.
+function listChanges(before, after) {
+    var changes = [];
+    var wanted = {};
+    var now = before.slice();
+    var i;
+    for (i = 0; i < after.length; i++)
+        wanted["k" + after[i]] = i;
+    for (i = now.length - 1; i >= 0; i--) {
+        if (wanted["k" + now[i]] === undefined) {
+            changes.push({ op: "remove", at: i });
+            now.splice(i, 1);
+        }
+    }
+    i = 0;
+    while (i < after.length) {
+        if (now[i] === after[i]) {
+            i++;
+            continue;
+        }
+        var at = now.indexOf(after[i], i);
+        if (at < 0) {
+            changes.push({ op: "insert", at: i });
+            now.splice(i, 0, after[i]);
+        } else if (at === i + 1 && now.length > i + 2) {
+            // The one before it goes further down: one row moves, not all under it
+            var to = Math.max(i + 1, Math.min(wanted["k" + now[i]], now.length - 1));
+            changes.push({ op: "move", at: i, to: to });
+            now.splice(to, 0, now.splice(i, 1)[0]);
+        } else {
+            changes.push({ op: "move", at: at, to: i });
+            now.splice(i, 0, now.splice(at, 1)[0]);
+        }
+    }
+    // (left only when a key was there twice)
+    for (i = now.length - 1; i >= after.length; i--)
+        changes.push({ op: "remove", at: i });
+    return changes;
+}
+
 // The user's own items per group (background events don't count: not in the badge, not in the headings)
 function groupCounts(rows) {
     var counts = { overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0 };
