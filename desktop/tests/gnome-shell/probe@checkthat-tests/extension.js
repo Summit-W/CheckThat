@@ -440,9 +440,17 @@ async function motion(view, store) {
     const inhibited = !St.Settings.get().enable_animations;
     if (inhibited)
         St.Settings.get().uninhibit_animations();
+    // (slower first: a frame drawn without acceleration can take longer than the whole movement)
+    St.Settings.get().slow_down_factor = 5;
     ['M1', 'M2', 'M3'].forEach(add);
     await wait(60);
     seen.middle = moving(row('M2'));
+    if (!seen.middle) {
+        const it = row('M2');
+        console.log(`PROBE NOTE animations ${St.Settings.get().enable_animations}, mapped ${view._list.mapped}, height ${it.height} of ` +
+            `${it.get_first_child().get_preferred_height(-1)}, opacity ${it.opacity}, transition ${!!it.get_transition('height')}`);
+    }
+    St.Settings.get().slow_down_factor = 1;
     store.deleteItem(id('M2'));
     await wait(60);
     store.takeBack();
