@@ -61,18 +61,18 @@ Measured with 60 tasks. For widgets that run inside a desktop environment, the v
 
 <table>
 <tr>
-<td align="center"><img src="docs/screenshots/android-agenda.png" width="260" alt="Android: the agenda grouped by day"><br>Agenda</td>
-<td align="center"><img src="docs/screenshots/android-calendar.png" width="260" alt="Android: the calendar by weeks"><br>Calendar</td>
-<td align="center"><img src="docs/screenshots/android-countdowns.png" width="260" alt="Android: countdowns with the days left"><br>Countdowns</td>
+<td align="center" width="33%"><img src="docs/screenshots/android-agenda.png" width="260" alt="Android: the agenda grouped by day"><br><sub>Agenda</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/android-calendar.png" width="260" alt="Android: the calendar by weeks"><br><sub>Calendar</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/android-countdowns.png" width="260" alt="Android: countdowns with the days left"><br><sub>Countdowns</sub></td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td align="center"><img src="docs/screenshots/plasma.png" width="190" alt="KDE Plasma widget"><br><img src="docs/images/os/kde-plasma.svg" width="16" height="16" alt=""> KDE Plasma</td>
-<td align="center"><img src="docs/screenshots/gnome.png" width="190" alt="GNOME extension"><br><img src="docs/images/os/gnome.svg" width="16" height="16" alt=""> GNOME</td>
-<td align="center"><img src="docs/screenshots/cinnamon.png" width="190" alt="Cinnamon desklet"><br><img src="docs/images/os/cinnamon.svg" width="16" height="16" alt=""> Cinnamon</td>
-<td align="center"><img src="docs/screenshots/windows.png" width="190" alt="Windows widget"><br><img src="docs/images/os/windows.svg" width="16" height="16" alt=""> Windows</td>
+<td align="center" width="25%"><img src="docs/screenshots/plasma.png" width="190" alt="KDE Plasma widget"><br><sub><img src="docs/images/os/kde-plasma.svg" width="16" height="16" alt=""> KDE Plasma</sub></td>
+<td align="center" width="25%"><img src="docs/screenshots/gnome.png" width="190" alt="GNOME extension"><br><sub><img src="docs/images/os/gnome.svg" width="16" height="16" alt=""> GNOME</sub></td>
+<td align="center" width="25%"><img src="docs/screenshots/cinnamon.png" width="190" alt="Cinnamon desklet"><br><sub><img src="docs/images/os/cinnamon.svg" width="16" height="16" alt=""> Cinnamon</sub></td>
+<td align="center" width="25%"><img src="docs/screenshots/windows.png" width="190" alt="Windows widget"><br><sub><img src="docs/images/os/windows.svg" width="16" height="16" alt=""> Windows</sub></td>
 </tr>
 </table>
 
