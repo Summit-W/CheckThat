@@ -371,9 +371,32 @@ def main():
     print("PROBE RESULT " + json.dumps(seen, ensure_ascii=False), flush=True)
 
 
+def showcase(size):
+    """The picture for the README (showcase.py): the card alone, twice the size"""
+    wait_for("return !!d && d.settings.getValue('placed') && !!d.store.lastSync", 90)
+    subprocess.run(["gsettings", "set", "org.cinnamon.theme", "name", "Mint-Y-Dark-Orange"], check=True)
+    time.sleep(2)  # Cinnamon loads the desklet again
+    change_setting("language", "en")
+    change_setting("opacity", 100)
+    wait_for("return !!d && !!d.store.lastSync && d.view._tabs.tasks.label === 'Tasks'", 30)
+    ev("const St = imports.gi.St; St.ThemeContext.get_for_stage(global.stage).scale_factor = 2; d.actor.set_position(200, 60); "
+       f"d.view.actor.style = 'width: {size['width'] - 20}px; min-height: {size['height'] - 20}px;'; return true")
+    xdotool("mousemove", "--sync", "20", "1300")
+    time.sleep(2)
+    about = ev("const St = imports.gi.St; const c = d._card; return {radius: c.get_theme_node().get_border_radius(St.Corner.TOPLEFT), "
+               "area: [...c.get_transformed_position(), ...c.get_transformed_size()].map(Math.round), "
+               "list: [d.view._list.height, d.view._tasks.list.scroll.height]}")
+    subprocess.run(["gdbus", "call", "--session", "--dest", "org.Cinnamon", "--object-path", "/org/Cinnamon", "--method",
+                    "org.Cinnamon.ScreenshotArea", "false", *map(str, about["area"]), "false", f"{SHOTS}/cinnamon.png"], check=True, timeout=20)
+    time.sleep(1)
+    Path(SHOTS, "cinnamon.json").write_text(json.dumps(about))
+    print("PROBE RESULT " + json.dumps(about), flush=True)
+
+
 if __name__ == "__main__":
     try:
-        main()
+        wanted = os.environ.get("CHECKTHAT_SHOWCASE")
+        showcase(json.loads(wanted)) if wanted else main()
     except Exception as e:  # noqa: BLE001 – everything goes to the test as one line
         print(f"PROBE ERROR {e!r}".replace("\n", " | "), flush=True)
         sys.exit(1)

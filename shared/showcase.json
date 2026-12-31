@@ -1,0 +1,34 @@
+{
+  "about": "The made-up data of the pictures in the README and for F-Droid, the same in every one. day: from today (null: no date). The pictures are taken as if it were `now`.",
+  "now": "2026-11-24T10:00:00+01:00",
+  "zone": "Europe/Prague",
+  "accent": "#ff8250",
+  "tasks": [
+    { "title": "Return the library books", "day": -1 },
+    { "title": "Project meeting", "day": 0, "time": "14:00", "notes": "Room B-201" },
+    { "title": "Buy groceries", "day": 0 },
+    { "title": "Statics exam", "day": 1, "time": "9:00" },
+    { "title": "Weekend trip", "day": 4, "time": "8:00", "end_day": 5, "end_time": "16:00" },
+    { "title": "Renew the passport", "day": null },
+    { "title": "Dentist", "day": -5, "time": "10:00", "done": true },
+    { "title": "Pay the rent", "day": -8, "done": true },
+    { "title": "Car service", "day": -13, "done": true },
+    { "title": "Conference", "day": -20, "end_day": -18, "done": true }
+  ],
+  "calendars": [
+    {
+      "name": "Timetable", "color": "#2FA39A",
+      "events": [
+        { "title": "Physics lecture", "day": 1, "time": "8:00", "end_time": "9:30", "location": "Room B-005", "weekly_from": -20 }
+      ]
+    }
+  ],
+  "countdowns": [
+    { "name": "Grandma", "in": 9, "turns": 80 },
+    { "name": "Peter", "in": 34, "turns": 21 },
+    { "name": "New Year", "in": 38, "birthday": false },
+    { "name": "Jane", "in": 43, "turns": 24 },
+    { "name": "Wedding anniversary", "in": 96, "birthday": false },
+    { "name": "Theresa", "in": 119, "turns": 19 }
+  ]
+}

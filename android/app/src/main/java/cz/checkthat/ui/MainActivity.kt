@@ -301,7 +301,7 @@ private fun SharedHeader(tops: Map<Tab, PageTop>, onSettings: () -> Unit, pager:
 
 /** The bar at the bottom; the highlight moves between the pages together with the finger. */
 @Composable
-private fun TabBar(pager: PagerState, onTap: (Tab) -> Unit) {
+internal fun TabBar(pager: PagerState, onTap: (Tab) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val centers = remember { mutableStateListOf(*Array(Tab.entries.size) { Offset.Unspecified }) }
     var origin by remember { mutableStateOf(Offset.Zero) }

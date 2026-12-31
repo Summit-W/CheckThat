@@ -29,7 +29,7 @@ printf 'CHECKTHAT_URL=%s\nCHECKTHAT_TOKEN=%s\nCHECKTHAT_DESKTOP=cinnamon\n' \
 # log instead of running Cinnamon on an empty DISPLAY.
 start_xvfb() {
     : > "$scratch/display"
-    Xvfb -displayfd 3 -screen 0 1440x900x24 +extension GLX 3> "$scratch/display" >"$scratch/xvfb.log" 2>&1 &
+    Xvfb -displayfd 3 -screen 0 "${CHECKTHAT_SCREEN:-1440x900}x24" +extension GLX 3> "$scratch/display" >"$scratch/xvfb.log" 2>&1 &
     xvfb=$!
     for _ in $(seq 1 300); do
         [ -s "$scratch/display" ] && return 0
