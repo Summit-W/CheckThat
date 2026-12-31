@@ -159,7 +159,7 @@ Bug reports, ideas, translations and pull requests are welcome. [CONTRIBUTING.md
 
 ## Acknowledgements
 
-CheckThat is designed and directed by Summit-W, who makes all design and system decisions. The code is written by [Claude](https://claude.com/product/claude-code), an AI model developed by Anthropic, according to these decisions.
+I design and direct CheckThat and make all design and system decisions. The code is written by [Claude](https://claude.com/product/claude-code), an AI model developed by Anthropic, according to my decisions.
 
 The project originated from the TickTick Linux Widget by [abdullah-a8](https://github.com/abdullah-a8) (MIT license). The current Plasma widget has been rewritten from scratch.
 

@@ -36,7 +36,7 @@ Ověřit: testy serveru (výstup `token create`), snímky kroku 3 v `cs,en,de,fi
 
 Cíl: stránka na úrovni nejlepších repozitářů. Sdělení: **lehký software s respektem k hardwaru a soukromí**, bez WebView. Schválený vzhled: [design/repo/hlavni-stranka.html](design/repo/hlavni-stranka.html), přesný text: [design/repo/README-navrh.md](design/repo/README-navrh.md), obrázek pro sdílení: [design/repo/nahled-odkazu.html](design/repo/nahled-odkazu.html). Návrhy ukazují dnešní snímky, ve výsledku budou nové podle bodu 2.
 
-1. **README.md** přepsat podle schváleného textu. Všechny odkazy a kotvy musí fungovat. Každé tvrzení ověřit proti kódu, co neplatí, opravit a uvést v PR. Ukázku `docker-compose.yml` spustit přesně tak, jak je na stránce; nesmí odporovat souboru `deploy/docker-compose.yml`.
+1. **README.md** přepsat podle schváleného textu. První osoba v Acknowledgements je záměr autora, neměnit. Všechny odkazy a kotvy musí fungovat. Každé tvrzení ověřit proti kódu, co neplatí, opravit a uvést v PR. Ukázku `docker-compose.yml` spustit přesně tak, jak je na stránce; nesmí odporovat souboru `deploy/docker-compose.yml`.
 2. **Snímky jednotné**: všechny **tmavé**, anglicky, se stejnými vymyšlenými úkoly, stejným pořadím skupin a stejným datem, ve stejném poměru stran a dvojnásobném rozlišení, bez okolí widgetu (panel GNOME, tapeta, černé okraje) a s průhlednými rohy.
    - Snímky vznikají v testech: Android (Roborazzi), Plasma, GNOME, Cinnamon a Windows (CI). Dnes má každý test jiný motiv i data. Připravit jednu sdílenou sadu dat a zvláštní snímek pro README, ať se kvůli němu nemění ostatní testy.
    - Windows tmavý snímek nemá vůbec: v úloze CI před spuštěním přepnout `AppsUseLightTheme` na 0. Snímky se nesmějí přebarvovat dodatečně.
