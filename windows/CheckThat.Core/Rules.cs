@@ -355,7 +355,9 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     {
         var changes = new List<(string, int, int)>();
         var wanted = after.ToList();
-        var places = wanted.Select((key, i) => (key, i)).ToDictionary(one => one.key, one => one.i);
+        var places = new Dictionary<string, int>();
+        for (var i = 0; i < wanted.Count; i++)
+            places[wanted[i]] = i;
         var now = before.ToList();
         for (var i = now.Count - 1; i >= 0; i--)
         {
@@ -385,6 +387,9 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
             now.RemoveAt(from);
             now.Insert(to, key);
         }
+        // (left only when a key was there twice)
+        for (var i = now.Count - 1; i >= wanted.Count; i--)
+            changes.Add(("remove", i, 0));
         return changes;
     }
 
