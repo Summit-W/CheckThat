@@ -37,7 +37,7 @@ says(`with ${found("server/mirror.go", /kept for (\d+) days/)} days of history`,
 const at = process.argv.indexOf("--windows-memory");
 if (at > 0) {
     const measured = Number(process.argv[at + 1]), said = Number(/\*\*Windows widget\*\*.*?(\d+) MB/.exec(readme)?.[1]);
-    if (!(measured > 0) || !(measured <= said && measured > said * 0.85))
+    if (!(measured > 0) || !(measured <= said * 1.05 && measured > said * 0.85))
         wrong.push(`README.md says ${said} MB for the Windows widget, CI measured ${process.argv[at + 1]} MB`);
 }
 

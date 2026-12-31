@@ -24,13 +24,13 @@ No WebView, no Electron and no bundled browser. Each app and widget is built wit
 
 | Component | Technology | Memory |
 |---|---|---|
-| **Server** | Go, SQLite | 10–20 MB |
+| **Server** | Go, SQLite | 10 MB |
 | **KDE Plasma widget** | QML, inside Plasma | 30 MB |
-| **GNOME extension** | GJS, inside GNOME Shell | ZMĚŘIT |
-| **Cinnamon desklet** | CJS, inside Cinnamon | ZMĚŘIT |
-| **Windows widget** | WinUI 3, .NET | 60 MB |
+| **GNOME extension** | GJS, inside GNOME Shell | 17 MB |
+| **Cinnamon desklet** | CJS, inside Cinnamon | 31 MB |
+| **Windows widget** | WinUI 3, .NET | 110 MB |
 
-For widgets that run inside a desktop environment, the value is the increase in its memory. For Windows, it is the private memory of the process.
+Measured with 60 tasks. For widgets that run inside a desktop environment, the value is the increase in its memory. For Windows, it is the private memory of the process.
 
 ## Private by design
 

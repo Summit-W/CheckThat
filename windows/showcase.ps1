@@ -10,14 +10,14 @@ $root = Split-Path $PSScriptRoot
 $showcase = Get-Content -Raw "$root/shared/showcase.json" | ConvertFrom-Json
 New-Item -ItemType Directory -Force $Out | Out-Null
 
-# Dark, and the accent #ff8250 (its light shades are the ones a dark window uses): red, green, blue, 0
+# Dark, and the accent #ff8250 (its light shades, the first three, are the ones a dark window uses): red, green, blue, 0
 $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 New-Item -Force $personalize | Out-Null
 Set-ItemProperty $personalize AppsUseLightTheme 0 -Type DWord
 Set-ItemProperty $personalize SystemUsesLightTheme 0 -Type DWord
 $accent = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent'
 New-Item -Force $accent | Out-Null
-$shades = 'ffb496', 'ff8250', 'ff8250', 'ff8250', 'd9632f', 'a84a20', '7a3414', 'ff8250'
+$shades = 'ff8250', 'ff8250', 'ff8250', 'ff8250', 'd9632f', 'a84a20', '7a3414', 'ff8250'
 Set-ItemProperty $accent AccentPalette ([byte[]]($shades | ForEach-Object { [Convert]::FromHexString($_ + '00') })) -Type Binary
 Set-ItemProperty $accent AccentColorMenu ([BitConverter]::ToInt32([Convert]::FromHexString('ff8250ff'), 0)) -Type DWord
 
@@ -41,6 +41,7 @@ public static class Desk {
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out Rect value, int size);
     public struct Rect { public int Left, Top, Right, Bottom; }
 
     // The lowest mode at least that tall
@@ -67,9 +68,12 @@ public static class Desk {
         if (found == IntPtr.Zero) return new[] { 0, 0, 0 };
         using (var bitmap = new Bitmap(r.Right - r.Left, r.Bottom - r.Top, PixelFormat.Format32bppRgb)) {
             using (var g = Graphics.FromImage(bitmap)) { var hdc = g.GetHdc(); PrintWindow(found, hdc, 2); g.ReleaseHdc(hdc); }
-            bitmap.Save(file, ImageFormat.Png);
+            // (without the invisible edges a window is resized by)
+            DwmGetWindowAttribute(found, 9, out var seen, Marshal.SizeOf<Rect>());
+            var part = new Rectangle(seen.Left - r.Left, seen.Top - r.Top, seen.Right - seen.Left, seen.Bottom - seen.Top);
+            using (var cut = bitmap.Clone(part, PixelFormat.Format32bppRgb)) cut.Save(file, ImageFormat.Png);
+            return new[] { part.Width, part.Height, (int)GetDpiForWindow(found) };
         }
-        return new[] { r.Right - r.Left, r.Bottom - r.Top, (int)GetDpiForWindow(found) };
     }
 }
 '@ -ReferencedAssemblies System.Drawing.Common, System.Drawing.Primitives, System.Runtime, System.Runtime.InteropServices, System.Private.Windows.GdiPlus, System.Private.Windows.Core
@@ -83,7 +87,10 @@ $passed = [Diagnostics.Stopwatch]::StartNew()
 $running = @()
 try {
     Set-TimeZone -Id 'Central Europe Standard Time'
-    Set-Date ([DateTimeOffset]$showcase.now).LocalDateTime | Out-Null
+    # (what would set the clock right again)
+    Stop-Service w32time, vmictimesync -Force -ErrorAction SilentlyContinue
+    $day = ([DateTimeOffset]$showcase.now).LocalDateTime
+    Set-Date $day | Out-Null
     $data = Join-Path $env:RUNNER_TEMP 'showcase'
     New-Item -ItemType Directory -Force "$data/home" | Out-Null
     $env:CHECKTHAT_DB = "$data\checkthat.db"; $env:CHECKTHAT_ADDR = '127.0.0.1:16385'; $env:CHECKTHAT_MIRRORS_DIR = "$data\mirrors"; $env:TZ = $showcase.zone
@@ -100,6 +107,7 @@ try {
     Start-Sleep 20
     $width, $height, $dpi = [Desk]::Take($app.Id, "$Out\windows.png")
     "window ${width}x$height at $dpi dpi"
+    if ((Get-Date).Date -ne $day.Date) { throw "the clock did not stay at ${day}: $(Get-Date)" }
     if ($dpi -ne 192) { throw 'the picture is not twice the size' }
     @{ radius = 16 } | ConvertTo-Json | Set-Content "$Out\windows.json"  # Windows 11 rounds windows by 8
 } finally {

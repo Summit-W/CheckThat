@@ -166,7 +166,7 @@ const phone = (agenda, style, width) => {
 };
 
 function showcase(shots) {
-    const width = 180, title = 26, gap = 20, height = Math.round(width * shots.ratio);
+    const width = 166, title = 26, gap = 18, height = Math.round(width * shots.ratio);
     const cards = WIDGETS.map(([name, label, icon], i) => {
         const side = i < 2 ? "left" : "right", top = gap + (i % 2) * (gap + title + height);
         const mark = readFileSync(path.join(ROOT, `docs/images/os/${icon}.svg`), "utf8").replace(/fill="#[0-9a-f]{6}"/gi, 'fill="#ffffff"')

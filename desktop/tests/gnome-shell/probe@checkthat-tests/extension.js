@@ -495,12 +495,14 @@ async function showcase({width, height}) {
         await wait(500);
         indicator = Main.panel.statusArea['checkthat@summit-w'] ?? null;
     }
+    // What a display with 200 % sets: letters by the first, everything else by the second
+    desktop.set_double('text-scaling-factor', 2);
     St.ThemeContext.get_for_stage(global.stage).scale_factor = 2;
     indicator._settings.set_string('language', 'en');
     await wait(1000);
     indicator.menu.open();
     await wait(1000);
-    indicator.view.actor.style = `width: ${width - 24}px; min-height: ${height - 24}px;`;
+    indicator.view.actor.style = `width: ${width - 14}px; min-height: ${height - 14}px;`;
     await wait(1500);
     const box = indicator.menu.box;
     const [x, y] = box.get_transformed_position().map(Math.round);

@@ -20,9 +20,10 @@ from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 DATA = json.loads((HERE.parents[1] / "shared/showcase.json").read_text())
-SIZE = (380, 591)  # the shape of the Windows widget, whose size is fixed
+SIZE = (380, 607)  # the shape of the Windows widget, whose size is fixed
 sys.path.insert(0, str(HERE))
-os.environ.setdefault("TZ", DATA["zone"])
+if os.name != "nt":  # (Windows has zones of its own, showcase.ps1 sets one)
+    os.environ.setdefault("TZ", DATA["zone"])
 
 
 def moment(day, time=""):
@@ -83,7 +84,7 @@ def seed(server):
 def plasma(server, folder):
     os.environ["QT_SCALE_FACTOR"] = "2"
     import plasmoid_harness
-    widget = plasmoid_harness.Plasmoid(server.url, server.token, language="en", size=SIZE, highlight=DATA["accent"], storage=folder / "storage")
+    widget = plasmoid_harness.Plasmoid(server.url, server.token, language="en", size=SIZE, highlight=DATA["accent"], storage=Path(server.tmp.name) / "storage")
     widget.set_config("backgroundOpacity", 100)
     shown = {task["title"] for task in DATA["tasks"] if not task.get("done")}
     if not widget.wait(lambda: shown < {row["title"] for row in widget.rows()}, 15):
