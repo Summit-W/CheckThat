@@ -10,6 +10,8 @@
             android:text="@string/widget_agenda" android:textColor="@android:color/system_neutral1_50" android:textSize="22sp" android:textStyle="bold" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="+"
             android:textColor="@android:color/system_neutral1_50" android:textSize="22sp" android:textStyle="bold" />
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="18dp" android:src="@drawable/ic_logo"
+            android:tint="@android:color/system_neutral1_50" android:contentDescription="@null" />
     </LinearLayout>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_today"
         android:textColor="@android:color/system_neutral1_200" android:textSize="13sp" />

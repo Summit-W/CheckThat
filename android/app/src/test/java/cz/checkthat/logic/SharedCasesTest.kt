@@ -168,6 +168,29 @@ class SharedCasesTest {
                 put("more", JsonArray(fit.more.map { m -> buildJsonObject { put("count", JsonPrimitive(m.count)); put("own", JsonPrimitive(m.own)) } }))
             }
         },
+        // The logo as the sync button (when it moves is the app's own: SyncTile)
+        "logoFrame" to { a ->
+            val r = a[0].jsonObject
+            val run = LogoRun(LogoRun.Kind.entries.first { it.name.lowercase() == r["kind"]!!.strOrNull() }, r["was"]!!.jsonPrimitive.content == "true",
+                r["answer"]!!.jsonPrimitive.content.toDouble(), r["problem"]!!.jsonPrimitive.content == "true")
+            val frame = logoFrame(run, a[1].jsonPrimitive.content.toDouble())
+            fun n(x: Double) = JsonPrimitive(x)
+            buildJsonObject {
+                put("bright", n(frame.bright)); put("grey", n(frame.grey))
+                put("shapes", JsonArray(frame.shapes.map { s ->
+                    buildJsonObject {
+                        put("tone", str(s.tone.name.lowercase())); put("alpha", n(s.alpha)); put("width", n(s.width))
+                        val lines = s.lines
+                        if (lines != null) {
+                            put("kind", str("lines"))
+                            put("lines", JsonArray(lines.toList().chunked(4).map { line -> JsonArray(line.map(::n)) }))
+                        } else {
+                            put("kind", str("circle")); put("at", JsonArray(s.at!!.map(::n))); put("r", n(s.r))
+                        }
+                    }
+                }))
+            }
+        },
         "daysWord" to { a -> lang(a[1]); str(T.daysWord(a[0].jsonPrimitive.long())) },
     )
 
@@ -188,7 +211,7 @@ class SharedCasesTest {
         "reminderChoices", "reminderLabel", "reminderOptions", "reopenedVersion", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
         "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows", "weekDots",
         "calendarChanges", "calendarColors", "calendarForm", "calendarFormReady", "calendarProblem", "calendarRows", "calendarsShown", "freeColor",
-        "movedCalendar", "newCalendarFields", "problemCode",
+        "movedCalendar", "newCalendarFields", "problemCode", "fitTabs", "logoTap", "logoNext", "logoWake", "logoTells",
     )
 
     @Test fun sameAnswersAsLogicJs() {
@@ -271,6 +294,7 @@ class SharedCasesTest {
     private fun clean(e: JsonElement): JsonElement = when (e) {
         is JsonObject -> JsonObject(e.filter { (k, v) -> v != JsonNull && k != "rev" }.mapValues { clean(it.value) })
         is JsonArray -> JsonArray(e.map { clean(it) })
-        else -> e
+        // (12 and 12.0 alike)
+        is JsonPrimitive -> e.takeUnless { it.isString }?.content?.toDoubleOrNull()?.let { JsonPrimitive(it + 0.0) } ?: e
     }
 }

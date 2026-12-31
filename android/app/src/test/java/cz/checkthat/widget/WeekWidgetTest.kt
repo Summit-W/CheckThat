@@ -61,6 +61,22 @@ class WeekWidgetTest {
         parent.captureRoboImage("build/outputs/roborazzi/widget-tyden-$name.png")
     }
 
+    /** The Agenda widget with the logo in each of its states */
+    @Test fun agenda() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val density = activity.resources.displayMetrics.density
+        val column = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setBackgroundColor(Color.DKGRAY) }
+        activity.setContentView(column, FrameLayout.LayoutParams((380 * density).toInt(), (4 * 150 * density).toInt()))
+        val rows = widgetSections(items, cz.checkthat.logic.ShowRange.All, java.time.LocalDateTime.of(2026, 11, 24, 12, 0))
+        for (logo in WidgetLogo.entries) {
+            val views = runBlocking {
+                GlanceRemoteViews().compose(activity, DpSize(380.dp, 150.dp)) { AgendaContent(rows, WidgetLook().colors(paletteOf(PINK)), true, logo) }.remoteViews
+            }
+            column.addView(views.apply(activity, column), android.widget.LinearLayout.LayoutParams((380 * density).toInt(), (150 * density).toInt()))
+        }
+        column.captureRoboImage("build/outputs/roborazzi/widget-agenda-logo.png")
+    }
+
     @Test fun small() = draw("4x2", 180)
 
     @Test fun tall() = draw("4x4", 380, WidgetLook(opacity = 60, darkText = true))

@@ -10,8 +10,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import cz.checkthat.repo
+import cz.checkthat.widget.WidgetLogo
 import cz.checkthat.widget.Widgets
+import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
 
 /**
@@ -21,12 +24,33 @@ import java.util.concurrent.TimeUnit
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         // Ends in refreshOutside(), which also moves the widgets on to the next day
-        applicationContext.repo.sync()
+        val tapped = inputData.getBoolean(TAPPED, false)
+        try {
+            if (tapped) WidgetLogo.show(applicationContext, WidgetLogo.Turning)
+            // (without changes the server refused, as on the logo in the app)
+            val ok = applicationContext.repo.sync() && applicationContext.repo.status.value.message.isEmpty()
+            // After a tap on the logo in a widget: turning long enough to be seen, then the tick for a moment
+            if (tapped) {
+                delay(TURNING)
+                if (ok) {
+                    WidgetLogo.show(applicationContext, WidgetLogo.Tick)
+                    delay(TICK)
+                }
+            }
+            WidgetLogo.show(applicationContext, if (ok || !applicationContext.repo.isConfigured) WidgetLogo.Rest else WidgetLogo.Crossed)
+        } finally {
+            // (stopped by the system in the middle)
+            if (WidgetLogo.shown.value == WidgetLogo.Turning || WidgetLogo.shown.value == WidgetLogo.Tick)
+                WidgetLogo.shown.value = WidgetLogo.Rest
+        }
         Widgets.followPalette(applicationContext)
         return Result.success()
     }
 
     companion object {
+        private const val TAPPED = "tapped"
+        private const val TURNING = 700L
+        private const val TICK = 1200L
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun schedulePeriodic(context: Context) {
@@ -34,8 +58,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync", ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
-        fun now(context: Context) {
-            val request = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).build()
+        /** [tapped]: on the logo in a widget, which then shows how it goes. */
+        fun now(context: Context, tapped: Boolean = false) {
+            val request = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).setInputData(workDataOf(TAPPED to tapped)).build()
             WorkManager.getInstance(context).enqueueUniqueWork("sync-now", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
     }

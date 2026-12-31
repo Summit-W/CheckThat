@@ -40,6 +40,7 @@ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
     || qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$script" >/dev/null 2>&1 \
     || true
 kpackagetool6 --type Plasma/Applet --remove "$PLUGIN" >/dev/null 2>&1 || true
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/$PLUGIN.svg"
 
 # The widget's local copy (Qt keeps it under a hashed name next to a .ini naming it)
 for ini in "${XDG_DATA_HOME:-$HOME/.local/share}"/plasmashell/QML/OfflineStorage/Databases/*.ini; do

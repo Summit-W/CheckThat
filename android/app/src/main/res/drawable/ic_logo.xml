@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo: a disc with two clock hands cut out of it (docs/design/logo/logo.svg) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M20.516,10.8H13.1V7.9A1.5,1.5 0,0 0,10.1 7.9V12.3A1.5,1.5 0,0 0,11.6 13.8H20.41A8.6,8.6 0,1 1,20.516 10.8Z" />
+</vector>

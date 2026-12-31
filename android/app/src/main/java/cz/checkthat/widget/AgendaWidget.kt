@@ -1,6 +1,7 @@
 package cz.checkthat.widget
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +78,7 @@ internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
         val configured = repo.isConfigured
         provideContent {
             val version by repo.version.collectAsState()
+            val logo by WidgetLogo.shown.collectAsState()
             var items by remember { mutableStateOf(first) }
             var background by remember { mutableStateOf(firstBackground) }
             LaunchedEffect(version) {
@@ -91,7 +93,7 @@ internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
             val today = now.toLocalDate()
             val sections = agenda(shown, now, ZoneId.systemDefault(), visibility.tasks.lastDay(today),
                 if (visibility.background == null) emptyList() else background, visibility.background?.lastDay(today))
-            AgendaContent(sections, look.colors(systemColors(context)), configured)
+            AgendaContent(sections, look.colors(systemColors(context)), configured, logo)
         }
 }
 
@@ -123,9 +125,13 @@ class ToggleDone : ActionCallback {
     }
 }
 
+/** The logo in a widget. Without a network the sync waits for one: the logo says so at once. */
 class SyncNow : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) =
-        SyncWorker.now(context)
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val offline = context.getSystemService(ConnectivityManager::class.java).activeNetwork == null
+        if (offline && context.repo.isConfigured) WidgetLogo.show(context, WidgetLogo.Crossed)
+        SyncWorker.now(context, tapped = true)
+    }
 }
 
 private fun openApp(context: Context, newItem: Boolean) =
@@ -143,7 +149,7 @@ private fun openItem(context: Context, id: String) =
     Widgets.openApp(context) { setData(android.net.Uri.parse("checkthat://open/i/$id")).putExtra(MainActivity.EXTRA_ITEM, id) }
 
 @Composable
-private fun AgendaContent(sections: List<Section>, look: WidgetColors, configured: Boolean) {
+internal fun AgendaContent(sections: List<Section>, look: WidgetColors, configured: Boolean, logo: WidgetLogo) {
     val context = androidx.glance.LocalContext.current
     val text = ColorProvider(look.text)
     val muted = ColorProvider(look.muted)
@@ -157,8 +163,8 @@ private fun AgendaContent(sections: List<Section>, look: WidgetColors, configure
                 GlanceModifier.defaultWeight().clickable(actionStartActivity(openApp(context, false))),
                 style = TextStyle(color = text, fontSize = 22.sp, fontWeight = FontWeight.Bold),
             )
-            IconButton(R.drawable.ic_add, text, actionStartActivity(openApp(context, true)))
-            IconButton(R.drawable.ic_sync, text, actionRunCallback<SyncNow>())
+            IconButton(R.drawable.ic_add, T.addItem, text, actionStartActivity(openApp(context, true)))
+            IconButton(logo.icon, T.sync, text, actionRunCallback<SyncNow>())
         }
         when {
             !configured -> Hint(T.connectFirst, muted)
@@ -174,9 +180,9 @@ private fun AgendaContent(sections: List<Section>, look: WidgetColors, configure
 }
 
 @Composable
-private fun IconButton(icon: Int, color: ColorProvider, action: androidx.glance.action.Action) {
-    Box(GlanceModifier.size(44.dp).cornerRadius(22.dp).clickable(action), contentAlignment = Alignment.Center) {
-        Image(ImageProvider(icon), contentDescription = null, GlanceModifier.size(23.dp), colorFilter = ColorFilter.tint(color))
+private fun IconButton(icon: Int, label: String, color: ColorProvider, action: androidx.glance.action.Action) {
+    Box(GlanceModifier.size(48.dp).cornerRadius(24.dp).clickable(action), contentAlignment = Alignment.Center) {
+        Image(ImageProvider(icon), contentDescription = label, GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(color))
     }
 }
 
