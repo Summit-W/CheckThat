@@ -252,6 +252,12 @@ fun withoutTwins(sections: List<Section>): List<Section> {
 /** The key of a row of the calendar's day, as [Row.key]. */
 val DayEntry.key: String get() = if (occurrence != null) "$itemId@$occurrence" else itemId.removeSuffix(TICKED)
 
+/** The same as [withoutTwins] for a day of the calendar. */
+fun withoutTwinsOfDay(entries: List<DayEntry>): List<DayEntry> {
+    val ticked = entries.filter { it.itemId.endsWith(TICKED) }.map { it.key }.toSet()
+    return if (ticked.isEmpty()) entries else entries.filter { it.itemId.endsWith(TICKED) || it.key !in ticked }
+}
+
 /** A tick that can still be taken back: [shown] struck through in the list, [previous] the item before it. */
 data class Tick(val shown: Item, val previous: Item, val order: Long)
 

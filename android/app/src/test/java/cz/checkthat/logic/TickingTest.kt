@@ -85,6 +85,16 @@ class TickingTest {
         assertTrue((0..320).any { shaken(it.toDouble()) > 0.5 } && (0..320).any { shaken(it.toDouble()) < -0.5 })
     }
 
+    @Test fun tickedOccurrenceHidesItsTwin() {
+        fun entry(id: String, day: java.time.LocalDate?) = DayEntry(id, "", "", "", true, DayEntry.Part.Whole, day)
+        val day = java.time.LocalDate.of(2026, 11, 24)
+        val open = entry("a", day)
+        val ticked = entry("a@$day✓", null)
+        assertEquals(open.key, ticked.key)
+        assertEquals(listOf(ticked), withoutTwinsOfDay(listOf(open, ticked)))
+        assertEquals(listOf(open), withoutTwinsOfDay(listOf(open)))
+    }
+
     @Test fun whatThePhoneCanDo() {
         assertEquals(Motor.None, Motor.of(vibrates = false, primitives = true, click = true))
         assertEquals(Motor.Rich, Motor.of(vibrates = true, primitives = true, click = true))

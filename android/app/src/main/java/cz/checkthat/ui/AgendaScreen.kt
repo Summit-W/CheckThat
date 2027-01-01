@@ -55,6 +55,8 @@ import cz.checkthat.logic.key
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.withTicks
 import cz.checkthat.logic.withoutTwins
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -92,7 +94,9 @@ fun AgendaScreen(
     val waiting = remember { WaitingRows(vibrations) }
     // One tap after another, and none of them between reading the items and showing them
     val turn = remember { Mutex() }
-    fun leave() { ticked.clear(); waiting.clear() }
+    // Counts the times the screen was left: a tick saved only after that doesn't wait any more
+    val visit = remember { intArrayOf(0) }
+    fun leave() { visit[0]++; ticked.clear(); waiting.clear() }
 
     LaunchedEffect(version) {
         turn.withLock {
@@ -121,7 +125,9 @@ fun AgendaScreen(
         },
         status = status,
         onToggle = { row ->
-            scope.launch {
+            val now = visit[0]
+            // (saved even when the screen is left at once)
+            scope.launch(NonCancellable, CoroutineStart.UNDISPATCHED) {
                 turn.withLock {
                     val tick = ticked[row.key]
                     if (tick != null) {
@@ -136,11 +142,11 @@ fun AgendaScreen(
                         val previous = repo.complete(row.itemId, row.day)
                         if (previous == null) { waiting.back(listOf(row.key)); return@launch }
                         val items = repo.openItems()
-                        ticked[row.key] = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
+                        if (now == visit[0]) ticked[row.key] = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
                         data = items to data?.second.orEmpty()
                     }
                 }
-                repo.sync()
+                repo.scope.launch { repo.sync() }
             }
         },
         onOpen = { row ->

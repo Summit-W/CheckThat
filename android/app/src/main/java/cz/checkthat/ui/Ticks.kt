@@ -291,11 +291,12 @@ class WaitingRows(private val vibrations: Vibrations? = null) {
             for (key in fresh) waiting = waiting.ticked(key, now, wait, stands)
             fresh = emptyList()
             if (waiting.rows.isEmpty()) return
-            if (waiting.secondPassed(before, now)) vibrations?.second()
+            if (!stands && waiting.secondPassed(before, now)) vibrations?.second()
             if (now >= waiting.due) {
                 // (one group after another)
                 if (!busy() && leaving == null) {
-                    vibrations?.leave()
+                    // (without animations only the tick itself is felt)
+                    if (!stands) vibrations?.leave()
                     val keys = waiting.rows.keys
                     leaving = Leaving(order().filter { it in keys } + (keys - order().toSet()), now)
                     waiting = Waiting()
@@ -330,7 +331,7 @@ fun Modifier.trembling(problem: String, busy: Boolean = false): Modifier {
     // (a problem that was there from the start is nothing new)
     var known by remember { mutableStateOf(problem) }
     LaunchedEffect(problem, busy) {
-        if (busy) known = ""
+        if (busy) { known = ""; time = 0.0 }
         else if (problem.isEmpty() || problem == known) { known = problem; time = 0.0 }
         else {
             known = problem

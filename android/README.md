@@ -32,7 +32,7 @@ The gear at the top of every page opens them: the state of the server and of the
 
 Swipe left and right or use the bottom bar to move between the three pages. Tapping the open page again goes back to its start, in the calendar to this week.
 
-- **Agenda** – what's ahead, by day; tick an item off (it stays crossed out until you leave the page, and another tap on the box takes the tick back), tap it to edit or delete it.
+- **Agenda** – what's ahead, by day; tick an item off (it stays crossed out for five seconds while a ring around the box runs out, and another tap on the box takes the tick back), tap it to edit or delete it.
 - **Calendar** – scrolls week by week; tap a day for its list, including faded history.
 - **Countdowns** – sorted by the days left; new ones get reminders 3 days before and on the day at 9:00, which can be changed in the settings.
 - **Reminders** – a notification with **Done**, **In 10 min** and **In 1 h**; tapping it opens the item. Reminders missed while the phone was off (up to 6 hours back) show when it starts again.

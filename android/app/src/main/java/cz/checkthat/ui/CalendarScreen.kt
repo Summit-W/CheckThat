@@ -90,10 +90,13 @@ import cz.checkthat.logic.dayTitle
 import cz.checkthat.logic.daysWith
 import cz.checkthat.logic.fitWeek
 import cz.checkthat.logic.key
+import cz.checkthat.logic.withoutTwinsOfDay
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.weekBars
 import cz.checkthat.logic.withTicks
 import cz.checkthat.logic.within
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -160,8 +163,11 @@ fun CalendarScreen(
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = LocalDateTime.now() }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ticked.clear() }
-    LaunchedEffect(active) { if (!active) ticked.clear() }
+    // Counts the times the screen was left: a tick saved only after that isn't kept
+    val visit = remember { intArrayOf(0) }
+    fun leave() { visit[0]++; ticked.clear() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leave() }
+    LaunchedEffect(active) { if (!active) leave() }
     BackHandler(enabled = active && selected != null) { onDay(null) }
     val shown = remember(background, range, now.toLocalDate()) { background.within(range, now.toLocalDate(), zone) }
     CalendarContent(
@@ -169,7 +175,9 @@ fun CalendarScreen(
         onDay = onDay,
         onOpen = { entry -> if (entry.bg != null) onEvent(entry.bg) else onOpen(ticked[entry.key]?.previous?.id ?: entry.itemId) },
         onToggle = { entry ->
-            scope.launch {
+            val visited = visit[0]
+            // (saved even when the screen is left at once)
+            scope.launch(NonCancellable, CoroutineStart.UNDISPATCHED) {
                 turn.withLock {
                     val tick = ticked[entry.key]
                     when {
@@ -186,12 +194,12 @@ fun CalendarScreen(
                             val previous = repo.complete(entry.itemId, entry.occurrence) ?: return@launch
                             val loaded = repo.openItems() + repo.doneItems()
                             val row = AgendaRow(entry.itemId, entry.title, "", "", false, false, entry.itemId, entry.occurrence)
-                            ticked[entry.key] = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
+                            if (visited == visit[0]) ticked[entry.key] = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
                             items = loaded
                         }
                     }
                 }
-                repo.sync()
+                repo.scope.launch { repo.sync() }
             }
         },
         modifier = modifier,
@@ -420,7 +428,7 @@ private fun DayPanel(
                 Icon(painterResource(R.drawable.ic_close), T.close, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
             }
         }
-        fun entriesOf(day: LocalDate) = daysWith(items, zone, day, day, background, now)[day].orEmpty()
+        fun entriesOf(day: LocalDate) = daysWith(items, zone, day, day, background, now)[day].orEmpty().let(::withoutTwinsOfDay)
         val empty = remember(items, background, day, now) { entriesOf(day).isEmpty() }
         // Another day, or its last item gone: what is inside changes and the height follows
         AnimatedContent(day to empty, label = "day", transitionSpec = { fadeThrough() }) { (shown, nothing) ->
