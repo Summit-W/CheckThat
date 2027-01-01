@@ -191,8 +191,9 @@ fun AgendaContent(
         var finger by remember { mutableStateOf(false) }
         val rows by rememberUpdatedState(sections.orEmpty().flatMap { it.rows })
         val gone by rememberUpdatedState(onGone)
-        // (longer for those who have asked the system for more time)
-        val wait = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(TICK_WAIT, containsIcons = true, containsControls = true) ?: TICK_WAIT
+        // (longer for those who have asked the system for more time; "without an end" is an hour, as a time has to come out of it)
+        val wait = (LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(TICK_WAIT, containsIcons = true, containsControls = true) ?: TICK_WAIT)
+            .coerceAtMost(3_600_000)
         LaunchedEffect(waiting, list, wait) {
             waiting.run(wait, busy = { finger || list.isScrollInProgress }, order = { rows.map { it.key } }, onGone = { gone(it) })
         }

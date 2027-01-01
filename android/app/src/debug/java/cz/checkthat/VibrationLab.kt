@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import cz.checkthat.logic.Motor
 import cz.checkthat.logic.Touch
@@ -37,6 +38,7 @@ import cz.checkthat.ui.TaskTick
 import cz.checkthat.ui.TickStrength
 import cz.checkthat.ui.VibrationChoice
 import cz.checkthat.ui.WaitingRows
+import cz.checkthat.ui.foundMotor
 import cz.checkthat.ui.rememberTickMotion
 
 /** Only in the debug build: the strengths of the vibrations tried out on a phone. What is chosen holds in the app too, until it is closed. */
@@ -55,15 +57,24 @@ private fun Lab() = Column(Modifier.safeDrawingPadding().verticalScroll(remember
     Choice("Tikání při čekání", listOf("Jemná", "Střední", "Výrazná").zip(SecondStrength.entries), VibrationChoice.second) { VibrationChoice.second = it }
     Choice("Úroveň telefonu", listOf("Zjištěná" to null, "Jemné prvky" to Motor.Rich, "Přesné cvaknutí" to Motor.Crisp,
         "Obyčejný motorek" to Motor.Simple, "Bez vibrací" to Motor.None), VibrationChoice.motor) { VibrationChoice.motor = it }
+    Text("Zjištěná úroveň: " + when (foundMotor(LocalView.current.context)) {
+        Motor.Rich -> "jemné prvky"
+        Motor.Crisp -> "přesné cvaknutí (bez tikání)"
+        Motor.Simple -> "obyčejný motorek (bez tikání)"
+        Motor.None -> "bez vibrací"
+    })
     Text("Odškrtnutí s čekáním 5 s", style = MaterialTheme.typography.titleMedium)
     var round by remember { mutableStateOf(0) }
     key(round) {
-        val motion = rememberTickMotion(false)
+        var done by remember { mutableStateOf(false) }
+        // (the box follows what it is told, as a row of the Agenda does)
+        val motion = rememberTickMotion(done)
         val waiting = remember { WaitingRows(vibrations) }
         LaunchedEffect(Unit) { waiting.run(5000, { false }, { listOf("lab") }) { round++ } }
         Box(Modifier.padding(20.dp).align(Alignment.CenterHorizontally)) {
             TaskTick(motion, 132.dp, 60.dp, MaterialTheme.colorScheme.outline, onTap = {
                 motion.tap()
+                done = motion.done
                 if (motion.done) waiting.ticked("lab") else waiting.back(listOf("lab"))
             }, fades = true, left = { waiting.left("lab") }, beat = waiting::beat)
         }

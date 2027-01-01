@@ -18,7 +18,7 @@ Pořadí AN, AO, AP, AQ: pohyb a vibrace se nejdřív doladí v telefonu, widget
 
 ### AN · Pohyb a vibrace v aplikaci
 
-**Stav:** hotové, zbývá volba síly vibrací v ladicím sestavení (bod 2): zapsat ji jako pevné hodnoty do `ui/Vibrations.kt`, zrušit ostatní varianty a etapu odsud odebrat.
+**Stav:** hotové, síla je zvolená (úder výrazný, tikání jemné) a v ladicím sestavení přednastavená. Zbývá ověřit v telefonu, že je tikání cítit: pak ji zapsat jako pevné hodnoty do `ui/Vibrations.kt`, zrušit ostatní varianty a etapu odsud odebrat.
 
 Cíl: odškrtnutí úkolu je malá obdoba synchronizace. Uživateli se její pohyb i vibrace mimořádně líbí a chce stejný zážitek i jinde v aplikaci. Návrh, interaktivní: [design/android/pohyb-a-vibrace.html](design/android/pohyb-a-vibrace.html) (pohyb i časy brát z něj; tlačítko „Jak je to dnes“ ukazuje současný stav).
 

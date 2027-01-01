@@ -47,10 +47,13 @@ enum class SecondStrength(val scale: Float) { Gentle(0.1f), Middle(0.2f), Strong
 
 /** Set only by the debug build, where the strengths are tried out on a phone (src/debug). */
 object VibrationChoice {
-    var tick = TickStrength.Middle
-    var second = SecondStrength.Middle
+    var tick = TickStrength.Strong
+    var second = SecondStrength.Gentle
     var motor: Motor? = null
 }
+
+/** What this phone's motor was found to be. */
+fun foundMotor(context: Context): Motor = PhoneVibrations.motorOf(context.getSystemService(VibratorManager::class.java)?.defaultVibrator)
 
 class PhoneVibrations(private val view: View) : Vibrations {
     private val context: Context = view.context
@@ -144,11 +147,11 @@ class PhoneVibrations(private val view: View) : Vibrations {
         else vibrator?.vibrate(effect)
     }
 
-    private companion object {
+    internal companion object {
         /** Two closer together than this feel like a mistake */
-        const val GAP = 150L
+        private const val GAP = 150L
         /** The phone stays the same, so it is asked once. */
-        var found: Motor? = null
+        private var found: Motor? = null
 
         fun motorOf(vibrator: Vibrator?): Motor = found ?: Motor.of(
             vibrates = vibrator?.hasVibrator() == true,
