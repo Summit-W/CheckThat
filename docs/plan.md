@@ -12,7 +12,9 @@ Každá etapa = jedna větev a jeden PR.
 
 **Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel.
 
-Pořadí AN, AO: pohyb a vibrace se nejdřív doladí v telefonu, widgety pak převezmou hotový pohyb.
+Pořadí AN, AO: pohyb a vibrace se nejdřív doladí v telefonu, widgety pak převezmou hotový pohyb. **Novou verzi vydat až po obou**, aby se aplikace a widgety nechovaly rozdílně.
+
+**Jednotnost pohybu** (AN i AO): stejný význam má všude stejný pohyb, tvar i časy; společné hodnoty jsou na jednom místě a hlídají je sdílené případy. Dokončení = fajfka perem, rána, kruh, odjezd doprava. Smazání = vyblednutí a zavření mezery, bez rány a kruhu, aby nešlo zaměnit s dokončením. Zaškrtnutí ve výběru (mazání podkladových kalendářů) není dokončení: krátké, bez rány a čekání, ale fajfka má stejný tvar a políčko stejné zaoblení. V PR vypsat všechna místa, kde se fajfka kreslí, a jak se chovají.
 
 ### AN · Pohyb a vibrace v aplikaci
 
