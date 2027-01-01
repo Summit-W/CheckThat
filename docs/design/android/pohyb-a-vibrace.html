@@ -47,13 +47,13 @@ const pen = (a, b, past) => {
 const scaled = (k) => 'translate(12 12) scale(' + f(k) + ') translate(-12 -12)';
 const rays = (r, l) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return 'M' + f(12 + Math.cos(a) * r) + ' ' + f(12 + Math.sin(a) * r) + 'L' + f(12 + Math.cos(a) * (r + l)) + ' ' + f(12 + Math.sin(a) * (r + l)); }).join('');
 const filled = (k) => ({ fx: f(12 - 10.8 * k), fw: f(21.6 * k), fr: f(6.8 * k) });
-function ticking(t, left = 0) {
+function ticking(t, left = 0, beat = 0) {
   const hit = part(t, HIT, HIT + 70), wave = part(t, HIT, HIT + 380), after = t - HIT;
   const size = after < 0 ? 1 - 0.14 * out(part(t, 0, 110)) : 1 + 0.24 * Math.exp(-after / 95) * Math.cos(after / 62 + 0.9) * (after < 40 ? after / 40 : 1);
   return { move: scaled(size), edge: 1 - hit, pen: pen(soft(part(t, DOWN, CORNER)), part(t, CORNER + 15, HIT) ** 1.9, part(t, 290, HIT) * (1 - out(part(t, HIT, HIT + 130)))),
     penO: t < DOWN ? 0 : 1, ...filled(0.3 + 0.7 * out(hit)), fo: hit > 0 ? 1 : 0, ink: hit > 0 ? 1 : 0,
     // The ring of the bang settles round the box and runs out like a clock
-    ring: f(11 + 7.5 * out(part(t, HIT, HIT + 220)) - 3 * soft(part(t, HIT + 180, HIT + 460))), ringW: f(1.7 + 1.5 * (1 - wave)), ringO: after > 0 && left > 0 ? f(1 - 0.25 * wave) : 0,
+    ring: f(11 + 7.5 * out(part(t, HIT, HIT + 220)) - 3 * soft(part(t, HIT + 180, HIT + 460))), ringW: f(1.7 + 1.5 * (1 - wave) + 1.3 * beat), ringO: after > 0 && left > 0 ? f(1 - 0.25 * wave) : 0,
     dash: f4(left) + ' 2', gap: f4(left - 1), rayO: after > 0 ? f(1 - wave) : 0, dim: f(1 - 0.4 * soft(part(t, HIT + 120, HIT + 480))), rays: rays(15 + 6 * out(wave), 3.5 * (1 - wave)),
     strike: out(part(t, HIT, HIT + 230)) };
 }
@@ -69,6 +69,8 @@ function today(t) {
 const TASKS = [['Pay the rent', '9:00'], ['Consultation', '13:30'], ['Pick up a parcel', '18:00'], ['Submit the project', 'Tomorrow'], ['Buy a present', '']];
 const CALS = [['Timetable', '#34b3a0'], ['Shifts', '#f29b45'], ['Holidays', '#c774dd'], ['Football', '#7d9cff']];
 const STEP = 62;
+// The ring swells a little with every second, as the phone ticks
+const beat = (rest) => (rest > 0 && rest <= 4000 ? Math.exp(-(1000 - (rest % 1000 || 1000)) / 110) : 0);
 const left = (k, now) => { const real = clamp((k.until - now) / (WAIT - 460)); return k.was + (real - k.was) * out(part(now - k.reset, 0, 220)); };
 class Component extends DCLogic {
   state = { now: 0, ticks: TASKS.map(() => null), big: { kind: 'new', at: -1e6 }, order: [0, 1, 2, 3], on: [true, true, false, true], drag: null, full: true, err: false, errAt: -1e6, saveAt: -1e6, pulses: [] };
@@ -79,12 +81,16 @@ class Component extends DCLogic {
   // [after ms, strength 0–1]; a phone that allows it in the browser really vibrates
   feel = (list, slower = 1) => {
     const now = performance.now();
-    this.setState((s) => ({ now, pulses: [...s.pulses.filter((p) => now - p[0] < 2600), ...list.map(([at, power]) => [now + at * slower, power])] }));
+    // Like a stopwatch: a faint tick every second of the waiting, a little stronger as the rows leave
+    const last = list.length ? list[list.length - 1][0] * slower : 0;
+    list = [...list, ...[4000, 3000, 2000, 1000, 0].map((rest) => [(this.due - rest - now) / slower, rest ? 0.1 : 0.22]).filter(([at]) => at * slower > last + 150)];
+    this.setState((s) => ({ now, pulses: [...s.pulses.filter((p) => p[0] <= now && now - p[0] < 2600), ...list.map(([at, power]) => [now + at * slower, power])] }));
     const pattern = []; let end = 0;
-    for (const [at, power] of list) { const long = Math.round(6 + 18 * power); pattern.push(Math.max(0, Math.round(at * slower - end)), long); end = at * slower + long; }
+    for (const [at, power] of list) { const long = Math.round(4 + 20 * power); pattern.push(Math.max(0, Math.round(at * slower - end)), long); end = at * slower + long; }
     try { navigator.vibrate && navigator.vibrate([0, ...pattern].slice(pattern[0] ? 0 : 2)); } catch (e) {}
     this.wake(3400);
   };
+  due = 0;
   TICK = [[DOWN, 0.2], [HIT, 1]];
   tap = (i) => () => {
     const now = performance.now(), old = this.state.ticks[i], done = !(old && old.done);
@@ -92,14 +98,15 @@ class Component extends DCLogic {
     // All that wait leave together, 5 s after the last tick: nothing moves under the finger
     const wait = (x) => (x && x.done && x.until > now ? { ...x, was: left(x, now), reset: now, until: now + HIT + WAIT } : x);
     this.setState((s) => ({ ticks: s.ticks.map((x, j) => (j === i ? { done, at: this.still() ? now - 1e4 : now, was: 1, reset: now, until: now + HIT + WAIT } : done ? wait(x) : x)) }));
-    this.feel(done ? this.TICK : [[0, 0.35]]); this.wake(HIT + WAIT + 900);
+    if (done) this.due = now + HIT + WAIT; else if (!this.state.ticks.some((x, j) => j !== i && x && x.done && x.until > now)) this.due = 0;
+    this.feel(done ? this.TICK : [[0, 0.35]]); this.wake(HIT + WAIT + 2600);
   };
   show = (kind) => () => {
     clearTimeout(this.replay);
     this.setState({ big: { kind: 'empty', at: 0 } });
     this.replay = setTimeout(() => {
       this.setState({ big: { kind, at: this.still() ? -1e6 : performance.now() } });
-      if (kind === 'old') this.wake(300); else { this.feel(this.TICK, kind === 'slow' ? 5 : 1); this.wake(HIT + WAIT + 300); }
+      if (kind === 'old') this.wake(300); else { this.due = kind === 'slow' ? 0 : performance.now() + HIT + WAIT; this.feel(this.TICK, kind === 'slow' ? 5 : 1); this.wake(HIT + WAIT + 300); }
     }, 260);
     this.wake(300);
   };
@@ -125,12 +132,12 @@ class Component extends DCLogic {
   };
   renderVals() {
     const s = this.state, now = s.now, rest = ticking(0);
-    const b = s.big, big = b.kind === 'empty' ? rest : b.kind === 'old' ? today(now - b.at) : ticking((now - b.at) / (b.kind === 'slow' ? 5 : 1), b.kind === 'slow' ? 1 : 1 - part(now - b.at, HIT + 460, HIT + WAIT));
+    const b = s.big, big = b.kind === 'empty' ? rest : b.kind === 'old' ? today(now - b.at) : ticking((now - b.at) / (b.kind === 'slow' ? 5 : 1), b.kind === 'slow' ? 1 : 1 - part(now - b.at, HIT + 460, HIT + WAIT), b.kind === 'slow' ? 0 : beat(b.at + HIT + WAIT - now));
     const e = now - s.errAt, sv = now - s.saveAt, saving = sv < 1500, p = ticking(sv), away = part(sv, 1250, 1500);
-    const bars = (min, max) => s.pulses.filter((q) => q[0] <= now && q[1] >= min && q[1] < max).map((q) => { const x = 636 - (now - q[0]) / 2600 * 620, y = 6 + 24 * q[1]; return x < 20 ? '' : 'M' + f(x) + ' ' + f(46 - y) + 'V' + f(46 + y); }).join('') || 'M-20 0';
+    const bars = (min, max) => s.pulses.filter((q) => q[0] <= now && q[1] >= min && q[1] < max).map((q) => { const x = 636 - (now - q[0]) / 2600 * 620, y = 3 + 27 * q[1]; return x < 20 ? '' : 'M' + f(x) + ' ' + f(46 - y) + 'V' + f(46 + y); }).join('') || 'M-20 0';
     return {
-      big, play: this.show('new'), slow: this.show('slow'), old: this.show('old'), reset: () => this.setState({ ticks: TASKS.map(() => null) }),
-      rows: TASKS.map(([name, when], i) => { const k = s.ticks[i], v = !k ? rest : k.done ? ticking(now - k.at, left(k, now)) : undoing(now - k.at), gone = k && k.done ? now - k.until - i * 45 : -1, go = soft(part(gone, 0, AWAY)), shut = soft(part(gone, AWAY * 0.7, AWAY * 0.7 + 240)); return { high: f(62 * (1 - shut)) + 'px', seen: f(1 - go), slide: 'translateX(' + f(go * 130) + 'px)', soft: v.strike > 0.5 ? '#8f7c75' : '#d8c2bb', key: i, name, when, b: v, on: !!(k && k.done), tap: this.tap(i), strike: f(100 * v.strike) + '%', ink: v.strike > 0.5 ? '#8f7c75' : '#f3e4df' }; }),
+      big, play: this.show('new'), slow: this.show('slow'), old: this.show('old'), reset: () => { this.due = 0; this.setState({ ticks: TASKS.map(() => null) }); this.feel([]); },
+      rows: TASKS.map(([name, when], i) => { const k = s.ticks[i], v = !k ? rest : k.done ? ticking(now - k.at, left(k, now), beat(k.until - now)) : undoing(now - k.at), gone = k && k.done ? now - k.until - i * 45 : -1, go = soft(part(gone, 0, AWAY)), shut = soft(part(gone, AWAY * 0.7, AWAY * 0.7 + 240)); return { high: f(62 * (1 - shut)) + 'px', seen: f(1 - go), slide: 'translateX(' + f(go * 130) + 'px)', soft: v.strike > 0.5 ? '#8f7c75' : '#d8c2bb', key: i, name, when, b: v, on: !!(k && k.done), tap: this.tap(i), strike: f(100 * v.strike) + '%', ink: v.strike > 0.5 ? '#8f7c75' : '#f3e4df' }; }),
       cals: CALS.map(([name, color], i) => { const held = s.drag && s.drag.i === i, on = s.on[i]; return { key: i, name, color, grab: this.grab(i), flip: this.flip(i), on,
         move: 'translateY(' + f(held ? s.drag.y : s.order.indexOf(i) * STEP) + 'px) scale(' + (held ? 1.03 : 1) + ')', ease: held ? 'box-shadow .18s, background .18s' : 'transform .26s cubic-bezier(.3,1.3,.5,1), box-shadow .18s, background .18s',
         z: held ? 2 : 1, bg: held ? '#3a2d28' : '#2a201d', shadow: held ? '0 10px 24px rgba(0,0,0,.45)' : 'none',
