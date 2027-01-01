@@ -38,7 +38,7 @@ Zásada: **pohyb a vibrace jsou jedna věc.** Vibrace přijde přesně ve chvíl
    - Tiká se **jednou za všechny čekající řádky**, podle společného času. Nové odškrtnutí rytmus začne znovu, vrácení posledního čekajícího ho hned ukončí, stejně jako odchod z obrazovky, zhasnutí displeje a přechod na jinou stránku. Jiná vibrace má přednost, tiknutí blíž než 150 ms se vynechá.
    - Spouštět po jednom podle časovače, ne jako jednu dlouhou skladbu (prodlevy ve skladbě mají hardwarový limit). Při delším čekání z přístupnosti tiká jen posledních 5 s. Telefon bez `PRIMITIVE_LOW_TICK` netiká vůbec, náhradní bzučení by rušilo.
    - Načtení obrazovky, změna z jiného zařízení ani posouvání seznamu animaci ani vibraci nespustí, jen klepnutí uživatele.
-2. **Vibrace odškrtnutí**: slabé ťuknutí, když pero dosedne (60 ms), a jeden krátký pevný úder v okamžiku rány. Obojí poslat jako jednu skladbu (`VibrationEffect.Composition`) při klepnutí, aby časování drželo. Úder musí být zřetelně kratší a slabší než u loga. Telefon bez těchto prvků dostane jen `EFFECT_CLICK` v okamžiku rány. Nové klepnutí předchozí skladbu zruší.
+2. **Vibrace odškrtnutí**: slabé ťuknutí, když pero dosedne (60 ms), a jeden krátký pevný úder v okamžiku rány. Obojí poslat jako jednu skladbu (`VibrationEffect.Composition`) při klepnutí, aby časování drželo. Úder musí být zřetelně kratší a slabší než u loga. Slabší telefony viz bod 5. Nové klepnutí předchozí skladbu zruší.
    - **Sílu vybere uživatel v ruce**: připravit ladicí sestavení se třemi variantami úderu (jemná, střední, výrazná) a třemi silami tikání přepínanými přímo v něm a počkat na jeho volbu. Do vydání jde jen vybraná, žádné nové nastavení.
 3. **Ostatní místa**, pohyb s jemnou vibrací ze systému (`HapticFeedbackType` / `HapticFeedbackConstants`, na starších verzích nejbližší náhrada nebo nic):
 
@@ -53,6 +53,17 @@ Zásada: **pohyb a vibrace jsou jedna věc.** Vibrace přijde přesně ve chvíl
    Uložení nesmí zdržet: okno se zavírá stejně rychle jako dnes, fajfka se dopíše během zavírání.
 4. **Kde nevibrovat**: přepínání stránek, posouvání, obyčejná tlačítka, otevření položky, tichá synchronizace, Kalendář po zešednutí (nic tam neubíhá). Podržení řádku už vibruje ze systému, nezdvojovat.
 5. **Jedno místo**: `LogoVibration` rozšířit na společnou třídu vibrací aplikace, která jako dosud respektuje systémové vypnutí odezvy na dotyk. Časy a tvar fajfky počítá čistá funkce času (obdoba `logoFrame` v `logic/Logo.kt`), aby šla testovat a převzít ve widgetech. V klidu se nic nepřekresluje.
+   - **Tři úrovně podle toho, co telefon umí**, zjistit jednou při startu. Pohyb na obrazovce je ve všech stejný a vibrace nikdy není jediný nositel informace.
+
+     | Telefon | Odškrtnutí | Tikání, řazení, přepínače |
+     |---|---|---|
+     | umí potřebné jemné prvky (`areAllPrimitivesSupported`) | celá skladba | vše |
+     | neumí, ale má vlastní přesné cvaknutí (`areEffectsSupported(EFFECT_CLICK)` vrátí `YES`) | jedno `EFFECT_CLICK` v okamžiku rány | bez tikání; u ostatních jen uchopení a puštění při řazení |
+     | ostatní, typicky obyčejný motorek | jedno `EFFECT_CLICK`, systém použije svou náhradu | nic |
+     | bez vibrací | nic | nic |
+
+   - Synchronizaci srovnat se stejnou tabulkou: rozjezd jen v první úrovni, rána ve všech kromě poslední (tak to dnes je).
+   - V ladicím sestavení jde úroveň vynutit, aby se daly projít všechny i na jednom telefonu. Rozhodování o úrovni pokrýt testem.
 6. S vypnutými animacemi v systému se stav změní hned a přijde jen jeden úder.
 7. V `rozhodnuti.md` nahradit pravidla o čekání 400 ms a vrácení 6 s po odškrtnutí (v AO), a upravit řádek „krátké přechody bez odskakování“: platí dál pro přechody, seznamy a okna; odškrtnutí, řazení a uložení mají vlastní pohyb podle této etapy.
 
