@@ -1,29 +1,13 @@
 package cz.checkthat.widget
 
 import android.appwidget.AppWidgetManager
-import android.content.Intent
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import cz.checkthat.ui.Group
-import cz.checkthat.ui.GroupLine
-import cz.checkthat.ui.GroupTitle
-import cz.checkthat.ui.PageHint
-import cz.checkthat.ui.ROW_SHAPE
-import cz.checkthat.ui.SettingRow
-import cz.checkthat.ui.Subpage
-import cz.checkthat.ui.WideButton
-import cz.checkthat.ui.closing
-import cz.checkthat.ui.opening
-import kotlinx.coroutines.CoroutineStart
-import kotlin.math.roundToInt
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
@@ -65,15 +53,28 @@ import cz.checkthat.logic.ShowRange
 import cz.checkthat.logic.T
 import cz.checkthat.logic.Visibility
 import cz.checkthat.logic.text
-import java.time.LocalTime
 import cz.checkthat.repo
 import cz.checkthat.ui.CheckThatTheme
 import cz.checkthat.ui.CountdownIcon
+import cz.checkthat.ui.Group
+import cz.checkthat.ui.GroupLine
+import cz.checkthat.ui.GroupTitle
+import cz.checkthat.ui.PageHint
 import cz.checkthat.ui.ROW_MARGIN
 import cz.checkthat.ui.ROW_PADDING
+import cz.checkthat.ui.ROW_SHAPE
+import cz.checkthat.ui.SettingRow
+import cz.checkthat.ui.Subpage
 import cz.checkthat.ui.SystemColors
+import cz.checkthat.ui.WideButton
+import cz.checkthat.ui.closing
+import cz.checkthat.ui.felt
+import cz.checkthat.ui.opening
 import cz.checkthat.ui.systemColors
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import java.time.LocalTime
+import kotlin.math.roundToInt
 
 /** Opens when the widget is put on the home screen, and again from its settings. */
 class WidgetConfigActivity : ComponentActivity() {
@@ -216,7 +217,7 @@ private fun SharedLookGroup(shared: Boolean, onShared: (Boolean) -> Unit) {
 /** A row that turns something on; the whole row is the switch. */
 @Composable
 private fun SwitchSetting(icon: Int, title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit) =
-    SettingRow(icon, title, detail, Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange)) { Switch(on, onCheckedChange = null) }
+    SettingRow(icon, title, detail, Modifier.toggleable(on, role = Role.Switch, onValueChange = felt(onChange))) { Switch(on, onCheckedChange = null) }
 
 /** How far ahead a widget shows tasks and background calendars */
 @Composable

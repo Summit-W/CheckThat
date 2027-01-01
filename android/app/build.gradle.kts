@@ -44,6 +44,8 @@ android {
     }
 
     buildTypes {
+        // (beside the released app on the same phone)
+        debug { applicationIdSuffix = ".debug" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

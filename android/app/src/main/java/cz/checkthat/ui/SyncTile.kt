@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +70,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 /** Keeps a [SyncTile] going: by the screen's frames while it moves, asleep otherwise. */
 @Stable
-class SyncTileState(status: SyncStatus, private val vibration: LogoVibration? = null) {
+class SyncTileState(status: SyncStatus, private val vibration: Vibrations? = null) {
     var tile by mutableStateOf(SyncTile(status))
         private set
 
@@ -115,13 +114,12 @@ class SyncTileState(status: SyncStatus, private val vibration: LogoVibration? = 
 
 @Composable
 fun rememberSyncTile(status: SyncStatus): SyncTileState {
-    val context = LocalContext.current
-    val vibration = remember(context) { LogoVibration(context) }
+    val vibration = LocalVibrations.current
     val state = remember { SyncTileState(status, vibration) }
     LaunchedEffect(status) { state.on(status) }
     LaunchedEffect(Unit) { state.run() }
     // (left in the middle of the winding up: the phone goes quiet too)
-    DisposableEffect(vibration) { onDispose { if (state.tile.run?.let { it.kind == LogoRun.Kind.Tap && !it.answered } == true) vibration.stop() } }
+    DisposableEffect(vibration) { onDispose { if (state.tile.run?.let { it.kind == LogoRun.Kind.Tap && !it.answered } == true) vibration?.stop() } }
     return state
 }
 

@@ -138,6 +138,7 @@ interface Texts {
     val nothingPlanned: String
     val done: String
     val markDone: String
+    val completed: String
     val undo: String
     val previousWeek: String
     val nextWeek: String
@@ -559,6 +560,7 @@ class TableTexts(override val code: String) : Texts {
     override val nothingPlanned = s("nothingPlanned")
     override val done = s("done")
     override val markDone = s("markDone")
+    override val completed = s("completed")
     override val undo = s("undo")
     override val previousWeek = s("previousWeek")
     override val nextWeek = s("nextWeek")

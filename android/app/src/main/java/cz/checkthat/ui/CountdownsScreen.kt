@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,8 +56,8 @@ import cz.checkthat.R
 import cz.checkthat.data.Countdown
 import cz.checkthat.data.Repo
 import cz.checkthat.logic.CountdownRow
-import cz.checkthat.logic.T
 import cz.checkthat.logic.DEFAULT_COUNTDOWN_REMINDERS
+import cz.checkthat.logic.T
 import cz.checkthat.logic.UNKNOWN_YEAR
 import cz.checkthat.logic.countdownDate
 import cz.checkthat.logic.countdownRows
@@ -208,7 +207,8 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
             SwitchRow(if (birthday) T.yearOfBirthKnown else T.withYear, yearKnown) { yearKnown = it }
             SwitchRow(T.reminders, reminders, T.defaultRemindersShort) { reminders = it }
         }
-        Button(
+        SaveButton(
+            T.save, enabled = name.isNotBlank() && date != null,
             onClick = {
                 val now = Instant.now()
                 val day = date!!
@@ -221,9 +221,7 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
                     updatedAt = if (editing != null) stampAfter(editing.updatedAt, now) else stamp(now), rev = null,
                 ))
             },
-            enabled = name.isNotBlank() && date != null,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), shape = RoundedCornerShape(16.dp),
-        ) { Text(T.save, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        )
         if (onDelete != null) TextButton({ confirm = true }, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN)) { Text(T.delete, color = colors.error, fontSize = 15.sp) }
     }
     if (picking) {
@@ -252,16 +250,17 @@ fun CountdownForm(editing: Countdown?, onSave: (Countdown) -> Unit, onDelete: ((
 @Composable
 private fun SwitchRow(label: String, value: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val change = felt(onChange)
     Column {
         Row(
-            Modifier.tile(Modifier.clickable { onChange(!value) }, endGap = 0.dp).heightIn(min = if (sub != null) 64.dp else 52.dp).padding(vertical = 6.dp),
+            Modifier.tile(Modifier.clickable { change(!value) }, endGap = 0.dp).heightIn(min = if (sub != null) 64.dp else 52.dp).padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(label, fontSize = 16.sp)
                 if (sub != null) Text(sub, fontSize = 13.sp, color = colors.onSurfaceVariant)
             }
-            Switch(value, onCheckedChange = onChange)
+            Switch(value, onCheckedChange = change)
         }
         RowLine()
     }

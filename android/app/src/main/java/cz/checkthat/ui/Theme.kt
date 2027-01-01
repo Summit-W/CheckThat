@@ -9,10 +9,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
@@ -117,7 +118,9 @@ private fun wallpaperColors(): ColorScheme {
 @Composable
 fun CheckThatTheme(colors: ColorScheme? = null, content: @Composable () -> Unit) {
     val scheme = colors ?: if (LocalInspectionMode.current) SampleColors else wallpaperColors()
+    val view = LocalView.current
+    val vibrations = remember(view) { PhoneVibrations(view) }
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
+        CompositionLocalProvider(LocalContentColor provides scheme.onSurface, LocalVibrations provides vibrations, content = content)
     }
 }
