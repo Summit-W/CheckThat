@@ -12,7 +12,44 @@ Každá etapa = jedna větev a jeden PR.
 
 **Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel.
 
-Žádná není připravená.
+Pořadí AN, AO: pohyb a vibrace se nejdřív doladí v telefonu, widgety pak převezmou hotový pohyb.
+
+### AN · Pohyb a vibrace v aplikaci
+
+Cíl: odškrtnutí úkolu je malá obdoba synchronizace. Uživateli se její pohyb i vibrace mimořádně líbí a chce stejný zážitek i jinde v aplikaci. Návrh, interaktivní: [design/android/pohyb-a-vibrace.html](design/android/pohyb-a-vibrace.html) (pohyb i časy brát z něj; tlačítko „Jak je to dnes“ ukazuje současný stav).
+
+Zásada: **pohyb a vibrace jsou jedna věc.** Vibrace přijde přesně ve chvíli, kdy se na obrazovce něco stane, nikdy samostatně. Synchronizace zůstává nejvýraznější.
+
+1. **Odškrtnutí** (Agenda, panel dne v Kalendáři, souhlas v průvodci; společný `TickBox`):
+   - 0–110 ms políčko se pod prstem mírně stlačí. 60–330 ms se fajfka **napíše jedním tahem pera** v barvě `primary`: krátký tah dolů, zhoupnutí v rohu a zrychlující se švih nahoru, který o kousek přejede konec.
+   - 330 ms **rána**: políčko se zalije barvou, fajfka v něm ztmavne (`onPrimary`), políčko krátce nadskočí a dosedne, rozběhne se kruh a osm paprsků. Hned nato se název přeškrtne zleva. Celé do 0,8 s.
+   - Vrácení je klidné, 200 ms: čára i fajfka se stáhnou zpět, bez rány.
+   - Kreslí se i mimo políčko, ale uvnitř dotykové plochy 44 dp; nic se neposouvá a neořezává.
+   - Úkol se uloží hned po klepnutí, na animaci se nečeká. Klepnutí v průběhu ji přesměruje na vrácení. Několik úkolů rychle za sebou běží nezávisle.
+   - Načtení obrazovky, změna z jiného zařízení ani posouvání seznamu animaci ani vibraci nespustí, jen klepnutí uživatele.
+2. **Vibrace odškrtnutí**: slabé ťuknutí, když pero dosedne (60 ms), a jeden krátký pevný úder v okamžiku rány. Obojí poslat jako jednu skladbu (`VibrationEffect.Composition`) při klepnutí, aby časování drželo. Úder musí být zřetelně kratší a slabší než u loga. Telefon bez těchto prvků dostane jen `EFFECT_CLICK` v okamžiku rány. Nové klepnutí předchozí skladbu zruší.
+   - **Sílu vybere uživatel v ruce**: připravit ladicí sestavení se třemi variantami úderu (jemná, střední, výrazná) přepínanými přímo v něm a počkat na jeho volbu. Do vydání jde jen vybraná, žádné nové nastavení.
+3. **Ostatní místa**, pohyb s jemnou vibrací ze systému (`HapticFeedbackType` / `HapticFeedbackConstants`, na starších verzích nejbližší náhrada nebo nic):
+
+   | Kde | Pohyb | Vibrace |
+   |---|---|---|
+   | Řazení podkladových kalendářů | uchopený řádek se zvedne (o 3 % větší, stín), ostatní se pružně rozestoupí, po puštění dosedne | uchopení, slabé ťuknutí při každém přeskočení, dosednutí |
+   | Přepínače | posun knoflíku jako dosud od systému | slabé ťuknutí, jiné pro zapnuto a vypnuto |
+   | Uložení položky | na tlačítku se napíše fajfka stejným tahem | potvrzení slabší než u úkolu |
+   | Chyba ve formuláři | pole se dvakrát krátce zachvěje, 320 ms | dvojité ťuknutí |
+   | Panel dne v Kalendáři | zůstává | slabé ťuknutí, když tažení překročí mez zavření |
+
+   Uložení nesmí zdržet: okno se zavírá stejně rychle jako dnes, fajfka se dopíše během zavírání.
+4. **Kde nevibrovat**: přepínání stránek, posouvání, obyčejná tlačítka, otevření položky, tichá synchronizace. Podržení řádku už vibruje ze systému, nezdvojovat.
+5. **Jedno místo**: `LogoVibration` rozšířit na společnou třídu vibrací aplikace, která jako dosud respektuje systémové vypnutí odezvy na dotyk. Časy a tvar fajfky počítá čistá funkce času (obdoba `logoFrame` v `logic/Logo.kt`), aby šla testovat a převzít ve widgetech. V klidu se nic nepřekresluje.
+6. S vypnutými animacemi v systému se stav změní hned a přijde jen jeden úder.
+7. V `rozhodnuti.md` upravit řádek „krátké přechody bez odskakování“: platí dál pro přechody, seznamy a okna; odškrtnutí, řazení a uložení mají vlastní pohyb podle této etapy.
+
+Ověřit: testy tvaru fajfky v čase a toho, že vibraci spustí jen klepnutí; snímky Roborazzi v 0, 200, 340 a 800 ms, světle i tmavě, největší písmo; plynulost při rychlém odškrtání deseti úkolů. Skutečný pocit z vibrací posoudí jen uživatel na telefonu, v PR to uvést jako neověřené.
+
+### AO · Stejné odškrtnutí ve widgetech na počítači
+
+Plasma, GNOME, Cinnamon a Windows převezmou pohyb odškrtnutí z etapy AN (pero, zalití, kruh s paprsky, přeškrtnutí názvu), samozřejmě bez vibrací. Tvar v čase přidat do `logic.js` vedle `logoFrame`, shodně v C# a Kotlinu, hlídat ve sdílených případech. Řádek po dokončení mizí až po dopsání fajfky. Barvy z prostředí, v klidu žádné překreslování, paměť nejvýš o 1 MB navíc proti stavu před etapou (změřit stejně jako v předchozí etapě animací). Widgety na telefonu beze změny: kreslí je launcher a vlastní animaci spolehlivě neumí.
 
 ## Menší věci
 

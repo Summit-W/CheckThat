@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1240">
+<title>Pohyb a vibrace v aplikaci</title>
+<style>
+body{margin:0}
+.tile:active{background:#352925!important}
+.sw{transition:background .18s,border-color .18s}
+.thumb{position:absolute;border-radius:16px;transition:all .24s cubic-bezier(.3,1.5,.5,1)}
+.sw:active .thumb{transform:scaleX(1.18)}
+button:focus-visible{outline:2px solid #ffffff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+sc-for{display:contents}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<script type="text/plain" id="page"><div style="width: 1240px; height: 970px; box-sizing: border-box; padding: 40px 50px; background: #121211; color: #ffffff; font: 16px/24px Roboto, 'Segoe UI', 'Noto Sans', sans-serif">
+<h1 style="margin: 0 0 26px; font-size: 32px; line-height: 38px; font-weight: 700">Pohyb a vibrace v aplikaci</h1>
+<div style="display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 60px">
+<div><h2 style="margin: 0 0 14px; font-size: 20px; line-height: 28px; font-weight: 700">Odškrtnutí</h2>
+<button type="button" data-on="play" aria-label="Přehrát odškrtnutí" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 420px; height: 372px; border-radius: 28px; background: #1c1b19; display: grid; place-items: center"><svg width="372" height="372" viewBox="-10 -10 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; overflow: visible; flex: none"><circle cx="12" cy="12" r="{{ big.ring }}" stroke="#ff8250" stroke-width="{{ big.ringW }}" opacity="{{ big.ringO }}"/><path d="{{ big.rays }}" stroke="#ff8250" stroke-width="1.6" opacity="{{ big.ringO }}"/><g transform="{{ big.move }}"><rect x="2.1" y="2.1" width="19.8" height="19.8" rx="6" stroke="#8b8480" stroke-width="1.9" opacity="{{ big.edge }}"/><path d="{{ big.pen }}" stroke="#ff8250" stroke-width="2.7" opacity="{{ big.penO }}"/><rect x="{{ big.fx }}" y="{{ big.fx }}" width="{{ big.fw }}" height="{{ big.fw }}" rx="{{ big.fr }}" fill="#ff8250" opacity="{{ big.fo }}"/><path d="{{ big.pen }}" stroke="#1d0d06" stroke-width="2.7" opacity="{{ big.ink }}"/></g></svg></button>
+<div style="display: flex; gap: 10px; margin: 18px 0 36px"><button type="button" data-on="play" style="height: 44px; padding: 0 20px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid #ff8250; background: #ff8250; color: #1d0d06">Přehrát</button><button type="button" data-on="slow" style="height: 44px; padding: 0 20px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid #5a5552; background: transparent; color: #ffffff">Zpomaleně</button><button type="button" data-on="old" style="height: 44px; padding: 0 20px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid #5a5552; background: transparent; color: #ffffff">Jak je to dnes</button></div>
+<h2 style="margin: 0 0 14px; font-size: 20px; line-height: 28px; font-weight: 700">Řazení a přepínače</h2>
+<div style="box-sizing: border-box; background: #1c1513; border-radius: 28px; padding: 22px 14px"><div style="position: relative; height: 244px"><sc-for data-list="cals" data-as="c"><div style="position: absolute; left: 0; right: 0; top: 0; height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 4px; box-sizing: border-box; border-radius: 16px; background: {{ c.bg }}; transform: {{ c.move }}; transition: {{ c.ease }}; z-index: {{ c.z }}; box-shadow: {{ c.shadow }}"><button type="button" aria-label="Přesunout" data-grab="c.grab" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; width: 40px; height: 48px; display: grid; place-items: center; cursor: grab; touch-action: none"><svg width="20" height="20" viewBox="0 0 20 20" fill="#a08c85" aria-hidden="true"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg></button><span style="width: 5px; height: 26px; border-radius: 3px; background: {{ c.color }}"></span><span style="flex: 1">{{ c.name }}</span><button type="button" class="sw" role="switch" aria-checked="{{ c.on }}" aria-label="{{ c.name }}" data-on="c.flip" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; position: relative; width: 52px; height: 32px; border-radius: 16px; box-sizing: border-box; border: 2px solid {{ c.edge }}; background: {{ c.track }}"><span class="thumb" style="left: {{ c.left }}; width: {{ c.size }}; height: {{ c.size }}; top: {{ c.top }}; background: {{ c.thumb }}"></span></button></div></sc-for></div></div>
+</div>
+<div><h2 style="margin: 0 0 14px; font-size: 20px; line-height: 28px; font-weight: 700">Seznam úkolů</h2>
+<div style="box-sizing: border-box; background: #1c1513; border-radius: 28px; padding: 22px 14px"><div style="display: flex; align-items: center; padding: 0 6px 14px"><strong style="flex: 1; font-size: 26px; line-height: 32px">Agenda</strong><button type="button" data-on="reset" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; height: 40px; padding: 0 16px; border-radius: 20px; background: #2a201d; font-size: 14px">Obnovit</button></div><sc-for data-list="rows" data-as="r"><button type="button" class="tile" data-on="r.tap" aria-pressed="{{ r.on }}" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; display: flex; align-items: center; width: 100%; height: 58px; margin-bottom: 4px; padding: 0 18px 0 6px; box-sizing: border-box; border-radius: 16px; background: #2a201d"><svg width="44" height="44" viewBox="-10 -10 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; overflow: visible; flex: none"><circle cx="12" cy="12" r="{{ r.b.ring }}" stroke="#ffb59a" stroke-width="{{ r.b.ringW }}" opacity="{{ r.b.ringO }}"/><path d="{{ r.b.rays }}" stroke="#ffb59a" stroke-width="1.6" opacity="{{ r.b.ringO }}"/><g transform="{{ r.b.move }}"><rect x="2.1" y="2.1" width="19.8" height="19.8" rx="6" stroke="#a08c85" stroke-width="1.9" opacity="{{ r.b.edge }}"/><path d="{{ r.b.pen }}" stroke="#ffb59a" stroke-width="2.7" opacity="{{ r.b.penO }}"/><rect x="{{ r.b.fx }}" y="{{ r.b.fx }}" width="{{ r.b.fw }}" height="{{ r.b.fw }}" rx="{{ r.b.fr }}" fill="#ffb59a" opacity="{{ r.b.fo }}"/><path d="{{ r.b.pen }}" stroke="#4a1704" stroke-width="2.7" opacity="{{ r.b.ink }}"/></g></svg><span style="flex: 1; margin-left: 4px"><span style="position: relative; color: {{ r.ink }}">{{ r.name }}<span style="position: absolute; left: 0; top: 54%; height: 1.5px; width: {{ r.strike }}; background: #a08c85"></span></span></span><span style="font-size: 14px; color: #d8c2bb">{{ r.when }}</span></button></sc-for></div>
+<div style="height: 32px"></div><h2 style="margin: 0 0 14px; font-size: 20px; line-height: 28px; font-weight: 700">Uložení a chyba</h2>
+<div style="box-sizing: border-box; background: #1c1513; border-radius: 28px; padding: 22px 14px; display: flex; gap: 12px; align-items: flex-start"><div style="flex: 1; transform: {{ shake }}"><button type="button" data-on="toggleText" aria-label="Název úkolu" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; display: flex; align-items: center; width: 100%; height: 56px; padding: 0 16px; box-sizing: border-box; border-radius: 16px; background: #2a201d; border: 2px solid {{ fieldEdge }}; transition: border-color .18s"><span style="flex: 1; color: {{ textInk }}">{{ text }}</span><span aria-hidden="true" style="font-size: 22px; color: #d8c2bb">{{ cross }}</span></button><div style="height: 22px; padding: 4px 16px 0; font-size: 13px; line-height: 18px; color: #ffb4ab; opacity: {{ errO }}; transition: opacity .2s">Title is required</div></div><button type="button" data-on="save" aria-label="Uložit" style="font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; position: relative; width: 130px; height: 56px; border-radius: 28px; background: #ffb59a; color: #4a1704; font-weight: 700; text-align: center"><span style="opacity: {{ saveWord }}">Save</span><svg width="56" height="56" viewBox="-6 -6 36 36" fill="none" stroke="#4a1704" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 37px; top: 0; opacity: {{ saveInk }}"><g transform="{{ saveMove }}"><path d="{{ savePen }}"/></g></svg></button></div>
+<div style="height: 32px"></div><h2 style="margin: 0 0 14px; font-size: 20px; line-height: 28px; font-weight: 700">Záznam vibrací</h2>
+<svg width="660" height="92" viewBox="0 0 660 92" aria-hidden="true" style="display: block; border-radius: 20px; background: #1c1b19"><path d="M20 46H640" stroke="#3b3835" stroke-width="2"/><path d="{{ weak }}" stroke="#ffb59a" stroke-width="5" stroke-linecap="round"/><path d="{{ strong }}" stroke="#ff8250" stroke-width="9" stroke-linecap="round"/></svg>
+</div></div></div></script>
+<script>
+class DCLogic { setState(f) { this.state = { ...this.state, ...(typeof f === 'function' ? f(this.state) : f) }; draw(); } }
+const clamp = (x) => Math.max(0, Math.min(1, x)), part = (t, a, b) => clamp((t - a) / (b - a)), f = (x) => +x.toFixed(2);
+const soft = (x) => x * x * (3 - 2 * x), out = (x) => 1 - (1 - x) ** 3;
+const DOWN = 60, CORNER = 165, HIT = 330, END = 760;
+// One stroke of a pen: down, a turn, and a flick that starts slowly and runs a little past its end
+const pen = (a, b, past) => {
+  if (a <= 0) return 'M5 12';
+  const x = 19 + 2.6 * past, y = 7 - 2.9 * past;
+  return 'M5 12L' + f(5 + 5 * a) + ' ' + f(12 + 5 * a) + (b > 0 ? 'L' + f(10 + (x - 10) * b) + ' ' + f(17 + (y - 17) * b) : '');
+};
+const scaled = (k) => 'translate(12 12) scale(' + f(k) + ') translate(-12 -12)';
+const rays = (r, l) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return 'M' + f(12 + Math.cos(a) * r) + ' ' + f(12 + Math.sin(a) * r) + 'L' + f(12 + Math.cos(a) * (r + l)) + ' ' + f(12 + Math.sin(a) * (r + l)); }).join('');
+const filled = (k) => ({ fx: f(12 - 10.8 * k), fw: f(21.6 * k), fr: f(6.8 * k) });
+function ticking(t) {
+  const hit = part(t, HIT, HIT + 70), wave = part(t, HIT, HIT + 380), after = t - HIT;
+  const size = after < 0 ? 1 - 0.14 * out(part(t, 0, 110)) : 1 + 0.24 * Math.exp(-after / 95) * Math.cos(after / 62 + 0.9) * (after < 40 ? after / 40 : 1);
+  return { move: scaled(size), edge: 1 - hit, pen: pen(soft(part(t, DOWN, CORNER)), part(t, CORNER + 15, HIT) ** 1.9, part(t, 290, HIT) * (1 - out(part(t, HIT, HIT + 130)))),
+    penO: t < DOWN ? 0 : 1, ...filled(0.3 + 0.7 * out(hit)), fo: hit > 0 ? 1 : 0, ink: hit > 0 ? 1 : 0,
+    ring: f(11 + 7.5 * out(wave)), ringW: f(0.2 + 2.6 * (1 - wave)), ringO: after > 0 ? f(1 - wave) : 0, rays: rays(15 + 6 * out(wave), 3.5 * (1 - wave)),
+    strike: out(part(t, HIT, HIT + 230)) };
+}
+function undoing(t) {
+  const k = 1 - soft(part(t, 0, 200));
+  return { ...ticking(t > 200 ? 0 : END), move: scaled(1 - 0.08 * Math.sin(Math.PI * part(t, 0, 200))), edge: 1 - k, ...filled(1), fo: k, ink: k, pen: pen(part(k, 0, 0.35), part(k, 0.35, 1), 0), penO: 0, ringO: 0, strike: k };
+}
+// The app as it is now: 180 ms, everything at once
+function today(t) {
+  const k = soft(part(t, 0, 180));
+  return { ...ticking(END), move: scaled(1), edge: 1 - k, ...filled(1), fo: k, ink: 1, pen: pen(clamp(k * 3), clamp((k * 3 - 1) / 2), 0), penO: 0, ringO: 0 };
+}
+const TASKS = [['Pay the rent', '9:00'], ['Consultation', '13:30'], ['Pick up a parcel', '18:00'], ['Submit the project', 'Tomorrow'], ['Buy a present', '']];
+const CALS = [['Timetable', '#34b3a0'], ['Shifts', '#f29b45'], ['Holidays', '#c774dd'], ['Football', '#7d9cff']];
+const STEP = 62;
+class Component extends DCLogic {
+  state = { now: 0, ticks: TASKS.map(() => null), big: { kind: 'new', at: -1e6 }, order: [0, 1, 2, 3], on: [true, true, false, true], drag: null, full: true, err: false, errAt: -1e6, saveAt: -1e6, pulses: [] };
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearTimeout(this.replay); this.drop && this.drop(); }
+  still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  wake = (ms) => { this.until = Math.max(this.until || 0, performance.now() + ms); if (!this.raf) this.raf = requestAnimationFrame(this.frame); };
+  frame = () => { const now = performance.now(); this.setState({ now }); this.raf = now < this.until ? requestAnimationFrame(this.frame) : 0; };
+  // [after ms, strength 0–1]; a phone that allows it in the browser really vibrates
+  feel = (list, slower = 1) => {
+    const now = performance.now();
+    this.setState((s) => ({ now, pulses: [...s.pulses.filter((p) => now - p[0] < 2600), ...list.map(([at, power]) => [now + at * slower, power])] }));
+    const pattern = []; let end = 0;
+    for (const [at, power] of list) { const long = Math.round(6 + 18 * power); pattern.push(Math.max(0, Math.round(at * slower - end)), long); end = at * slower + long; }
+    try { navigator.vibrate && navigator.vibrate([0, ...pattern].slice(pattern[0] ? 0 : 2)); } catch (e) {}
+    this.wake(3400);
+  };
+  TICK = [[DOWN, 0.2], [HIT, 1]];
+  tap = (i) => () => {
+    const now = performance.now(), old = this.state.ticks[i], done = !(old && old.done);
+    this.setState((s) => ({ ticks: s.ticks.map((x, j) => (j === i ? { done, at: this.still() ? now - 1e4 : now } : x)) }));
+    this.feel(done ? this.TICK : [[0, 0.35]]);
+  };
+  show = (kind) => () => {
+    clearTimeout(this.replay);
+    this.setState({ big: { kind: 'empty', at: 0 } });
+    this.replay = setTimeout(() => {
+      this.setState({ big: { kind, at: this.still() ? -1e6 : performance.now() } });
+      if (kind === 'old') this.wake(300); else { this.feel(this.TICK, kind === 'slow' ? 5 : 1); this.wake(5000); }
+    }, 260);
+    this.wake(300);
+  };
+  flip = (i) => () => { const on = !this.state.on[i]; this.setState((s) => ({ on: s.on.map((x, j) => (j === i ? on : x)) })); this.feel(on ? [[0, 0.2], [90, 0.5]] : [[0, 0.3]]); };
+  grab = (i) => (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const el = e.currentTarget, zoom = el.getBoundingClientRect().height / el.offsetHeight || 1, y0 = e.clientY, from = this.state.order.indexOf(i);
+    const move = (m) => {
+      const y = Math.max(0, Math.min(3 * STEP, from * STEP + (m.clientY - y0) / zoom)), to = Math.round(y / STEP), order = this.state.order;
+      if (order.indexOf(i) !== to) { const next = order.filter((x) => x !== i); next.splice(to, 0, i); this.setState({ order: next }); this.feel([[0, 0.25]]); }
+      this.setState({ drag: { i, y } });
+    };
+    const end = () => { this.drop(); this.setState({ drag: null }); this.feel([[0, 0.55]]); };
+    this.drop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); this.drop = null; };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    this.setState({ drag: { i, y: from * STEP } }); this.feel([[0, 0.7]]);
+  };
+  save = () => {
+    const now = performance.now();
+    if (!this.state.full) { this.setState({ err: true, errAt: this.still() ? -1e6 : now }); this.feel([[0, 0.55], [110, 0.55]]); return; }
+    if (now - this.state.saveAt < 1500) return;
+    this.setState({ saveAt: now }); this.feel([[DOWN, 0.2], [HIT, 0.75]]);
+  };
+  renderVals() {
+    const s = this.state, now = s.now, rest = ticking(0);
+    const b = s.big, big = b.kind === 'empty' ? rest : b.kind === 'old' ? today(now - b.at) : ticking((now - b.at) / (b.kind === 'slow' ? 5 : 1));
+    const e = now - s.errAt, sv = now - s.saveAt, saving = sv < 1500, p = ticking(sv), away = part(sv, 1250, 1500);
+    const bars = (min, max) => s.pulses.filter((q) => q[0] <= now && q[1] >= min && q[1] < max).map((q) => { const x = 636 - (now - q[0]) / 2600 * 620, y = 6 + 24 * q[1]; return x < 20 ? '' : 'M' + f(x) + ' ' + f(46 - y) + 'V' + f(46 + y); }).join('') || 'M-20 0';
+    return {
+      big, play: this.show('new'), slow: this.show('slow'), old: this.show('old'), reset: () => this.setState({ ticks: TASKS.map(() => null) }),
+      rows: TASKS.map(([name, when], i) => { const k = s.ticks[i], v = !k ? rest : k.done ? ticking(now - k.at) : undoing(now - k.at); return { key: i, name, when, b: v, on: !!(k && k.done), tap: this.tap(i), strike: f(100 * v.strike) + '%', ink: v.strike > 0.5 ? '#a08c85' : '#f3e4df' }; }),
+      cals: CALS.map(([name, color], i) => { const held = s.drag && s.drag.i === i, on = s.on[i]; return { key: i, name, color, grab: this.grab(i), flip: this.flip(i), on,
+        move: 'translateY(' + f(held ? s.drag.y : s.order.indexOf(i) * STEP) + 'px) scale(' + (held ? 1.03 : 1) + ')', ease: held ? 'box-shadow .18s, background .18s' : 'transform .26s cubic-bezier(.3,1.3,.5,1), box-shadow .18s, background .18s',
+        z: held ? 2 : 1, bg: held ? '#3a2d28' : '#2a201d', shadow: held ? '0 10px 24px rgba(0,0,0,.45)' : 'none',
+        track: on ? '#ffb59a' : '#2a201d', edge: on ? '#ffb59a' : '#a08c85', thumb: on ? '#4a1704' : '#a08c85', left: on ? '22px' : '6px', size: on ? '24px' : '16px', top: on ? '2px' : '6px' }; }),
+      shake: 'translateX(' + f(e < 320 ? 9 * Math.sin(e / 320 * Math.PI * 4) * (1 - e / 320) : 0) + 'px)', errO: s.err ? 1 : 0, fieldEdge: s.err ? '#ffb4ab' : 'transparent',
+      text: s.full ? 'Call the dentist' : 'Title', textInk: s.full ? '#f3e4df' : '#a08c85', cross: s.full ? '×' : '', toggleText: () => this.setState({ full: !s.full, err: false }), save: this.save,
+      saveWord: saving ? f(Math.max(1 - part(sv, 0, 60), away)) : 1, saveInk: saving && sv > DOWN ? f(1 - away) : 0, savePen: p.pen, saveMove: p.move,
+      weak: bars(0, 0.6), strong: bars(0.6, 2),
+    };
+  }
+}
+const page = document.getElementById('page').textContent, view = document.getElementById('view'), logic = new Component();
+const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
+const fill = (t, o) => t.replace(/{{ *([\w.]+) *}}/g, (all, path) => get(o, path) ?? all);
+function patch(a, b) {
+  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  const old = [...a.childNodes], next = [...b.childNodes], keyed = new Map(old.filter((n) => n.dataset?.key).map((n) => [n.dataset.key, n]));
+  next.forEach((n, i) => {
+    const m = n.dataset?.key ? keyed.get(n.dataset.key) : old[i], here = a.childNodes[i];
+    if (m && m.nodeName === n.nodeName) { if (here !== m) a.insertBefore(m, here ?? null); patch(m, n); } else if (n.dataset?.key || !here) a.insertBefore(n, here ?? null); else here.replaceWith(n);
+  });
+  while (a.childNodes.length > next.length) a.lastChild.remove();
+}
+function draw() {
+  const v = logic.renderVals(), box = document.createElement('div');
+  box.innerHTML = fill(page.replace(/(<sc-for data-list="(\w+)" data-as="(\w+)">)([\s\S]*?)<\/sc-for>/g, (_, head, list, as, one) =>
+    head + v[list].map((x, i) => fill(one, { [as]: x }).replace(/^<(\w+)/, `<$1 data-key="${x.key ?? i}"`).replaceAll(`data-on="${as}.`, `data-on="${list}.${i}.`).replaceAll(`data-grab="${as}.`, `data-grab="${list}.${i}.`)).join('') + '</sc-for>'), v);
+  patch(view, box);
+}
+view.addEventListener('click', (e) => { const b = e.target.closest('[data-on]'); if (b) get(logic.renderVals(), b.dataset.on)(); });
+view.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-grab]'); if (b) get(logic.renderVals(), b.dataset.grab)({ currentTarget: b, clientY: e.clientY, preventDefault() { e.preventDefault(); }, stopPropagation() {} }); });
+draw();
+</script>
+</body>
+</html>
