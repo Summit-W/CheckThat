@@ -104,7 +104,7 @@ Ověřit: testy tvarů proti `logoFrame`, snímky Roborazzi klidných stavů, ve
 
 ### AQ · Widgety na počítači: kalendář se posouvá jako v aplikaci
 
-Cíl: záložka Kalendář v Plasmě, GNOME, Cinnamonu a Windows se **plynule posouvá po týdnech** a chová se stejně jako Kalendář v aplikaci. Listování po celých měsících se ruší. Interaktivní návrh: [design/desktop/kalendar-posouvani.html](design/desktop/kalendar-posouvani.html) (chování brát z něj, vzhled ovládacích prvků zůstává nativní). Předloha: `ui/CalendarScreen.kt`. Nejdřív dokončit v Plasmě a dát uživateli vyzkoušet, pak převést jinam.
+Cíl: záložka Kalendář v Plasmě, GNOME, Cinnamonu a Windows se **plynule posouvá po týdnech** a chová se stejně jako Kalendář v aplikaci. Listování po celých měsících se ruší. Interaktivní návrh: [design/desktop/kalendar-posouvani.html](design/desktop/kalendar-posouvani.html) (schválený uživatelem; chování, rozvržení i zakulacení brát z něj, písmo, barvy a ovládací prvky zůstávají z prostředí). Předloha: `ui/CalendarScreen.kt`. Nejdřív dokončit v Plasmě a dát uživateli vyzkoušet, pak převést jinam.
 
 1. **Posouvání**
    - Jeden souvislý pás týdnů, 53 týdnů zpět i dopředu (jako `WEEKS_AROUND`). Otevře se s dnešním týdnem nahoře.
@@ -118,6 +118,7 @@ Cíl: záložka Kalendář v Plasmě, GNOME, Cinnamonu a Windows se **plynule po
    - Nejvýš tři řádky názvů a „+N“ podle `fitWeek`, proběhlé a hotové vybledlé.
    - Týdny mají stejnou výšku a v klidu je vidět jen celý počet týdnů. Výška se odvodí z místa (v návrhu zhruba 106 px na týden s názvy), při změně velikosti widgetu zůstane nahoře stejný týden. GNOME a Cinnamon mají pevnou výšku, widget při posouvání nemění velikost.
    - Malý widget má dál tečky, bez čísel týdnů a zkratek. Rozhoduje skutečné místo.
+   - **Zakulacení podle návrhu je schválené a závazné** („takto to je perfektní“), stejné ve všech čtyřech widgetech: pruhy a „+N“ 4 px, zvýraznění dne pod myší 7 px, dnešek a otevřený den jako plný kruh, pole „Přidat na…“ 9 px, horní rohy panelu dne 14 px jako karta. Pruh, který pokračuje z minulého nebo do dalšího týdne, má na té straně rovný okraj až ke kraji. Hodnoty držet na jednom místě (`look.js` a obdoby), ne jako kopie. Zaoblení samotné karty zůstává podle prostředí.
 3. **Otevřený den** jako v aplikaci
    - Panel kalendář nad sebou neztmaví a neblokuje: dá se dál posouvat a klepnutí na jiný den jen plynule vymění obsah panelu. Opakované klepnutí na stejný den, ×, Esc nebo stažení panelu dolů ho zavře.
    - Otevřený den je v kalendáři označený kroužkem. Kdyby ho panel zakryl, jeho týden vyjede nahoru.
