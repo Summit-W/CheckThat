@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -49,7 +48,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -89,6 +87,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -104,16 +103,16 @@ import cz.checkthat.data.ColorPick
 import cz.checkthat.data.Repo
 import cz.checkthat.data.bgArgb
 import cz.checkthat.logic.BgEntry
+import cz.checkthat.logic.DARK_TEXT
+import cz.checkthat.logic.PALETTE_SIZE
 import cz.checkthat.logic.T
+import cz.checkthat.logic.Wallpaper
 import cz.checkthat.logic.calendarCount
 import cz.checkthat.logic.calendarNameOf
 import cz.checkthat.logic.calendarState
-import cz.checkthat.logic.eventWhen
-import cz.checkthat.logic.DARK_TEXT
-import cz.checkthat.logic.PALETTE_SIZE
-import cz.checkthat.logic.Wallpaper
 import cz.checkthat.logic.colorAt
 import cz.checkthat.logic.darkTextOn
+import cz.checkthat.logic.eventWhen
 import cz.checkthat.logic.freePlace
 import cz.checkthat.logic.isOver
 import cz.checkthat.logic.moments
@@ -256,8 +255,11 @@ fun BackgroundCalendarsContent(
             calendars?.let { if (it.isEmpty()) T.noCalendars else T.calendarsShown(it.count { c -> !c.hidden }, it.size) }.orEmpty(),
             onBack, selection = selected?.let { picked -> {
                 // (the box in line with those of the cards, 44 dp wide as the back tile)
-                Checkbox(ids.isNotEmpty() && picked.size == ids.size, { onSelect(if (it) ids.toSet() else emptySet()) },
-                    Modifier.offset(x = (-12).dp).width(44.dp).semantics { contentDescription = T.selectAll })
+                val all = ids.isNotEmpty() && picked.size == ids.size
+                val motion = rememberTickMotion(all)
+                Box(Modifier.offset(x = (-12).dp).size(44.dp).clip(CircleShape)
+                    .toggleable(all, role = Role.Checkbox) { onSelect(if (it) ids.toSet() else emptySet()) }
+                    .semantics { contentDescription = T.selectAll }, contentAlignment = Alignment.Center) { TickBox({ motion.frame }, 20.dp, colors.onSurfaceVariant) }
                 SubpageTitle(T.selectedCount(picked.size))
                 TextButton({ onSelect(null) }, Modifier.offset(x = 12.dp)) { Text(T.cancel) }
             } },
@@ -346,14 +348,16 @@ private fun CalendarCard(
             }
     Row(modifier.tile(click, startGap, endGap, fill).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         AnimatedVisibility(selecting, enter = fadeIn(small()) + expandHorizontally(small()), exit = fadeOut(small()) + shrinkHorizontally(small())) {
-            Checkbox(ticked, null, Modifier.padding(end = 14.dp))
+            val motion = rememberTickMotion(ticked)
+            // (not done, only chosen: short and without the bang)
+            Box(Modifier.padding(start = 2.dp, top = 2.dp, bottom = 2.dp, end = 16.dp)) { TickBox({ motion.frame }, 20.dp, colors.onSurfaceVariant) }
         }
         CalendarInfo(calendar, now, zone)
         AnimatedContent(selecting, label = "control", transitionSpec = { crossfade() }, contentAlignment = Alignment.CenterEnd) {
             if (it) Box(handle.size(48.dp).testTag("handle"), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_drag), null, tint = colors.onSurfaceVariant)
             }
-            else Switch(!calendar.hidden, { show -> if (!selecting) onShow(calendar, show) }, Modifier.semantics { contentDescription = T.showCalendar(calendar.name) })
+            else Switch(!calendar.hidden, felt { show -> if (!selecting) onShow(calendar, show) }, Modifier.semantics { contentDescription = T.showCalendar(calendar.name) })
         }
     }
 }
@@ -389,6 +393,8 @@ data class CalendarForm(
     val nameError: String = "",
     val error: String = "",
     val busy: Boolean = false,
+    /** The server has it; the form goes away */
+    val saved: Boolean = false,
 )
 
 /** A failure in words: the server's reason, or that it can't be reached. */
@@ -432,7 +438,7 @@ fun CalendarSheet(repo: Repo, editing: BgCalendar?, calendars: List<BgCalendar>,
         scope.launch {
             val problem = call().exceptionOrNull()
             if (problem == null) {
-                if (closeAfter) close() else form = form.copy(busy = false)
+                if (closeAfter) { form = form.copy(busy = false, saved = true); close() } else form = form.copy(busy = false)
             } else form = form.failed(problem)
         }
     }
@@ -479,7 +485,7 @@ fun CalendarSheet(repo: Repo, editing: BgCalendar?, calendars: List<BgCalendar>,
                         palette = form.palette.takeIf { recolored },
                         url = form.url.trim().takeIf { editing.isUrl && it != editing.url.orEmpty() },
                     )
-                    if (fields == CalendarFields()) close() else run({ repo.updateCalendar(editing.id, fields) })
+                    if (fields == CalendarFields()) { form = form.copy(saved = true); close() } else run({ repo.updateCalendar(editing.id, fields) })
                 }
             },
             onRefresh = editing?.let { { run({ repo.refreshCalendar(it.id) }, closeAfter = false) } },
@@ -521,21 +527,21 @@ fun CalendarFormContent(
         }
         AnimatedContent(form.fromFile, label = "source", transitionSpec = { fadeThrough() }) { fromFile -> if (!fromFile) {
             OutlinedTextField(
-                form.url, { onForm(form.copy(url = it, sourceError = "")) }, Modifier.animateContentSize(appearing()).fillMaxWidth().padding(horizontal = FIELD_MARGIN),
+                form.url, { onForm(form.copy(url = it, sourceError = "")) }, Modifier.trembling(form.sourceError, form.busy).animateContentSize(appearing()).fillMaxWidth().padding(horizontal = FIELD_MARGIN),
                 label = { Text(T.calendarUrl) }, placeholder = { Text("https://…/calendar.ics") }, singleLine = true,
                 isError = form.sourceError.isNotEmpty(),
                 supportingText = { Text(form.sourceError.ifEmpty { T.calendarUrlHint }) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.trembling(form.sourceError, form.busy), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SheetButton(R.drawable.ic_upload, form.fileName ?: if (editing == null) T.pickFile else T.uploadNewer, !form.busy, onPickFile)
                 Text(form.sourceError.ifEmpty { T.fileHint }, Modifier.padding(horizontal = TEXT_MARGIN), fontSize = 12.sp, lineHeight = 16.sp,
                     color = if (form.sourceError.isNotEmpty()) colors.error else colors.onSurfaceVariant)
             }
         } }
         OutlinedTextField(
-            form.name, { onForm(form.copy(name = it, nameError = "")) }, Modifier.animateContentSize(appearing()).fillMaxWidth().padding(horizontal = FIELD_MARGIN),
+            form.name, { onForm(form.copy(name = it, nameError = "")) }, Modifier.trembling(form.nameError, form.busy).animateContentSize(appearing()).fillMaxWidth().padding(horizontal = FIELD_MARGIN),
             label = { Text(T.name) }, placeholder = { Text(T.nameFromCalendar) }, singleLine = true,
             isError = form.nameError.isNotEmpty(),
             supportingText = if (form.nameError.isNotEmpty()) ({ Text(form.nameError) }) else null,
@@ -574,10 +580,7 @@ fun CalendarFormContent(
         val ready = !form.busy && if (editing != null) true else if (form.fromFile) form.file != null else form.url.isNotBlank()
         Column {
             Problem(form.error, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 12.dp))
-            Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = ready, shape = RoundedCornerShape(16.dp)) {
-                if (form.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                else Text(if (editing == null) T.add else T.save, fontSize = 16.sp)
-            }
+            SaveButton(if (editing == null) T.add else T.save, ready, form.busy, form.saved, onSave)
         }
     }
 }

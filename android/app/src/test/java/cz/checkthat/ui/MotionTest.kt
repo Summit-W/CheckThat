@@ -5,12 +5,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -21,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import cz.checkthat.data.BgCalendar
@@ -28,9 +34,14 @@ import cz.checkthat.data.Item
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.logic.Draft
 import cz.checkthat.logic.T
+import cz.checkthat.logic.Touch
 import cz.checkthat.logic.Tx
 import cz.checkthat.logic.agenda
 import cz.checkthat.logic.dayTitle
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,10 +52,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 /** The transitions inside the screens, with the clock moved by hand: nothing jumps, and a tap in the middle turns them round. */
 @RunWith(RobolectricTestRunner::class)
@@ -150,30 +157,158 @@ class MotionTest {
         assertEquals(open, panelTop()!!, 1f)
     }
 
-    @Test fun tickingOffAndBack() {
-        var done by mutableStateOf(false)
-        var rows by mutableStateOf(items)
-        show {
-            AgendaContent(now.toLocalDate(), agenda(rows.map { if (it.id == "Zubař" && done) it.copy(doneAt = "2026-11-24T09:00:00Z") else it }, now, zone),
-                SyncStatus(SyncStatus.State.Ok), onToggle = {}, onOpen = {}, onSync = {})
+    /** Remembers what the phone would have felt like. */
+    private class Felt : Vibrations {
+        val all = mutableListOf<String>()
+        override fun windUp() { all += "windUp" }
+        override fun bang() { all += "bang" }
+        override fun tick(still: Boolean) { all += if (still) "hit" else "tick" }
+        override fun second() { all += "second" }
+        override fun leave() { all += "leave" }
+        override fun feel(touch: Touch) { all += touch.name }
+        override fun stop() { all += "stop" }
+    }
+
+    private val felt = Felt()
+    private var open by mutableStateOf(items)
+    private var done by mutableStateOf(emptySet<String>())
+    private var gone by mutableStateOf(emptySet<String>())
+
+    /** The agenda as the app has it, without the database. */
+    private fun showAgenda() = show {
+        CompositionLocalProvider(LocalVibrations provides felt) {
+            val waiting = remember { WaitingRows(felt) }
+            AgendaContent(now.toLocalDate(), agenda(open.filter { it.id !in gone }.map { if (it.id in done) it.copy(doneAt = "2026-11-24T09:00:00Z") else it }, now, zone),
+                SyncStatus(SyncStatus.State.Ok), onToggle = { done = if (it.id in done) done - it.id else done + it.id }, onOpen = {}, onSync = {},
+                waiting = waiting, onGone = { gone = gone + it })
         }
-        done = true
+    }
+
+    private fun boxes() = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+    private fun there(title: String) = compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
+
+    @Test fun tickedRowsLeaveTogether() {
+        showAgenda()
+        boxes()[0].performClick()
+        for ((at, step) in listOf(0 to 16L, 200 to 184L, 340 to 140L, 800 to 460L)) { go(step); shot("odskrtnuti-$at") }
+        assertEquals(listOf("tick"), felt.all)
+        go(3000)
+        shot("cekani")
+        val third = compose.onNodeWithText("Schůzka").top()
+        // Another one gives both the whole time again
+        boxes()[1].performClick()
+        go(4000)
+        assertTrue(there("Zubař") && there("Nákup"))
+        assertEquals("nothing moves while they wait", third, compose.onNodeWithText("Schůzka").top(), 0f)
+        val places = follow(2200) { compose.onNodeWithText("Schůzka").top() }
+        assertSmooth("the row below", places, 30f)
+        assertTrue(places.zipWithNext().all { (a, b) -> b <= a })
+        assertEquals(setOf("Zubař", "Nákup"), gone)
+        assertTrue(!there("Zubař") && !there("Nákup"))
+        assertEquals(1, felt.all.count { it == "leave" })
+        assertEquals("three seconds of the first one, four of both", 7, felt.all.count { it == "second" })
+    }
+
+    @Test fun tickTakenBack() {
+        showAgenda()
+        boxes()[0].performClick()
+        go(2000)
+        boxes()[0].performClick()
         go(90)
-        shot("odskrtnuti")
-        done = false
-        go(400)
-        shot("vraceno")
-        compose.onNodeWithText("Zubař").assertIsDisplayed()
+        shot("vraceni")
+        go(8000)
+        assertEquals(emptySet<String>(), done + gone)
+        assertTrue(there("Zubař") && "leave" !in felt.all)
+        assertEquals("stop", felt.all.last())
+        // In the middle of the pen
+        boxes()[0].performClick()
+        go(150)
+        boxes()[0].performClick()
+        go(8000)
+        assertEquals(emptySet<String>(), done + gone)
+    }
+
+    @Test fun lastOneTakesItsDayAlong() {
+        open = items.filter { it.id == "Zubař" || it.id == "Knihovna" }
+        showAgenda()
+        boxes()[1].performClick()
+        go(7000)
+        assertTrue(!compose.onAllNodesWithText(T.tomorrow, substring = true).fetchSemanticsNodes().isNotEmpty())
+        boxes()[0].performClick()
+        go(7000)
+        compose.onNodeWithText(T.nothingPlanned).assertIsDisplayed()
+    }
+
+    @Test fun nothingLeavesUnderTheFinger() {
+        showAgenda()
+        boxes()[0].performClick()
+        go(3000)
+        compose.onNodeWithText("Knihovna").performTouchInput { down(center) }
+        go(6000)
+        assertTrue(there("Zubař"))
+        compose.onNodeWithText("Knihovna").performTouchInput { cancel() }
+        go(1000)
+        assertTrue(!there("Zubař"))
+    }
+
+    @Test fun changeFromElsewhereIsQuiet() {
+        showAgenda()
+        done = setOf("Zubař")
+        go(90)
+        shot("zmena-odjinud")
+        go(8000)
+        assertTrue(there("Zubař"))
+        assertEquals(emptyList<String>(), felt.all)
         // One deleted: the rest slides up
         val before = compose.onNodeWithText("Schůzka").top()
-        rows = items.filter { it.id != "Nákup" }
+        open = items.filter { it.id != "Nákup" }
         val places = follow(500) { compose.onNodeWithText("Schůzka").top() }
         assertSmooth("the row below", places, 30f)
         assertEquals(before - 104, places.last(), 2f)
-        // The last ones: words instead of the list
-        rows = emptyList()
+        open = emptyList()
         go(500)
         compose.onNodeWithText(T.nothingPlanned).assertIsDisplayed()
+    }
+
+    /** The calendar keeps what was done: the same tick, but nothing runs out and nothing leaves. */
+    @Test fun calendarKeepsTicked() {
+        var ticked by mutableStateOf(false)
+        show { CompositionLocalProvider(LocalVibrations provides felt) {
+            CalendarContent(items.map { if (ticked && it.id == "Zubař") it.copy(doneAt = "2026-11-24T09:00:00Z") else it }, emptyList(), zone, now,
+                LocalDate.of(2026, 11, 24), onDay = {}, onOpen = {}, onToggle = { ticked = !ticked })
+        } }
+        boxes()[0].performClick()
+        go(340)
+        shot("kalendar-340")
+        go(8000)
+        shot("kalendar-hotovo")
+        assertTrue(there("Zubař"))
+        assertEquals(listOf("tick"), felt.all)
+        boxes()[0].performClick()
+        go(500)
+        assertEquals(false, ticked)
+    }
+
+    @Test fun saveAndMistake() {
+        var saves = 0
+        var draft by mutableStateOf(Draft(day = now.toLocalDate(), defaultDay = now.toLocalDate()).withText("Zubař", now))
+        show { CompositionLocalProvider(LocalVibrations provides felt) {
+            NewItemContent(draft, onDraft = { draft = it }, onCancel = {}, onSave = { saves++ }, now = { now })
+        } }
+        draft = draft.withEnd(true)
+        go(500)
+        draft = draft.edit { copy(endDay = LocalDate.of(2026, 11, 23)) }
+        go(60)
+        shot("chyba")
+        go(500)
+        assertEquals(listOf("Problem"), felt.all)
+        draft = draft.withEnd(false)
+        go(500)
+        compose.onNodeWithText(T.save).performScrollTo().performClick()
+        go(340)
+        shot("ulozeno")
+        assertEquals(1, saves)
+        assertEquals("Saved", felt.all.last())
     }
 
     @Test fun firstLoadIsNotAnimated() {

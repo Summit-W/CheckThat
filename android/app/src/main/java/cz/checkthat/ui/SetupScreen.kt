@@ -272,14 +272,15 @@ fun SetupAddress(
     WideButton(T.verifyConnection, enabled = address.isNotBlank() && acknowledged, busy = busy, onClick = onNext)
 }) {
     PageText(T.addressText)
-    AddressField(address, onAddress)
+    AddressField(address, onAddress, Modifier.trembling(error, busy))
     PageHint("${T.localNetwork}: http://192.168.1.5:16384\nVPN: http://my-server:16384\nHTTPS: https://tasks.example.com")
     Group {
         SecurityRow()
         GroupLine()
-        Row(Modifier.fillMaxWidth().toggleable(acknowledged, role = Role.Checkbox, onValueChange = onAcknowledged).heightIn(min = 52.dp)
+        val motion = rememberTickMotion(acknowledged)
+        Row(Modifier.fillMaxWidth().toggleable(acknowledged, role = Role.Checkbox, onValueChange = { motion.tap(); onAcknowledged(it) }).heightIn(min = 52.dp)
             .padding(horizontal = ROW_PADDING), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            TickBox(tickProgress(acknowledged), 22.dp, 2.dp, MaterialTheme.colorScheme.outline, null)
+            TickBox({ motion.frame }, 22.dp, MaterialTheme.colorScheme.outline)
             Text(T.acknowledge, fontSize = 16.sp)
         }
     }
@@ -294,7 +295,7 @@ fun SetupAccess(token: String, onToken: (String) -> Unit, busy: Boolean, error: 
     Commands(T.serverCommands, listOf(TOKEN_COMMAND), Modifier.padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 14.dp))
     PageText(withDeviceName(T.tokenNote))
     PageText(T.tokenCommandNote)
-    TokenField(token, onToken)
+    TokenField(token, onToken, Modifier.trembling(error, busy))
 }
 
 @Composable

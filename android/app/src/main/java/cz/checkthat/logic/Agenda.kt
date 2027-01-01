@@ -238,6 +238,20 @@ fun agenda(
         }
 }
 
+/** The same for an occurrence of a repeating item before and after it is ticked off, though its id changes. */
+val Row.key: String get() = id.removeSuffix(TICKED)
+private const val TICKED = "✓"
+
+/** A ticked occurrence hides the open one it was made from, should both be there (taken back on another device). */
+fun withoutTwins(sections: List<Section>): List<Section> {
+    val ticked = sections.flatMap { s -> s.rows.filter { it.id.endsWith(TICKED) }.map { it.key } }.toSet()
+    if (ticked.isEmpty()) return sections
+    return sections.map { s -> s.copy(rows = s.rows.filter { it.id !in ticked }) }.filter { it.rows.isNotEmpty() }
+}
+
+/** The key of a row of the calendar's day, as [Row.key]. */
+val DayEntry.key: String get() = if (occurrence != null) "$itemId@$occurrence" else itemId.removeSuffix(TICKED)
+
 /** A tick that can still be taken back: [shown] struck through in the list, [previous] the item before it. */
 data class Tick(val shown: Item, val previous: Item, val order: Long)
 
@@ -247,7 +261,7 @@ data class Tick(val shown: Item, val previous: Item, val order: Long)
  */
 fun tickOf(row: Row, previous: Item, zone: ZoneId, now: java.time.Instant, order: Long): Tick {
     val occurrence = if (row.day != null) previous.shiftedTo(row.day, zone) else previous
-    val id = if (row.day != null) "${row.itemId}@${row.day}✓" else row.itemId
+    val id = if (row.day != null) "${row.itemId}@${row.day}$TICKED" else row.itemId
     return Tick(doneVersion(occurrence, true, now).copy(id = id, rrule = null), previous, order)
 }
 

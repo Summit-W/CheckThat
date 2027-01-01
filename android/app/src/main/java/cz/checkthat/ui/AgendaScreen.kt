@@ -10,26 +10,30 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,22 +45,27 @@ import cz.checkthat.data.Item
 import cz.checkthat.data.Repo
 import cz.checkthat.data.SyncStatus
 import cz.checkthat.logic.BgEntry
-import cz.checkthat.logic.T
-import cz.checkthat.logic.capitalized
-import cz.checkthat.logic.Row as AgendaRow
 import cz.checkthat.logic.Section
-import cz.checkthat.logic.agenda
+import cz.checkthat.logic.T
+import cz.checkthat.logic.TICK_WAIT
 import cz.checkthat.logic.Tick
+import cz.checkthat.logic.agenda
+import cz.checkthat.logic.capitalized
+import cz.checkthat.logic.key
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.withTicks
+import cz.checkthat.logic.withoutTwins
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import cz.checkthat.logic.Row as AgendaRow
 
 @Composable
 fun AgendaScreen(
@@ -79,9 +88,17 @@ fun AgendaScreen(
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
 
+    val vibrations = LocalVibrations.current
+    val waiting = remember { WaitingRows(vibrations) }
+    // One tap after another, and none of them between reading the items and showing them
+    val turn = remember { Mutex() }
+    fun leave() { ticked.clear(); waiting.clear() }
+
     LaunchedEffect(version) {
-        visibility = repo.agendaVisibility
-        data = repo.openItems() to repo.backgroundEntries()
+        turn.withLock {
+            visibility = repo.agendaVisibility
+            data = repo.openItems() to repo.backgroundEntries()
+        }
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -93,28 +110,35 @@ fun AgendaScreen(
         now = LocalDateTime.now()
         repo.scope.launch { repo.sync() }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ticked.clear() }
-    LaunchedEffect(active) { if (!active) ticked.clear() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leave() }
+    LaunchedEffect(active) { if (!active) leave() }
 
     AgendaContent(
         today = now.toLocalDate(),
         sections = data?.let { (items, background) -> 
-            agenda(withTicks(items, ticked.values), now, zone, visibility.tasks.lastDay(now.toLocalDate()),
-                if (visibility.background == null) emptyList() else background, visibility.background?.lastDay(now.toLocalDate()))
+            withoutTwins(agenda(withTicks(items, ticked.values), now, zone, visibility.tasks.lastDay(now.toLocalDate()),
+                if (visibility.background == null) emptyList() else background, visibility.background?.lastDay(now.toLocalDate())))
         },
         status = status,
         onToggle = { row ->
             scope.launch {
-                val tick = ticked[row.id]
-                if (tick != null) {
-                    // Taken back: this tick and any later one of the same item
-                    ticked.entries.filter { it.value.previous.id == tick.previous.id && it.value.order >= tick.order }
-                        .forEach { ticked.remove(it.key) }
-                    repo.restore(tick.previous)
-                } else if (!row.done) {
-                    val previous = repo.complete(row.itemId, row.day) ?: return@launch
-                    val tick = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
-                    ticked[tick.shown.id] = tick
+                turn.withLock {
+                    val tick = ticked[row.key]
+                    if (tick != null) {
+                        // Taken back: this tick and any later one of the same item
+                        val back = ticked.filter { it.value.previous.id == tick.previous.id && it.value.order >= tick.order }.keys
+                        repo.restore(tick.previous)
+                        val items = repo.openItems()
+                        ticked -= back
+                        waiting.back(back)
+                        data = items to data?.second.orEmpty()
+                    } else if (!row.done) {
+                        val previous = repo.complete(row.itemId, row.day)
+                        if (previous == null) { waiting.back(listOf(row.key)); return@launch }
+                        val items = repo.openItems()
+                        ticked[row.key] = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
+                        data = items to data?.second.orEmpty()
+                    }
                 }
                 repo.sync()
             }
@@ -122,7 +146,7 @@ fun AgendaScreen(
         onOpen = { row ->
             when {
                 row.bg != null -> onEvent(row.bg)
-                else -> ticked[row.id]?.let { onOpen(it.previous.id) } ?: onOpen(row.itemId)
+                else -> ticked[row.key]?.let { onOpen(it.previous.id) } ?: onOpen(row.itemId)
             }
         },
         // (finished even when the screen is left)
@@ -130,6 +154,8 @@ fun AgendaScreen(
         header = header,
         tappedAgain = tappedAgain,
         modifier = modifier,
+        waiting = waiting,
+        onGone = { ticked -= it.toSet() },
     )
 }
 
@@ -145,6 +171,9 @@ fun AgendaContent(
     modifier: Modifier = Modifier,
     header: @Composable (PageTop) -> Unit = { PageHeader(it, {}) },
     tappedAgain: Flow<Unit> = emptyFlow(),
+    waiting: WaitingRows = remember { WaitingRows() },
+    /** The ticked rows with these keys have left */
+    onGone: (List<String>) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val tile = rememberSyncTile(status)
@@ -153,47 +182,73 @@ fun AgendaContent(
         header(PageTop(T.agenda, { SyncButton(tile, status) { scope.launch { tile.tap(onSync) } } }) { DateOrProblem(tile, T.longDate(today).capitalized()) })
         val list = rememberLazyListState()
         OnTappedAgain(tappedAgain) { list.glideTo(0, 12) }
-        ListOrEmpty(sections, T.nothingPlanned) { filled -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 96.dp)) {
+        var finger by remember { mutableStateOf(false) }
+        val rows by rememberUpdatedState(sections.orEmpty().flatMap { it.rows })
+        val gone by rememberUpdatedState(onGone)
+        // (longer for those who have asked the system for more time)
+        val wait = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(TICK_WAIT, containsIcons = true, containsControls = true) ?: TICK_WAIT
+        LaunchedEffect(waiting, list, wait) {
+            waiting.run(wait, busy = { finger || list.isScrollInProgress }, order = { rows.map { it.key } }, onGone = { gone(it) })
+        }
+        ListOrEmpty(sections, T.nothingPlanned) { filled -> LazyColumn(Modifier.fillMaxSize().watchFinger { finger = it }, list, contentPadding = PaddingValues(bottom = 96.dp)) {
+            fun LazyItemScope.place() = if (waiting.moving) rowBelowGap() else row()
             filled.forEach { section ->
                 item(key = "section:${section.key}") {
-                    Text(section.label, row().padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 14.dp, bottom = 2.dp),
+                    Text(section.label, place().leaving({ section.rows.minOf { waiting.away(it.key) } }, { section.rows.minOf { waiting.shut(it.key) } })
+                        .padding(start = TEXT_MARGIN, end = TEXT_MARGIN, top = 14.dp, bottom = 2.dp),
                         fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
                 }
-                items(section.rows, key = { it.id }) { row -> AgendaItem(row, onToggle, onOpen, row()) }
+                items(section.rows, key = { it.key }) { row -> AgendaItem(row, waiting, onToggle, onOpen, place()) }
             }
         } }
     }
 }
 
 @Composable
-private fun AgendaItem(row: AgendaRow, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit, modifier: Modifier) {
+private fun AgendaItem(row: AgendaRow, waiting: WaitingRows, onToggle: (AgendaRow) -> Unit, onOpen: (AgendaRow) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     // (the 20 dp box is in the middle of 44 dp for the finger, and so is the stripe)
-    val done = tickProgress(row.done)
+    val motion = rememberTickMotion(row.done)
+    val grey by remember { derivedStateOf { motion.frame.grey.toFloat() } }
+    val key = row.key
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    Row(modifier.tile(Modifier.clickable { onOpen(row) }, startGap = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.leaving({ waiting.away(key) }, { waiting.shut(key) }).tile(Modifier.clickable { onOpen(row) }, startGap = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         // A background event: a stripe in its calendar's colour, nothing to tick
         if (row.bg != null) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { BgStripe(row.bg.color) }
-        else Box(Modifier.size(44.dp).clip(CircleShape).clickable { onToggle(row) }, contentAlignment = Alignment.Center) {
-            TickBox(done, 20.dp, 1.8.dp, colors.outline, if (row.done) T.done else null)
-        }
+        else TaskTick(motion, 44.dp, 20.dp, colors.outline, onTap = {
+            if (!waiting.isLeaving(key)) {
+                motion.tap()
+                if (motion.done) waiting.ticked(key) else waiting.back(listOf(key))
+                onToggle(row)
+            }
+        }, fades = true, left = { waiting.left(key) }, beat = waiting::beat)
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
                 row.title, Modifier.drawWithContent {
                     drawContent()
-                    // Struck through as the tick is drawn
+                    // Struck through right after the bang
+                    val done = motion.frame.strike.toFloat()
                     val text = layout
                     if (done > 0 && text != null) {
                         val y = text.getLineBaseline(0) - 5.dp.toPx() * fontScale
                         drawLine(colors.outline, Offset(0f, y), Offset(text.getLineRight(0) * done, y), 1.2.dp.toPx())
                     }
                 }, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it },
-                color = if (row.bg != null) colors.onSurface.copy(alpha = 0.82f) else lerp(colors.onSurface, colors.outline, done),
+                color = if (row.bg != null) colors.onSurface.copy(alpha = 0.82f) else lerp(colors.onSurface, colors.outline, grey),
             )
             if (row.note.isNotEmpty())
-                Text(row.note, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.note, fontSize = 13.sp, color = lerp(colors.onSurfaceVariant, colors.outline, grey), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (row.time.isNotEmpty()) Text(row.time, Modifier.padding(start = 12.dp), fontSize = 14.sp, maxLines = 1,
-            color = if (row.overdue && !row.done) colors.error else colors.onSurfaceVariant)
+            color = lerp(if (row.overdue) colors.error else colors.onSurfaceVariant, colors.outline, grey))
+    }
+}
+
+/** Whether a finger is on the list, whatever it does there. */
+private fun Modifier.watchFinger(onChange: (Boolean) -> Unit) = pointerInput(Unit) {
+    try {
+        awaitPointerEventScope { while (true) onChange(awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) }
+    } finally {
+        onChange(false)
     }
 }

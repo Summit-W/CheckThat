@@ -45,11 +45,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -81,20 +83,24 @@ import cz.checkthat.logic.Bar
 import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.DayEntry
 import cz.checkthat.logic.T
-import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.Tick
+import cz.checkthat.logic.Touch
+import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.dayTitle
 import cz.checkthat.logic.daysWith
 import cz.checkthat.logic.fitWeek
+import cz.checkthat.logic.key
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.weekBars
-import cz.checkthat.logic.within
 import cz.checkthat.logic.withTicks
+import cz.checkthat.logic.within
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -137,11 +143,15 @@ fun CalendarScreen(
     val ticked = remember { mutableStateMapOf<String, Tick>() }
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
+    // One tap after another, and none of them between reading the items and showing them
+    val turn = remember { Mutex() }
     LaunchedEffect(version) {
-        val loaded = repo.openItems() + repo.doneItems()
-        range = repo.calendarBackground
-        background = repo.backgroundEntries()
-        items = loaded
+        turn.withLock {
+            val loaded = repo.openItems() + repo.doneItems()
+            range = repo.calendarBackground
+            background = repo.backgroundEntries()
+            items = loaded
+        }
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -157,23 +167,28 @@ fun CalendarScreen(
     CalendarContent(
         items = withTicks(items, ticked.values), background = shown, zone = zone, now = now, selected = selected,
         onDay = onDay,
-        onOpen = { entry -> if (entry.bg != null) onEvent(entry.bg) else onOpen(ticked[entry.itemId]?.previous?.id ?: entry.itemId) },
+        onOpen = { entry -> if (entry.bg != null) onEvent(entry.bg) else onOpen(ticked[entry.key]?.previous?.id ?: entry.itemId) },
         onToggle = { entry ->
             scope.launch {
-                val tick = ticked[entry.itemId]
-                when {
-                    tick != null -> {
-                        // Taken back: this tick and any later one of the same item
-                        ticked.entries.filter { it.value.previous.id == tick.previous.id && it.value.order >= tick.order }
-                            .forEach { ticked.remove(it.key) }
-                        repo.restore(tick.previous)
-                    }
-                    entry.done -> repo.setDone(entry.itemId, false)
-                    else -> {
-                        val previous = repo.complete(entry.itemId, entry.occurrence) ?: return@launch
-                        val row = AgendaRow(entry.itemId, entry.title, "", "", false, false, entry.itemId, entry.occurrence)
-                        val t = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
-                        ticked[t.shown.id] = t
+                turn.withLock {
+                    val tick = ticked[entry.key]
+                    when {
+                        tick != null -> {
+                            // Taken back: this tick and any later one of the same item
+                            val back = ticked.filter { it.value.previous.id == tick.previous.id && it.value.order >= tick.order }.keys
+                            repo.restore(tick.previous)
+                            val loaded = repo.openItems() + repo.doneItems()
+                            ticked -= back
+                            items = loaded
+                        }
+                        entry.done -> repo.setDone(entry.itemId, false)
+                        else -> {
+                            val previous = repo.complete(entry.itemId, entry.occurrence) ?: return@launch
+                            val loaded = repo.openItems() + repo.doneItems()
+                            val row = AgendaRow(entry.itemId, entry.title, "", "", false, false, entry.itemId, entry.occurrence)
+                            ticked[entry.key] = tickOf(row, previous, zone, Instant.now(), System.nanoTime())
+                            items = loaded
+                        }
                     }
                 }
                 repo.sync()
@@ -374,6 +389,7 @@ private fun DayPanel(
     }
     // Opened again on its way down: back from where it is
     LaunchedEffect(open) { if (open && drag > 0) settle() }
+    val vibrations = LocalVibrations.current
     val closeAt = with(LocalDensity.current) { 96.dp.toPx() }
     Column(
         Modifier.fillMaxWidth().heightIn(max = 360.dp)
@@ -383,7 +399,12 @@ private fun DayPanel(
         Row(
             Modifier.fillMaxWidth()
                 .draggable(
-                    rememberDraggableState { delta -> drag = (drag + delta).coerceAtLeast(0f) },
+                    rememberDraggableState { delta ->
+                        val before = drag
+                        drag = (drag + delta).coerceAtLeast(0f)
+                        // Let go from here on, it closes
+                        if (before <= closeAt && drag > closeAt) vibrations?.feel(Touch.Edge)
+                    },
                     Orientation.Vertical,
                     onDragStarted = { settling?.cancel() },
                     // Let go far enough down, it goes on from there
@@ -408,7 +429,7 @@ private fun DayPanel(
             else {
                 val entries = remember(items, background, shown, now) { entriesOf(shown) }
                 LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 88.dp)) {
-                    items(entries, key = { "${it.itemId}/${it.occurrence}" }) { entry -> DayPanelRow(entry, timeWidth, shown, today, onOpen, onToggle, row()) }
+                    items(entries, key = { it.key }) { entry -> DayPanelRow(entry, timeWidth, shown, today, onOpen, onToggle, row()) }
                 }
             }
         }
@@ -434,7 +455,8 @@ private fun timeWidth(): Dp {
 @Composable
 private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: LocalDate, onOpen: (DayEntry) -> Unit, onToggle: (DayEntry) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    val dim by animateFloatAsState(if (entry.dim) 0.45f else 1f, small(), label = "dim")
+    val motion = rememberTickMotion(entry.done)
+    val over by animateFloatAsState(if (entry.bg != null && entry.dim) 0.45f else 1f, small(), label = "dim")
     val missed = entry.bg == null && !entry.done && day < today
     val source = when {
         entry.bg != null -> entry.bg.calendarName + if (entry.dim) " · ${T.over}" else ""
@@ -443,7 +465,8 @@ private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: L
         else -> ""
     }
     Row(
-        modifier.tile(Modifier.clickable { onOpen(entry) }).heightIn(min = 50.dp).alpha(dim),
+        modifier.tile(Modifier.clickable { onOpen(entry) }).heightIn(min = 50.dp)
+            .graphicsLayer { alpha = over * (1 - 0.55f * motion.frame.grey.toFloat()); compositingStrategy = CompositingStrategy.ModulateAlpha },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // From above on the left, to below on the right; a clock never breaks in the middle
@@ -452,13 +475,9 @@ private fun DayPanelRow(entry: DayEntry, timeWidth: Dp, day: LocalDate, today: L
             if (entry.until.isNotEmpty()) Text(entry.until, Modifier.align(Alignment.End), style = TIME_STYLE,
                 color = colors.onSurfaceVariant, softWrap = false, maxLines = 1)
         }
-        Box(
-            Modifier.size(40.dp).let { if (entry.bg == null) it.clip(CircleShape).clickable { onToggle(entry) } else it },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (entry.bg != null) BgStripe(entry.bg.color, height = 24.dp)
-            else TickBox(tickProgress(entry.done), 18.dp, 2.dp, if (missed) colors.error else colors.outline, if (entry.done) T.undo else null)
-        }
+        if (entry.bg != null) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { BgStripe(entry.bg.color, height = 24.dp) }
+        // (nothing runs out here: the day keeps what was done, and it can be taken back any time)
+        else TaskTick(motion, 40.dp, 18.dp, if (missed) colors.error else colors.outline, onTap = { motion.tap(); onToggle(entry) })
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             Text(entry.title, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
             AnimatedContent(source to missed, label = "source", transitionSpec = { crossfade() }) { (text, bad) ->

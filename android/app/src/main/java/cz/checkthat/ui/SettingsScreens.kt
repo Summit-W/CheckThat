@@ -273,12 +273,14 @@ fun ServerContent(
     state: ServerState, address: String, token: String?, busy: Boolean, error: String, onBack: () -> Unit,
     onAddress: (String) -> Unit, onToken: (String?) -> Unit, onSave: () -> Unit, onCopies: () -> Unit,
 ) = Subpage(T.server, state.subtitle, onBack) {
-    AddressField(address, onAddress)
+    // (one of the two is wrong, the words below say which)
+    val wrong = Modifier.trembling(error, busy)
+    AddressField(address, onAddress, wrong)
     PageHint(T.serverAddressHint)
     Group { SecurityRow() }
     if (token == null) Group { SettingRow(R.drawable.ic_key, T.deviceToken, T.tokenSaved) { RowButton(T.change) { onToken("") } } }
     else {
-        TokenField(token, onToken)
+        TokenField(token, onToken, wrong)
         PageHint(T.stepAccessHint)
     }
     Problem(error, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 14.dp))
@@ -293,11 +295,11 @@ fun PageHint(text: String) = Text(text, Modifier.padding(start = TEXT_MARGIN, en
     color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-fun AddressField(address: String, onAddress: (String) -> Unit) =
-    PageField(T.serverAddress, address, "http://192.168.1.5:16384", KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri), onAddress)
+fun AddressField(address: String, onAddress: (String) -> Unit, modifier: Modifier = Modifier) =
+    PageField(T.serverAddress, address, "http://192.168.1.5:16384", KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri), modifier, onAddress)
 
 @Composable
-fun TokenField(token: String, onToken: (String) -> Unit) =
+fun TokenField(token: String, onToken: (String) -> Unit, modifier: Modifier = Modifier) =
     // (a keyboard for passwords doesn't learn it)
     PageField(T.deviceToken, token, T.tokenPlaceholder, KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)) { onToken(it.trim()) }
 

@@ -87,6 +87,9 @@ val closing: ExitTransition get() = fadeOut(leaving()) + shrinkVertically(leavin
 /** Rows of a list: a new one fades in, a deleted one fades out and the others slide to their places. */
 fun LazyItemScope.row(): Modifier = Modifier.animateItem(appearing(), appearing(), leaving())
 
+/** The same while a gap above closes by itself: the rows keep to it. */
+fun LazyItemScope.rowBelowGap(): Modifier = Modifier.animateItem(appearing(), null, leaving())
+
 /** A problem in words; the space for it opens and closes. Its own gaps belong to the [modifier]. */
 @Composable
 fun Problem(text: String, modifier: Modifier = Modifier) {
@@ -120,35 +123,6 @@ fun <T> ListOrEmpty(rows: List<T>?, empty: @Composable () -> Unit, list: @Compos
             null -> Box(Modifier.fillMaxSize())
             true -> empty()
             false -> list(filled)
-        }
-    }
-}
-
-/** How far something is ticked off, 0–1. */
-@Composable
-fun tickProgress(done: Boolean): Float = animateFloatAsState(if (done) 1f else 0f, small(), label = "tick").value
-
-/** The box of a task: it fills and the tick is drawn as [progress] goes from 0 to 1. */
-@Composable
-fun TickBox(progress: Float, size: Dp, line: Dp, color: Color, description: String?) {
-    val colors = MaterialTheme.colorScheme
-    val path = remember { Path() }
-    Canvas(Modifier.size(size).semantics { if (description != null) contentDescription = description }) {
-        val width = line.toPx()
-        val round = this.size.width * .3f
-        if (progress < 1) drawRoundRect(color, Offset(width / 2, width / 2), Size(this.size.width - width, this.size.height - width),
-            CornerRadius(round - width / 2), Stroke(width), alpha = 1 - progress)
-        if (progress > 0) {
-            drawRoundRect(colors.primary, cornerRadius = CornerRadius(round), alpha = progress)
-            // The shape of ic_check at 70 % of the box; its short stroke is the first third
-            val unit = this.size.width * .7f / 24
-            fun point(x: Float, y: Float) = center + Offset(x - 12, y - 12) * unit
-            val corner = point(10f, 17f)
-            path.rewind()
-            point(5f, 12f).let { path.moveTo(it.x, it.y) }
-            lerp(point(5f, 12f), corner, (progress * 3).coerceAtMost(1f)).let { path.lineTo(it.x, it.y) }
-            if (progress > 1 / 3f) lerp(corner, point(19f, 7f), (progress * 3 - 1) / 2).let { path.lineTo(it.x, it.y) }
-            drawPath(path, colors.onPrimary, style = Stroke(3 * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }

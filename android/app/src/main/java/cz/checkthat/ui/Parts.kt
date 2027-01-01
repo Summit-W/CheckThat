@@ -149,12 +149,12 @@ fun PageText(text: AnnotatedString, modifier: Modifier = Modifier) = Text(
 
 /** A field as wide as the cards, its name inside above the text. */
 @Composable
-fun PageField(label: String, value: String, placeholder: String, keyboard: KeyboardOptions, onValue: (String) -> Unit) {
+fun PageField(label: String, value: String, placeholder: String, keyboard: KeyboardOptions, modifier: Modifier = Modifier, onValue: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, color = colors.onSurface)
     BasicTextField(
         // (merged: the name belongs to the field for TalkBack too)
-        value, onValue, Modifier.semantics(mergeDescendants = true) {}.fillMaxWidth().padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 6.dp), textStyle = style,
+        value, onValue, modifier.semantics(mergeDescendants = true) {}.fillMaxWidth().padding(start = ROW_MARGIN, end = ROW_MARGIN, bottom = 6.dp), textStyle = style,
         keyboardOptions = keyboard, singleLine = true, cursorBrush = SolidColor(colors.primary),
     ) { field ->
         Column(Modifier.clip(ROW_SHAPE).background(colors.surfaceContainerHigh).padding(horizontal = ROW_PADDING, vertical = 10.dp)) {

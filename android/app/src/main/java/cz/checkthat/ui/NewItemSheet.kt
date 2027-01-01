@@ -25,7 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -41,7 +41,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
@@ -60,34 +59,34 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.checkthat.R
+import cz.checkthat.data.Item
 import cz.checkthat.data.Repo
-import cz.checkthat.logic.T
-import cz.checkthat.logic.Tx
-import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.DAY_REMINDERS
 import cz.checkthat.logic.Draft
-import cz.checkthat.logic.TIMED_REMINDERS
-import cz.checkthat.logic.reminderLabel
 import cz.checkthat.logic.RepeatChoice
 import cz.checkthat.logic.Rule
+import cz.checkthat.logic.T
+import cz.checkthat.logic.TIMED_REMINDERS
+import cz.checkthat.logic.Tx
+import cz.checkthat.logic.capitalized
 import cz.checkthat.logic.customRule
 import cz.checkthat.logic.parseRule
+import cz.checkthat.logic.reminderLabel
 import cz.checkthat.logic.repeatEndLabel
 import cz.checkthat.logic.repeatLabel
 import cz.checkthat.logic.ruleFrom
+import cz.checkthat.logic.simpleRule
 import cz.checkthat.logic.withEndOf
 import cz.checkthat.logic.withRuleEnd
-import cz.checkthat.logic.simpleRule
-import cz.checkthat.data.Item
-import androidx.compose.ui.text.input.KeyboardType
-import java.time.DayOfWeek
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -147,6 +146,7 @@ fun NewItemContent(
     val focus = remember { FocusRequester() }
     var picking by remember { mutableStateOf<Pick?>(null) }
     if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
+    val problem = draft.problem(zone)?.takeIf { draft.text.isNotBlank() }.orEmpty()
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp),
@@ -189,8 +189,9 @@ fun NewItemContent(
 
         Column {
             RowLine()
-            FormRow(T.allDay.capitalized(), Modifier.clickable { onDraft(draft.withAllDay(!draft.allDay, now())) }, endGap = 0.dp) {
-                Switch(draft.allDay, onCheckedChange = { onDraft(draft.withAllDay(it, now())) })
+            val allDay = felt { onDraft(draft.withAllDay(it, now())) }
+            FormRow(T.allDay.capitalized(), Modifier.clickable { allDay(!draft.allDay) }, endGap = 0.dp) {
+                Switch(draft.allDay, onCheckedChange = allDay)
             }
             FormRow(T.start, endGap = 0.dp, height = 60) {
                 Field(draft.day?.let(T::shortDate) ?: T.noDate) { picking = Pick.StartDay }
@@ -202,7 +203,7 @@ fun NewItemContent(
                 // (the row going away keeps the end it had)
                 AnimatedContent(dated, contentKey = { it.hasEnd }, label = "end", transitionSpec = { fadeThrough() }) { shown ->
                 if (shown.hasEnd) {
-                    FormRow(T.end, endGap = 12.75.dp, height = 60) {
+                    FormRow(T.end, Modifier.trembling(problem), endGap = 12.75.dp, height = 60) {
                         Field(shown.endDay?.let(T::shortDate) ?: T.dateLabel) { picking = Pick.EndDay }
                         TimeField(!shown.allDay, shown.endTime) { picking = Pick.EndTime }
                         IconButton(onClick = { onDraft(draft.withEnd(false)) }, Modifier.padding(start = 8.dp).size(width = 36.dp, height = 44.dp)) {
@@ -268,12 +269,9 @@ fun NewItemContent(
             )
         }
 
-        val problem = draft.problem(zone)
         Column {
-            Problem(problem?.takeIf { draft.text.isNotBlank() }.orEmpty(), Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 14.dp))
-            Button(onSave, Modifier.fillMaxWidth().padding(horizontal = FIELD_MARGIN).height(52.dp), enabled = problem == null, shape = RoundedCornerShape(16.dp)) {
-                Text(T.save, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            }
+            Problem(problem, Modifier.padding(start = TEXT_MARGIN, end = TEXT_MARGIN, bottom = 14.dp))
+            SaveButton(T.save, enabled = draft.problem(zone) == null, onClick = onSave)
         }
         if (onDelete != null) {
             var confirm by remember { mutableStateOf(false) }
