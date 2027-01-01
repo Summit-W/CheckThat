@@ -12,7 +12,7 @@ Každá etapa = jedna větev a jeden PR.
 
 **Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel.
 
-Pořadí AN, AO, AP: pohyb a vibrace se nejdřív doladí v telefonu, widgety pak převezmou hotový pohyb. **Novou verzi vydat až po všech třech**, aby se aplikace a widgety nechovaly rozdílně.
+Pořadí AN, AO, AP, AQ: pohyb a vibrace se nejdřív doladí v telefonu, widgety pak převezmou hotový pohyb. **Novou verzi vydat až po AN, AO a AP**, aby se aplikace a widgety nechovaly rozdílně. AQ na vibracích nezávisí, ale upravuje stejný panel dne jako AO, proto až po ní.
 
 **Jednotnost pohybu** (AN, AO i AP): stejný význam má všude stejný pohyb, tvar i časy; společné hodnoty jsou na jednom místě a hlídají je sdílené případy. Dokončení = fajfka perem, rána, kruh, odjezd doprava. Smazání = vyblednutí a zavření mezery, bez rány a kruhu, aby nešlo zaměnit s dokončením. Zaškrtnutí ve výběru (mazání podkladových kalendářů) není dokončení: krátké, bez rány a čekání, ale fajfka má stejný tvar a políčko stejné zaoblení. V PR vypsat všechna místa, kde se fajfka kreslí, a jak se chovají.
 
@@ -73,7 +73,7 @@ Ověřit: testy tvaru fajfky v čase a toho, že vibraci spustí jen klepnutí; 
 
 ### AO · Stejné odškrtnutí ve widgetech na počítači
 
-Plasma, GNOME, Cinnamon a Windows převezmou pohyb odškrtnutí z etapy AN (pero, zalití, kruh s paprsky, přeškrtnutí názvu), samozřejmě bez vibrací. Převezmou i **čekání 5 s s kruhem kolem políčka** a společný odjezd, v Úkolech i v otevřeném dni v Kalendáři, kde widgety hotové skrývají:
+Plasma, GNOME, Cinnamon a Windows převezmou pohyb odškrtnutí z etapy AN (pero, zalití, kruh s paprsky, přeškrtnutí názvu), samozřejmě bez vibrací. Převezmou i **čekání 5 s s kruhem kolem políčka** a společný odjezd, ale jen v Úkolech. V otevřeném dni v Kalendáři hotové zůstává jako historie, stejně jako v aplikaci (AN): fajfka, rána a zešednutí bez časovače a odjezdu, vrátit jde kdykoliv.
 
 - Nahrazuje dnešní zmizení po 400 ms a lištu „Vrátit zpět“ po odškrtnutí. Vrací se klepnutím na políčko přímo na řádku. Lišta zůstává jen pro smazání, kde řádek už není.
 - U opakovaného úkolu lišta ukazovala další termín: napsat ho na čekající řádek místo data (stávající text `undo_next`).
@@ -101,6 +101,37 @@ Dnes se po klepnutí na logo ve widgetu jen vymění pootočené logo a fajfka, 
 6. V `rozhodnuti.md` nahradit řádek „Widgety na telefonu jen střídají obrázky loga“ a zapsat, co z toho launcher zvládl.
 
 Ověřit: testy tvarů proti `logoFrame`, snímky Roborazzi klidných stavů, velikost APK před a po. Plynulost, spotřebu a chování při posouvání posoudí uživatel na telefonu, v PR uvést jako neověřené.
+
+### AQ · Widgety na počítači: kalendář se posouvá jako v aplikaci
+
+Cíl: záložka Kalendář v Plasmě, GNOME, Cinnamonu a Windows se **plynule posouvá po týdnech** a chová se stejně jako Kalendář v aplikaci. Listování po celých měsících se ruší. Interaktivní návrh: [design/desktop/kalendar-posouvani.html](design/desktop/kalendar-posouvani.html) (schválený uživatelem; chování, rozvržení i zakulacení brát z něj, písmo, barvy a ovládací prvky zůstávají z prostředí). Předloha: `ui/CalendarScreen.kt`. Nejdřív dokončit v Plasmě a dát uživateli vyzkoušet, pak převést jinam.
+
+1. **Posouvání**
+   - Jeden souvislý pás týdnů, 53 týdnů zpět i dopředu (jako `WEEKS_AROUND`). Otevře se s dnešním týdnem nahoře.
+   - Touchpad a dotyk: obsah plynule sleduje pohyb se setrvačností a dosedne na začátek týdne. Kolečko myši: jeden zub je jeden týden, animovaně; rychlé otáčení se sčítá a pohyb se neseká ani nevrací. Myši s jemným kolečkem se chovají jako touchpad.
+   - ‹ ›, Page Up a Page Down plynule dojedou na týden, kterým začíná předchozí nebo další měsíc. Název měsíce, klepnutí na už otevřenou záložku Kalendář a Home vrátí na dnešní týden; zdaleka se většina cesty přeskočí (jako `glideTo`).
+   - Šipky chodí po dnech a týdnech, pohled se posune jen o tolik, aby byl den vidět. Enter den otevře.
+   - Posun na konci pásu nesmí přejít na jiný prvek ani na plochu. S vypnutými animacemi se pohled přesune hned.
+2. **Týden** jako v aplikaci
+   - Název měsíce nahoře je podle čtvrtka horního týdne, přepne se v polovině týdne a prolne se. Dny ostatních měsíců jsou tlumené a barva se mění plynule.
+   - Nad prvním dnem je zkratka měsíce a nad týdnem s prvním dnem výraznější čára. Pod pondělím je číslo týdne (`weekNumber`, ISO). Texty převzít ze `shared/i18n`, nepřidávat kopie.
+   - Nejvýš tři řádky názvů a „+N“ podle `fitWeek`, proběhlé a hotové vybledlé.
+   - Týdny mají stejnou výšku a v klidu je vidět jen celý počet týdnů. Výška se odvodí z místa (v návrhu zhruba 106 px na týden s názvy), při změně velikosti widgetu zůstane nahoře stejný týden. GNOME a Cinnamon mají pevnou výšku, widget při posouvání nemění velikost.
+   - Malý widget má dál tečky, bez čísel týdnů a zkratek. Rozhoduje skutečné místo.
+   - **Zakulacení podle návrhu je schválené a závazné** („takto to je perfektní“), stejné ve všech čtyřech widgetech: pruhy a „+N“ 4 px, zvýraznění dne pod myší 7 px, dnešek a otevřený den jako plný kruh, pole „Přidat na…“ 9 px, horní rohy panelu dne 14 px jako karta. Pruh, který pokračuje z minulého nebo do dalšího týdne, má na té straně rovný okraj až ke kraji. Hodnoty držet na jednom místě (`look.js` a obdoby), ne jako kopie. Zaoblení samotné karty zůstává podle prostředí.
+3. **Otevřený den** jako v aplikaci
+   - Panel kalendář nad sebou neztmaví a neblokuje: dá se dál posouvat a klepnutí na jiný den jen plynule vymění obsah panelu. Opakované klepnutí na stejný den, ×, Esc nebo stažení panelu dolů ho zavře.
+   - Otevřený den je v kalendáři označený kroužkem. Kdyby ho panel zakryl, jeho týden vyjede nahoru.
+   - Hotové zůstává na svém místě podle času jako v aplikaci, ne na konci (`dayRows`), takže se po odškrtnutí nic neposune.
+   - Pole „Přidat na…“, formulář i detail události zůstávají. Rozepsaný text v poli se při přepnutí dne neztratí.
+4. **Pravidla a výkon**
+   - Výpočty (pořadí týdnů, měsíc podle horního týdne, cíl skoku na měsíc) jen v `logic.js` a shodně v C#, se sdílenými případy. `monthWeeks` odstranit, pokud ho nic jiného nepoužívá.
+   - Vytvářet jen týdny na obrazovce a několik kolem ní (Plasma `ListView`, Windows virtualizace; v GNOME a Cinnamonu řádky recyklovat), nikdy všech 107. Při posouvání nic nepočítat znovu, pokud se data nezměnila. V klidu žádné překreslování.
+   - Změřit `desktop/tests/memory.py` a `windows/memory.ps1` před a po, nejvýš o 1 MB navíc.
+   - Příchozí synchronizace ani půlnoc nesmí posunout pohled.
+5. **Dokumentace**: v `rozhodnuti.md` nahradit řádek „Kalendář ve widgetech ukazuje celý měsíc, ne plynulé týdny“ a větu o kolečku, upravit `architektura.md`, návody čtyř widgetů, README a kalendář v `design/desktop/widgety.html`. Výběr data ve formuláři (`MonthGrid`) zůstává po měsících.
+
+Ověřit: kolečko, touchpad i klávesnice ve skutečné Plasmě, přechod přes Nový rok a týden 53, změna velikosti při posunutém pohledu, otevření dne dole na obrazovce, `de`, `el` a `fi`. Do PR tabulka „chování × widget“ a co zůstalo neověřené.
 
 ## Menší věci
 
