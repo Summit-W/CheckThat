@@ -23,9 +23,18 @@ Zásada: **pohyb a vibrace jsou jedna věc.** Vibrace přijde přesně ve chvíl
 1. **Odškrtnutí** (Agenda, panel dne v Kalendáři, souhlas v průvodci; společný `TickBox`):
    - 0–110 ms políčko se pod prstem mírně stlačí. 60–330 ms se fajfka **napíše jedním tahem pera** v barvě `primary`: krátký tah dolů, zhoupnutí v rohu a zrychlující se švih nahoru, který o kousek přejede konec.
    - 330 ms **rána**: políčko se zalije barvou, fajfka v něm ztmavne (`onPrimary`), políčko krátce nadskočí a dosedne, rozběhne se kruh a osm paprsků. Hned nato se název přeškrtne zleva. Celé do 0,8 s.
-   - Vrácení je klidné, 200 ms: čára i fajfka se stáhnou zpět, bez rány.
+   - **Čekání a odjezd** (Agenda): řádek plynule zešedne a zůstane na místě ještě **5 s**. Kruh z rány se usadí kolem políčka jako tenká čára a ubývá po směru hodin: je to časovač i nabídka vrácení. Žádný text ani lišta navíc. Po doběhnutí řádek odjede doprava, vybledne a mezera se plynule zavře.
+   - Klepnutí na políčko během čekání úkol vrátí, kruh zmizí. Klepnutí na řádek dál otevře úpravu.
+   - **Další odškrtnutí vrátí všem čekajícím plných 5 s** a řádky odjedou společně, krátce po sobě. Seznam se tak nikdy nepohne pod prstem při odškrtávání více úkolů. Ze stejného důvodu odjezd počká i na dokončení posouvání a zvednutí prstu.
+   - Odchod z obrazovky nebo aplikace čekání ukončí, při návratu už řádek není (jako dnes). Ubíhání nesmí záviset na snímcích: po zastavení aplikace se nic neprodlužuje.
+   - Kdo má v systému delší čas na reakci (`AccessibilityManager.getRecommendedTimeoutMillis`), dostane delší čekání. Čtečka oznámí „Dokončeno“ a políčko nabídne vrácení. S vypnutými animacemi řádek zešedne, kruh ubývá po vteřinách a řádek pak zmizí bez pohybu. Text zešednutého řádku musí zůstat čitelný.
+   - Opakovaný úkol: odškrtnutý výskyt čeká stejně, další výskyt se objeví na svém místě hned jako dnes.
+   - Poslední úkol dne odjede i s nadpisem dne; po úplně posledním se ukáže prázdný stav.
+   - **Kalendář aplikace**: stejná fajfka, rána i zešednutí, ale bez časovače a odjezdu. Hotové tam zůstává jako historie (viz `rozhodnuti.md`) a vrátit jde kdykoliv.
+   - Vrácení je klidné, 200 ms: čára i fajfka se stáhnou zpět a barva se vrátí, bez rány.
    - Kreslí se i mimo políčko, ale uvnitř dotykové plochy 44 dp; nic se neposouvá a neořezává.
    - Úkol se uloží hned po klepnutí, na animaci se nečeká. Klepnutí v průběhu ji přesměruje na vrácení. Několik úkolů rychle za sebou běží nezávisle.
+   - Odjezd řádku je tichý, bez vibrace.
    - Načtení obrazovky, změna z jiného zařízení ani posouvání seznamu animaci ani vibraci nespustí, jen klepnutí uživatele.
 2. **Vibrace odškrtnutí**: slabé ťuknutí, když pero dosedne (60 ms), a jeden krátký pevný úder v okamžiku rány. Obojí poslat jako jednu skladbu (`VibrationEffect.Composition`) při klepnutí, aby časování drželo. Úder musí být zřetelně kratší a slabší než u loga. Telefon bez těchto prvků dostane jen `EFFECT_CLICK` v okamžiku rány. Nové klepnutí předchozí skladbu zruší.
    - **Sílu vybere uživatel v ruce**: připravit ladicí sestavení se třemi variantami úderu (jemná, střední, výrazná) přepínanými přímo v něm a počkat na jeho volbu. Do vydání jde jen vybraná, žádné nové nastavení.
@@ -43,13 +52,21 @@ Zásada: **pohyb a vibrace jsou jedna věc.** Vibrace přijde přesně ve chvíl
 4. **Kde nevibrovat**: přepínání stránek, posouvání, obyčejná tlačítka, otevření položky, tichá synchronizace. Podržení řádku už vibruje ze systému, nezdvojovat.
 5. **Jedno místo**: `LogoVibration` rozšířit na společnou třídu vibrací aplikace, která jako dosud respektuje systémové vypnutí odezvy na dotyk. Časy a tvar fajfky počítá čistá funkce času (obdoba `logoFrame` v `logic/Logo.kt`), aby šla testovat a převzít ve widgetech. V klidu se nic nepřekresluje.
 6. S vypnutými animacemi v systému se stav změní hned a přijde jen jeden úder.
-7. V `rozhodnuti.md` upravit řádek „krátké přechody bez odskakování“: platí dál pro přechody, seznamy a okna; odškrtnutí, řazení a uložení mají vlastní pohyb podle této etapy.
+7. V `rozhodnuti.md` nahradit pravidla o čekání 400 ms a vrácení 6 s po odškrtnutí (v AO), a upravit řádek „krátké přechody bez odskakování“: platí dál pro přechody, seznamy a okna; odškrtnutí, řazení a uložení mají vlastní pohyb podle této etapy.
 
 Ověřit: testy tvaru fajfky v čase a toho, že vibraci spustí jen klepnutí; snímky Roborazzi v 0, 200, 340 a 800 ms, světle i tmavě, největší písmo; plynulost při rychlém odškrtání deseti úkolů. Skutečný pocit z vibrací posoudí jen uživatel na telefonu, v PR to uvést jako neověřené.
 
 ### AO · Stejné odškrtnutí ve widgetech na počítači
 
-Plasma, GNOME, Cinnamon a Windows převezmou pohyb odškrtnutí z etapy AN (pero, zalití, kruh s paprsky, přeškrtnutí názvu), samozřejmě bez vibrací. Tvar v čase přidat do `logic.js` vedle `logoFrame`, shodně v C# a Kotlinu, hlídat ve sdílených případech. Řádek po dokončení mizí až po dopsání fajfky. Barvy z prostředí, v klidu žádné překreslování, paměť nejvýš o 1 MB navíc proti stavu před etapou (změřit stejně jako v předchozí etapě animací). Widgety na telefonu beze změny: kreslí je launcher a vlastní animaci spolehlivě neumí.
+Plasma, GNOME, Cinnamon a Windows převezmou pohyb odškrtnutí z etapy AN (pero, zalití, kruh s paprsky, přeškrtnutí názvu), samozřejmě bez vibrací. Převezmou i **čekání 5 s s kruhem kolem políčka** a společný odjezd, v Úkolech i v otevřeném dni v Kalendáři, kde widgety hotové skrývají:
+
+- Nahrazuje dnešní zmizení po 400 ms a lištu „Vrátit zpět“ po odškrtnutí. Vrací se klepnutím na políčko přímo na řádku. Lišta zůstává jen pro smazání, kde řádek už není.
+- U opakovaného úkolu lišta ukazovala další termín: napsat ho na čekající řádek místo data (stávající text `undo_next`).
+- Odjezd počká, dokud je ukazatel myši nad čekajícím řádkem nebo na něm stojí výběr z klávesnice.
+- Synchronizace během čekání řádek neodstraní ani neposune. Pravidlo, kdy jde vrátit, zůstává (podle obsahu, ne času).
+- Délka 5 s je jedna společná konstanta v `logic.js`, Kotlinu a C#. Časovač běží jen při čekání, v klidu žádný.
+
+Tvar v čase přidat do `logic.js` vedle `logoFrame`, shodně v C# a Kotlinu, hlídat ve sdílených případech. Barvy z prostředí, v klidu žádné překreslování, paměť nejvýš o 1 MB navíc proti stavu před etapou (změřit stejně jako v předchozí etapě animací). Widgety na telefonu kreslí launcher a ubývající kruh ani vlastní pohyb spolehlivě neumí: zůstává zešednutí a vrácení klepnutím, řádek mizí po 8 s jako dnes.
 
 ## Menší věci
 
