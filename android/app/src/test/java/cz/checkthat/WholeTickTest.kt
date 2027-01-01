@@ -34,7 +34,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 import java.time.LocalDate
 
-/** The whole five seconds after a tick, as the phone shows and plays them: in the app with its database, and in the vibration screen. */
+/** The whole five seconds after a tick, as the phone shows and plays them, in the app with its database. */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w412dp-h892dp-night-xhdpi")
 class WholeTickTest {
@@ -79,11 +79,6 @@ class WholeTickTest {
         }
         ActivityScenario.launch(ComponentActivity::class.java).onActivity { it.setContent { CheckThatTheme(SampleColors) { AppRoot(repo, MutableStateFlow(null)) } } }
         compose.waitUntil(5000) { compose.onAllNodesWithText("Zubař").fetchSemanticsNodes().isNotEmpty() }
-        ticksFor5s(0)
-    }
-
-    @Test fun vibrationScreen() {
-        ActivityScenario.launch(VibrationLab::class.java)
         ticksFor5s(0)
     }
 }

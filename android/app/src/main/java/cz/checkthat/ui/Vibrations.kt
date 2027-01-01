@@ -39,21 +39,10 @@ interface Vibrations {
 
 val LocalVibrations = staticCompositionLocalOf<Vibrations?> { null }
 
-/** How strong the bang of a tick is and how strong a second of the waiting. */
-enum class TickStrength(val primitive: Int, val scale: Float) {
-    Gentle(Composition.PRIMITIVE_TICK, 0.7f), Middle(Composition.PRIMITIVE_CLICK, 0.55f), Strong(Composition.PRIMITIVE_CLICK, 0.9f)
-}
-enum class SecondStrength(val scale: Float) { Gentle(0.1f), Middle(0.2f), Strong(0.35f) }
-
-/** Set only by the debug build, where the strengths are tried out on a phone (src/debug). */
-object VibrationChoice {
-    var tick = TickStrength.Strong
-    var second = SecondStrength.Gentle
-    var motor: Motor? = null
-}
-
-/** What this phone's motor was found to be. */
-fun foundMotor(context: Context): Motor = PhoneVibrations.motorOf(context.getSystemService(VibratorManager::class.java)?.defaultVibrator)
+/** Chosen in the hand: the bang of a tick is clear, a second of the waiting is barely felt and the leaving a little more. */
+private const val TICK_STRENGTH = 0.9f
+private const val SECOND_STRENGTH = 0.1f
+private const val LEAVE_STRENGTH = 0.22f
 
 class PhoneVibrations(private val view: View) : Vibrations {
     private val context: Context = view.context
@@ -62,7 +51,7 @@ class PhoneVibrations(private val view: View) : Vibrations {
     /** Until when the last one goes on, with a gap after it */
     private var busyUntil = 0L
 
-    private val motor: Motor get() = VibrationChoice.motor ?: motorOf(vibrator)
+    private val motor: Motor get() = motorOf(vibrator)
 
     override fun windUp() {
         if (motor != Motor.Rich) return
@@ -81,12 +70,9 @@ class PhoneVibrations(private val view: View) : Vibrations {
         val hit = if (still) 0L else TICK_HIT.toLong()
         when (motor) {
             Motor.None -> {}
-            Motor.Rich -> {
-                val strength = VibrationChoice.tick
-                // (one composition, so that the phone keeps the time itself)
-                play(composed(listOfNotNull(Tap(TICK_DOWN.toLong(), Composition.PRIMITIVE_LOW_TICK, 0.4f).takeIf { !still },
-                    Tap(hit, strength.primitive, strength.scale))), hit)
-            }
+            // (one composition, so that the phone keeps the time itself)
+            Motor.Rich -> play(composed(listOfNotNull(Tap(TICK_DOWN.toLong(), Composition.PRIMITIVE_LOW_TICK, 0.4f).takeIf { !still },
+                Tap(hit, Composition.PRIMITIVE_CLICK, TICK_STRENGTH))), hit)
             else -> {
                 busyUntil = SystemClock.uptimeMillis() + hit + GAP
                 handler.postDelayed({ play(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }, hit)
@@ -94,8 +80,8 @@ class PhoneVibrations(private val view: View) : Vibrations {
         }
     }
 
-    override fun second() = low(VibrationChoice.second.scale)
-    override fun leave() = low((VibrationChoice.second.scale * 2.2f).coerceAtMost(1f))
+    override fun second() = low(SECOND_STRENGTH)
+    override fun leave() = low(LEAVE_STRENGTH)
 
     private fun low(scale: Float) {
         // A phone without the faintest tap stays quiet: buzzing every second would disturb
@@ -147,11 +133,11 @@ class PhoneVibrations(private val view: View) : Vibrations {
         else vibrator?.vibrate(effect)
     }
 
-    internal companion object {
+    private companion object {
         /** Two closer together than this feel like a mistake */
-        private const val GAP = 150L
+        const val GAP = 150L
         /** The phone stays the same, so it is asked once. */
-        private var found: Motor? = null
+        var found: Motor? = null
 
         fun motorOf(vibrator: Vibrator?): Motor = found ?: Motor.of(
             vibrates = vibrator?.hasVibrator() == true,
