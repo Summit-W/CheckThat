@@ -49,7 +49,6 @@
     "not_configured_help": "Ange serveradressen och åtkomsttoken i widgetens inställningar.",
     "configure": "Ställ in…",
     "mark_done": "Markera som klar",
-    "undo_done": "Slutfört: {title}",
     "undo_deleted": "Raderat: {title}",
     "undo_next": "Nästa datum: {when}",
     "until": "till {when}",

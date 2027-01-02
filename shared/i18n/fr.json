@@ -50,7 +50,6 @@
     "not_configured_help": "Saisissez l’adresse du serveur et le jeton d’accès dans les paramètres du widget.",
     "configure": "Configurer…",
     "mark_done": "Marquer comme terminée",
-    "undo_done": "Terminé : {title}",
     "undo_deleted": "Supprimé : {title}",
     "undo_next": "Prochaine date : {when}",
     "until": "jusqu’à {when}",

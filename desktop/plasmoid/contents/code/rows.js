@@ -19,8 +19,10 @@ function fill(model, before, after, key) {
         }
     })
     for (var i = 0; i < after.length; i++) {
-        if (now[i] !== after[i] && JSON.stringify(now[i]) !== JSON.stringify(after[i]))
-            model.set(i, after[i])
+        // (one by one: set() would build the row anew where a DelegateChooser picks it)
+        for (var role in after[i])
+            if (now[i][role] !== after[i][role])
+                model.setProperty(i, role, after[i][role])
     }
     return after
 }

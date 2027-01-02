@@ -49,7 +49,6 @@
     "not_configured_help": "Introduïu l’adreça del servidor i el testimoni d’accés a la configuració del giny.",
     "configure": "Configura…",
     "mark_done": "Marca com a feta",
-    "undo_done": "Completat: {title}",
     "undo_deleted": "Suprimit: {title}",
     "undo_next": "Data següent: {when}",
     "until": "fins a {when}",

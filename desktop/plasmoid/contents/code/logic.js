@@ -33,7 +33,6 @@ var TEXTS = {
         not_configured_help: "Enter the server address and the access token in the widget settings.",
         configure: "Configure…",
         mark_done: "Mark as done",
-        undo_done: "Completed: {title}",
         undo_deleted: "Deleted: {title}",
         undo_next: "Next date: {when}",
         until: "until {when}",
@@ -241,7 +240,6 @@ var TEXTS = {
         not_configured_help: "Zadejte adresu serveru a přístupový token v nastavení widgetu.",
         configure: "Nastavit…",
         mark_done: "Označit jako hotové",
-        undo_done: "Dokončeno: {title}",
         undo_deleted: "Smazáno: {title}",
         undo_next: "Další termín: {when}",
         until: "do {when}",
@@ -449,7 +447,6 @@ var TEXTS = {
         not_configured_help: "Geben Sie die Serveradresse und das Zugriffstoken in den Einstellungen des Widgets ein.",
         configure: "Einrichten…",
         mark_done: "Als erledigt markieren",
-        undo_done: "Erledigt: {title}",
         undo_deleted: "Gelöscht: {title}",
         undo_next: "Nächster Termin: {when}",
         until: "bis {when}",
@@ -657,7 +654,6 @@ var TEXTS = {
         not_configured_help: "Saisissez l’adresse du serveur et le jeton d’accès dans les paramètres du widget.",
         configure: "Configurer…",
         mark_done: "Marquer comme terminée",
-        undo_done: "Terminé : {title}",
         undo_deleted: "Supprimé : {title}",
         undo_next: "Prochaine date : {when}",
         until: "jusqu’à {when}",
@@ -865,7 +861,6 @@ var TEXTS = {
         not_configured_help: "Introduzca la dirección del servidor y el token de acceso en los ajustes del widget.",
         configure: "Configurar…",
         mark_done: "Marcar como hecha",
-        undo_done: "Completado: {title}",
         undo_deleted: "Eliminado: {title}",
         undo_next: "Próxima fecha: {when}",
         until: "hasta {when}",
@@ -1073,7 +1068,6 @@ var TEXTS = {
         not_configured_help: "Inserisci l’indirizzo del server e il token di accesso nelle impostazioni del widget.",
         configure: "Configura…",
         mark_done: "Segna come completata",
-        undo_done: "Completato: {title}",
         undo_deleted: "Eliminato: {title}",
         undo_next: "Prossima data: {when}",
         until: "fino a {when}",
@@ -1281,7 +1275,6 @@ var TEXTS = {
         not_configured_help: "Introduza o endereço do servidor e o token de acesso nas definições do widget.",
         configure: "Configurar…",
         mark_done: "Marcar como concluída",
-        undo_done: "Concluído: {title}",
         undo_deleted: "Eliminado: {title}",
         undo_next: "Próxima data: {when}",
         until: "até {when}",
@@ -1489,7 +1482,6 @@ var TEXTS = {
         not_configured_help: "Voer het serveradres en het toegangstoken in bij de instellingen van de widget.",
         configure: "Instellen…",
         mark_done: "Markeren als klaar",
-        undo_done: "Voltooid: {title}",
         undo_deleted: "Verwijderd: {title}",
         undo_next: "Volgende datum: {when}",
         until: "tot {when}",
@@ -1697,7 +1689,6 @@ var TEXTS = {
         not_configured_help: "Wprowadź adres serwera i token dostępu w ustawieniach widżetu.",
         configure: "Skonfiguruj…",
         mark_done: "Oznacz jako wykonane",
-        undo_done: "Ukończono: {title}",
         undo_deleted: "Usunięto: {title}",
         undo_next: "Następny termin: {when}",
         until: "do {when}",
@@ -1905,7 +1896,6 @@ var TEXTS = {
         not_configured_help: "Zadajte adresu servera a prístupový token v nastaveniach widgetu.",
         configure: "Nastaviť…",
         mark_done: "Označiť ako hotové",
-        undo_done: "Dokončené: {title}",
         undo_deleted: "Odstránené: {title}",
         undo_next: "Ďalší termín: {when}",
         until: "do {when}",
@@ -2113,7 +2103,6 @@ var TEXTS = {
         not_configured_help: "Adja meg a szerver címét és a hozzáférési tokent a widget beállításaiban.",
         configure: "Beállítás…",
         mark_done: "Megjelölés készként",
-        undo_done: "Befejezve: {title}",
         undo_deleted: "Törölve: {title}",
         undo_next: "Következő időpont: {when}",
         until: "eddig: {when}",
@@ -2321,7 +2310,6 @@ var TEXTS = {
         not_configured_help: "Introduceți adresa serverului și tokenul de acces în setările widgetului.",
         configure: "Configurează…",
         mark_done: "Marchează ca făcută",
-        undo_done: "Finalizat: {title}",
         undo_deleted: "Șters: {title}",
         undo_next: "Următoarea dată: {when}",
         until: "până la {when}",
@@ -2529,7 +2517,6 @@ var TEXTS = {
         not_configured_help: "Въведете адреса на сървъра и токена за достъп в настройките на уиджета.",
         configure: "Настройване…",
         mark_done: "Отбелязване като готова",
-        undo_done: "Завършено: {title}",
         undo_deleted: "Изтрито: {title}",
         undo_next: "Следваща дата: {when}",
         until: "до {when}",
@@ -2737,7 +2724,6 @@ var TEXTS = {
         not_configured_help: "Εισαγάγετε τη διεύθυνση του διακομιστή και το token πρόσβασης στις ρυθμίσεις του widget.",
         configure: "Ρύθμιση…",
         mark_done: "Σήμανση ως ολοκληρωμένης",
-        undo_done: "Ολοκληρώθηκε: {title}",
         undo_deleted: "Διαγράφηκε: {title}",
         undo_next: "Επόμενη ημερομηνία: {when}",
         until: "έως {when}",
@@ -2945,7 +2931,6 @@ var TEXTS = {
         not_configured_help: "Ange serveradressen och åtkomsttoken i widgetens inställningar.",
         configure: "Ställ in…",
         mark_done: "Markera som klar",
-        undo_done: "Slutfört: {title}",
         undo_deleted: "Raderat: {title}",
         undo_next: "Nästa datum: {when}",
         until: "till {when}",
@@ -3153,7 +3138,6 @@ var TEXTS = {
         not_configured_help: "Angiv serveradressen og adgangstokenet i widgettens indstillinger.",
         configure: "Indstil…",
         mark_done: "Markér som udført",
-        undo_done: "Fuldført: {title}",
         undo_deleted: "Slettet: {title}",
         undo_next: "Næste dato: {when}",
         until: "til {when}",
@@ -3361,7 +3345,6 @@ var TEXTS = {
         not_configured_help: "Angi serveradressen og tilgangstokenet i innstillingene for modulen.",
         configure: "Still inn…",
         mark_done: "Merk som fullført",
-        undo_done: "Fullført: {title}",
         undo_deleted: "Slettet: {title}",
         undo_next: "Neste dato: {when}",
         until: "til {when}",
@@ -3569,7 +3552,6 @@ var TEXTS = {
         not_configured_help: "Anna palvelimen osoite ja käyttöoikeustunnus pienoisohjelman asetuksissa.",
         configure: "Määritä…",
         mark_done: "Merkitse tehdyksi",
-        undo_done: "Valmis: {title}",
         undo_deleted: "Poistettu: {title}",
         undo_next: "Seuraava ajankohta: {when}",
         until: "{when} asti",
@@ -3777,7 +3759,6 @@ var TEXTS = {
         not_configured_help: "Sisestage vidina seadetes serveri aadress ja juurdepääsutõend.",
         configure: "Seadista…",
         mark_done: "Märgi tehtuks",
-        undo_done: "Lõpetatud: {title}",
         undo_deleted: "Kustutatud: {title}",
         undo_next: "Järgmine kuupäev: {when}",
         until: "kuni {when}",
@@ -3985,7 +3966,6 @@ var TEXTS = {
         not_configured_help: "Ievadiet servera adresi un piekļuves marķieri logrīka iestatījumos.",
         configure: "Iestatīt…",
         mark_done: "Atzīmēt kā paveiktu",
-        undo_done: "Pabeigts: {title}",
         undo_deleted: "Dzēsts: {title}",
         undo_next: "Nākamais datums: {when}",
         until: "līdz {when}",
@@ -4193,7 +4173,6 @@ var TEXTS = {
         not_configured_help: "Valdiklio nustatymuose įveskite serverio adresą ir prieigos raktą.",
         configure: "Nustatyti…",
         mark_done: "Pažymėti kaip atliktą",
-        undo_done: "Užbaigta: {title}",
         undo_deleted: "Ištrinta: {title}",
         undo_next: "Kita data: {when}",
         until: "iki {when}",
@@ -4401,7 +4380,6 @@ var TEXTS = {
         not_configured_help: "V nastavitvah gradnika vnesite naslov strežnika in žeton za dostop.",
         configure: "Nastavi…",
         mark_done: "Označi kot opravljeno",
-        undo_done: "Dokončano: {title}",
         undo_deleted: "Izbrisano: {title}",
         undo_next: "Naslednji datum: {when}",
         until: "do {when}",
@@ -4609,7 +4587,6 @@ var TEXTS = {
         not_configured_help: "U postavkama widgeta unesite adresu poslužitelja i pristupni token.",
         configure: "Postavi…",
         mark_done: "Označi kao gotovo",
-        undo_done: "Dovršeno: {title}",
         undo_deleted: "Izbrisano: {title}",
         undo_next: "Sljedeći datum: {when}",
         until: "do {when}",
@@ -4817,7 +4794,6 @@ var TEXTS = {
         not_configured_help: "У подешавањима виџета унесите адресу сервера и приступни токен.",
         configure: "Подеси…",
         mark_done: "Означи као урађено",
-        undo_done: "Завршено: {title}",
         undo_deleted: "Избрисано: {title}",
         undo_next: "Следећи датум: {when}",
         until: "до {when}",
@@ -5025,7 +5001,6 @@ var TEXTS = {
         not_configured_help: "U postavkama widgeta unesite adresu servera i pristupni token.",
         configure: "Postavi…",
         mark_done: "Označi kao urađeno",
-        undo_done: "Završeno: {title}",
         undo_deleted: "Izbrisano: {title}",
         undo_next: "Sljedeći datum: {when}",
         until: "do {when}",
@@ -5233,7 +5208,6 @@ var TEXTS = {
         not_configured_help: "Во поставките на виџетот внесете ја адресата на серверот и токенот за пристап.",
         configure: "Постави…",
         mark_done: "Означи како завршена",
-        undo_done: "Завршено: {title}",
         undo_deleted: "Избришано: {title}",
         undo_next: "Следен датум: {when}",
         until: "до {when}",
@@ -5441,7 +5415,6 @@ var TEXTS = {
         not_configured_help: "Shkruani adresën e serverit dhe token-in e hyrjes te cilësimet e widget-it.",
         configure: "Konfiguro…",
         mark_done: "Shëno si të kryer",
-        undo_done: "U përfundua: {title}",
         undo_deleted: "U fshi: {title}",
         undo_next: "Data tjetër: {when}",
         until: "deri {when}",
@@ -5649,7 +5622,6 @@ var TEXTS = {
         not_configured_help: "Укажіть адресу сервера й токен доступу в налаштуваннях віджета.",
         configure: "Налаштувати…",
         mark_done: "Позначити як виконане",
-        undo_done: "Завершено: {title}",
         undo_deleted: "Видалено: {title}",
         undo_next: "Наступна дата: {when}",
         until: "до {when}",
@@ -5857,7 +5829,6 @@ var TEXTS = {
         not_configured_help: "Укажите адрес сервера и токен доступа в настройках виджета.",
         configure: "Настроить…",
         mark_done: "Отметить как выполненную",
-        undo_done: "Завершено: {title}",
         undo_deleted: "Удалено: {title}",
         undo_next: "Следующая дата: {when}",
         until: "до {when}",
@@ -6065,7 +6036,6 @@ var TEXTS = {
         not_configured_help: "Укажыце адрас сервера і токен доступу ў наладах віджэта.",
         configure: "Наладзіць…",
         mark_done: "Адзначыць як выкананую",
-        undo_done: "Завершана: {title}",
         undo_deleted: "Выдалена: {title}",
         undo_next: "Наступная дата: {when}",
         until: "да {when}",
@@ -6273,7 +6243,6 @@ var TEXTS = {
         not_configured_help: "Introduïu l’adreça del servidor i el testimoni d’accés a la configuració del giny.",
         configure: "Configura…",
         mark_done: "Marca com a feta",
-        undo_done: "Completat: {title}",
         undo_deleted: "Suprimit: {title}",
         undo_next: "Data següent: {when}",
         until: "fins a {when}",
@@ -6481,7 +6450,6 @@ var TEXTS = {
         not_configured_help: "Introduce o enderezo do servidor e o token de acceso na configuración do widget.",
         configure: "Configurar…",
         mark_done: "Marcar como feita",
-        undo_done: "Completado: {title}",
         undo_deleted: "Eliminado: {title}",
         undo_next: "Seguinte data: {when}",
         until: "ata {when}",
@@ -6689,7 +6657,6 @@ var TEXTS = {
         not_configured_help: "Widget ayarlarına sunucu adresini ve erişim belirtecini girin.",
         configure: "Yapılandır…",
         mark_done: "Tamamlandı olarak işaretle",
-        undo_done: "Tamamlandı: {title}",
         undo_deleted: "Silindi: {title}",
         undo_next: "Sonraki tarih: {when}",
         until: "bitiş: {when}",
@@ -6897,7 +6864,6 @@ var TEXTS = {
         not_configured_help: "Cuir seoladh an fhreastalaí agus an comhartha rochtana isteach i socruithe na giuirléide.",
         configure: "Cumraigh…",
         mark_done: "Marcáil mar déanta",
-        undo_done: "Críochnaithe: {title}",
         undo_deleted: "Scriosta: {title}",
         undo_next: "An chéad dáta eile: {when}",
         until: "go dtí {when}",
@@ -7356,33 +7322,43 @@ function rangeEnd(range, now) {
     return days ? addDays(midnight(now), days) : null;
 }
 
-// The rows of the list, in order: [{taskId, title, date, tone, note, group, stripe}]
+// The rows of the list, in order: [{key, taskId, title, date, tone, note, group, stripe, done}]
+// (key: tells the rows apart, see rowKey; done: ticked off just now, one of `ticks`)
 // (stripe: the colour of a background event's calendar, "" for the user's own items; place: the calendar's
 // position in the user's order, 0 for own items)
 // range: overdue ones always show, those without a date only in "all"
-function openTasks(items, now, lang, range) {
+function openTasks(items, now, lang, range, ticks) {
     var rows = [];
     var last = rangeEnd(range, now);
-    for (var id in items) {
-        var item = items[id];
-        if (!isOpen(item))
-            continue;
+    var ticked = {};
+    var add = function (item, tick) {
         var when = whenOf(item, now);
         if (last && (!when || midnight(when) > last))
-            continue;
+            return;
         var label = shortLabel(item, now, lang);
+        var next = tick ? nextText(tick.after, now, lang) : "";
         rows.push({
+            key: tick ? tick.key : rowKey(item),
             taskId: item.id,
             title: item.title,
-            date: label.text,
-            tone: label.tone,
+            date: next || label.text,
+            tone: next ? "" : label.tone,
             note: String(item.notes || "").split("\n")[0].trim(),
             group: groupOf(item, now),
             order: when ? when.getTime() : Infinity,
             place: 0,
-            stripe: ""
+            stripe: "",
+            done: !!tick
         });
-    }
+    };
+    // The ticked ones stay as they were; one reopened elsewhere meanwhile isn't there twice
+    (ticks || []).forEach(function (tick) {
+        ticked[tick.key] = true;
+        add(tick.before, tick);
+    });
+    for (var id in items)
+        if (isOpen(items[id]) && !ticked[rowKey(items[id])])
+            add(items[id], null);
     return sortRows(rows);
 }
 
@@ -7398,8 +7374,9 @@ function sortRows(rows) {
 
 // The list: the open items and, when shown, the background events still to come
 // taskRange, backgroundRange: one of ranges()
-function listRows(items, calendars, events, now, lang, taskRange, backgroundRange) {
-    var rows = openTasks(items, now, lang, taskRange);
+// ticks: what was ticked off here and can still be taken back, see tickOff
+function listRows(items, calendars, events, now, lang, taskRange, backgroundRange, ticks) {
+    var rows = openTasks(items, now, lang, taskRange, ticks);
     return backgroundRange === "none" ? rows : sortRows(rows.concat(backgroundRows(calendars, events, now, lang, backgroundRange)));
 }
 
@@ -7423,13 +7400,13 @@ function visibleRows(rows, collapsed) {
         if (collapsed && collapsed[row.group]) {
             if (!standIn[row.group]) {
                 standIn[row.group] = true;
-                shown.push({ taskId: "", title: "", date: "", tone: "", note: "", group: row.group, stripe: "",
-                             placeholder: true });
+                shown.push({ key: "", taskId: "", title: "", date: "", tone: "", note: "", group: row.group, stripe: "",
+                             done: false, placeholder: true });
             }
             continue;
         }
-        shown.push({ taskId: row.taskId, title: row.title, date: row.date, tone: row.tone, note: row.note,
-                     group: row.group, stripe: row.stripe || "", placeholder: false });
+        shown.push({ key: row.key, taskId: row.taskId, title: row.title, date: row.date, tone: row.tone, note: row.note,
+                     group: row.group, stripe: row.stripe || "", done: !!row.done, placeholder: false });
     }
     return shown;
 }
@@ -7445,7 +7422,7 @@ function listed(rows) {
             all.push({ key: "group:" + group, heading: group, row: null });
         }
         if (!rows[i].placeholder)
-            all.push({ key: rows[i].taskId, heading: "", row: rows[i] });
+            all.push({ key: rows[i].key, heading: "", row: rows[i] });
     }
     return all;
 }
@@ -7492,11 +7469,11 @@ function listChanges(before, after) {
     return changes;
 }
 
-// The user's own items per group (background events don't count: not in the badge, not in the headings)
+// The user's own open items per group (background events don't count: not in the badge, not in the headings)
 function groupCounts(rows) {
     var counts = { overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0 };
     for (var i = 0; i < rows.length; i++)
-        if (!rows[i].stripe)
+        if (!rows[i].stripe && !rows[i].done)
             counts[rows[i].group] += 1;
     return counts;
 }
@@ -8353,14 +8330,45 @@ function canUndo(current, after) {
         && reminderKeys(current) === reminderKeys(after);
 }
 
-// The bar after ticking or deleting: 'Dokončeno: Nákup', 'Dokončeno: Porada · Další termín: po 30. 11. 9:00'
-function undoLabel(before, after, now, lang) {
-    var title = before.title || before.name || t(lang, "untitled");
-    if (after.deleted_at)
-        return t(lang, "undo_deleted", { title: title });
-    var label = t(lang, "undo_done", { title: title });
+// The bar after deleting: 'Smazáno: Nákup'
+function undoLabel(before, lang) {
+    return t(lang, "undo_deleted", { title: before.title || before.name || t(lang, "untitled") });
+}
+
+// ── what was ticked off and can still be taken back ────────────
+
+// Tells the rows apart: an occurrence of a repeating item keeps its key when the item moves on,
+// so the ticked one can stand beside the next one. day: of the occurrence, its next one when not given
+function rowKey(item, day) {
+    var m = item.rrule ? moments(item) : null;
+    return m ? item.id + "@" + (day || isoDay(m.start)) : item.id;
+}
+
+// Ticked off: [{key, before, after}], the newest last; the item before it and what became of it
+function tickOff(ticks, before, after) {
+    return ticks.concat([{ key: rowKey(before), before: before, after: after }]);
+}
+
+// Taken back: this tick and the later ones of the same item go; before: the item as it was,
+// after: as the last of them left it (null when there is no such tick)
+function tickBack(ticks, key) {
+    var found = null, after = null, gone = [];
+    var left = ticks.filter(function (tick) {
+        if (!found && tick.key === key)
+            found = tick.before;
+        if (!found || tick.before.id !== found.id)
+            return true;
+        after = tick.after;
+        gone.push(tick.key);
+        return false;
+    });
+    return { ticks: left, keys: gone, before: found, after: after };
+}
+
+// 'Další termín: po 30. 11. 9:00' in the place of the date of a ticked repeating item, else ""
+function nextText(after, now, lang) {
     var m = after.done_at ? null : moments(after);
-    return m ? label + " · " + t(lang, "undo_next", { when: shortPoint(m.start, now, m.allDay, lang).text }) : label;
+    return m ? t(lang, "undo_next", { when: shortPoint(m.start, now, m.allDay, lang).text }) : "";
 }
 
 // The state of the sync: what went wrong or the time of the last one.
@@ -8813,9 +8821,9 @@ function backgroundRows(calendars, events, now, lang, range) {
             if (group === "overdue" || group === "nodate" || last && midnight(whenOf(item, now)) > last)
                 continue;
             var label = shortLabel(item, now, lang);
-            rows.push({ taskId: item.id, title: item.title, date: label.text, tone: label.tone, note: "",
+            rows.push({ key: item.id, taskId: item.id, title: item.title, date: label.text, tone: label.tone, note: "",
                         group: group, order: whenOf(item, now).getTime(),
-                        place: calendar.position || 0, stripe: calendar.color || "#8F889B" });
+                        place: calendar.position || 0, stripe: calendar.color || "#8F889B", done: false });
         }
     });
     return rows;
@@ -9084,14 +9092,30 @@ function monthWeeks(year, month) {
     return weeks;
 }
 
-// The rows of an open day, the ticked-off ones last: [{taskId, title, note, date, tone, stripe, done, dim, canTick}]
+// The rows of an open day, the ticked-off ones last: [{key, taskId, title, note, date, tone, stripe, done, dim, canTick}]
 // canTick: of a repeating item only its next occurrence, or a tick to take off
-function dayRows(items, calendars, events, day, now, lang, background) {
-    var rows = (daysWith(items, calendars, events, day, day, now, lang, background)[day] || []).map(function (e) {
-        var item = items[e.itemId], found = e.stripe !== "" ? findEvent(calendars, events, e.itemId) : null;
-        var event = e.stripe !== "";
+// ticks: see tickOff; an item keeps its history by itself, a ticked occurrence of a repeating one is there by its tick
+function dayRows(items, calendars, events, day, now, lang, background, ticks) {
+    var all = {}, ticked = {};
+    for (var id in items)
+        all[id] = items[id];
+    (ticks || []).forEach(function (tick) {
+        if (tick.after.done_at)
+            return;
+        var shown = copyOf(tick.before);
+        shown.id = tick.key + "\u2713";
+        shown.rrule = null;
+        shown.done_at = tick.after.updated_at;
+        all[shown.id] = shown;
+        ticked[shown.id] = tick;
+        ticked[tick.key] = tick;
+    });
+    var rows = (daysWith(all, calendars, events, day, day, now, lang, background)[day] || []).map(function (e) {
+        var item = all[e.itemId], found = e.stripe !== "" ? findEvent(calendars, events, e.itemId) : null;
+        var event = e.stripe !== "", tick = ticked[e.itemId];
         return {
-            taskId: e.itemId,
+            key: event ? e.itemId : tick ? tick.key : rowKey(item, e.occurrence),
+            taskId: tick ? tick.before.id : e.itemId,
             title: e.title,
             note: event ? [found ? found.calendar.name || "" : "", e.dim ? t(lang, "over") : ""].filter(String).join(" · ")
                 : e.done ? "" : String(item.notes || "").split("\n")[0].trim(),
@@ -9103,7 +9127,8 @@ function dayRows(items, calendars, events, day, now, lang, background) {
             canTick: !event && (e.done || e.occurrence === "" || e.occurrence === isoDay(moments(item).start))
         };
     });
-    return rows.filter(function (r) { return !r.done; }).concat(rows.filter(function (r) { return r.done; }));
+    // (reopened elsewhere meanwhile: not there twice)
+    return rows.filter(function (r) { return !r.done && !ticked[r.key]; }).concat(rows.filter(function (r) { return r.done; }));
 }
 
 // 'Úterý 5. ledna', 'Pondělí 24. listopadu · dnes'
@@ -9642,6 +9667,255 @@ function logoRun(logo) {
 // After a tap, what is wrong is told once the logo stands crossed out
 function logoTells(logo) {
     return !logo.run || (logo.run.kind !== "tap" && logo.run.kind !== "still");
+}
+
+// ── the motion of ticking off ──────────────────────────────────
+// The same as in the app (android/…/logic/Ticking.kt, docs/design/android/pohyb-a-vibrace.html): a pen writes the
+// tick, a bang fills the box, and the ring of the bang settles round it as a clock that runs out. Times in ms,
+// lengths in the logo's field of 24 × 24, where the box is TICK_BOX wide.
+
+var TICK_BOX = 21.7;
+var TICK_BOX_LINE = 1.9;
+var TICK_PEN = 2.7;
+var TICK_RAY = 1.6;
+var TICK_DOWN = 60;          // the pen touches down, turns, and ends with the bang
+var TICK_CORNER = 165;
+var TICK_HIT = 330;
+var TICK_LENGTH = 800;
+var UNTICK_LENGTH = 200;
+var TICK_QUIET = 180;        // a change nobody made here
+var TICK_WAIT = 5000;        // how long a ticked row waits after the bang before it leaves
+var RING_SETTLED = 460;      // the ring is settled and starts to run out
+var ROW_AWAY = 260;          // a row leaves, the gap closes after it, the next row follows
+var ROW_SHUT_FROM = 182;
+var ROW_SHUT = 240;
+var ROW_NEXT = 45;
+var ROW_WAY = 130;           // how far to the side it goes, px
+
+function between(t, from, to) {
+    return part((t - from) / (to - from));
+}
+
+function soft(x) {
+    return x * x * (3 - 2 * x);
+}
+
+function easeOut(x) {
+    return 1 - Math.pow(1 - x, 3);
+}
+
+// One stroke of a pen: down by a, a turn, and up by b (0-1), `past` the end: the points [x, y, x, y…]
+function penStroke(a, b, past) {
+    if (a <= 0)
+        return [];
+    var x = 19 + 2.6 * past, y = 7 - 2.9 * past;
+    var down = [5, 12, 5 + 5 * a, 12 + 5 * a];
+    return b > 0 ? down.concat([10 + (x - 10) * b, 17 + (y - 17) * b]) : down;
+}
+
+// What is drawn at one moment. scale: of the box with the tick; edge: the empty box; fill: the full one, grown to
+// `size`; pen: the written part of the tick, ink: the same over the full box in the colour read on it; then the ring
+// and the eight rays; strike: how much of the title is struck through; grey: how far the row has gone grey
+function tickRest() {
+    return { scale: 1, edge: 1, fill: 0, size: 1, pen: [], ink: 0, ring: 0, ringRadius: 0, ringWidth: 0,
+             rays: 0, rayFrom: 0, rayLength: 0, strike: 0, grey: 0 };
+}
+
+function rounded(frame) {
+    for (var key in frame)
+        frame[key] = key === "pen" ? frame.pen.map(thousandths) : thousandths(frame[key]);
+    return frame;
+}
+
+function tickAt(t) {
+    if (t <= 0)
+        return tickRest();
+    var after = t - TICK_HIT;
+    var hit = between(t, TICK_HIT, TICK_HIT + 70);
+    var wave = between(t, TICK_HIT, TICK_HIT + 380);
+    return {
+        scale: t >= TICK_LENGTH ? 1 : after < 0 ? 1 - 0.14 * easeOut(between(t, 0, 110))
+            : 1 + 0.24 * Math.exp(-after / 95) * Math.cos(after / 62 + 0.9) * Math.min(1, after / 40) - 0.14 * Math.max(0, 1 - after / 40),
+        edge: 1 - hit,
+        fill: after > 0 ? 1 : 0,
+        size: 0.3 + 0.7 * easeOut(hit),
+        // The flick starts slowly and runs a little past its end
+        pen: penStroke(soft(between(t, TICK_DOWN, TICK_CORNER)), Math.pow(between(t, TICK_CORNER + 15, TICK_HIT), 1.9),
+                       between(t, 290, TICK_HIT) * (1 - easeOut(between(t, TICK_HIT, TICK_HIT + 130)))),
+        ink: after > 0 ? 1 : 0,
+        ring: after > 0 ? 1 - 0.25 * wave : 0,
+        ringRadius: 11 + 7.5 * easeOut(between(t, TICK_HIT, TICK_HIT + 220)) - 3 * soft(between(t, TICK_HIT + 180, TICK_HIT + RING_SETTLED)),
+        ringWidth: 1.7 + 1.5 * (1 - wave),
+        rays: after > 0 ? 1 - wave : 0,
+        rayFrom: 15 + 6 * easeOut(wave),
+        rayLength: 3.5 * (1 - wave),
+        strike: easeOut(between(t, TICK_HIT, TICK_HIT + 230)),
+        grey: soft(between(t, TICK_HIT + 120, TICK_LENGTH))
+    };
+}
+
+// The time t after the tap that ticked the box off
+function tickFrame(t) {
+    return rounded(tickAt(t));
+}
+
+// The time t after the tick was taken back, which had got to `from` before: calm, everything goes the way it came
+function untickFrame(t, from) {
+    if (t >= UNTICK_LENGTH)
+        return tickRest();
+    var k = 1 - soft(between(t, 0, UNTICK_LENGTH));
+    // Not filled yet: the pen goes back
+    if (from <= TICK_HIT)
+        return tickFrame(from * k);
+    var frame = tickAt(from);
+    frame.scale = 1 + (frame.scale - 1) * k - 0.08 * Math.sin(Math.PI * between(t, 0, UNTICK_LENGTH));
+    frame.edge = 1 - (1 - frame.edge) * k;
+    frame.fill = frame.ink = k;
+    frame.pen = penStroke(between(k, 0, 0.35), between(k, 0.35, 1), 0);
+    frame.ring *= k;
+    frame.rays *= k;
+    frame.strike *= k;
+    frame.grey *= k;
+    return rounded(frame);
+}
+
+// A short change without the bang, k 0-1: one that came from elsewhere
+function quietTickFrame(k) {
+    var frame = tickRest();
+    if (k <= 0)
+        return frame;
+    frame.edge = 1 - k;
+    frame.fill = frame.strike = frame.grey = k;
+    frame.ink = 1;
+    frame.pen = penStroke(between(k, 0, 1 / 3), between(k, 1 / 3, 1), 0);
+    return rounded(frame);
+}
+
+// One box: whether it is ticked and how it got there. kind: "tick", "untick", "quiet", "" at rest; at: since when;
+// from: where the tick it takes back had got to. still: animations are switched off
+function boxAt(done) {
+    return { done: !!done, kind: "", at: 0, from: 0 };
+}
+
+function boxLength(box) {
+    return { tick: TICK_LENGTH, untick: UNTICK_LENGTH, quiet: TICK_QUIET }[box.kind] || 0;
+}
+
+function boxMoves(box, now) {
+    return now - box.at < boxLength(box);
+}
+
+function boxTap(box, now, still) {
+    return { done: !box.done, kind: still ? "" : box.done ? "untick" : "tick", at: now,
+             from: box.done && box.kind === "tick" ? Math.min(now - box.at, TICK_LENGTH) : TICK_LENGTH };
+}
+
+// What the data say, when it isn't what the box shows already
+function boxFollow(box, done, now, still) {
+    return box.done === !!done ? box : { done: !!done, kind: still ? "" : "quiet", at: now, from: 0 };
+}
+
+function boxFrame(box, now) {
+    if (!boxMoves(box, now))
+        return box.done ? tickFrame(TICK_LENGTH) : tickRest();
+    var t = now - box.at;
+    if (box.kind === "tick")
+        return tickFrame(t);
+    if (box.kind === "untick")
+        return untickFrame(t, box.from);
+    var k = soft(between(t, 0, TICK_QUIET));
+    return quietTickFrame(box.done ? k : 1 - k);
+}
+
+// The ticked rows that wait for a moment when they can still be taken back: {rows: {key: {was, reset}}, due}. All of
+// them leave together, TICK_WAIT after the last tick, so the list never moves while more are being ticked off.
+// was: how much of its ring a row had left at `reset`, when it started to fill up again
+function noWaiting() {
+    return { rows: {}, due: 0 };
+}
+
+function isWaiting(waiting) {
+    return Object.keys(waiting.rows).length > 0;
+}
+
+function waitTicked(waiting, key, now, still) {
+    var rows = {};
+    for (var id in waiting.rows)
+        rows[id] = { was: waitLeft(waiting, id, now), reset: now };
+    rows[key] = { was: 1, reset: now };
+    return { rows: rows, due: now + TICK_WAIT + (still ? 0 : TICK_HIT) };
+}
+
+function waitBack(waiting, keys) {
+    var rows = {};
+    for (var id in waiting.rows)
+        if (keys.indexOf(id) < 0)
+            rows[id] = waiting.rows[id];
+    return { rows: rows, due: waiting.due };
+}
+
+// How much of the ring of a row is left, 0-1
+function waitLeft(waiting, key, now) {
+    var row = waiting.rows[key];
+    if (!row)
+        return 0;
+    var real = part((waiting.due - now) / (TICK_WAIT - RING_SETTLED));
+    return thousandths(row.was + (real - row.was) * easeOut(between(now - row.reset, 0, 220)));
+}
+
+// The same by whole seconds, with animations switched off, and when the next one begins
+function waitLeftBySeconds(waiting, key, now) {
+    return waiting.rows[key] ? part(Math.ceil((waiting.due - now) / 1000) * 1000 / TICK_WAIT) : 0;
+}
+
+function waitNextSecond(waiting, now) {
+    var left = waiting.due - now;
+    return left <= 0 ? 0 : (left - 1) % 1000 + 1;
+}
+
+// The ring swells a little with every second
+function waitBeat(waiting, now) {
+    var left = waiting.due - now;
+    if (!isWaiting(waiting) || left <= 0 || left > TICK_WAIT - 1000)
+        return 0;
+    return thousandths(Math.exp(-(1000 - ((left - 1) % 1000 + 1)) / 110));
+}
+
+// Which rows of the list (listed()) leave, and their place in the order: {key: 0…}. A heading goes with the last row
+// of its group, when all of them go; a folded group keeps its heading
+function leavingPlaces(rows, keys) {
+    var places = {};
+    var count = 0, heading = "", stays = true;
+    var close = function () {
+        if (!stays)
+            places[heading] = count - 1;
+    };
+    rows.forEach(function (one, i) {
+        if (one.heading) {
+            close();
+            heading = one.key;
+            stays = !rows[i + 1] || !!rows[i + 1].heading;
+        } else if (keys.indexOf(one.key) >= 0) {
+            places[one.key] = count++;
+        } else {
+            stays = true;
+        }
+    });
+    close();
+    return places;
+}
+
+// How far the row number i of those that leave has gone to the side, and how far its gap has closed, t from the start
+function rowAway(t, i) {
+    return thousandths(soft(between(t - i * ROW_NEXT, 0, ROW_AWAY)));
+}
+
+function gapShut(t, i) {
+    return thousandths(soft(between(t - i * ROW_NEXT, ROW_SHUT_FROM, ROW_SHUT_FROM + ROW_SHUT)));
+}
+
+function leavingLength(rows) {
+    return ROW_SHUT_FROM + ROW_SHUT + Math.max(0, rows - 1) * ROW_NEXT;
 }
 
 // The names of the pages beside the logo and the gear, `names` wide together in the font size `font`

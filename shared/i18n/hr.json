@@ -49,7 +49,6 @@
     "not_configured_help": "U postavkama widgeta unesite adresu poslužitelja i pristupni token.",
     "configure": "Postavi…",
     "mark_done": "Označi kao gotovo",
-    "undo_done": "Dovršeno: {title}",
     "undo_deleted": "Izbrisano: {title}",
     "undo_next": "Sljedeći datum: {when}",
     "until": "do {when}",

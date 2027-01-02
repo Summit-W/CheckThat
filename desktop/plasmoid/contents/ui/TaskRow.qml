@@ -21,59 +21,82 @@ Pressable {
     required property string stripe      // a background event's colour, "" for an item
     readonly property bool event: stripe !== ""
     property string lang: "cs"
-    property bool ticking: false          // ticked just now, the item changes a moment later
-    // In the calendar's day also: ticked off already (the tick can be taken off), over, and
-    // whether this occurrence of a repeating item can be ticked (only the next one)
-    property bool done: false
+    // Ticked off; in the calendar's day also over, and whether this occurrence of a repeating item can
+    // be ticked (only the next one)
+    required property bool done
+    required property string key
     property bool dim: false
     property bool canTick: true
-    readonly property bool ticked: done || ticking
+    property Waiting waits: null          // of a list its ticked rows leave after a while
+    readonly property bool waiting: waits !== null && waits.has(key)
 
-    signal completeRequested(string taskId)
-    signal reopenRequested(string taskId)
+    signal ticked()
+    signal unticked()
     signal openRequested(string taskId)
     signal eventRequested(string key)
 
+    // The box goes with the tap, what the data say follows
+    property var mark: Logic.boxAt(false)
+    property real clock: 0
+    property bool ready: false
+    readonly property var frame: Logic.boxFrame(mark, clock)
+    readonly property bool still: Kirigami.Units.longDuration <= 1
+
     function tick() {
-        if (ticking || event || !canTick)
+        if (event || !canTick || waits !== null && waits.goes(key))
             return
-        if (done) {
-            reopenRequested(taskId)
-            return
-        }
-        ticking = true
-        completeRequested(taskId)
+        clock = Date.now()
+        mark = Logic.boxTap(mark, clock, still)
+        if (mark.done)
+            ticked()
+        else
+            unticked()
     }
 
-    onDoneChanged: ticking = false
-    onDateChanged: ticking = false       // (a repeating item moved on to its next date)
-
-    // How much of the tick is drawn
-    property real drawn: ticked ? 1 : 0
-    Behavior on drawn {
-        NumberAnimation {
-            duration: Look.change(Kirigami.Units)
-            easing.type: Easing.OutCubic
-        }
+    onDoneChanged: {
+        if (!ready)
+            return
+        clock = Date.now()
+        mark = Logic.boxFollow(mark, done, clock, still)
+    }
+    Component.onCompleted: {
+        mark = Logic.boxAt(done)
+        ready = true
     }
 
-    // (a tick taken back before the item changed)
-    Timer {
-        running: row.ticking
-        interval: 1000
-        onTriggered: row.ticking = false
+    FrameAnimation {
+        running: Logic.boxMoves(row.mark, row.clock)
+        onTriggered: row.clock = Date.now()
+    }
+
+    // It doesn't leave from under the mouse or the keyboard
+    readonly property bool holding: waiting && (hovered || activeFocus)
+    onHoldingChanged: waits.hold(key, holding)
+    Component.onDestruction: {
+        if (holding)
+            waits.hold(key, false)
+    }
+
+    // Going away: to the side, and the gap closes after it
+    readonly property real away: waits !== null ? waits.away(key) : 0
+    readonly property real shut: waits !== null ? waits.shut(key) : 0
+    height: implicitHeight * (1 - shut)
+    clip: shut > 0
+    opacity: 1 - away
+    transform: Translate {
+        x: Logic.ROW_WAY * row.away
     }
 
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 2.2, texts.implicitHeight + Kirigami.Units.smallSpacing * 3)
 
     shade: 0.05
     Accessible.role: Accessible.ListItem
-    Accessible.name: [title, note, date].filter(text => text !== "").join(", ")
+    Accessible.name: [title, note, date, done ? Logic.t(lang, "completed") : ""].filter(text => text !== "").join(", ")
 
     onClicked: {
         if (row.event)
             eventRequested(taskId)
-        else if (!ticking)
+        else
             openRequested(taskId)
     }
 
@@ -94,8 +117,8 @@ Pressable {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         Accessible.role: row.event ? Accessible.NoRole : Accessible.CheckBox
-        Accessible.name: row.event ? "" : Logic.t(row.lang, row.done ? "undo" : "mark_done") + ": " + row.title
-        Accessible.checked: row.ticked
+        Accessible.name: row.event ? "" : Logic.t(row.lang, row.mark.done ? "undo" : "mark_done") + ": " + row.title
+        Accessible.checked: row.mark.done
 
         HoverHandler {
             id: checkHover
@@ -130,30 +153,22 @@ Pressable {
             width: Math.round(Kirigami.Units.gridUnit * 0.95)
             height: width
             radius: 3
-            color: Look.fade(Kirigami.Theme.highlightColor, row.drawn)
-            border.width: 1.5
-            border.color: row.ticked || checkHover.hovered ? Kirigami.Theme.highlightColor
-                                                           : Look.fade(Kirigami.Theme.textColor, 0.45)
+            color: "transparent"
+            border.width: picture.active ? 0 : 1.5
+            border.color: checkHover.hovered ? Kirigami.Theme.highlightColor : Look.fade(Kirigami.Theme.textColor, 0.45)
 
-            // The tick, drawn from the left
+            // (only for a ticked one, so the others cost nothing)
             Loader {
-                active: row.drawn > 0
-                anchors.fill: parent
-                sourceComponent: Item {
-                    Item {
-                        width: parent.width * row.drawn
-                        height: parent.height
-                        clip: row.drawn < 1
-
-                        Text {
-                            x: Math.round((box.width - width) / 2)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "✓"
-                            color: Kirigami.Theme.highlightedTextColor
-                            font.pixelSize: box.height * 0.8
-                            font.bold: true
-                        }
-                    }
+                id: picture
+                anchors.centerIn: parent
+                active: !row.event && (row.mark.done || Logic.boxMoves(row.mark, row.clock))
+                sourceComponent: TickPicture {
+                    frame: row.frame
+                    side: box.width
+                    corner: box.radius
+                    edge: box.border.color
+                    rest: row.waits === null ? -1 : row.waiting ? row.waits.rest(row.key) : 0
+                    beat: row.waiting ? row.waits.beat() : 0
                 }
             }
         }
@@ -172,14 +187,24 @@ Pressable {
         spacing: 1
 
         Text {
+            id: title
             width: parent.width
             text: row.title
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: Look.fade(Kirigami.Theme.textColor, row.dim ? 0.45 : row.event ? 0.8 : 1 - 0.55 * row.drawn)
+            color: Look.fade(Kirigami.Theme.textColor, row.dim && !row.done ? 0.45 : row.event ? 0.8 : 1 - 0.55 * row.frame.grey)
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.08
-            font.strikeout: row.ticked
+
+            // Struck through from the left
+            Rectangle {
+                objectName: "strike"
+                visible: width > 0
+                y: Math.round(title.baselineOffset * 0.71)
+                width: Math.min(title.contentWidth, title.width) * row.frame.strike
+                height: 1
+                color: title.color
+            }
         }
 
         Text {
@@ -200,6 +225,9 @@ Pressable {
         anchors.rightMargin: Kirigami.Units.smallSpacing
         anchors.verticalCenter: parent.verticalCenter
         text: row.date
+        // (the next date of a ticked repeating item is long)
+        width: Math.min(implicitWidth, Math.round(row.width * 0.5))
+        elide: Text.ElideRight
         color: row.tone === "overdue" ? Kirigami.Theme.negativeTextColor
              : row.tone === "today" ? Kirigami.Theme.highlightColor
              : Look.fade(Kirigami.Theme.textColor, 0.5)

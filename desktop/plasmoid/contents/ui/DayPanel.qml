@@ -42,7 +42,7 @@ FocusScope {
     // Row by row, so the list keeps its place and the keyboard its row
     property var filled: []
     function fill() {
-        filled = Rows.fill(dayModel, filled, JSON.parse(content), "taskId")
+        filled = Rows.fill(dayModel, filled, JSON.parse(content), "key")
     }
 
     function takeFocus() {
@@ -160,7 +160,6 @@ FocusScope {
 
                     delegate: TaskRow {
                         required property int index
-                        required done
                         required dim
                         required canTick
                         width: list.width
@@ -169,8 +168,8 @@ FocusScope {
                             if (activeFocus)
                                 list.positionViewAtIndex(index, ListView.Contain)
                         }
-                        onCompleteRequested: id => panel.store.complete(id)
-                        onReopenRequested: id => panel.store.reopen(id)
+                        onTicked: panel.store.complete(taskId, true)
+                        onUnticked: panel.store.untick(key, taskId)
                         onOpenRequested: id => panel.openRequested(id)
                         onEventRequested: key => panel.eventRequested(key)
                     }

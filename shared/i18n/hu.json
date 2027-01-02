@@ -49,7 +49,6 @@
     "not_configured_help": "Adja meg a szerver címét és a hozzáférési tokent a widget beállításaiban.",
     "configure": "Beállítás…",
     "mark_done": "Megjelölés készként",
-    "undo_done": "Befejezve: {title}",
     "undo_deleted": "Törölve: {title}",
     "undo_next": "Következő időpont: {when}",
     "until": "eddig: {when}",

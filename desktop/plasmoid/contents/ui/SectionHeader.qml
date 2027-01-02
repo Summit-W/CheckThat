@@ -9,6 +9,8 @@ Pressable {
     id: header
 
     required property string heading     // the group
+    property real away: 0                // going away with the last row of its group, as in TaskRow
+    property real shut: 0
     property string lang: "cs"
     property var counts: ({})
     property var collapsed: ({})
@@ -17,6 +19,12 @@ Pressable {
     signal toggled(string group)
 
     implicitHeight: Kirigami.Units.gridUnit * 1.9
+    height: implicitHeight * (1 - shut)
+    clip: shut > 0
+    opacity: 1 - away
+    transform: Translate {
+        x: Logic.ROW_WAY * header.away
+    }
     shade: 0
     Accessible.name: Logic.t(lang, "group_" + heading)
 
