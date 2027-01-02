@@ -331,7 +331,7 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(seen["dayReopened"], seen["day"])
         self.assertTrue(seen["monthAfterEsc"])
         self.assertEqual(seen["weeks"], {"opens": 0, "between": True, "wheel": [3, True], "touchpad": [4, True], "shown": 5, "sameHeight": True,
-                                         "stays": 4, "title": [0, True]})
+                                         "stays": 4, "title": [0, True]}, seen["weekHeld"])
         self.assertEqual(seen["openDay"], {"scrolled": 1, "open": True, "other": True, "text": "Rozepsaný", "one": 1, "hint": True,
                                            "sameCloses": True, "comesUp": True, "pulled": True, "tab": 0})
         # (the month of this week, by its Thursday)

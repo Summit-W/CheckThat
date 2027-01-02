@@ -75,7 +75,7 @@ async function away() {
 }
 
 // The wheel turned `notches` weeks down over an actor, at once; or a touchpad: `steps` of `dy`, then let go
-async function wheel(actor, notches, steps = 0, dy = 0) {
+async function wheel(actor, notches, steps = 0, dy = 0, held = null) {
     const [x, y] = actor.get_transformed_position();
     const [w, h] = actor.get_transformed_size();
     const pointer = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
@@ -89,7 +89,7 @@ async function wheel(actor, notches, steps = 0, dy = 0) {
         await wait(30);
     }
     if (steps) {
-        console.log(`PROBE NOTE let go at ${actor.get_parent() && Main.panel.statusArea['checkthat@summit-w'].view._month.at}`);
+        held?.();
         await wait(150);  // (held still: it isn't a push)
         pointer.notify_scroll_continuous(now(), 0, 0, Clutter.ScrollSource.FINGER, Clutter.ScrollFinishFlags.VERTICAL);
     }
@@ -336,6 +336,10 @@ async function run() {
         .sort((a, b) => a.actor.translation_y - b.actor.translation_y)[week].cells[i];
     const rests = () => !month.moving && Number.isInteger(month.at);
     seen.weeks = {opens: top()};
+    // (the Shell itself inhibits animations where nothing accelerates the drawing, as in CI)
+    const inhibited = !St.Settings.get().enable_animations;
+    if (inhibited)
+        St.Settings.get().uninhibit_animations();
     await wheel(month.area, 3);
     for (let i = 0; i < 100 && !(top() > 0); i++)
         await wait(10);
@@ -343,7 +347,9 @@ async function run() {
     await shot('9-month-between', indicator);
     await wait(1200);
     seen.weeks.wheel = [top(), rests()];
-    await wheel(month.area, 0, 6, 2);
+    await wheel(month.area, 0, 6, 2, () => {
+        seen.weekHeld = top();
+    });
     await wait(900);
     seen.weeks.touchpad = [top(), rests()];
     seen.weeks.shown = month._rows.filter(row => row.actor.visible).length;
@@ -354,6 +360,8 @@ async function run() {
     await click(month.title);
     await wait(1200);
     seen.weeks.title = [top(), rests()];
+    if (inhibited)
+        St.Settings.get().inhibit_animations();
     const dayRows = () => indicator.store.dayRows(view._day).map(r => `${r.title} ${r.date}`);
     await click(month.dayAt(month.cursor));
     await wait(500);
