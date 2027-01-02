@@ -43,9 +43,9 @@ It installs the extension with `gnome-extensions install`, stores the server add
 | **Add a task…** and Enter | a new task; a recognized day and time show in the field, Esc discards the text |
 | calendar icon in the field | the whole form with the text typed so far |
 | **Super+Ctrl+T** (anywhere) | the menu opens with the cursor in the add field; Enter adds the task and closes it, Esc closes it |
-| check box | the task is done (on the phone too); a repeating one moves on to its next date |
+| check box | the task is done (on the phone too); a repeating one moves on to its next date. The row stays for five seconds while the ring around the box runs out; another click on the box takes the tick back. It never leaves from under the pointer |
 | a row | the same form for editing, with **Delete** |
-| **Undo** at the bottom | for six seconds after ticking off or deleting |
+| **Undo** at the bottom | for six seconds after deleting |
 | group heading | folds / unfolds the group |
 | in the calendar | ‹ ›, the wheel or Page Up / Page Down change the month, its name goes back to today; a click on a day (or the arrow keys and Enter) opens it |
 | an open day | what is on it, done tasks last, and a field that adds to that day; tasks can be ticked, unticked and edited (of a repeating one only the next date can be ticked) |
