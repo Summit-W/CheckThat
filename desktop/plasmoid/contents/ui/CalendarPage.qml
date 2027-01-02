@@ -141,8 +141,10 @@ ColumnLayout {
     function shift(months) {
         var monday = Logic.monthJump(Logic.weekAt(band, goal), months)
         var first = Logic.weekMonth(monday)
-        cursor = Logic.isoDay(new Date(first.year, first.month - 1, 1))
-        glideTo(Logic.weekIndex(band, monday))
+        var week = Logic.weekIndex(band, monday), there = Logic.weekAt(band, week)
+        // (where the band ends, its last week)
+        cursor = there === monday ? Logic.isoDay(new Date(first.year, first.month - 1, 1)) : there
+        glideTo(week)
     }
 
     // How many weeks are in view, above an open day

@@ -188,6 +188,11 @@ sealed class WidgetView : Grid
         {
             Margin = new Thickness(-Padding.Left, -Padding.Top, -Padding.Right, -Padding.Bottom)
         };
+        Sheets.SizeChanged += (_, _) =>
+        {
+            if (day != "")
+                PlaceDay();
+        };
         Canvas.SetZIndex(Sheets, 1);
         Children.Add(Sheets);
 
@@ -561,8 +566,10 @@ sealed class WidgetView : Grid
             RefreshDay();
             daySheet = Sheets.Open(new SheetContent(lang, name, dayList, add, dayUndo) { First = add.Input, Aside = true }, CloseDay);
         }
-        month.SetOpen(day, Sheets, Sheets.ActualHeight - Sheets.DayHeight);
+        PlaceDay();
     }
+
+    void PlaceDay() => month.SetOpen(day, Sheets, Sheets.ActualHeight - Sheets.DayHeight);
 
     void CloseDay()
     {

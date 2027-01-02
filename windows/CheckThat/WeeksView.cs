@@ -42,6 +42,7 @@ sealed class WeeksView : Grid
         public required List<Cell> Cells;
         public Grid? Over;  // the bars, or the dots
         public string Monday = "", Shown = "";
+        public (int Place, string Today) At;  // (so that nothing is worked out again on every frame)
     }
 
     readonly Store store;
@@ -62,6 +63,7 @@ sealed class WeeksView : Grid
     string openDay = "";
     double covered;
     (int Year, int Month) month;
+    (int Week, string Today) topShown;
 
     // Where it is, in weeks of the band counted from today (Rules.WeekAt), and the week it stops at
     double at = Rules.WeeksAround;
@@ -154,7 +156,9 @@ sealed class WeeksView : Grid
         PointerWheelChanged += (_, e) =>
         {
             e.Handled = true;
-            Wheel(e.GetCurrentPoint(this).Properties.MouseWheelDelta);
+            var turned = e.GetCurrentPoint(this).Properties;
+            if (!turned.IsHorizontalMouseWheel)
+                Wheel(turned.MouseWheelDelta);
         };
         // (the days take the presses for themselves: these come to see them as well)
         area.AddHandler(PointerPressedEvent, new PointerEventHandler(Touched), true);
@@ -273,6 +277,7 @@ sealed class WeeksView : Grid
             return;
         }
         Hold(at - delta / 120.0);
+        rest.Stop();
         rest.Interval = TimeSpan.FromMilliseconds(120);
         rest.Start();
     }
@@ -293,9 +298,14 @@ sealed class WeeksView : Grid
         var y = e.GetCurrentPoint(area).Position.Y;
         if (!fingerMoves && Math.Abs(y - fingerFrom) > 8)
         {
+            // (from the day under it, which so isn't pressed)
+            if (!area.CapturePointer(e.Pointer))
+            {
+                finger = 0;
+                return;
+            }
             fingerMoves = true;
             (fingerFrom, fingerAt) = (y, at);
-            area.CapturePointer(e.Pointer);  // (from the day under it, which so isn't pressed)
         }
         else if (fingerMoves)
             Hold(fingerAt - (y - fingerFrom) / WeekHeight);
@@ -332,8 +342,10 @@ sealed class WeeksView : Grid
     {
         var monday = Rules.MonthJump(Rules.WeekAt(today, goal), months);
         var (year, first) = Rules.WeekMonth(monday);
-        cursor = Rules.IsoDay(new DateTime(year, first, 1));
-        GlideTo(Rules.WeekIndex(today, monday));
+        var week = Rules.WeekIndex(today, monday);
+        // (where the band ends, its last week)
+        cursor = Rules.WeekAt(today, week) == monday ? Rules.IsoDay(new DateTime(year, first, 1)) : Rules.WeekAt(today, week);
+        GlideTo(week);
         Mark();
     }
 
@@ -438,9 +450,10 @@ sealed class WeeksView : Grid
             row.Place.Y = y;
             row.Root.Visibility = place >= 0 && place <= 2 * Rules.WeeksAround && y < area.ActualHeight && y + WeekHeight > 0
                 ? Visibility.Visible : Visibility.Collapsed;
-            var monday = Rules.WeekAt(today, place);
-            if (row.Monday != monday)
-                Fill(row, monday);
+            if (row.At == (place, today))
+                continue;
+            row.At = (place, today);
+            Fill(row, Rules.WeekAt(today, place));
         }
         ShowMonth();
     }
@@ -448,7 +461,11 @@ sealed class WeeksView : Grid
     // The name of the month (of the week at the top, once more than half of it is in view), and its days among the others
     void ShowMonth()
     {
-        var now = Rules.WeekMonth(Rules.WeekAt(today, (int)Rules.InBand(Math.Floor(at + 0.5))));
+        var top = ((int)Rules.InBand(Math.Floor(at + 0.5)), today);
+        if (top == topShown)
+            return;
+        topShown = top;
+        var now = Rules.WeekMonth(Rules.WeekAt(today, top.Item1));
         if (now == month)
             return;
         var smooth = month.Year != 0;

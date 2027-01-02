@@ -89,6 +89,7 @@ async function wheel(actor, notches, steps = 0, dy = 0) {
         await wait(30);
     }
     if (steps) {
+        console.log(`PROBE NOTE let go at ${actor.get_parent() && Main.panel.statusArea['checkthat@summit-w'].view._month.at}`);
         await wait(150);  // (held still: it isn't a push)
         pointer.notify_scroll_continuous(now(), 0, 0, Clutter.ScrollSource.FINGER, Clutter.ScrollFinishFlags.VERTICAL);
     }
@@ -336,7 +337,8 @@ async function run() {
     const rests = () => !month.moving && Number.isInteger(month.at);
     seen.weeks = {opens: top()};
     await wheel(month.area, 3);
-    await wait(60);
+    for (let i = 0; i < 100 && !(top() > 0); i++)
+        await wait(10);
     seen.weeks.between = top() > 0 && top() < 3;
     await shot('9-month-between', indicator);
     await wait(1200);

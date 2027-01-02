@@ -240,9 +240,10 @@ export class WeeksView {
     // To the week the month before or after begins with
     shift(months) {
         const monday = Logic.monthJump(Logic.weekAt(this._today, this.goal), months);
-        const first = Logic.weekMonth(monday);
-        this.cursor = Logic.isoDay(new Date(first.year, first.month - 1, 1));
-        this.glideTo(Logic.weekIndex(this._today, monday));
+        const first = Logic.weekMonth(monday), week = Logic.weekIndex(this._today, monday), there = Logic.weekAt(this._today, week);
+        // (where the band ends, its last week)
+        this.cursor = there === monday ? Logic.isoDay(new Date(first.year, first.month - 1, 1)) : there;
+        this.glideTo(week);
         this._mark();
     }
 
@@ -354,15 +355,21 @@ export class WeeksView {
             const y = Math.round((place - this.at) * week);
             row.actor.visible = place >= 0 && place <= 2 * Logic.WEEKS_AROUND && y < WEEKS * week && y + week > 0;
             row.actor.translation_y = y;
-            const monday = Logic.weekAt(this._today, place);
-            if (row.monday !== monday)
-                this._fill(row, monday);
+            // (nothing is worked out again on every frame)
+            if (row.place === place && row.today === this._today)
+                return;
+            Object.assign(row, {place, today: this._today});
+            this._fill(row, Logic.weekAt(this._today, place));
         });
         this._showMonth();
     }
 
     // The name of the month, and its days among those of the others
     _showMonth() {
+        const top = `${Math.round(this.at)} ${this._today} ${this.lang}`;
+        if (top === this._topShown)
+            return;
+        this._topShown = top;
         const {year, month} = this._month, shown = `${year} ${month} ${this.lang}`;
         if (shown === this._monthShown)
             return;
