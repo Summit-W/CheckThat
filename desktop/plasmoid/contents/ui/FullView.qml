@@ -230,7 +230,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 0
 
-                    // Úkoly / Kalendář / Odpočty: the one shown in full colour, the others dimmed (closer
+                    // Agenda / Kalendář / Odpočty: the one shown in full colour, the others dimmed (closer
                     // together, then in smaller letters when a narrow widget hasn't room for them; when even
                     // that isn't enough, they scroll sideways)
                     Flickable {
@@ -280,7 +280,7 @@ Item {
                                 id: tasksTab
                                 objectName: "tasksTab"
                                 size: tabs.look.font
-                                text: Logic.t(view.lang, "title")
+                                text: Logic.t(view.lang, "agenda")
                                 active: view.page === "tasks"
                                 onActivated: view.showPage("tasks")
                             }
@@ -612,7 +612,7 @@ Item {
         }
     }
 
-    // 'Úkoly' / 'Kalendář' / 'Odpočty' in the heading
+    // 'Agenda' / 'Kalendář' / 'Odpočty' in the heading
     component PageTab: Text {
         id: tab
 

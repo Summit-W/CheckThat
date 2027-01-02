@@ -196,8 +196,12 @@ async function run() {
     await click(named(view, 'Týdně'));
     await wait(200);
     await shot('2-repeat', indicator);
+    // (the panel has grown with what the choice added)
+    const {body, scroll} = view._sheets.top.shown;
+    const repeatWhole = body.height <= scroll.height + 1;
     press(Clutter.KEY_Escape);
     await wait(500);
+    seen.repeatWhole = repeatWhole;
     seen.escFromRepeat = !!named(view, 'Opakování: Nikdy');
     await click(named(view, 'Opakování'));
     await wait(500);
@@ -486,7 +490,7 @@ async function panels(view, store, shot, indicator) {
         view._openEvent('x');
         await wait(60);
         for (const b of view._sheets.top.shown.buttons.get_children()) {
-            const text = within(b).find(a => a instanceof St.Label);
+            const text = b.get_children()[0];
             if (text.get_preferred_width(-1)[1] > text.width + 1)
                 seen.cut.push(`${lang} ${b.label}`);
         }

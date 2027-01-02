@@ -4,13 +4,13 @@ A lightweight native extension for GNOME 46 or newer that shows your tasks, cale
 
 Three tabs show what the app shows:
 
-- **Tasks** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
+- **Agenda** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
 - **Calendar** – a month with the titles of your tasks and of the background calendars' events; a click on a day opens it.
 - **Countdowns** – birthdays and other yearly dates with the days left; they can be added, edited and deleted too.
 
 Reminders ring on the phone only. Without a connection to the server the widget keeps showing the stored tasks, and adding, ticking off, editing and deleting still work: the changes wait and are sent once the server is back.
 
-An icon in the top bar (the logo of CheckThat) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the content in a menu of the top bar; forms, an open day, details and the settings slide in as a page inside the same menu. It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 or newer; on 46 it is Adwaita blue) and the Shell's own switches.
+An icon in the top bar (the logo of CheckThat) shows the number of overdue and today's tasks and today's countdowns, or just the icon when there are none. A click opens the content in a menu of the top bar; forms, an open day and details open in a panel from below inside the same menu, the settings as a page of it. It looks like the rest of GNOME: the Shell's font, its light or dark menu, your accent colour (GNOME 47 or newer; on 46 it is Adwaita blue) and the Shell's own switches.
 
 It runs inside GNOME Shell, with no process of its own.
 
@@ -39,7 +39,7 @@ It installs the extension with `gnome-extensions install`, stores the server add
 
 | | |
 |---|---|
-| **Tasks** / **Calendar** / **Countdowns** | switches the tab (remembered) |
+| **Agenda** / **Calendar** / **Countdowns** | switches the tab (remembered) |
 | **Add a task…** and Enter | a new task; a recognized day and time show in the field, Esc discards the text |
 | calendar icon in the field | the whole form with the text typed so far |
 | **Super+Ctrl+T** (anywhere) | the menu opens with the cursor in the add field; Enter adds the task and closes it, Esc closes it |
@@ -97,8 +97,9 @@ Then revoke the device's token on the server: <code>docker exec checkthat checkt
 
 ```
 extension.js     the top-bar icon and its menu
-widget.js        the list: switch, add fields, rows; the pages slide in over it
-pages.js         the pages: the form of a task, its repeat, a countdown, a day, an event's detail, the settings
+widget.js        the list: switch, add fields, rows; what opens over it
+sheet.js         the panel from below that forms, a day and details open in
+pages.js         what the panels and pages hold: the form of a task, its repeat, a countdown, a day, an event's detail, the settings
 calendar.js      the month
 calendars.js     the background calendars: their list, the form, choosing an .ics file
 parts.js         small pieces: boxes, buttons, the month, rows that fold out choices

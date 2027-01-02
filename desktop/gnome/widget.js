@@ -1,5 +1,5 @@
 // What the top bar's menu shows, laid out as on the agreed design (variant C): a
-// Tasks / Calendar / Countdowns switch, the logo (it syncs) and the settings, the add field with its calendar, the rows
+// Agenda / Calendar / Countdowns switch, the logo (it syncs) and the settings, the add field with its calendar, the rows
 // by group with check boxes, or the month. The form of a task or a countdown, a day of the
 // calendar, an event's detail and the settings slide in as a page inside the menu, not as windows of their own.
 
@@ -123,7 +123,7 @@ export class View {
         slide(this._area, this._pages[last], this._pages[name], Math.sign(PAGES.indexOf(name) - PAGES.indexOf(last)), () => leave(last));
     }
 
-    // ── the heading: Úkoly / Kalendář / Odpočty, the logo and the settings ──────────────────────
+    // ── the heading: Agenda / Kalendář / Odpočty, the logo and the settings ──────────────────────
 
     _buildHeader() {
         const head = hbox({style_class: 'checkthat-head', x_expand: true});
@@ -353,7 +353,7 @@ export class View {
         this.lang = this.store.lang;
         const tasks = this.page === 'tasks', calendar = this.page === 'calendar' && this.store.configured;
         for (const [name, tab] of Object.entries(this._tabs)) {
-            tab.label = Logic.t(this.lang, {tasks: 'title', calendar: 'title_calendar', countdowns: 'title_countdowns'}[name]);
+            tab.label = Logic.t(this.lang, {tasks: 'agenda', calendar: 'title_calendar', countdowns: 'title_countdowns'}[name]);
             if (name === this.page)
                 tab.add_style_pseudo_class('checked');
             else

@@ -300,7 +300,7 @@ export function visibilityPage(lang, ranges, onPick, onBack) {
         return fold;
     };
     const tab = title => p.body.add_child(label(Logic.t(lang, 'tab_named', {name: Logic.t(lang, title)}), {style_class: 'checkthat-field-title'}));
-    tab('title');
+    tab('agenda');
     const first = row('tasks', 'title');
     row('background', 'background');
     tab('title_calendar');
@@ -327,7 +327,7 @@ export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, 
         p.body.add_child(row);
         return {row, under};
     };
-    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['title', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility);
+    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['agenda', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility);
     const calendars = settingRow(calendarsIcon, Logic.t(lang, 'background'), '', onCalendars);
     calendars.row.reactive = configured;
     calendars.row.opacity = configured ? 255 : 128;

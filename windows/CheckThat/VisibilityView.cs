@@ -36,9 +36,9 @@ sealed class VisibilityView : Grid
             content.Children.Add(box);
             return box;
         }
-        Tab("title");
-        var first = Row("title", "title", settings.TaskRange, range => widget.SetRanges(range, settings.BackgroundRange, settings.CalendarRange));
-        Row("title", "background", settings.BackgroundRange, range => widget.SetRanges(settings.TaskRange, range, settings.CalendarRange));
+        Tab("agenda");
+        var first = Row("agenda", "title", settings.TaskRange, range => widget.SetRanges(range, settings.BackgroundRange, settings.CalendarRange));
+        Row("agenda", "background", settings.BackgroundRange, range => widget.SetRanges(settings.TaskRange, range, settings.CalendarRange));
         Tab("title_calendar");
         Row("title_calendar", "background", settings.CalendarRange, range => widget.SetRanges(settings.TaskRange, settings.BackgroundRange, range));
         page.Children.Add(CalendarsView.Scroll(content));

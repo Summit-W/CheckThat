@@ -23,12 +23,12 @@
     </key>
     <key name="task-range" type="s">
       <default>'all'</default>
-      <summary>Tasks in the Tasks tab</summary>
+      <summary>Tasks in the Agenda tab</summary>
       <description>How far ahead: none (background calendars only), short, week, month or all</description>
     </key>
     <key name="background-range" type="s">
       <default>'week'</default>
-      <summary>Background calendars in the Tasks tab</summary>
+      <summary>Background calendars in the Agenda tab</summary>
       <description>How far ahead: none (background calendars only), short, week, month or all</description>
     </key>
     <key name="calendar-range" type="s">

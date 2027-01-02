@@ -306,6 +306,7 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertIn("Buy a present", seen["afterUndo"])
         self.assertEqual(seen["recognized"], "Zítra 18:00")
         self.assertTrue(seen["endBeforeStart"])
+        self.assertTrue(seen["repeatWhole"])
         self.assertTrue(seen["escFromRepeat"])
         self.assertEqual(seen["repeat"], "Týdně")
         self.assertEqual(seen["taskRange"], ["short", "short", True])
@@ -352,7 +353,7 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(seen["motion"], {"waiting": ["M1", "M3"], "leaving": True, "settledAfter": True, "rests": True,
                                           "middle": True, "settled": True, "left": ["M2", "M4"], "pill": True, "pages": ["tasks 0"], "afterPages": True,
                                           "still": True})
-        self.assertEqual(seen["english"], "Tasks")
+        self.assertEqual(seen["english"], "Agenda")
         self.assertTrue(seen["shortcutOpens"])
         self.assertTrue(seen["shortcutFocus"])
         self.assertTrue(seen["shortcutAdded"])

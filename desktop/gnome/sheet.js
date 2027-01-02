@@ -10,7 +10,7 @@ import St from 'gi://St';
 import * as Logic from './logic.js';
 import {Look, Motion, frames, label, now, turn} from './parts.js';
 
-const CARD_MOST = 560;  // px up to which the card grows for a panel
+const CARD_MOST = 640;  // px up to which the card grows for a panel
 
 // A number on its way: a new goal goes on from where it is
 class Move {

@@ -482,14 +482,17 @@ jobs:
           Act 'see|Sync ? Synced *' 'press|Settings' 'see|Visibility: *'
           Shot 'settings'
           # Visibility: picked at once and kept
-          Act 'press|Visibility: *' 'open|Tasks: Tasks' 'pick|Today and tomorrow' 'close|Tasks: Tasks'
+          Act 'press|Visibility: *' 'open|Agenda: Tasks' 'pick|Today and tomorrow' 'close|Agenda: Tasks'
           Shot 'visibility'
           $range = (Get-Content -Raw "$home_\settings.json" | ConvertFrom-Json).task_range
           if ($range -ne 'short') { throw "the range of tasks was not kept: '$range'" }
-          Act 'open|Tasks: Tasks' 'pick|All' 'close|Tasks: Tasks' 'press|Back' 'see|Visibility: *'
+          Act 'open|Agenda: Tasks' 'pick|All' 'close|Agenda: Tasks' 'press|Back' 'see|Visibility: *'
           Act 'press|Back' 'type|Add a task?|Rehearsal tomorrow 18:00' 'press|Add a task' 'press|End: Add'
           Shot 'form'
-          Act 'press|Repeat: Never' 'pick|Weekly'
+          # The choices unfold in the panel, which grows with them and goes back
+          Act 'press|End: Tomorrow' 'press|End: Tomorrow' 'press|Start: 18:00'
+          Shot 'form-time'
+          Act 'press|Start: 18:00' 'press|Repeat: Never' 'pick|Weekly'
           Shot 'repeat'
           Act 'press|OK' 'see|Repeat: Weekly' 'press|Save'
           Start-Sleep 2
@@ -508,6 +511,9 @@ jobs:
           Shot 'day'
           Act 'type|Add a task for *|Laundry 18:30' 'press|Add a task' 'press|Save' 'tick|Mark as done: Laundry' 'tick|Undo: Laundry' 'see|Mark as done: Laundry' 'press|Close'
           Shot 'month'
+          Act 'press|Countdowns' 'type|Add a countdown?|Concert' 'press|Select a date'
+          Shot 'countdown'
+          Act 'press|Close' 'press|Calendar'
           # The background calendars: a refused address leaves the form filled in, deleting asks first, one is hidden
           Act 'press|Background calendars' 'see|Timetable, *'
           Shot 'calendars'

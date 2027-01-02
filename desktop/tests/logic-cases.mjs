@@ -522,6 +522,9 @@ function cases() {
     for (const width of [400, 270, 262, 200, 100, 0])
         add("fitTabs", width, 240, 18, 8, 20, 14);
     add("fitTabs", 100, 0, 18, 8, 20, 14);
+    for (const card of [300, 413, 414, 560, 905])
+        for (const content of [199.2, 700])
+            add("sheetHeight", content, card, 18);
 
     // Ticked off and not gone yet: the row stays where it was, the next occurrence beside it
     const daily = item("r", "Cvičení", "2026-11-24T18:00:00+01:00", { rrule: "FREQ=DAILY", notes: "doma" });

@@ -150,6 +150,15 @@ class CheckThatScrollView extends St.ScrollView {
             this.child = content;
     }
 
+    // The same with a content that keeps its own height, so a change of it is known: what is held
+    // directly is as tall as the area
+    holdOwn(content) {
+        const view = vbox({x_expand: true});
+        content.set_y_align(Clutter.ActorAlign.START);
+        view.add_child(content);
+        this.hold(view);
+    }
+
     vfunc_get_preferred_height(forWidth) {
         const [min, natural] = super.vfunc_get_preferred_height(forWidth);
         if (!this._content)

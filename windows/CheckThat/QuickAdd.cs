@@ -10,7 +10,7 @@ namespace CheckThat;
 /// The add field, as in TickTick: type a title with a day and time in it; what was recognized
 /// shows in the field in the accent colour. Enter adds the item, Esc drops it, the calendar
 /// icon opens the whole form with the text typed so far. On the countdowns page the same
-/// field takes a name and opens the countdown window.
+/// field takes a name and opens the form of a countdown.
 /// </summary>
 sealed class QuickAdd : StackPanel
 {
@@ -24,7 +24,7 @@ sealed class QuickAdd : StackPanel
     readonly TextBlock hint;
     readonly StackPanel extras;
 
-    /// <summary>A new task's fields (tasks), or the name for the countdown window (countdowns).</summary>
+    /// <summary>A new task's fields (tasks), or the name for a countdown's form (countdowns).</summary>
     public event Action<System.Text.Json.Nodes.JsonObject>? Submitted;
     public event Action<string>? CountdownRequested;
     /// <summary>The whole form of a new task, with the text typed so far.</summary>
@@ -91,6 +91,8 @@ sealed class QuickAdd : StackPanel
         hint.Visibility = Visibility.Collapsed;
         Children.Add(hint);
     }
+
+    public Control Input => this.field;
 
     public void Focus() => field.Focus(FocusState.Programmatic);
 

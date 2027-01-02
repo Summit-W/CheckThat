@@ -9,7 +9,7 @@
 .checkthat-frame { padding: 6px; }
 .checkthat-main { spacing: 8px; }
 
-/* Úkoly / Kalendář / Odpočty, the logo and the settings */
+/* Agenda / Kalendář / Odpočty, the logo and the settings */
 .checkthat-head { spacing: 8px; }
 .checkthat-switch { padding: 3px; border-radius: 12px; background-color: rgba(127, 127, 127, 0.16); spacing: 2px; }
 .checkthat-tab { height: 30px; border-radius: 9px; font-weight: 600; padding: 0 8px; color: inherit; }
