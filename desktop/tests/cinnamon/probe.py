@@ -143,8 +143,11 @@ def main():
     seen["ticked"] = ev("return d.store.rows.find(r => !r.placeholder && !r.stripe).title")
     click(f"{FIRST_ROW}.child.get_children()[0]")
     time.sleep(1.5)
-    seen["afterTick"] = ev(TITLES)
+    seen["whileWaiting"] = ev(TITLES)
     shot("2-ticked")
+    xdotool("mousemove", "--sync", "200", "400")
+    time.sleep(7)
+    seen["afterTick"] = ev(TITLES)
 
     # A row opens its page (with the keyboard); Esc goes back, Esc again gives the keyboard back
     click(FIRST_ROW)

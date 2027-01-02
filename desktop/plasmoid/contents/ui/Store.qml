@@ -293,8 +293,10 @@ Item {
             putItem(Logic.undoneVersion(back.before, back.after, new Date()))
         else if (current && current.done_at)
             putItem(Logic.reopenedVersion(current, new Date()))
-        else
+        else {
             rebuild()
+            refresh()
+        }
         return back.keys
     }
 

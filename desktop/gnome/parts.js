@@ -4,6 +4,7 @@
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
@@ -27,6 +28,44 @@ export const Motion = {change: 180, appear: 280, vanish: 200};
 // one still running (whose onComplete then never comes)
 export function ease(actor, to, duration, onComplete = null) {
     actor.ease({...to, duration: Look.still() ? 0 : duration, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete: () => onComplete?.()});
+}
+
+// The clock of what is painted here (ms), and frames by it while the timeline plays
+export const now = () => GLib.get_monotonic_time() / 1000;
+
+export function frames(actor, onFrame) {
+    const timeline = {duration: 1000, repeat_count: -1};
+    if (Clutter.Timeline.find_property?.('actor'))   // (Cinnamon's older Clutter has one clock for all)
+        timeline.actor = actor;
+    const clock = new Clutter.Timeline(timeline);
+    clock.connect('new-frame', () => onFrame());
+    return clock;
+}
+
+export const rgbOf = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255);
+
+// A place of `side` px with a picture of `room` px over its middle, reaching over the edges:
+// paint(cr, px) with the middle as 0, 0 and px as large as the display makes one
+export function overPicture(side, room, paint) {
+    const place = new St.Widget({layout_manager: new Clutter.FixedLayout(), style: `width: ${side}px; height: ${side}px;`});
+    place.set_x_align(Clutter.ActorAlign.CENTER);
+    place.set_y_align(Clutter.ActorAlign.CENTER);
+    const area = new St.DrawingArea({style: `width: ${room}px; height: ${room}px;`, reactive: false});
+    const centre = () => {
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        area.set_position((side - room) / 2 * scale, (side - room) / 2 * scale);
+    };
+    centre();
+    place.connect('style-changed', centre);  // (also when the scale of the display changes)
+    area.connect('repaint', () => {
+        const cr = area.get_context();
+        const [width, height] = area.get_surface_size();
+        cr.translate(width / 2, height / 2);
+        paint(cr, width / room);
+        cr.$dispose();
+    });
+    place.add_child(area);
+    return {place, area};
 }
 
 // Gio.Settings of org.gnome.desktop.interface when it has accent-color, else null
@@ -184,11 +223,11 @@ export class RowList {
     }
 
     // items: [{key, data, build(), update(row)}]; data: what the row shows (another one is built
-    // when it differs); update instead: the row is kept and changes itself
-    fill(items) {
+    // when it differs); update instead: the row is kept and changes itself. quiet: nothing moves
+    fill(items, quiet = false) {
         const data = item => JSON.stringify(item.data);
         const byKey = new Map(items.map(item => [item.key, item]));
-        const moving = this.actor.mapped && this.rows.length > 0 && !Look.still();
+        const moving = !quiet && this.actor.mapped && this.rows.length > 0 && !Look.still();
         // The keyboard stays on its row, or goes to the one that takes its place
         const index = this.rows.findIndex(row => row.has_key_focus() || row.checkthatTick?.has_key_focus());
         const focused = this.rows[index];
@@ -207,7 +246,7 @@ export class RowList {
         }
         items.forEach((item, i) => {
             const row = this.rows[i];
-            if (row.checkthatData === data(item) && !row.checkthatStale?.())
+            if (row.checkthatData === data(item))
                 return;
             if (item.update) {
                 row.checkthatData = data(item);

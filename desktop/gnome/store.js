@@ -20,9 +20,8 @@ import * as Logic from './logic.js';
 const TIMEOUT = 15;          // seconds before a request counts as unanswered
 const SLOW_TIMEOUT = 45;     // the same where the server itself downloads a calendar
 const INTERVAL = 60;         // seconds between syncs
-const TICK_DELAY = 400;      // ms a ticked row stays, so the tick can be seen
 const NOTICE_TIME = 10;      // seconds a notice stays
-const UNDO_TIME = 6000;      // ms a ticked or deleted item can be taken back
+const UNDO_TIME = 6000;      // ms a deleted item can be taken back
 
 export function defaultDataDir() {
     return GLib.build_filenamev([GLib.get_user_data_dir(), 'checkthat', 'data']);
@@ -53,7 +52,8 @@ export class Store {
         this.error = '';
         this.notice = '';
         this.lastSync = null;      // a Date
-        this.undo = null;          // {kind, before, after, text}: what the bar offers to take back
+        this.undo = null;          // {kind, before, after, text}: the deletion the bar offers to take back
+        this.ticks = [];           // what was ticked off and its row still shows it (Logic.tickOff)
         this.onUndo = null;        // the view's, called when that changes
         this.counts = {overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0};
         this.countdownsToday = 0;
@@ -210,6 +210,7 @@ export class Store {
         this.error = '';
         this.refused = '';
         this.lastSync = null;
+        this.ticks = [];
         this._dropUndo();
         this.rebuild(true);
         this.refresh();
@@ -223,7 +224,8 @@ export class Store {
         const now = new Date();
         const countdownList = Logic.countdownRows(this.cache.countdowns, now, this.lang);
         this.countdownsToday = countdownList.filter(row => row.days === 0).length;
-        const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.ranges.tasks, this.ranges.background);
+        const list = Logic.listRows(this.cache.items, this.cache.calendars, this.events, now, this.lang, this.ranges.tasks, this.ranges.background,
+            this.ticks);
         this.counts = Logic.groupCounts(list);
         const rows = Logic.visibleRows(list, this.collapsed);
         const signature = JSON.stringify([rows, countdownList, this.counts, this.statusText, this.syncText, this.configured,
@@ -243,7 +245,7 @@ export class Store {
     }
 
     dayRows(day) {
-        return Logic.dayRows(this.cache.items, this.cache.calendars, this.events, day, new Date(), this.lang, this.ranges.calendar);
+        return Logic.dayRows(this.cache.items, this.cache.calendars, this.events, day, new Date(), this.lang, this.ranges.calendar, this.ticks);
     }
 
     toggleGroup(group) {
@@ -276,6 +278,7 @@ export class Store {
     editItem(id, form) {
         if (!this.cache.items[id])
             return;
+        this._forgetTicks(id);
         this._put(Logic.editedItem(this.cache.items[id], form, new Date()));
         this.rebuild();
         this.refresh();
@@ -285,33 +288,67 @@ export class Store {
         const item = this.cache.items[id];
         if (!item)
             return;
+        this._forgetTicks(id);
         this._put(Logic.deletedVersion(item, new Date()));
         this._offerUndo('items', item);
         this.rebuild();
         this.refresh();
     }
 
-    complete(id) {
+    // Ticked off. The row stays, ticked, until dropTicks(). later: what is shown changes only once the
+    // tick is drawn (an open day puts it among the finished ones). False when there is nothing to tick
+    complete(id, later = false) {
         const item = this.cache.items[id];
-        if (!item)
-            return;
-        this._put(Logic.doneVersion(item, new Date()));
-        this._offerUndo('items', item);
-        // The row goes a moment later, so the tick can be seen
-        this._later(TICK_DELAY, () => {
+        if (!item || item.done_at)
+            return false;
+        const done = Logic.doneVersion(item, new Date());
+        this.ticks = Logic.tickOff(this.ticks, item, done);
+        this._put(done);
+        this._stopTickDelay();
+        const show = () => {
+            this._tickSource = null;
             this.rebuild();
             this.refresh();
-        });
+        };
+        if (later)
+            this._tickSource = this._later(Logic.TICK_LENGTH, show);
+        else
+            show();
+        return true;
     }
 
-    // The tick of a finished item taken off, in the calendar
-    reopen(id) {
-        if (!this.cache.items[id])
-            return;
-        this._dropUndo();  // (it offered to take back the same tick)
-        this._put(Logic.reopenedVersion(this.cache.items[id], new Date()));
+    // The tick of a row taken off: the item as it was before it, unless something else changed it since;
+    // one that is ticked off for longer (in the calendar) is open again. Gives the rows it was true for
+    untick(key, id) {
+        const back = Logic.tickBack(this.ticks, key);
+        const current = this.cache.items[id];
+        this._stopTickDelay();
+        this.ticks = back.ticks;
+        if (back.before && Logic.canUndo(current, back.after))
+            this._put(Logic.undoneVersion(back.before, back.after, new Date()));
+        else if (current?.done_at)
+            this._put(Logic.reopenedVersion(current, new Date()));
         this.rebuild();
         this.refresh();
+        return back.keys;
+    }
+
+    // The ticked rows with these keys have left, or all of them
+    dropTicks(keys = null) {
+        if (this.ticks.length === 0)
+            return;
+        this.ticks = keys ? this.ticks.filter(tick => !keys.includes(tick.key)) : [];
+        this.rebuild();
+    }
+
+    _forgetTicks(id) {
+        this.ticks = this.ticks.filter(tick => tick.before.id !== id);
+    }
+
+    _stopTickDelay() {
+        if (this._tickSource)
+            this._remove(this._tickSource);
+        this._tickSource = null;
     }
 
     // From the countdown page; false when it lacks a name or a date
@@ -348,11 +385,11 @@ export class Store {
 
     // ── taking a change back ─────────────────────────────────────
 
-    // For six seconds, or until the next change that can be taken back
+    // A deletion, for six seconds or until the next one
     _offerUndo(kind, before) {
         const after = this.cache[kind][before.id];
         this._dropUndo();
-        this.undo = {kind, before, after, text: Logic.undoLabel(before, after, new Date(), this.lang)};
+        this.undo = {kind, before, after, text: Logic.undoLabel(before, this.lang)};
         this._undoSource = this._later(UNDO_TIME, () => {
             this._undoSource = null;
             this._dropUndo();

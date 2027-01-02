@@ -79,16 +79,23 @@ async function run() {
         const [ticked, deleted] = [find('Na serveru'), find('Druhá')];
         const texts = [];
         store.onUndo = () => texts.push(store.undo?.text ?? '');
+        const rows = () => store.rows.map(r => `${r.title} ${r.done}`).sort();
         store.complete(ticked.id);
-        await pause(500);
         await idle();
-        store.takeBack();
+        const waiting = rows();
+        store.untick(ticked.id, ticked.id);
         await idle();
+        const back = rows();
         store.deleteItem(deleted.id);
         await idle();
         store.takeBack();
         await idle();
-        report({texts, sync: store.syncText});
+        store.complete(deleted.id);
+        store.dropTicks();
+        const left = store.rows.map(r => r.title);
+        store.untick(deleted.id, deleted.id);
+        await idle();
+        report({texts, ticked: waiting, back, left, sync: store.syncText});
     } else if (scenario === 'offline') {
         store.add(Logic.buildFields('Bez spojení', '', -1, 'none', 'Europe/Prague'));
         await idle();

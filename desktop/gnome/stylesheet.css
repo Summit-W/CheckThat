@@ -56,13 +56,14 @@
 .checkthat-row:active { background-color: rgba(127, 127, 127, 0.24); }
 .checkthat-row-line { spacing: 12px; }
 .checkthat-row-note { font-size: 0.85em; }
-.checkthat-row-date { font-size: 0.9em; }
+.checkthat-row-date { font-size: 0.9em; max-width: 170px; }  /* (the next date of a ticked repeating item is long) */
 .checkthat-done { text-decoration: line-through; }
 .checkthat-check {
     width: 18px; height: 18px; border-radius: 6px; padding: 0;
     border: 2px solid rgba(127, 127, 127, 0.7); color: #ffffff;
 }
 .checkthat-check:hover, .checkthat-check:focus { border-color: rgba(127, 127, 127, 1); background-color: rgba(127, 127, 127, 0.15); }
+.checkthat-check:checked, .checkthat-check:checked:hover, .checkthat-check:checked:focus { border-color: transparent; background-color: transparent; transition-duration: 0ms; }  /* painted by ticks.js */
 .checkthat-undo { border-radius: 9px; padding: 4px 8px 4px 12px; spacing: 10px; background-color: #3a3a3e; color: #ffffff; }
 .checkthat-stripe { width: 4px; height: 20px; border-radius: 2px; margin: 0 9px; }  /* as wide as the box with its border */
 .checkthat-stripe-big { width: 4px; border-radius: 2px; min-height: 24px; margin-right: 4px; }

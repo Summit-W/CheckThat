@@ -16,6 +16,7 @@ import {
     DIM_OPACITY, Look, Motion, RowList, ScrollView, button, ease, fileIcon, foldArrow, hbox, icon, iconButton, label, rowButton, setHint, slide,
     spacer, turnArrow, vbox,
 } from './parts.js';
+import {StruckTitle, TickBox, Waiting} from './ticks.js';
 
 const PAGES = ['tasks', 'calendar', 'countdowns'];  // from the left
 // The settings of how far ahead each tab shows
@@ -48,6 +49,7 @@ export class View {
         this._tasks = this._listPage(this._taskAdd.box, this._hint);
         this._countdowns = this._listPage(this._countdownAdd.box);
         this._list = this._tasks.list.actor;
+        this._waits = new Waiting(this._tasks.list, () => Logic.listed(store.rows), keys => this._quietly(() => store.dropTicks(keys)));
         this._month = new MonthView(monday => store.weekBars(monday), day => this._openDay(day),
             iconButton('', '', () => this._openCalendars(() => {
                 this.back();
@@ -58,7 +60,7 @@ export class View {
             page.hide();
             this._area.add_child(page);
         }
-        // Over the end of the list for a few seconds: 'Dokončeno: Nákup   Vrátit zpět'
+        // Over the end of the list for a few seconds: 'Smazáno: Nákup   Vrátit zpět'
         this._undo = this._undoBar();
         this._area.add_child(this._undo);
         this._status = label('', {style_class: 'checkthat-status', visible: false});
@@ -100,6 +102,7 @@ export class View {
         if (last === name)
             return;
         this._shownPage = name;
+        this._forgetTicks();
         if (!last) {
             this._pages[name].show();
             return;
@@ -207,7 +210,7 @@ export class View {
         this.actor.style = `width: ${Math.ceil((whole + missing) / scale)}px;`;
     }
 
-    // 'Dokončeno: Nákup   Vrátit zpět', over the end of the list and of an open day
+    // 'Smazáno: Nákup   Vrátit zpět', over the end of the list and of an open day
     _undoBar() {
         const bar = hbox({style_class: 'checkthat-undo', x_expand: true, y_expand: true, visible: false, reactive: true});
         bar.set_y_align(Clutter.ActorAlign.END);
@@ -218,7 +221,6 @@ export class View {
         return bar;
     }
 
-    // Apart from update(): the list stays as it is, with the tick just made
     _showUndo() {
         const undo = this.store.undo;
         for (const bar of [this._undo, this._subUndo]) {
@@ -385,7 +387,7 @@ export class View {
             const items = !this.store.configured ? [] : tasks ? this._taskItems() : this._countdownItems();
             (countdowns ? this._countdowns : this._tasks).list.fill(items.length > 0 ? items : [{
                 key: 'empty', data: [this.lang, this.store.configured], build: () => this._empty(!this.store.configured),
-            }]);
+            }], this._quiet);
         }
         this._placePill();
         this._showPage(calendar ? 'calendar' : countdowns ? 'countdowns' : 'tasks');
@@ -429,14 +431,28 @@ export class View {
 
     // The rows for RowList
     _taskItems() {
-        return Logic.listed(this.store.rows).map(({key, heading, row}) => row ? this._taskItem(row) : {
+        return Logic.listed(this.store.rows).map(({key, heading, row}) => row ? this._taskItem(row, this._waits) : {
             key, data: [this.lang, this.store.collapsed[heading] === true, this.store.counts[heading] || 0],
             build: () => this._groupHeader(heading), update: header => header.checkthatUpdate(),
         });
     }
 
-    _taskItem(row) {
-        return {key: row.taskId, data: [row, this.lang, Look.accent], build: () => this._taskRow(row)};
+    // waits: in the list, where ticked rows leave after a while; in a day of the calendar they stay
+    _taskItem(row, waits = null) {
+        return {key: row.key, data: [row, this.lang, Look.accent], build: () => this._taskRow(row, waits), update: b => b.checkthatUpdate(row)};
+    }
+
+    // Rows that can't be seen any more go without a motion
+    _quietly(change) {
+        this._quiet = true;
+        change();
+        this._quiet = false;
+    }
+
+    // The ticked rows wait only while they are seen: then, and when a day of the calendar closes, they go
+    _forgetTicks() {
+        this._waits.clear();
+        this._quietly(() => this.store.dropTicks());
     }
 
     // 'Prošlé 1': a click folds the group away or back
@@ -468,84 +484,72 @@ export class View {
         return header;
     }
 
-    // In a day of the calendar also done (the tick can be taken off), dim (done or over) and
-    // canTick (of a repeating item only its next occurrence)
-    _taskRow(row) {
+    // In a day of the calendar also dim (done or over) and canTick (of a repeating item only its next
+    // occurrence). The row changes in place, so its box goes on with its motion
+    _taskRow(row, waits) {
         const event = row.stripe !== '';
         const line = hbox({style_class: 'checkthat-row-line', x_expand: true});
-        let check = null;
+        const title = label('', {style_class: 'checkthat-row-title'});
+        const struck = new StruckTitle(title);
+        let stripe = null, tick = null;
         if (event) {
-            line.add_child(new St.Widget({style_class: 'checkthat-stripe', style: `background-color: ${row.stripe};`,
-                y_align: Clutter.ActorAlign.CENTER}));
+            stripe = new St.Widget({style_class: 'checkthat-stripe', y_align: Clutter.ActorAlign.CENTER});
+            line.add_child(stripe);
         } else {
-            check = new St.Button({
-                style_class: 'checkthat-check', can_focus: true,
-                accessible_name: `${Logic.t(this.lang, row.done ? 'undo' : 'mark_done')}: ${row.title}`,
-            });
-            check.set_y_align(Clutter.ActorAlign.CENTER);
-            if (row.canTick === false) {
-                check.reactive = check.can_focus = false;
-                check.opacity = 100;
-            }
-            const tick = drawn => {
-                check.add_style_pseudo_class('checked');
-                check.style = `background-color: ${Look.accent}; border-color: ${Look.accent};`;
-                check.child = this._tickMark(drawn);
-                title.add_style_class_name('checkthat-done');
-                if (drawn)
-                    ease(title, {opacity: 115}, Motion.change);
-            };
-            check.connect('clicked', () => {
-                if (row.done) {
-                    this.store.reopen(row.taskId);
-                } else if (!check.has_style_pseudo_class('checked')) {
-                    tick(true);
-                    // (taken back meanwhile: the box is to be empty again)
-                    b.checkthatStale = () => !this.store.cache.items[row.taskId]?.done_at;
-                    this.store.complete(row.taskId);
-                }
-            });
-            line.add_child(check);
-            check.checkthatShowTick = tick;
+            tick = new TickBox(row.key, row.done, waits, done => {
+                name();
+                if (!done)
+                    waits ? waits.back(this.store.untick(row.key, row.taskId)) : this.store.untick(row.key, row.taskId);
+                else if (this.store.complete(row.taskId, !waits))
+                    waits?.ticked(row.key);
+            }, frame => struck.draw(frame.strike, row.dim && !row.done ? 115 : Math.round(255 * (1 - 0.55 * frame.grey))));
+            line.add_child(tick.actor);
         }
         const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        const title = label(row.title, {style_class: 'checkthat-row-title'});
-        if (row.done)
-            check.checkthatShowTick(false);
-        if (row.dim)
-            title.opacity = 115;
-        texts.add_child(title);
-        if (row.note)
-            texts.add_child(label(row.note, {style_class: 'checkthat-row-note'}));
+        texts.add_child(struck.actor);
+        const note = label('', {style_class: 'checkthat-row-note'});
+        texts.add_child(note);
         line.add_child(texts);
-        if (row.date) {
-            const date = label(row.date, {style_class: 'checkthat-row-date'});
-            if (row.tone === 'overdue')
-                date.style = `color: ${Look.overdue};`;
-            else if (row.tone === 'today')
-                date.style = `color: ${Look.accent};`;
-            if (row.tone)
-                date.opacity = 255;
-            line.add_child(date);
-        }
+        const date = label('', {style_class: 'checkthat-row-date'});
+        line.add_child(date);
         const b = rowButton(line, () => event ? this._openEvent(row.taskId) : this._openTask(row.taskId));
-        b.accessible_name = [row.title, row.note, row.date].filter(text => text).join(', ');
-        b.checkthatTick = check;
+        const name = () => tick.actor.accessible_name = `${Logic.t(this.lang, tick.done ? 'undo' : 'mark_done')}: ${row.title}`;
+        b.checkthatUpdate = next => {
+            row = next;
+            title.text = row.title;
+            note.text = row.note;
+            note.visible = row.note !== '';
+            date.text = row.date;
+            date.visible = row.date !== '';
+            date.style = row.tone === 'overdue' ? `color: ${Look.overdue};` : row.tone === 'today' ? `color: ${Look.accent};` : null;
+            date.opacity = row.tone ? 255 : DIM_OPACITY;
+            b.accessible_name = [row.title, row.note, row.date, row.done ? Logic.t(this.lang, 'completed') : ''].filter(text => text).join(', ');
+            if (event) {
+                stripe.style = `background-color: ${row.stripe};`;
+                title.opacity = row.dim ? 115 : 255;
+                return;
+            }
+            const can = row.canTick !== false;
+            tick.actor.reactive = tick.actor.can_focus = can;
+            tick.actor.opacity = can ? 255 : 100;
+            tick.follow(row.done);
+            name();
+        };
+        b.checkthatUpdate(row);
+        if (!event) {
+            b.checkthatBox = tick;
+            b.checkthatTick = tick.actor;
+            if (waits) {
+                const hold = () => waits.hold(row.key, b.hover || b.has_key_focus() || tick.actor.has_key_focus());
+                b.connect('notify::hover', hold);
+                for (const part of [b, tick.actor]) {
+                    part.connect('key-focus-in', hold);
+                    part.connect('key-focus-out', hold);
+                }
+                b.connect('destroy', () => waits.hold(row.key, false));
+            }
+        }
         return b;
-    }
-
-    // The tick in a box, drawn from the left or there at once
-    _tickMark(drawn) {
-        const size = 12 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const place = new St.Widget({layout_manager: new Clutter.FixedLayout(), width: size, height: size});
-        place.set_x_align(Clutter.ActorAlign.CENTER);
-        place.set_y_align(Clutter.ActorAlign.CENTER);
-        const part = new St.Widget({layout_manager: new Clutter.FixedLayout(), width: drawn ? 0 : size, height: size, clip_to_allocation: true});
-        part.add_child(icon('object-select-symbolic', 12));
-        place.add_child(part);
-        if (drawn)
-            ease(part, {width: size}, Motion.change);
-        return place;
     }
 
     _countdownItems() {
@@ -575,6 +579,8 @@ export class View {
     // onBack: where Esc goes from the page (to the list when not given); side -1: from the left
     _push(built, onBack = () => this.back(), side = 1) {
         this._closeSub(false);
+        if (!this._day)
+            this._forgetTicks();
         this._subBack = onBack;
         const sub = built.actor;
         sub.x_expand = true;
@@ -598,8 +604,11 @@ export class View {
     }
 
     back() {
+        const day = this._day;
         this._day = '';
         this._closeSub(true);
+        if (day)
+            this._forgetTicks();
     }
 
     // From a page to where it was opened from: a day of the calendar, or the list
@@ -635,13 +644,19 @@ export class View {
     summon() {
         if (this.page !== 'tasks')
             this.settings.set_string('view', 'tasks');
-        this.reset();
+        this._home();
         this.summoned = true;
         this._taskAdd.entry.grab_key_focus();
     }
 
     // When the menu closes, the next opening starts at the list (not while a file is being chosen)
     reset() {
+        if (!this.picking)
+            this._forgetTicks();
+        this._home();
+    }
+
+    _home() {
         if (this.picking)
             return;
         this.summoned = false;
@@ -830,6 +845,7 @@ export class View {
         this.store.onUndo = null;
         this.store.onSync = null;
         this.store.calendarContent = null;
+        this._waits.destroy();
         this.settings.disconnect(this._viewId);
         this.actor.destroy();
     }
