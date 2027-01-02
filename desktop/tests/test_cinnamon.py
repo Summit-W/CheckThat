@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import sys
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -129,10 +129,15 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back
         self.assertTrue(seen["dayHint"].startswith("Přidat na "), seen["dayHint"])
         self.assertIn("Do dne 9:00", seen["day"])
-        self.assertTrue(seen["dayTicked"][-1].startswith("Do dne"), seen["dayTicked"])
+        # (ticked, it stays in its place)
+        self.assertEqual([row.startswith("Do dne") for row in seen["dayTicked"]], [row.startswith("Do dne") for row in seen["day"]])
         self.assertEqual(seen["dayReopened"], seen["day"])
         self.assertTrue(seen["monthAfterEsc"])
+        self.assertEqual(seen["weeks"], {"opens": 0, "wheel": [3, True], "shown": 5, "sameHeight": True, "title": [0, True]})
+        self.assertEqual(seen["openDay"], {"other": True, "text": "Rozepsaný", "one": 1, "sameCloses": True, "comesUp": True, "pulled": True, "tab": 0})
+        # (the month of this week, by its Thursday)
         today = date.today()
+        today += timedelta(days=3 - today.weekday())
         self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
         # The background calendars: named from the file, first in the order by the keyboard and by the mouse
         self.assertEqual(seen["calendars"], ["Timetable"])

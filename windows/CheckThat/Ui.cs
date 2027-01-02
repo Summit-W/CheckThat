@@ -26,6 +26,11 @@ static class Ui
     public static Brush Divider => Brush("DividerStrokeColorDefaultBrush");
     public static Brush Transparent { get; } = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
+    /// <summary>How round things are, the same in every widget (look.js in Plasma): a bar and '+N' in the calendar, a day
+    /// under the mouse, the field that adds.</summary>
+    public const double BarCorner = 4;
+    public static readonly CornerRadius DayCorner = new(7), FieldCorner = new(9);
+
     public static TextBlock Text(string text, double size = 14, Brush? brush = null, FontWeight? weight = null) => new()
     {
         Text = text,

@@ -372,8 +372,6 @@ function cases() {
     for (const day of ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-30", "2026-12-01"])
         for (const lang of ["cs", "de"])
             add("dayRows", month, CALENDARS, EVENTS, day, NOW, lang);
-    for (const [year, m] of [[2026, 11], [2027, 1], [2027, 2], [2026, 12]])
-        add("monthWeeks", year, m);
     for (const today of ["2027-01-01", "2026-12-28", "2027-01-03"]) {
         for (const index of [0, 53, 54, 106])
             add("weekAt", today, index);
@@ -394,6 +392,12 @@ function cases() {
         add("weeksIn", width, height, 50, 18, 42, 39.6);
     for (const [top, index, room] of [[53, 53, 4], [53, 52, 4], [53, 56, 4], [53, 57, 4.9], [53, 55, 0.5]])
         add("weekInView", top, index, room);
+    for (const [at, speed, goal, dt] of [[53, 0, 54, 0.016], [53.4, 3.5, 54, 0.016], [0.2, -40, 0, 0.05], [106, 9, 106, 0.033]])
+        add("springStep", at, speed, goal, dt, 16);
+    for (const [at, speed] of [[53.4, 0], [53.4, 1], [53.5, 0], [53.2, -12], [0.3, -9], [105.8, 9]])
+        add("pushedTo", at, speed);
+    for (const [at, goal] of [[10, 53], [57, 53], [90, 53]])
+        add("glideFrom", at, goal);
     add("monthTitle", 2027, 1, "cs");
     for (const color of ["#2FA39A", "#8F889B", "#101014", "#FFFFFF", "#1E3A8A", "#C00000", "#767676", "#0000FF"])
         add("textOn", color);

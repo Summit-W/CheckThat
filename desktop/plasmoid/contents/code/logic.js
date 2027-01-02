@@ -9210,13 +9210,30 @@ function weekInView(top, index, room) {
     return index < top ? index : Math.max(top, index - Math.max(1, Math.floor(room)) + 1);
 }
 
-// The Mondays of the weeks of a month: ["2026-11-30", …]
-function monthWeeks(year, month) {
-    var weeks = [];
-    var last = new Date(year, month, 0);
-    for (var day = parseDay(monthDays(year, month)[0].day); day <= last; day = addDays(day, 7))
-        weeks.push(isoDay(day));
-    return weeks;
+// How the band moves: one spring without a swing for the notches, the glides and a push. {at, speed} after `dt` seconds
+// (at: in weeks of the band, speed: weeks per second, goal: the week it stops at, pull: SPRING where animations have
+// their usual length)
+var SPRING = 16;
+
+function inBand(at) {
+    return Math.max(0, Math.min(2 * WEEKS_AROUND, at));
+}
+
+function springStep(at, speed, goal, dt, pull) {
+    var away = at - goal, change = (speed + pull * away) * dt, left = Math.exp(-pull * dt);
+    return { at: inBand(goal + (away + change) * left), speed: (speed - pull * change) * left };
+}
+
+// The week a push of a touchpad or a finger runs out to
+function pushedTo(at, speed) {
+    return inBand(Math.round(at + speed * 0.22));
+}
+
+// Further away than WEEKS_GLIDED, most of the way is skipped: where the glide begins
+var WEEKS_GLIDED = 6;
+
+function glideFrom(at, goal) {
+    return Math.max(goal - WEEKS_GLIDED, Math.min(goal + WEEKS_GLIDED, at));
 }
 
 // The rows of an open day, by time, the ticked-off ones in their place as well: [{key, taskId, title, note, date, tone, stripe, done, dim, canTick}]

@@ -253,7 +253,27 @@ def main():
     ev("d.view.settings.set_string('view', 'calendar'); return true")
     time.sleep(0.8)
     shot("9-month")
-    click("d.view._month._cursorDay")
+    # The weeks: notches add up, the title goes back to today
+    TOP = "d.view._month.at - 53"
+    IN_VIEW = ("(d.view._month._rows.filter(row => row.actor.visible)"
+               ".sort((a, b) => a.actor.translation_y - b.actor.translation_y)[%d].cells[%d])")
+    RESTS = "!d.view._month.moving && Number.isInteger(d.view._month.at)"
+    height = ev("return d.view.actor.height")
+    weeks = {"opens": ev(f"return {TOP}")}
+    x, y, w, h = ev("const a = d.view._month.area; return [...a.get_transformed_position(), ...a.get_transformed_size()]")
+    xdotool("mousemove", "--sync", str(int(x + w / 2)), str(int(y + h / 4)))
+    time.sleep(0.6)
+    xdotool("click", "--repeat", "3", "--delay", "40", "5")
+    time.sleep(1.5)
+    weeks["wheel"] = ev(f"return [{TOP}, {RESTS}]")
+    weeks["shown"] = ev("return d.view._month._rows.filter(row => row.actor.visible).length")
+    weeks["sameHeight"] = ev("return d.view.actor.height") == height
+    shot("9-month-later")
+    click("d.view._month.title")
+    time.sleep(1.5)
+    weeks["title"] = ev(f"return [{TOP}, {RESTS}]")
+    seen["weeks"] = weeks
+    click("d.view._month.dayAt(d.view._month.cursor)")
     time.sleep(0.8)
     seen["dayHint"] = ev("return d.view.dayAdd.entry.hint_text")
     ev("d.view.dayAdd.entry.text = 'Do dne 9:00'; d.view.dayAdd.entry.clutter_text.emit('activate'); return true")
@@ -269,9 +289,40 @@ def main():
     seen["dayReopened"] = ev(f"return {DAY}")
     xdotool("key", "Escape")
     time.sleep(0.6)
-    seen["monthAfterEsc"] = ev("return !d.view._sub && d.view._month._cursorDay.has_key_focus()")
+    seen["monthAfterEsc"] = ev("return !d.view._sub && d.view._month.area.has_key_focus()")
+    # An open day leaves the weeks in reach: another day comes into the panel with what is typed, the same one closes it;
+    # one under the panel comes up, a pull at the heading closes it
+    click("d.view._month.dayAt(d.view._month.cursor)")
+    time.sleep(0.8)
+    ev("d.view.dayAdd.entry.text = 'Rozepsaný'; return true")
+    later = ev(f"return {IN_VIEW % (1, 2)}.day")
+    day = f"d.view._month.dayAt('{later}')"
+    click(day)
+    time.sleep(0.8)
+    open_day = ev(f"return {{other: d.view._day === '{later}', text: d.view.dayAdd.entry.get_text(), one: d.view._sheets._sheets.length}}")
+    shot("9-day-other")
+    click(day)
+    time.sleep(0.8)
+    open_day["sameCloses"] = ev("return !d.view._sub && d.view._day === '' && d.view._month.openDay === ''")
+    last = ev(f"return {IN_VIEW % (4, 0)}.day")
+    click(f"d.view._month.dayAt('{last}')")
+    time.sleep(1.5)
+    open_day["comesUp"] = ev(f"return {IN_VIEW % (0, 0)}.day") == last
+    x, y, w, h = ev("const a = d.view._sheets.top.shown.head; return [...a.get_transformed_position(), ...a.get_transformed_size()]")
+    xdotool("mousemove", "--sync", str(int(x + w / 3)), str(int(y + h / 2)))
+    xdotool("mousedown", "1")
+    for by in (30, 60, 100):
+        xdotool("mousemove", "--sync", str(int(x + w / 3)), str(int(y + h / 2 + by)))
+    xdotool("mouseup", "1")
+    time.sleep(0.8)
+    open_day["pulled"] = ev("return !d.view._sub && d.view._day === ''")
+    click("d.view._tabs.calendar")
+    time.sleep(1.5)
+    open_day["tab"] = ev(f"return {TOP}")
+    seen["openDay"] = open_day
+    ev("d.view._month.focus(); return true")
     xdotool("key", "Page_Down")
-    time.sleep(0.4)
+    time.sleep(1.5)
     seen["nextMonth"] = ev("return [d.view._month.year, d.view._month.month]")
     ev("d.store.deleteItem(Object.values(d.store.cache.items).find(i => i.title === 'Do dne').id); return true")
 

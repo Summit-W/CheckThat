@@ -7,7 +7,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
-import {MonthView} from './calendar.js';
+import {WeeksView} from './calendar.js';
 import {calendarPage, calendarsPage, pickCalendarFile} from './calendars.js';
 import * as Logic from './logic.js';
 import {LogoButton} from './logo.js';
@@ -52,7 +52,7 @@ export class View {
         this._countdowns = this._listPage(this._countdownAdd.box);
         this._list = this._tasks.list.actor;
         this._waits = new Waiting(this._tasks.list, () => Logic.listed(store.rows), keys => this._quietly(() => store.dropTicks(keys)));
-        this._month = new MonthView(monday => store.weekBars(monday), day => this._openDay(day),
+        this._month = new WeeksView(monday => store.weekBars(monday), day => this._openDay(day), () => this._toToday(),
             iconButton('', '', () => this._openCalendars(() => {
                 this.back();
                 this._month.focus();
@@ -104,6 +104,7 @@ export class View {
         if (last === name)
             return;
         this._shownPage = name;
+        this._closeDay();
         this._forgetTicks();
         if (!last) {
             this._pages[name].show();
@@ -112,6 +113,8 @@ export class View {
         const leave = page => {
             this._pages[page].hide();
             this._pages[page].translation_x = 0;
+            if (page === 'calendar')
+                this._month.stop();
             (page === 'tasks' ? this._tasks : page === 'countdowns' ? this._countdowns : null)?.list.clear();
         };
         for (const other of PAGES) {
@@ -131,7 +134,13 @@ export class View {
         this._tabs = {};
         for (const name of PAGES) {
             const tab = new St.Button({style_class: 'checkthat-tab', x_expand: true, can_focus: true, toggle_mode: false});
-            tab.connect('clicked', () => this.settings.set_string('view', name));
+            tab.connect('clicked', () => {
+                // (the calendar open already: back to today)
+                if (name === 'calendar' && this._shownPage === name)
+                    this._toToday();
+                else
+                    this.settings.set_string('view', name);
+            });
             pages.add_child(tab);
             this._tabs[name] = tab;
             tab.connect('notify::allocation', () => this._placePill());
@@ -670,6 +679,7 @@ export class View {
         this.summoned = false;
         this._sheets.clear();
         this._closeFull(false);
+        this._month.home();
     }
 
     _openTask(id) {
@@ -795,17 +805,40 @@ export class View {
         }, back), back);
     }
 
-    // A day of the calendar; what opens from it lies over it
+    // The calendar back to this week, without an open day
+    _toToday() {
+        this._closeDay();
+        this._month.home();
+    }
+
+    _closeDay() {
+        if (this._daySheet)
+            this._daySheet.back();
+    }
+
+    // A day of the calendar, in a panel under it; what opens from it lies over it. The calendar stays in reach: another
+    // day only changes what is in the panel (what is typed stays and goes with it), the same one again closes it
     _openDay(day) {
+        if (this._daySheet) {
+            if (day === this._day)
+                return this._closeDay();
+            this._day = day;
+            this._showDay(true);
+            this._daySheet.shown.focus.grab_key_focus();
+            return;
+        }
         this._dayText = '';
         this._day = day;
         const back = () => {
-            this._sheets.close(panel);
+            this._daySheet = null;
             this._day = '';
-            this._month.focus();
+            this._month.setOpen('');
+            this._sheets.close(panel);
+            if (this._shownPage === 'calendar')
+                this._month.focus();
             this._forgetTicks();
         };
-        const typed = () => Logic.newForm(this._dayText, day, new Date(), this.lang);
+        const typed = () => Logic.newForm(this._dayText, this._day, new Date(), this.lang);
         const add = this._addField('', () => {
             if (this._dayText.trim() === '')
                 return;
@@ -816,33 +849,55 @@ export class View {
             add.entry.text = '';
         }));
         add.calendar.accessible_name = Logic.t(this.lang, 'add_task');
-        add.entry.hint_text = Logic.addOnText(day, this.lang);
-        add.entry.text = this._dayText;
         add.entry.clutter_text.connect('text-changed', () => {
             this._dayText = add.entry.get_text();
-            this._recognize(add, day);
+            this._recognize(add, this._day);
         });
-        this._recognize(add, day);
         const undo = this._undoBar();
         const list = new RowList('checkthat-day-list', null);
-        const fill = () => {
-            const rows = this.store.dayRows(day);
+        const built = dayPage(this.lang, '', add, list, undo, back);
+        this._dayUndo = undo;
+        this.dayAdd = add;
+        this._showDay = other => {
+            built.name.text = Logic.dayTitle(this._day, new Date(), this.lang);
+            setHint(add.entry, Logic.addOnText(this._day, this.lang));
+            this._recognize(add, this._day);
+            fill(other);
+            if (other) {
+                (built.scroll.vadjustment ?? built.scroll.vscroll.adjustment).value = 0;
+                list.actor.opacity = 0;
+                ease(list.actor, {opacity: 255}, Motion.change);
+            }
+            this._month.setOpen(this._day, this._covered());
+        };
+        const fill = quiet => {
+            const rows = this.store.dayRows(this._day);
             list.fill(rows.length > 0 ? rows.map(row => this._taskItem(row)) : [{
                 key: 'empty', data: this.lang,
                 build: () => label(Logic.t(this.lang, 'nothing_planned'), {style_class: 'checkthat-empty checkthat-dim', x_align: Clutter.ActorAlign.CENTER}),
-            }]);
+            }], quiet);
         };
-        const built = dayPage(this.lang, Logic.dayTitle(day, new Date(), this.lang), add, list, undo, back);
-        fill();
-        this._dayUndo = undo;
-        this.dayAdd = add;
-        const panel = this._sheets.open({...built, body: list.actor, update: fill}, back, () => {
-            if (this._dayUndo === undo) {
+        fill(true);
+        const panel = this._sheets.open({...built, body: list.actor, update: () => this._day && fill(false)}, back, () => {
+            if (this._dayUndo === undo)
                 this._dayUndo = null;
+            // (also when everything was closed at once)
+            if (this._daySheet === panel) {
+                this._daySheet = null;
                 this._day = '';
+                this._month.setOpen('');
             }
         });
+        this._daySheet = panel;
+        this._showDay(false);
         this._showUndo();
+    }
+
+    // How much of the weeks the panel of the open day hides, px
+    _covered() {
+        const area = this._month.area, top = this.actor.get_transformed_position()[1];
+        const bottom = area.get_transformed_position()[1] - top + area.height;
+        return Math.max(0, this._daySheet.target - (this.actor.height - bottom));
     }
 
     _openCountdown(id, name) {

@@ -120,13 +120,20 @@
 .checkthat-cal-title { font-weight: bold; font-size: 1.1em; padding: 4px 8px; border-radius: 9px; color: inherit; }
 .checkthat-cal-title:hover, .checkthat-cal-title:focus { background-color: rgba(127, 127, 127, 0.16); }
 .checkthat-cal-name { font-size: 0.8em; font-weight: bold; padding: 2px 0; }
-.checkthat-cal-week { height: 84px; border-top: 1px solid rgba(127, 127, 127, 0.25); }
-.checkthat-cal-day { border-radius: 6px; padding: 2px 0 0; color: inherit; border: 2px solid transparent; }
-.checkthat-cal-day:hover { background-color: rgba(127, 127, 127, 0.12); }
-.checkthat-cal-day:focus { background-color: rgba(127, 127, 127, 0.12); border-color: rgba(127, 127, 127, 0.7); }
-.checkthat-cal-number { width: 22px; height: 20px; padding-top: 2px; border-radius: 11px; text-align: center; font-size: 0.9em; }
-.checkthat-cal-bars { padding-top: 29px; }
-.checkthat-cal-bar { height: 15px; font-size: 0.75em; padding: 0 3px; }
+/* (a week is 100 px with its line, as WEEK in calendar.js; how round things are is as in Plasma's look.js: a bar 4,
+   a day 7, the field that adds 9, today and the open day a circle) */
+.checkthat-cal-week { height: 99px; border-top: 1px solid rgba(127, 127, 127, 0.25); }
+.checkthat-cal-first { border-top-color: rgba(127, 127, 127, 0.85); }
+.checkthat-cal-day { border-radius: 7px; margin: 1px; padding: 0; color: inherit; }
+.checkthat-cal-day:hover, .checkthat-cal-day:selected { background-color: rgba(127, 127, 127, 0.12); }
+.checkthat-cal-month { height: 11px; font-size: 0.64em; font-weight: bold; }
+.checkthat-cal-number { width: 20px; height: 19px; padding-top: 1px; border-radius: 12px; border: 2px solid transparent; text-align: center; font-size: 0.9em; }
+.checkthat-cal-weeknumber { height: 11px; font-size: 0.64em; }
+.checkthat-cal-bars { padding-top: 48px; }
+.checkthat-cal-bar { height: 15px; font-size: 0.75em; padding: 0 3px; border-radius: 4px; margin: 0 1px; }
+.checkthat-cal-from { border-radius: 0 4px 4px 0; margin-left: 0; }
+.checkthat-cal-on { border-radius: 4px 0 0 4px; margin-right: 0; }
+.checkthat-cal-through { border-radius: 0; margin: 0; }
 .checkthat-cal-more { text-align: center; }
 .checkthat-dot { width: 10px; height: 10px; border-radius: 5px; }
 .checkthat-event-label { width: 96px; }

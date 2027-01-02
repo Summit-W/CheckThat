@@ -20,15 +20,20 @@ sealed class SheetContent : Grid
     /// <summary>Enter in a field of one line.</summary>
     public Action? Enter { get; init; }
     public Button Cross { get; }
+    /// <summary>What is above the panel stays in reach (an open day under the calendar): it isn't darker, the height is the
+    /// same whatever is in it, and pulled down by its heading it closes.</summary>
+    public bool Aside { get; init; }
+    internal Grid Head { get; }
 
     readonly TextBlock title;
+    readonly ScrollViewer scroll;
 
     public SheetContent(string lang, string name, UIElement body, UIElement? above, UIElement? over, params Button[] buttons)
     {
         RowSpacing = 10;
         foreach (var height in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
             RowDefinitions.Add(new RowDefinition { Height = height });
-        var head = new Grid { ColumnSpacing = 8 };
+        var head = Head = new Grid { ColumnSpacing = 8, Background = Ui.Transparent };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         title = Ui.Wrapped(name, 16);
@@ -53,7 +58,7 @@ sealed class SheetContent : Grid
             inside.SizeChanged += (_, _) => (Parent as Panel)?.InvalidateMeasure();
         }
         // (the bar of the scrolling stands beside what scrolls)
-        var scroll = new ScrollViewer
+        scroll = new ScrollViewer
         {
             Content = body,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -76,6 +81,13 @@ sealed class SheetContent : Grid
             SetRow(row, 3);
             Children.Add(row);
         }
+    }
+
+    /// <summary>Something else is in it: its name, from the top.</summary>
+    public void Rename(string name)
+    {
+        title.Text = name;
+        scroll.ChangeView(null, 0, null, disableAnimation: true);
     }
 }
 
@@ -224,6 +236,11 @@ sealed class Sheets : Grid
                 enter();
             }
         };
+        if (content.Aside)
+        {
+            smoke.Visibility = Visibility.Collapsed;
+            Pullable(sheet, content.Head);
+        }
         sheets.Add(sheet);
         // (out of sight until it is known how tall it is)
         if (!Motion.Still)
@@ -235,6 +252,44 @@ sealed class Sheets : Grid
         Show(sheet, content, back);
         return sheet;
     }
+
+    const double Pull = 64;
+
+    // Pulled down by its heading further than that it closes, else it goes back
+    void Pullable(Sheet sheet, Grid head)
+    {
+        double? from = null;
+        double pulled = 0;
+        head.PointerPressed += (_, e) =>
+        {
+            if (sheet.Closing || from != null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || !head.CapturePointer(e.Pointer))
+                return;
+            e.Handled = true;
+            (from, pulled) = (e.GetCurrentPoint(this).Position.Y, 0);
+        };
+        head.PointerMoved += (_, e) =>
+        {
+            if (from is not { } start || sheet.Closing)
+                return;
+            pulled = Math.Max(0, e.GetCurrentPoint(this).Position.Y - start);
+            Motion.Place(sheet.Panel, 0, pulled, 1);
+        };
+        head.PointerReleased += (_, e) => head.ReleasePointerCapture(e.Pointer);
+        head.PointerCaptureLost += (_, _) =>
+        {
+            from = null;
+            if (sheet.Closing || pulled == 0)
+                return;
+            if (pulled > Pull)
+                sheet.Back();
+            else
+                Motion.Move(sheet.Panel, 0, 0, 1, Motion.Change);
+            pulled = 0;
+        };
+    }
+
+    /// <summary>How tall an open day is.</summary>
+    public double DayHeight => Rules.DayHeight(ActualHeight, Line());
 
     /// <summary>Another content in the same panel, or one that was there before.</summary>
     public void Show(Sheet sheet, SheetContent content, Action back, Control? focus = null)
@@ -304,7 +359,8 @@ sealed class Sheets : Grid
         {
             if (sheet.Closing || sheet.Holder.Natural <= 0)
                 continue;
-            var goal = Rules.SheetHeight(sheet.Holder.Natural + Inside.Top + Inside.Bottom + 1, ActualHeight, Line());
+            var goal = sheet.Shown.Aside ? DayHeight
+                : Rules.SheetHeight(sheet.Holder.Natural + Inside.Top + Inside.Bottom + 1, ActualHeight, Line());
             if (!sheet.Open)
             {
                 sheet.Open = true;

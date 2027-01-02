@@ -34,12 +34,13 @@ function sheet(lang, title, onClose) {
     const p = page(lang, title, onClose);
     const head = p.actor.get_first_child();
     head.destroy_all_children();
-    head.add_child(para(title, {style_class: 'checkthat-page-title', x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
+    const name = para(title, {style_class: 'checkthat-page-title', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+    head.add_child(name);
     const cross = iconButton('window-close-symbolic', Logic.t(lang, 'close'), onClose);
     cross.set_y_align(Clutter.ActorAlign.START);
     head.add_child(cross);
     p.scroll.style_class = 'checkthat-sheet-scroll';
-    return p;
+    return {...p, head, name};
 }
 
 // Closes what is unfolded in the rows; true when something was
@@ -435,7 +436,7 @@ export function eventPage(lang, detail, onHide, onTask, onBack) {
 }
 
 // An open day of the calendar: its name, the field that adds to it, and what is on it
-// fill(list): puts the rows into the list; undo: the bar to take a change back
+// list: its rows; undo: the bar to take a change back. The calendar above stays in reach, so it has always the same height
 export function dayPage(lang, title, field, list, undo, onBack) {
     const p = sheet(lang, title, onBack);
     p.actor.insert_child_at_index(field.box, 1);
@@ -447,5 +448,5 @@ export function dayPage(lang, title, field, list, undo, onBack) {
     area.add_child(scroll);
     area.add_child(undo);
     p.actor.insert_child_at_index(area, 2);
-    return {...p, focus: field.entry};
+    return {...p, focus: field.entry, aside: true};
 }

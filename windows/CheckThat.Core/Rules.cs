@@ -1917,16 +1917,6 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     public static List<List<string>> WeekDots(List<WeekBar> bars) => Enumerable.Range(0, 7)
         .Select(day => bars.Where(b => b.From <= day && day <= b.To).Select(b => b.Stripe).Distinct().Take(3).ToList()).ToList();
 
-    /// <summary>The Mondays of the weeks of a month: "2026-11-30", …</summary>
-    public static List<string> MonthWeeks(int year, int month)
-    {
-        var first = new DateTime(year, month, 1);
-        var weeks = new List<string>();
-        for (var day = AddDays(first, -(((int)first.DayOfWeek + 6) % 7)); day < first.AddMonths(1); day = AddDays(day, 7))
-            weeks.Add(IsoDay(day));
-        return weeks;
-    }
-
     /// <summary>The calendar is one band of weeks, this many before the one with today and as many after it.</summary>
     public const int WeeksAround = 53;
 
@@ -1979,6 +1969,29 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     /// weeks are.</summary>
     public static int WeekInView(int top, int index, double room) =>
         index < top ? index : Math.Max(top, index - Math.Max(1, (int)Math.Floor(room)) + 1);
+
+    /// <summary>How fast the band of weeks goes where it is to stop.</summary>
+    public const double Spring = 16;
+
+    public static double InBand(double at) => Math.Clamp(at, 0, 2 * WeeksAround);
+
+    /// <summary>One spring without a swing for the notches, the glides and a push: where it is and how fast it goes (in
+    /// weeks) after <paramref name="dt"/> seconds.</summary>
+    public static (double At, double Speed) SpringStep(double at, double speed, double goal, double dt, double pull)
+    {
+        var away = at - goal;
+        var change = (speed + pull * away) * dt;
+        var left = Math.Exp(-pull * dt);
+        return (InBand(goal + (away + change) * left), (speed - pull * change) * left);
+    }
+
+    /// <summary>The week a push of a touchpad or a finger runs out to.</summary>
+    public static int PushedTo(double at, double speed) => (int)InBand(Math.Floor(at + speed * 0.22 + 0.5));
+
+    public const int WeeksGlided = 6;
+
+    /// <summary>From further away most of the way is skipped: where the glide begins.</summary>
+    public static double GlideFrom(double at, double goal) => Math.Clamp(at, goal - WeeksGlided, goal + WeeksGlided);
 
     public static string Capitalized(string text) => text == "" ? text : char.ToUpperInvariant(text[0]) + text[1..];
 

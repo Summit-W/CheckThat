@@ -36,7 +36,7 @@ ColumnLayout {
     property real at: Logic.WEEKS_AROUND
     property int goal: Logic.WEEKS_AROUND      // the week it stops at
     property real speed: 0                     // weeks per second
-    readonly property int topWeek: Math.max(0, Math.min(2 * Logic.WEEKS_AROUND, Math.round(at)))
+    readonly property int topWeek: Logic.inBand(Math.round(at))
     // (the month of the week at the top, once more than half of it is in view)
     readonly property var monthShown: band === "" ? { year: 2000, month: 1 } : Logic.weekMonth(Logic.weekAt(band, topWeek))
     readonly property int year: monthShown.year
@@ -67,13 +67,11 @@ ColumnLayout {
 
     FrameAnimation {
         id: motion
-        readonly property real pull: 16 * 200 / Math.max(1, Kirigami.Units.longDuration)
+        readonly property real pull: Logic.SPRING * 200 / Math.max(1, Kirigami.Units.longDuration)
         onTriggered: {
-            var dt = Math.min(0.05, frameTime)
-            var away = page.at - page.goal, change = (page.speed + pull * away) * dt, left = Math.exp(-pull * dt)
-            page.speed = (page.speed - pull * change) * left
-            var next = page.goal + (away + change) * left
-            page.at = Math.max(0, Math.min(2 * Logic.WEEKS_AROUND, next))
+            var next = Logic.springStep(page.at, page.speed, page.goal, Math.min(0.05, frameTime), pull)
+            page.speed = next.speed
+            page.at = next.at
             if (Math.abs(page.at - page.goal) * page.weekHeight < 0.3 && Math.abs(page.speed) * page.weekHeight < 10)
                 page.stop()
         }
@@ -85,12 +83,12 @@ ColumnLayout {
         at = goal
     }
 
-    // near: from further away most of the way is skipped
-    function glideTo(week, near) {
+    // skipping: from far away most of the way is skipped
+    function glideTo(week, skipping) {
         held = false
-        goal = Math.max(0, Math.min(2 * Logic.WEEKS_AROUND, week))
-        if (near && Math.abs(at - goal) > near)
-            at = goal + (at > goal ? near : -near)
+        goal = Logic.inBand(week)
+        if (skipping)
+            at = Logic.glideFrom(at, goal)
         if (Kirigami.Units.longDuration <= 1)
             stop()
         else if (at !== goal)
@@ -102,7 +100,7 @@ ColumnLayout {
     property real heldSince: 0
     function hold(to) {
         var now = Date.now(), passed = (now - heldSince) / 1000
-        to = Math.max(0, Math.min(2 * Logic.WEEKS_AROUND, to))
+        to = Logic.inBand(to)
         motion.stop()
         speed = !held || passed > 0.1 ? 0 : passed > 0 ? (speed + (to - at) / passed) / 2 : speed
         held = true
@@ -129,14 +127,14 @@ ColumnLayout {
             return
         if (Date.now() - heldSince > 100)
             speed = 0
-        glideTo(Math.round(at + speed * 0.22))
+        glideTo(Logic.pushedTo(at, speed))
     }
 
     // ── going somewhere ──────────────────────────────────────
 
     function home() {
         cursor = today
-        glideTo(Logic.WEEKS_AROUND, 6)
+        glideTo(Logic.WEEKS_AROUND, true)
     }
 
     // To the week the month before or after begins with
