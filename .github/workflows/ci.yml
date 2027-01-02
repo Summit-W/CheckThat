@@ -495,9 +495,12 @@ jobs:
           Start-Sleep 2
           $rehearsal = (Get-Content -Raw "$home_\data.json" | ConvertFrom-Json -AsHashtable).cache.items.Values | Where-Object title -eq 'Rehearsal'
           if ($rehearsal.rrule -ne 'FREQ=WEEKLY' -or -not $rehearsal.end) { throw "the new task: $($rehearsal | ConvertTo-Json)" }
-          Act 'tick|Mark as done: Weekend shopping' 'see|Undo'
-          Shot 'undo'
-          Act 'press|Undo' 'see|Mark as done: Weekend shopping'
+          Act 'tick|Mark as done: Weekend shopping' 'tick|Undo: Weekend shopping' 'see|Mark as done: Weekend shopping'
+          # Ticked, it waits and leaves
+          Act 'type|Add a task?|Ironing' 'press|Add a task' 'press|Save' 'tick|Mark as done: Ironing' 'see|Undo: Ironing'
+          Shot 'ticked'
+          Start-Sleep 7
+          Shot 'ticked-left'
           # The calendar: the month, a day with what is typed in it, a tick taken off, and a task from an event
           $culture = [Globalization.CultureInfo]::GetCultureInfo('en-GB')
           $open = "press|* $((Get-Date).ToString('d MMMM', $culture)) ? today"

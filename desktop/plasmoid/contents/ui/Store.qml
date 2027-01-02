@@ -41,7 +41,8 @@ Item {
     property string error: ""
     property string notice: ""
     property var lastSync: null     // a Date
-    property var undo: null         // {kind, before, after, text}: what the bar offers to take back
+    property var undo: null         // {kind, before, after, text}: the deletion the bar offers to take back
+    property var ticks: []          // what was ticked off and its row still shows it (Logic.tickOff)
     property var counts: ({ overdue: 0, today: 0, tomorrow: 0, week: 0, later: 0, nodate: 0 })
     property var collapsed: ({})    // group → true when folded away
     property int countdownsToday: 0
@@ -127,6 +128,8 @@ Item {
         refused = ""
         lastSync = null
         undo = null
+        ticks = []
+        tickDelay.stop()
         shownSignature = ""
         countdownSignature = ""
         rebuild()
@@ -146,7 +149,7 @@ Item {
             countdownSignature = countdownSig
             countdownsShown = Rows.fill(countdownRows, countdownsShown, countdownList, "countdownId")
         }
-        var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, taskRange, backgroundRange)
+        var list = Logic.listRows(cache.items, cache.calendars, events, now, lang, taskRange, backgroundRange, ticks)
         counts = Logic.groupCounts(list)
         var visible = Logic.visibleRows(list, collapsed)
         var signature = JSON.stringify(visible)
@@ -156,9 +159,9 @@ Item {
         shown = visible
         // (every row with all the roles: a ListModel takes them from the first one)
         rowsShown = Rows.fill(rows, rowsShown, Logic.listed(visible).map(function (entry) {
-            var row = entry.row || { taskId: "", title: "", date: "", tone: "", note: "", group: entry.heading, stripe: "" }
+            var row = entry.row || { taskId: "", title: "", date: "", tone: "", note: "", group: entry.heading, stripe: "", done: false }
             return { key: entry.key, kind: entry.row ? "task" : "heading", heading: entry.heading, taskId: row.taskId, title: row.title, date: row.date,
-                     tone: row.tone, note: row.note, group: row.group, stripe: row.stripe }
+                     tone: row.tone, note: row.note, group: row.group, stripe: row.stripe, done: row.done }
         }), "key")
     }
 
@@ -170,7 +173,7 @@ Item {
     }
 
     function dayRows(day, revision) {
-        return Logic.dayRows(cache.items, cache.calendars, events, day, new Date(), lang, calendarRange)
+        return Logic.dayRows(cache.items, cache.calendars, events, day, new Date(), lang, calendarRange, ticks)
     }
 
     function toggleGroup(group) {
@@ -209,14 +212,17 @@ Item {
     }
 
     function editItem(id, form) {
-        if (cache.items[id])
-            putItem(Logic.editedItem(cache.items[id], form, new Date()))
+        if (!cache.items[id])
+            return
+        forgetTicks(id)
+        putItem(Logic.editedItem(cache.items[id], form, new Date()))
     }
 
     function deleteItem(id) {
         var item = cache.items[id]
         if (!item)
             return
+        forgetTicks(id)
         putItem(Logic.deletedVersion(item, new Date()))
         offerUndo("items", item)
     }
@@ -256,30 +262,60 @@ Item {
         offerUndo("countdowns", cd)
     }
 
-    function complete(id) {
+    // Ticked off. The row stays, ticked, until dropTicks(). later: what is shown changes only once the
+    // tick is drawn (an open day puts it among the finished ones). False when there is nothing to tick
+    function complete(id, later) {
         var item = cache.items[id]
-        if (!item)
-            return
-        outbox = Logic.applyLocal(cache, outbox, Logic.doneVersion(item, new Date()))
+        if (!item || item.done_at)
+            return false
+        var done = Logic.doneVersion(item, new Date())
+        ticks = Logic.tickOff(ticks, item, done)
+        outbox = Logic.applyLocal(cache, outbox, done)
         save("cache", cache)
         save("outbox", outbox)
         notice = ""
-        offerUndo("items", item)
-        // The row goes a moment later, so the tick can be seen
-        tickDelay.restart()
+        if (later) {
+            tickDelay.restart()
+        } else {
+            rebuild()
+            refresh()
+        }
+        return true
     }
 
-    // The tick of a finished item taken off, in the calendar
-    function reopen(id) {
-        if (!cache.items[id])
+    // The tick of a row taken off: the item as it was before it, unless something else changed it since;
+    // one that is ticked off for longer (in the calendar) is open again. Gives the rows it was true for
+    function untick(key, id) {
+        var back = Logic.tickBack(ticks, key)
+        var current = cache.items[id]
+        tickDelay.stop()
+        ticks = back.ticks
+        if (back.before && Logic.canUndo(current, back.after))
+            putItem(Logic.undoneVersion(back.before, back.after, new Date()))
+        else if (current && current.done_at)
+            putItem(Logic.reopenedVersion(current, new Date()))
+        else {
+            rebuild()
+            refresh()
+        }
+        return back.keys
+    }
+
+    // The ticked rows with these keys have left, or all of them
+    function dropTicks(keys) {
+        if (ticks.length === 0)
             return
-        undo = null  // (it offered to take back the same tick)
-        putItem(Logic.reopenedVersion(cache.items[id], new Date()))
+        ticks = keys ? ticks.filter(tick => keys.indexOf(tick.key) < 0) : []
+        rebuild()
+    }
+
+    function forgetTicks(id) {
+        ticks = ticks.filter(tick => tick.before.id !== id)
     }
 
     Timer {
         id: tickDelay
-        interval: 400
+        interval: Logic.TICK_LENGTH
         onTriggered: {
             store.rebuild()
             store.refresh()
@@ -288,10 +324,10 @@ Item {
 
     // ── taking a change back ─────────────────────────────────
 
-    // For six seconds, or until the next change that can be taken back
+    // A deletion, for six seconds or until the next one
     function offerUndo(kind, before) {
         var after = cache[kind][before.id]
-        undo = { kind: kind, before: before, after: after, text: Logic.undoLabel(before, after, new Date(), lang) }
+        undo = { kind: kind, before: before, after: after, text: Logic.undoLabel(before, lang) }
         undoTimer.restart()
     }
 

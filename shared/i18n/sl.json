@@ -49,7 +49,6 @@
     "not_configured_help": "V nastavitvah gradnika vnesite naslov strežnika in žeton za dostop.",
     "configure": "Nastavi…",
     "mark_done": "Označi kot opravljeno",
-    "undo_done": "Dokončano: {title}",
     "undo_deleted": "Izbrisano: {title}",
     "undo_next": "Naslednji datum: {when}",
     "until": "do {when}",

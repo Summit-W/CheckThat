@@ -33,6 +33,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import kotlin.math.floor
 
 /**
  * shared/logic-cases.json holds the answers logic.js (Plasma, GNOME, Cinnamon) gives; Windows checks
@@ -191,8 +192,40 @@ class SharedCasesTest {
                 }))
             }
         },
+        // The motion of ticking off, and the time a ticked row waits (the desktop rounds it)
+        "tickFrame" to { a -> frame(tickFrame(num(a[0]))) },
+        "untickFrame" to { a -> frame(untickFrame(num(a[0]), num(a[1]))) },
+        "quietTickFrame" to { a -> frame(quietTickFrame(num(a[0]))) },
+        "waitTicked" to { a -> waiting(waitingOf(a[0]).ticked(a[1].strOrNull()!!, num(a[2]).toLong(), still = a[3].jsonPrimitive.content == "true")) },
+        "waitBack" to { a -> waiting(waitingOf(a[0]).back(a[1].jsonArray.map { it.strOrNull()!! })) },
+        "waitLeft" to { a -> thousandths(waitingOf(a[0]).left(a[1].strOrNull()!!, num(a[2]).toLong())) },
+        "waitLeftBySeconds" to { a -> thousandths(waitingOf(a[0]).leftBySeconds(a[1].strOrNull()!!, num(a[2]).toLong())) },
+        "waitBeat" to { a -> thousandths(waitingOf(a[0]).beat(num(a[1]).toLong())) },
+        "rowAway" to { a -> thousandths(rowAway(num(a[0]), num(a[1]).toInt())) },
+        "gapShut" to { a -> thousandths(gapShut(num(a[0]), num(a[1]).toInt())) },
+        "leavingLength" to { a -> thousandths(leavingLength(num(a[0]).toInt())) },
         "daysWord" to { a -> lang(a[1]); str(T.daysWord(a[0].jsonPrimitive.long())) },
     )
+
+    private fun num(a: JsonElement) = a.jsonPrimitive.content.toDouble()
+    private fun thousandths(x: Double) = JsonPrimitive(floor(x * 1000 + 0.5) / 1000)
+
+    private fun frame(f: TickFrame) = buildJsonObject {
+        put("pen", JsonArray(f.pen.map(::thousandths)))
+        for ((name, value) in listOf("scale" to f.scale, "edge" to f.edge, "fill" to f.fill, "size" to f.size, "ink" to f.ink, "ring" to f.ring,
+            "ringRadius" to f.ringRadius, "ringWidth" to f.ringWidth, "rays" to f.rays, "rayFrom" to f.rayFrom, "rayLength" to f.rayLength,
+            "strike" to f.strike, "grey" to f.grey)) put(name, thousandths(value))
+    }
+
+    private fun waitingOf(a: JsonElement) = Waiting(
+        a.jsonObject["rows"]!!.jsonObject.mapValues { (_, row) -> Waiting.Row(num(row.jsonObject["was"]!!), num(row.jsonObject["reset"]!!).toLong()) },
+        num(a.jsonObject["due"]!!).toLong(),
+    )
+
+    private fun waiting(w: Waiting) = buildJsonObject {
+        put("rows", JsonObject(w.rows.mapValues { (_, row) -> buildJsonObject { put("was", thousandths(row.was)); put("reset", JsonPrimitive(row.reset)) } }))
+        put("due", JsonPrimitive(w.due))
+    }
 
     /** 'none', 'short'…; nothing given: all */
     private fun range(name: JsonElement?) = name?.strOrNull().let { given -> if (given == "none") null else ShowRange.entries.firstOrNull { it.name.lowercase() == given } ?: ShowRange.All }
@@ -212,6 +245,7 @@ class SharedCasesTest {
         "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows", "weekDots",
         "calendarChanges", "calendarColors", "calendarForm", "calendarFormReady", "calendarProblem", "calendarRows", "calendarsShown", "freeColor",
         "movedCalendar", "newCalendarFields", "problemCode", "fitTabs", "logoTap", "logoNext", "logoWake", "logoTells", "listChanges",
+        "nextText", "rowKey", "tickOff", "tickBack", "boxTap", "boxFollow", "boxFrame", "boxMoves", "waitNextSecond", "leavingPlaces",
     )
 
     @Test fun sameAnswersAsLogicJs() {

@@ -10,14 +10,11 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Logic from './logic.js';
-import {Look} from './parts.js';
+import {Look, frames, now, overPicture, rgbOf} from './parts.js';
 
 const SIDE = 20;         // px of the logo's 24 units
 const FIELD = 46;        // the units around it, with room for the ring and the rays
 const TIP_DELAY = 500;   // ms before the pointer shows the name
-
-const now = () => GLib.get_monotonic_time() / 1000;
-const rgbOf = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255);
 
 export class LogoButton {
     // onTold(): what is wrong may be told now, or no longer (see tells)
@@ -27,30 +24,15 @@ export class LogoButton {
         this._logo = Logic.logoAt(store.problem);
         this._told = true;
         const room = Math.ceil(SIDE * FIELD / 24);
-        // (a fixed layout lets the picture reach over the edges)
-        const place = new St.Widget({layout_manager: new Clutter.FixedLayout(), style: `width: ${SIDE}px; height: ${SIDE}px;`});
-        place.set_x_align(Clutter.ActorAlign.CENTER);
-        place.set_y_align(Clutter.ActorAlign.CENTER);
-        this._picture = new St.DrawingArea({style: `width: ${room}px; height: ${room}px;`, reactive: false});
-        const centre = () => {
-            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-            this._picture.set_position((SIDE - room) / 2 * scale, (SIDE - room) / 2 * scale);
-        };
-        centre();
-        place.connect('style-changed', centre);  // (also when the scale of the display changes)
-        this._picture.connect('repaint', area => this._paint(area));
-        place.add_child(this._picture);
+        const {place, area} = overPicture(SIDE, room, (cr, px) => this._paint(cr, px * room / FIELD));
+        this._picture = area;
         this.actor = new St.Button({style_class: 'checkthat-icon-button', can_focus: true, track_hover: true, child: place});
         this.actor.set_y_align(Clutter.ActorAlign.CENTER);
         this.actor.connect('clicked', () => this._tap());
         this.actor.connect('notify::hover', () => this._hover());
         this.actor.connect('notify::mapped', () => this._hover());
         this.actor.connect('destroy', () => this._destroy());
-        const timeline = {duration: 1000, repeat_count: -1};
-        if (Clutter.Timeline.find_property?.('actor'))   // (Cinnamon's older Clutter has one clock for all)
-            timeline.actor = this.actor;
-        this._frames = new Clutter.Timeline(timeline);
-        this._frames.connect('new-frame', () => this.step());
+        this._frames = frames(this.actor, () => this.step());
         this.step();
     }
 
@@ -153,15 +135,12 @@ export class LogoButton {
         this._tip = null;
     }
 
-    _paint(area) {
-        const cr = area.get_context();
-        const [width, height] = area.get_surface_size();
+    _paint(cr, unit) {
         const frame = Logic.logoFrame(Logic.logoRun(this._logo), now() - this._logo.at);
         const accent = rgbOf(Look.accent);
         const tones = {color: accent, disc: Logic.logoColor(accent, frame), cut: [0, 0, 0]};
         this._paintedIn = Look.accent;
-        cr.translate(width / 2, height / 2);
-        cr.scale(width / FIELD, width / FIELD);
+        cr.scale(unit, unit);
         cr.translate(-12, -12);
         cr.setLineCap(Cairo.LineCap.ROUND);
         for (const shape of frame.shapes) {
@@ -183,7 +162,6 @@ export class LogoButton {
                 cr.stroke();
             }
         }
-        cr.$dispose();
     }
 
     _destroy() {

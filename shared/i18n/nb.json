@@ -49,7 +49,6 @@
     "not_configured_help": "Angi serveradressen og tilgangstokenet i innstillingene for modulen.",
     "configure": "Still inn…",
     "mark_done": "Merk som fullført",
-    "undo_done": "Fullført: {title}",
     "undo_deleted": "Slettet: {title}",
     "undo_next": "Neste dato: {when}",
     "until": "til {when}",

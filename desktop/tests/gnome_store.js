@@ -11,10 +11,6 @@ const [folder, scenario] = ARGV;
 const loop = new GLib.MainLoop(null, false);
 let store, Logic;
 const idle = () => new Promise(resolve => store.whenIdle(resolve));
-const pause = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
-    resolve();
-    return GLib.SOURCE_REMOVE;
-}));
 
 function report(extra = {}) {
     print(JSON.stringify(Object.assign({
@@ -40,7 +36,7 @@ async function run() {
         store.addCountdown({name: 'Babička', day: '1950-03-05', birthday: true, yearKnown: true, reminders: true});
         if (there)
             store.complete(there.id);
-        await pause(500);
+        store.dropTicks();
         await idle();
         report({changes, ticked: there ? there.id : null});
     } else if (scenario === 'edit') {
@@ -79,16 +75,23 @@ async function run() {
         const [ticked, deleted] = [find('Na serveru'), find('Druhá')];
         const texts = [];
         store.onUndo = () => texts.push(store.undo?.text ?? '');
+        const rows = () => store.rows.map(r => `${r.title} ${r.done}`).sort();
         store.complete(ticked.id);
-        await pause(500);
         await idle();
-        store.takeBack();
+        const waiting = rows();
+        store.untick(ticked.id, ticked.id);
         await idle();
+        const back = rows();
         store.deleteItem(deleted.id);
         await idle();
         store.takeBack();
         await idle();
-        report({texts, sync: store.syncText});
+        store.complete(deleted.id);
+        store.dropTicks();
+        const left = store.rows.map(r => r.title);
+        store.untick(deleted.id, deleted.id);
+        await idle();
+        report({texts, ticked: waiting, back, left, sync: store.syncText});
     } else if (scenario === 'offline') {
         store.add(Logic.buildFields('Bez spojení', '', -1, 'none', 'Europe/Prague'));
         await idle();

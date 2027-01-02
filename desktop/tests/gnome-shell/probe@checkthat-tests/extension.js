@@ -67,6 +67,21 @@ async function click(actor) {
     await wait(100);
 }
 
+// The mouse off the list, so that the ticked rows may leave
+async function away() {
+    Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE)
+        .notify_absolute_motion(GLib.get_monotonic_time(), 5, global.stage.height - 5);
+    await wait(100);
+}
+
+// Until it is true, at most `ms`; how long it took
+async function until(ms, done) {
+    const start = GLib.get_monotonic_time() / 1000;
+    while (!done() && GLib.get_monotonic_time() / 1000 - start < ms)
+        await wait(50);
+    return GLib.get_monotonic_time() / 1000 - start;
+}
+
 // Pressed in the middle of an actor, moved down by dy in small steps, let go
 async function drag(actor, dy) {
     const [x, y] = actor.get_transformed_position();
@@ -127,8 +142,14 @@ async function run() {
     await click(check);
     seen.pageAfterTick = !!view._sub;
     await wait(1500);
-    seen.afterTick = titles(indicator);
+    seen.whileWaiting = titles(indicator);
     seen.badgeAfterTick = indicator._count.visible ? indicator._count.text : '';
+    await shot('2-waiting', indicator);
+    await wait(5000);
+    seen.underTheMouse = titles(indicator).includes(seen.ticked);
+    await away();
+    await until(3000, () => !titles(indicator).includes(seen.ticked));
+    seen.afterTick = titles(indicator);
 
     // A click on a row opens it for editing
     const row = view._list.get_children().find(c => c.has_style_class_name('checkthat-row'));
@@ -140,9 +161,9 @@ async function run() {
 
     indicator._settings.set_string('language', 'cs');
     await wait(400);
-    // A tick taken back
+    // A delete taken back
     const present = indicator.store.rows.find(r => r.title === 'Buy a present');
-    indicator.store.complete(present.taskId);
+    indicator.store.deleteItem(present.taskId);
     await wait(1000);
     seen.undone = indicator.store.undo?.text ?? '';
     await shot('2-undo', indicator);
@@ -428,12 +449,12 @@ async function motion(view, store) {
         view._submitTask();
     };
     const id = title => store.rows.find(r => r.title === title)?.taskId;
-    const row = title => view._tasks.list.rows.find(r => r.checkthatKey === id(title));
+    const row = title => view._tasks.list.rows.find(r => r.checkthatKey === store.rows.find(one => one.title === title)?.key);
     const moving = actor => Math.round(actor.height) < Math.round(actor.get_first_child().get_preferred_height(-1)[1]);
     const settled = () => {
         const children = view._list.get_children();
         return children.length === view._tasks.list.rows.length && children.every(c => c.opacity === 255 && !moving(c)) &&
-            store.rows.filter(r => !r.placeholder).every(r => children.some(c => c.checkthatKey === r.taskId));
+            store.rows.filter(r => !r.placeholder).every(r => children.some(c => c.checkthatKey === r.key));
     };
     const seen = {};
     // The Shell itself inhibits animations where nothing accelerates the drawing, as in CI
@@ -454,7 +475,9 @@ async function motion(view, store) {
     store.deleteItem(id('M2'));
     await wait(60);
     store.takeBack();
-    for (const title of ['M1', 'M3']) {
+    // Ticked, and one of them taken back by its box
+    await away();
+    for (const title of ['M1', 'M3', 'M2', 'M2']) {
         row(title).checkthatTick.emit('clicked', 1);
         await wait(40);
     }
@@ -462,6 +485,15 @@ async function motion(view, store) {
     store.refresh();
     await wait(1800);
     seen.settled = settled();
+    seen.waiting = store.rows.filter(r => r.done).map(r => r.title);
+    const box = row('M1').checkthatBox;
+    seen.ring = box._waits.left(box.key);
+    await until(8000, () => row('M1').translation_x > 1);  // (not its very first frame)
+    seen.leaving = row('M1').translation_x > 0 && row('M1').opacity < 255;
+    await until(3000, () => !id('M1') && !id('M3'));
+    await wait(100);
+    seen.settledAfter = settled();
+    seen.rests = !view._waits._frames.is_playing() && view._waits._timer === 0;
     seen.left = ['M1', 'M2', 'M3', 'M4'].filter(id);
 
     for (const page of ['calendar', 'countdowns', 'tasks', 'calendar', 'tasks']) {

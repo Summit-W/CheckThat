@@ -49,7 +49,6 @@
     "not_configured_help": "Zadejte adresu serveru a přístupový token v nastavení widgetu.",
     "configure": "Nastavit…",
     "mark_done": "Označit jako hotové",
-    "undo_done": "Dokončeno: {title}",
     "undo_deleted": "Smazáno: {title}",
     "undo_next": "Další termín: {when}",
     "until": "do {when}",

@@ -11,6 +11,15 @@ ListView {
 
     property bool settled: false
 
+    // Takes rows out that can't be seen any more: nothing moves for that
+    property bool quiet: false
+    function quietly(change) {
+        quiet = true
+        change()
+        forceLayout()
+        quiet = false
+    }
+
     clip: true
     reuseItems: false
     boundsBehavior: Flickable.StopAtBounds
@@ -73,7 +82,7 @@ ListView {
     }
 
     add: settled ? arriving : null
-    remove: settled ? leaving : null
+    remove: settled && !quiet ? leaving : null
     move: settled ? moving : null
-    displaced: settled ? moving : null
+    displaced: settled && !quiet ? moving : null
 }

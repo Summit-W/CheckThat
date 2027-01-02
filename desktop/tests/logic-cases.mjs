@@ -154,10 +154,10 @@ function cases() {
     }
     add("groupCounts", [{ group: "today", stripe: "" }, { group: "today", stripe: "#fff" }, { group: "overdue", stripe: "" }, { group: "nodate" }]);
     add("visibleRows", [
-        { taskId: "a", title: "A", date: "1", tone: "overdue", note: "", group: "overdue", order: 1, stripe: "" },
-        { taskId: "b", title: "B", date: "2", tone: "today", note: "n", group: "today", order: 2, stripe: "" },
-        { taskId: "c", title: "C", date: "3", tone: "today", note: "", group: "today", order: 3, stripe: "#2FA39A" },
-        { taskId: "d", title: "D", date: "4", tone: "", note: "", group: "later", order: 4 }
+        { key: "a", taskId: "a", title: "A", date: "1", tone: "overdue", note: "", group: "overdue", order: 1, stripe: "" },
+        { key: "b", taskId: "b", title: "B", date: "2", tone: "today", note: "n", group: "today", order: 2, stripe: "" },
+        { key: "c", taskId: "c", title: "C", date: "3", tone: "today", note: "", group: "today", order: 3, stripe: "#2FA39A" },
+        { key: "d", taskId: "d", title: "D", date: "4", tone: "", note: "", group: "later", order: 4 }
     ], { today: true, later: false });
 
     for (const text of ["14", "14:30", "1430", "9.05", "9,05", "9 05", "24", "12:60", "abc", " 7 ", "123", "07:5"])
@@ -332,11 +332,12 @@ function cases() {
 
     // Taking a change back
     for (const lang of ["cs", "en"]) {
-        add("undoLabel", ITEMS.b, { ...ITEMS.b, done_at: "2026-11-24T11:00:00Z" }, NOW, lang);
-        add("undoLabel", ITEMS.b, { ...ITEMS.b, deleted_at: "2026-11-24T11:00:00Z" }, NOW, lang);
-        add("undoLabel", repeating[0], { ...repeating[0], start: "2026-11-30T08:00:00+01:00" }, NOW, lang);
-        add("undoLabel", { ...ITEMS.a, title: "" }, { ...ITEMS.a, start: "2026-12-23" }, NOW, lang);
-        add("undoLabel", COUNTDOWNS.c1 || Object.values(COUNTDOWNS)[0], { deleted_at: "2026-11-24T11:00:00Z" }, NOW, lang);
+        add("undoLabel", ITEMS.b, lang);
+        add("undoLabel", { ...ITEMS.a, title: "" }, lang);
+        add("undoLabel", COUNTDOWNS.c1 || Object.values(COUNTDOWNS)[0], lang);
+        add("nextText", { ...ITEMS.b, done_at: "2026-11-24T11:00:00Z" }, NOW, lang);
+        add("nextText", { ...repeating[0], start: "2026-11-30T08:00:00+01:00" }, NOW, lang);
+        add("nextText", { ...ITEMS.a, start: "2026-12-23" }, NOW, lang);
         const state = { configured: true, busy: false, offline: false, error: "", waiting: 0, lastSync: D("2026-11-24T09:05:00+01:00") };
         for (const extra of [{}, { configured: false }, { busy: true }, { offline: true }, { offline: true, waiting: 2 }, { error: "Chyba serveru: 500" },
             { lastSync: null }, { lastSync: D("2026-11-21T18:30:00+01:00") }])
@@ -521,6 +522,73 @@ function cases() {
     for (const width of [400, 270, 262, 200, 100, 0])
         add("fitTabs", width, 240, 18, 8, 20, 14);
     add("fitTabs", 100, 0, 18, 8, 20, 14);
+
+    // Ticked off and not gone yet: the row stays where it was, the next occurrence beside it
+    const daily = item("r", "Cvičení", "2026-11-24T18:00:00+01:00", { rrule: "FREQ=DAILY", notes: "doma" });
+    const moved = { ...daily, start: "2026-11-25T18:00:00+01:00", updated_at: "2026-11-24T11:00:00Z" };
+    const doneB = { ...ITEMS.b, done_at: "2026-11-24T11:00:00Z", updated_at: "2026-11-24T11:00:00Z" };
+    const ticks = [{ key: "b", before: ITEMS.b, after: doneB }, { key: "r@2026-11-24", before: daily, after: moved }];
+    const again = [...ticks, { key: "r@2026-11-25", before: moved, after: { ...moved, start: "2026-11-26T18:00:00+01:00" } }];
+    const tickedItems = { ...ITEMS, b: doneB, r: moved };
+    for (const lang of ["cs", "en"]) {
+        add("listRows", tickedItems, CALENDARS, EVENTS, NOW, lang, "all", "week", ticks);
+        add("listRows", { ...ITEMS, r: daily }, CALENDARS, EVENTS, NOW, lang, "short", "none", ticks);
+        add("dayRows", tickedItems, CALENDARS, EVENTS, "2026-11-24", NOW, lang, "all", ticks);
+        add("dayRows", { ...ITEMS, r: daily }, CALENDARS, EVENTS, "2026-11-24", NOW, lang, "none", ticks);
+    }
+    add("groupCounts", [{ group: "today", stripe: "", done: true }, { group: "today", stripe: "", done: false }]);
+    for (const [one, day] of [[ITEMS.b], [daily], [daily, "2026-11-27"], [{ ...daily, start: null }]])
+        add("rowKey", one, ...(day ? [day] : []));
+    add("tickOff", ticks.slice(0, 1), daily, moved);
+    for (const key of ["b", "r@2026-11-24", "r@2026-11-25", "x"])
+        add("tickBack", again, key);
+
+    // The motion of ticking off: the picture, one box, the waiting and the leaving
+    for (const t of [0, 30, 60, 110, 165, 200, 290, 329, 330, 331, 340, 370, 400, 450, 510, 550, 650, 790, 800, 5000])
+        add("tickFrame", t);
+    for (const [t, from] of [[0, 800], [50, 800], [100, 800], [199, 800], [200, 800], [0, 150], [100, 150], [60, 330], [60, 400]])
+        add("untickFrame", t, from);
+    for (const k of [0, 0.2, 0.5, 1])
+        add("quietTickFrame", k);
+    const box = (done, kind = "", at = 0, from = 0) => ({ done, kind, at, from });
+    for (const still of [false, true]) {
+        for (const [one, now] of [[box(false), 1000], [box(true), 1000], [box(true, "tick", 900), 1000], [box(true, "tick", 100), 5000], [box(false, "untick", 950, 800), 1000]])
+            add("boxTap", one, now, still);
+        add("boxFollow", box(true, "tick", 900), true, 1000, still);
+        add("boxFollow", box(true, "tick", 900), false, 1000, still);
+    }
+    for (const [one, now] of [[box(false), 50], [box(true), 50], [box(true, "tick", 100), 440], [box(true, "tick", 100), 900], [box(false, "untick", 100, 800), 150],
+                              [box(false, "untick", 100, 800), 300], [box(true, "quiet", 100), 190], [box(false, "quiet", 100), 160], [box(false, "quiet", 100), 290]]) {
+        add("boxFrame", one, now);
+        add("boxMoves", one, now);
+    }
+    const empty = { rows: {}, due: 0 };
+    const waits = { rows: { a: { was: 1, reset: 1000 }, b: { was: 0.4, reset: 3000 } }, due: 8330 };
+    for (const still of [false, true]) {
+        add("waitTicked", empty, "a", 1000, still);
+        add("waitTicked", waits, "c", 4000, still);
+        add("waitTicked", waits, "a", 3100, still);
+    }
+    add("waitBack", waits, ["a"]);
+    add("waitBack", waits, ["a", "b"]);
+    for (const now of [3000, 3050, 3460, 4330, 4331, 4400, 6000, 7329, 7330, 8329, 8330, 9000]) {
+        add("waitLeft", waits, "b", now);
+        add("waitLeftBySeconds", waits, "b", now);
+        add("waitNextSecond", waits, now);
+        add("waitBeat", waits, now);
+    }
+    add("waitLeft", waits, "x", 3000);
+    add("waitBeat", empty, 0);
+    const line = (key) => key.startsWith("group:") ? { key, heading: key.slice(6), row: null } : { key, heading: "", row: {} };
+    const grouped = ["group:overdue", "a", "b", "group:today", "c", "d", "group:week", "group:later", "e"].map(line);
+    for (const keys of [[], ["b"], ["a", "b"], ["a", "c", "d", "e"], ["x"], ["e"]])
+        add("leavingPlaces", grouped, keys);
+    for (const [t, i] of [[0, 0], [130, 0], [130, 2], [260, 0], [300, 1], [500, 1]]) {
+        add("rowAway", t, i);
+        add("gapShut", t, i);
+    }
+    for (const rows of [0, 1, 4])
+        add("leavingLength", rows);
 
     // The logo as the sync button: its picture through every kind of run, and the button itself
     const logoRun = (kind, answer = -1, problem = false, was = false) => ({ kind, was, answer, problem });

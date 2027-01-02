@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import Qt.labs.qmlmodels
@@ -59,6 +60,22 @@ Item {
         openDay = ""
         summoned = true
         taskAdd.textField.forceActiveFocus()
+    }
+
+    // The ticked rows wait only while they are seen: then, and when a day of the calendar closes, they go
+    readonly property bool listSeen: page === "tasks" && !settingsShown && !calendarsShown && Window.visibility !== Window.Hidden
+    onListSeenChanged: forgetTicks()
+    onOpenDayChanged: forgetTicks()
+    function forgetTicks() {
+        waitingRows.clear()
+        store.dropTicks()
+    }
+
+    Waiting {
+        id: waitingRows
+        rows: view.store.rowsShown
+        scrolling: list.moving
+        onGone: keys => list.quietly(() => view.store.dropTicks(keys))
     }
 
     function showPage(name) {
@@ -354,6 +371,8 @@ Item {
                                         width: list.width
                                         lang: view.lang
                                         counts: view.store.counts
+                                        away: waitingRows.away("group:" + heading)
+                                        shut: waitingRows.shut("group:" + heading)
                                         collapsed: view.store.collapsed
                                         onActiveFocusChanged: {
                                             if (activeFocus)
@@ -372,7 +391,14 @@ Item {
                                                 list.positionViewAtIndex(index, ListView.Contain)
                                         }
                                         lang: view.lang
-                                        onCompleteRequested: id => view.store.complete(id)
+                                        waits: waitingRows
+                                        onTicked: {
+                                            if (view.store.complete(taskId))
+                                                waitingRows.ticked(key)
+                                            else
+                                                follow()  // (there was nothing to tick any more)
+                                        }
+                                        onUnticked: waitingRows.back(view.store.untick(key, taskId))
                                         onOpenRequested: id => view.openTask(id)
                                         onEventRequested: key => view.openEvent(key)
                                     }

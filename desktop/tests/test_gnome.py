@@ -57,7 +57,7 @@ class Package(unittest.TestCase):
         self.assertEqual(metadata["uuid"], "checkthat@summit-w")
         self.assertEqual(metadata["version-name"], "9.9.9")
         self.assertIn("46", metadata["shell-version"])
-        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "logic.js",
+        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "ticks.js", "logic.js",
                      "stylesheet.css", "schemas/org.gnome.shell.extensions.checkthat.gschema.xml"):
             self.assertTrue((self.ext / name).is_file(), name)
         self.assertIn("export {", (self.ext / "logic.js").read_text())
@@ -185,8 +185,12 @@ class StoreAgainstServer(WithServer, unittest.TestCase):
         self.put(id="22222222-2222-4222-8222-222222222222", title="Na serveru", start=None)
         self.put(id="22222222-2222-4222-8222-222222222223", title="Druhá", start=None)
         shown = self.run_store("undo")
-        self.assertEqual([t for t in shown["texts"] if t], ["Dokončeno: Na serveru", "Smazáno: Druhá"])
+        self.assertEqual([t for t in shown["texts"] if t], ["Smazáno: Druhá"])
         self.assertEqual(shown["texts"][-1], "")
+        # Ticked, it stays until it leaves or is taken back
+        self.assertEqual(shown["ticked"], ["Druhá false", "Na serveru true"])
+        self.assertEqual(shown["back"], ["Druhá false", "Na serveru false"])
+        self.assertEqual(shown["left"], ["Na serveru"])
         self.assertTrue(shown["sync"].startswith("Synchronizováno "), shown["sync"])
         items, _ = self.server_items()
         self.assertIsNone(items["Na serveru"]["done_at"])
@@ -291,12 +295,14 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertIn("From GNOME Shell", seen["afterAdd"])
         self.assertEqual(seen["outboxAfterAdd"], 0)
         self.assertEqual(seen["ticked"], "Return the library books")
+        self.assertIn("Return the library books", seen["whileWaiting"])
+        self.assertTrue(seen["underTheMouse"])
         self.assertNotIn("Return the library books", seen["afterTick"])
         self.assertEqual(seen["badgeAfterTick"], "1")
         self.assertFalse(seen["pageAfterTick"])
         self.assertTrue(seen["rowOpens"])
         self.assertTrue(seen["escBack"])
-        self.assertTrue(seen["undone"].startswith("Dokončeno: "), seen["undone"])
+        self.assertTrue(seen["undone"].startswith("Smazáno: "), seen["undone"])
         self.assertIn("Buy a present", seen["afterUndo"])
         self.assertEqual(seen["recognized"], "Zítra 18:00")
         self.assertTrue(seen["endBeforeStart"])
@@ -340,7 +346,10 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(seen["escToCalendars"], 2)
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
-        self.assertEqual(seen["motion"], {"middle": True, "settled": True, "left": ["M2", "M4"], "pill": True, "pages": ["tasks 0"], "afterPages": True,
+        ring = seen["motion"].pop("ring")
+        self.assertTrue(0 < ring < 1, ring)
+        self.assertEqual(seen["motion"], {"waiting": ["M1", "M3"], "leaving": True, "settledAfter": True, "rests": True,
+                                          "middle": True, "settled": True, "left": ["M2", "M4"], "pill": True, "pages": ["tasks 0"], "afterPages": True,
                                           "still": True})
         self.assertEqual(seen["english"], "Tasks")
         self.assertTrue(seen["shortcutOpens"])

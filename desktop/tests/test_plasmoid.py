@@ -27,7 +27,7 @@ STAMP = "2026-11-24T13:00:00Z"
 
 try:
     from plasmoid_harness import Plasmoid
-    from PySide6.QtCore import QMetaObject, QObject, QPointF, Qt
+    from PySide6.QtCore import QMetaObject, QObject, QPoint, QPointF, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtGui import QGuiApplication
 except ImportError:
@@ -182,7 +182,9 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.push({"id": "a", "title": "A"}, {"id": "b", "title": "B"})
         widget = self.widget()
         self.assertTrue(widget.wait(lambda: len(widget.rows()) == 2))
-        widget.call(widget.store, "complete", "a")
+        widget.call(widget.store, "complete", "a", False)
+        self.assertEqual([r["done"] for r in widget.rows()], [True, False])  # (there until it leaves)
+        widget.call(widget.store, "dropTicks", None)
         self.assertTrue(widget.wait(lambda: self.titles(widget) == ["B"]))
         self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is not None))
         self.assertNoWarnings(widget)
@@ -193,7 +195,8 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
         self.stop_server()
         widget.call(widget.store, "add", {"title": "Bez spojení", "start": None, "all_day": False, "reminders": []})
-        widget.call(widget.store, "complete", "a")
+        widget.call(widget.store, "complete", "a", False)
+        widget.call(widget.store, "dropTicks", None)
         self.assertTrue(widget.wait(lambda: widget.get(widget.store, "offline") is True))
         self.assertEqual(self.titles(widget), ["Bez spojení"])
         self.assertEqual(len(widget.get(widget.store, "outbox")), 2)
@@ -320,18 +323,114 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(self.on_server(), {})
         self.assertNoWarnings(widget)
 
-    def test_a_tick_and_a_delete_can_be_taken_back(self):
+    def row(self, widget, id, list="taskList"):
+        return self.item_named(widget.find(list), "taskRow-" + id)
+
+    def test_a_ticked_row_waits_and_leaves(self):
+        today = date.today().isoformat()
+        self.push({"id": "a", "title": "Nákup"}, {"id": "b", "title": "Porada"}, {"id": "c", "title": "Zubař", "start": today, "all_day": True})
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 3))
+        widget.process(0.1)
+        QTest.mouseMove(widget.window, QPoint(5, 5))
+        widget.call(self.row(widget, "c"), "tick")
+        # (the pen is still writing: the row wasn't built anew under it)
+        widget.process(0.15)
+        frame = self.row(widget, "c").property("frame").toVariant()
+        self.assertTrue(frame["pen"] and frame["edge"] == 1, frame)
+        # Saved at once; the row, its heading and the others stay; the heading and the badge don't count it
+        self.assertTrue(widget.wait(lambda: self.on_server()["c"]["done_at"] is not None))
+        self.assertEqual(self.titles(widget), ["Zubař", "Nákup", "Porada"])
+        self.assertEqual(widget.get(widget.store, "dueCount"), 0)
+        self.assertFalse(widget.find("undoBar").property("visible"))
+        self.assertTrue(widget.wait(lambda: self.item_named(self.row(widget, "c"), "strike").property("width") > 20))
+        left = lambda id: self.item_named(self.row(widget, id), "tickPicture").property("rest")
+        self.assertTrue(widget.wait(lambda: left("c") < 0.75))
+        self.shot(widget, "ticked-waiting", height=660)
+        # One more: all of them have the whole time again, and leave together
+        widget.call(self.row(widget, "b"), "tick")
+        self.assertTrue(widget.wait(lambda: left("c") > 0.95, seconds=1))
+        ticked = time.monotonic()
+        # Taken back by its box: that one stays
+        widget.call(self.row(widget, "a"), "tick")
+        widget.process(0.1)
+        widget.call(self.row(widget, "a"), "tick")
+        self.assertEqual([r["done"] for r in widget.rows()], [True, False, True])
+        widget.process(4.5 - (time.monotonic() - ticked))
+        self.assertEqual(len(widget.rows()), 3)
+        self.assertTrue(widget.wait(lambda: self.row(widget, "b").property("away") > 0, seconds=2))
+        self.assertGreaterEqual(time.monotonic() - ticked, 5)
+        self.shot(widget, "ticked-leaving", height=660)
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Nákup"], seconds=1))
+        self.assertTrue(self.on_server()["a"]["done_at"] is None)
+        self.assertEqual(widget.get(widget.store, "ticks"), [])
+        self.assertNoWarnings(widget)
+
+    def test_a_ticked_row_stays_under_the_mouse_and_goes_with_the_page(self):
+        self.push({"id": "a", "title": "Nákup"}, {"id": "b", "title": "Porada"})
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 2))
+        widget.process(0.1)
+        box = self.item_named(self.row(widget, "a"), "check")
+        QTest.mouseMove(widget.window, box.mapToScene(QPointF(10, 10)).toPoint())
+        self.click_item(widget, box)
+        self.assertTrue(widget.rows()[0]["done"])
+        widget.process(6)
+        self.assertEqual(len(widget.rows()), 2)
+        QTest.mouseMove(widget.window, QPoint(5, 5))
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Porada"], seconds=1))
+        widget.call(self.row(widget, "b"), "tick")
+        widget.config.insert("view", "countdowns")
+        self.assertTrue(widget.wait(lambda: widget.rows() == [], seconds=1))
+        self.assertNoWarnings(widget)
+
+    def test_a_repeating_item_shows_its_next_date_while_it_waits(self):
+        today, tomorrow = (date.today() + timedelta(days=n) for n in (0, 1))
+        self.push({"id": "r", "title": "Trénink", "start": today.isoformat(), "all_day": True, "rrule": "FREQ=DAILY"})
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
+        widget.call(self.row(widget, "r"), "tick")
+        self.assertEqual([(r["group"], r["done"]) for r in widget.rows()], [("today", True), ("tomorrow", False)])
+        self.assertEqual(widget.rows()[0]["date"], "Další termín: Zítra")
+        self.shot(widget, "ticked-repeating", height=660)
+        self.assertTrue(widget.wait(lambda: self.on_server()["r"]["start"] == tomorrow.isoformat()))
+        widget.call(widget.store, "untick", "r@" + today.isoformat(), "r")
+        self.assertEqual([(r["group"], r["done"]) for r in widget.rows()], [("today", False)])
+        self.assertTrue(widget.wait(lambda: self.on_server()["r"]["start"] == today.isoformat()))
+        self.assertNoWarnings(widget)
+
+    def test_a_tick_changed_elsewhere_is_not_taken_back(self):
+        self.push({"id": "a", "title": "Nákup"})
+        widget = self.widget()
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
+        widget.call(self.row(widget, "a"), "tick")
+        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "outbox") == []))
+        self.push({"id": "a", "title": "Jinak", "done_at": date.today().isoformat() + "T10:00:00Z", "updated_at": "2099-01-01T00:00:00Z"})
+        widget.call(widget.store, "refresh")
+        self.assertTrue(widget.wait(lambda: widget.get(widget.store, "cache")["items"]["a"]["title"] == "Jinak"))
+        self.assertEqual(self.titles(widget), ["Nákup"])  # (the waiting row doesn't change)
+        widget.call(widget.store, "untick", "a", "a")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Jinak"]))
+
+    def test_with_animations_switched_off_the_ring_goes_by_seconds(self):
+        self.push({"id": "a", "title": "Nákup"}, {"id": "b", "title": "Porada"})
+        widget = self.widget(still=True)
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 2))
+        QTest.mouseMove(widget.window, QPoint(5, 5))
+        widget.call(self.row(widget, "a"), "tick")
+        picture = lambda: self.item_named(self.row(widget, "a"), "tickPicture")
+        self.assertEqual(self.row(widget, "a").property("frame").toVariant()["grey"], 1)
+        seen = set()
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Porada"] or seen.add(round(picture().property("rest"), 3)), seconds=6))
+        self.assertEqual(seen - {0}, {1, 0.8, 0.6, 0.4, 0.2})
+        self.assertNoWarnings(widget)
+
+    def test_a_delete_can_be_taken_back(self):
         self.push({"id": "a", "title": "Nákup"}, {"id": "b", "title": "Porada"})
         widget = self.widget()
         self.assertTrue(widget.wait(lambda: len(widget.rows()) == 2))
         bar = widget.find("undoBar")
         self.assertFalse(bar.property("visible"))
-        widget.call(widget.store, "complete", "a")
-        self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is not None))
-        self.assertEqual(bar.property("label"), "Dokončeno: Nákup")
-        QMetaObject.invokeMethod(widget.find("undoButton"), "clicked")
-        self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is None))
-        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Nákup", "Porada"]))
         widget.call(widget.store, "deleteItem", "b")
         self.assertTrue(widget.wait(lambda: self.on_server()["b"]["deleted_at"] is not None))
         self.assertEqual(bar.property("label"), "Smazáno: Porada")
@@ -382,18 +481,13 @@ class PlasmoidAgainstServer(unittest.TestCase):
         step = self.places(widget)["t01"][0] - self.places(widget)["t00"][0]
         first = self.places(widget)["t00"][0]
         self.assertGreater(step, 30)
-        # Ticked: the tick is drawn, a moment later the row fades and the ones under it come up
-        row = self.item_named(widget.find("taskList"), "taskRow-t03")
-        widget.call(row, "tick")
-        widget.process(0.09)
-        self.assertGreater(row.property("drawn"), 0)
-        self.assertLess(row.property("drawn"), 1)
-        self.assertAlmostEqual(self.places(widget)["t04"][0], first + 4 * step, delta=1)
+        # Deleted: the row fades and the ones under it come up
+        widget.call(widget.store, "deleteItem", "t03")
         self.assertTrue(widget.wait(lambda: first + 3 * step < self.places(widget)["t04"][0] < first + 4 * step))
         self.assertLess(self.places(widget)["t03"][1], 1)
-        # Others ticked in the middle of it, and a change from the server
+        # Others deleted in the middle of it, and a change from the server
         for quick in ("t05", "t06", "t00"):
-            widget.call(self.item_named(widget.find("taskList"), "taskRow-" + quick), "tick")
+            widget.call(widget.store, "deleteItem", quick)
             widget.process(0.03)
         self.push({"id": "t99", "title": "T99"})
         widget.call(widget.store, "refresh")
@@ -463,12 +557,12 @@ class PlasmoidAgainstServer(unittest.TestCase):
     def run_of(self, widget):
         return (widget.get(widget.find("logoButton"), "logo")["run"] or {}).get("kind", "")
 
-    def shot(self, widget, name):
+    def shot(self, widget, name, height=90):
         """The heading with the logo, large, into CHECKTHAT_SHOTS when set"""
         shots = os.environ.get("CHECKTHAT_SHOTS")
         if shots:
             Path(shots).mkdir(parents=True, exist_ok=True)
-            widget.window.grabWindow().copy(0, 0, widget.window.width(), 90).save(str(Path(shots) / f"{name}.png"))
+            widget.window.grabWindow().copy(0, 0, widget.window.width(), height).save(str(Path(shots) / f"{name}.png"))
 
     def test_the_logo_syncs_and_says_when(self):
         for dark in (True, False):
@@ -549,7 +643,9 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "taskDialog") is None))
         self.item_named(widget.window.contentItem(), "taskRow-a").forceActiveFocus()
         QTest.keyClick(widget.window, Qt.Key.Key_Space)
-        self.assertTrue(widget.wait(lambda: self.titles(widget) == []))
+        self.assertTrue(widget.rows()[0]["done"])
+        QTest.keyClick(widget.window, Qt.Key.Key_Space)
+        self.assertFalse(widget.rows()[0]["done"])
         self.assertNoWarnings(widget)
 
     def test_english(self):
@@ -876,7 +972,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         box = self.item_named(row, "check")
         point = box.mapToScene(QPointF(box.property("width") / 2, box.property("height") / 2)).toPoint()
         QTest.mouseClick(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
-        self.assertTrue(widget.wait(lambda: self.titles(widget) == []))
+        self.assertTrue(widget.rows()[0]["done"])
         self.assertIsNone(widget.window.findChild(QObject, "taskDialog"))
         self.assertNoWarnings(widget)
 
@@ -1126,8 +1222,19 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.click_item(widget, check("a"))
         self.assertTrue(widget.wait(lambda: rows()["a"]["done"]))
         self.assertTrue(widget.wait(lambda: self.on_server()["a"]["done_at"] is not None and self.on_server()["d"]["done_at"] is None))
-        widget.call(widget.store, "takeBack")
+        self.assertFalse(widget.find("dayUndoBar").property("visible"))
+        widget.process(0.35)
+        self.click_item(widget, check("a"))
         self.assertTrue(widget.wait(lambda: not rows()["a"]["done"]))
+        # A repeating one stays there as well, until the day is closed
+        widget.process(0.35)
+        self.click_item(widget, check("r"))
+        self.assertTrue(widget.wait(lambda: rows()["r"]["done"]))
+        self.assertTrue(widget.wait(lambda: self.on_server()["r"]["start"] > today))
+        self.shot(widget, "day-ticked", height=660)
+        widget.process(0.35)
+        self.click_item(widget, check("r"))
+        self.assertTrue(widget.wait(lambda: not rows()["r"]["done"] and self.on_server()["r"]["start"] == today))
 
         # What is typed here belongs to this day, a day in the text goes first
         field = self.item_named(widget.find("dayAdd"), "quickAddField")

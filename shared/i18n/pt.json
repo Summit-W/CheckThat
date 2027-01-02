@@ -50,7 +50,6 @@
     "not_configured_help": "Introduza o endereço do servidor e o token de acesso nas definições do widget.",
     "configure": "Configurar…",
     "mark_done": "Marcar como concluída",
-    "undo_done": "Concluído: {title}",
     "undo_deleted": "Eliminado: {title}",
     "undo_next": "Próxima data: {when}",
     "until": "até {when}",

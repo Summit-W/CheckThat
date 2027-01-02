@@ -137,8 +137,11 @@ public sealed class StoreServerTest : IDisposable
         Assert.Single(J.Objects(a.Cache.Items[id]["reminders"]));
 
         // Ticked off here, gone there
-        await a.CompleteAsync(id, delayMs: 0);
+        Assert.True(a.Complete(id));
+        Assert.True(Assert.Single(a.Rows, r => r.TaskId == id).Done);  // (there until it leaves)
+        a.DropTicks();
         Assert.DoesNotContain(a.Rows, r => r.TaskId == id);
+        await a.RefreshAsync();
         await b.RefreshAsync();
         Assert.DoesNotContain(b.Rows, r => r.TaskId == id);
         Assert.True(J.Truthy(b.Cache.Items[id]["done_at"]));  // the local copy keeps it for the calendar
@@ -202,11 +205,15 @@ public sealed class StoreServerTest : IDisposable
         var fields = R.BuildFields("Každý den", Today(), -1, "none");
         fields["rrule"] = "FREQ=DAILY;COUNT=2";
         var id = a.Add(fields);
-        await a.CompleteAsync(id, delayMs: 0);
+        a.Complete(id);
         Assert.Equal(Today(1), J.Text(a.Cache.Items[id]["start"]));
-        Assert.Contains(a.Rows, r => r.TaskId == id && r.Group == "tomorrow");
-        await a.CompleteAsync(id, delayMs: 0);
+        // The ticked one stays with the next date, the next one is there already
+        Assert.Equal([("today", true, "Další termín: Zítra"), ("tomorrow", false, "Zítra")],
+            a.Rows.Where(r => r.TaskId == id).Select(r => (r.Group, r.Done, r.Date)));
+        a.Complete(id);
+        a.DropTicks();
         Assert.DoesNotContain(a.Rows, r => r.TaskId == id);
+        await a.RefreshAsync();
         var b = NewStore("b");
         await b.RefreshAsync();
         Assert.DoesNotContain(b.Rows, r => r.TaskId == id);  // the series is done: nothing left to show
@@ -225,11 +232,13 @@ public sealed class StoreServerTest : IDisposable
         await a.RefreshAsync();
 
         // Also once the server has it
-        await a.CompleteAsync(id, delayMs: 0);
+        a.Complete(id);
+        a.Complete(id);
         await a.RefreshAsync();
-        Assert.StartsWith("Dokončeno: Každý den · Další termín: ", a.UndoText);
-        a.TakeBack();
         Assert.Equal("", a.UndoText);
+        var key = id + "@" + Today();
+        Assert.Equal([key, id + "@" + Today(1)], a.Untick(key, id));  // (the later one with it)
+        Assert.Empty(a.Ticks);
         Assert.Equal(Today(), J.Text(a.Cache.Items[id]["start"]));
         await a.RefreshAsync();
         a.DeleteItem(id);
@@ -242,13 +251,13 @@ public sealed class StoreServerTest : IDisposable
         Assert.Equal("FREQ=DAILY;COUNT=5", J.Text(b.Cache.Items[id]["rrule"]));
 
         // Changed elsewhere in the meantime: nothing is taken back
-        await a.CompleteAsync(id, delayMs: 0);
+        a.Complete(id);
         await a.RefreshAsync();
         await b.RefreshAsync();
         b.EditItem(id, R.ItemForm(b.Cache.Items[id]) with { Title = "Jinak" });
         await b.RefreshAsync();
         await a.RefreshAsync();
-        a.TakeBack();
+        a.Untick(key, id);
         await a.RefreshAsync();
         Assert.Equal("Jinak", J.Text(a.Cache.Items[id]["title"]));
     });

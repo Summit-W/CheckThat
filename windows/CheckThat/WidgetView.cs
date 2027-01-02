@@ -33,6 +33,8 @@ sealed class WidgetView : Grid
     readonly Grid pages = new();
     readonly ListPage taskPage;
     readonly ListPage countdownPage;
+    readonly Waiting waits;
+    bool quiet;  // rows that can't be seen any more go without a motion
     FrameworkElement? page;
     readonly TextBlock status;
     readonly Grid main = new() { RowSpacing = 8 };
@@ -122,6 +124,7 @@ sealed class WidgetView : Grid
         // ── the pages ──
         taskPage = new ListPage(widget, taskAdd);
         countdownPage = new ListPage(widget, countdownAdd);
+        waits = new Waiting(taskPage.List, () => Rules.Listed(store.Rows), keys => Quietly(() => store.DropTicks(keys)));
         month = new MonthView(store, rules, OpenDay, () => ShowCalendars(true));
         foreach (var one in new FrameworkElement[] { taskPage, month, countdownPage })
         {
@@ -227,7 +230,10 @@ sealed class WidgetView : Grid
     void ShowSettings(bool shown)
     {
         if (shown)
+        {
+            ForgetTicks();
             Motion.Cover(main, settings, ActualWidth);
+        }
         else if (settings.Visibility == Visibility.Visible)
             Motion.Uncover(main, settings, ActualWidth, () => settings.Visibility = Visibility.Collapsed);
         (shown ? back : gear).Focus(FocusState.Programmatic);
@@ -259,6 +265,7 @@ sealed class WidgetView : Grid
             behindCalendars = settings.Visibility == Visibility.Visible && settings.IsHitTestVisible ? settings : main;
             calendars = new CalendarsView(widget, () => ShowCalendars(false));
             Children.Add(calendars);
+            ForgetTicks();
             Motion.Cover(behindCalendars, calendars, ActualWidth);
             return;
         }
@@ -358,7 +365,27 @@ sealed class WidgetView : Grid
             (Page == "countdowns" ? countdownPage : taskPage).Fill(!store.Configured ? []
                 : tasks ? Rules.Listed(store.Rows).Select(TaskItem).ToList()
                 : store.CountdownRows.Select(row => new RowItem(row.CountdownId, row.ToString(), () => CountdownRow(row))).ToList(),
-                Texts.T(lang, !store.Configured ? "not_configured" : tasks ? "empty" : "countdowns_empty"), !store.Configured);
+                Texts.T(lang, !store.Configured ? "not_configured" : tasks ? "empty" : "countdowns_empty"), !store.Configured, quiet);
+    }
+
+    void Quietly(Action change)
+    {
+        quiet = true;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            quiet = false;
+        }
+    }
+
+    // The ticked rows wait only while they are seen: then, and when a day of the calendar closes, they go
+    void ForgetTicks()
+    {
+        waits.Clear();
+        Quietly(() => store.DropTicks());
     }
 
     RowItem TaskItem((string Key, string Heading, Row? Row) one)
@@ -366,14 +393,16 @@ sealed class WidgetView : Grid
         if (one.Row is not { } row)
             return new RowItem(one.Key, $"{store.Counts[one.Heading]}|{store.Collapsed.GetValueOrDefault(one.Heading)}",
                 () => Header(one.Heading), header => UpdateHeader(header, one.Heading));
-        return row.Stripe != "" ? new RowItem(row.TaskId, row.ToString(), () => EventRow(row.TaskId, row.Title, "", row.Date, row.Stripe))
-            : DayItem(new DayRow(row.TaskId, row.Title, row.Note, row.Date, row.Tone, "", false, false, true));
+        return row.Stripe != "" ? new RowItem(row.Key, row.ToString(), () => EventRow(row.TaskId, row.Title, "", row.Date, row.Stripe))
+            : TaskItem(new DayRow(row.Key, row.TaskId, row.Title, row.Note, row.Date, row.Tone, "", row.Done, false, true), waits);
     }
 
     RowItem DayItem(DayRow row) => row.Stripe != ""
-        ? new RowItem(row.TaskId, row.ToString(), () => EventRow(row.TaskId, row.Title, row.Note, row.Date, row.Stripe, row.Dim))
-        : new RowItem(row.TaskId, row.ToString(), () => TaskRow(row), Stale: shown => ((Grid)shown).Children[0] is CheckBox check
-            && check.IsChecked != row.Done && store.IsDone(row.TaskId) == row.Done);
+        ? new RowItem(row.Key, row.ToString(), () => EventRow(row.TaskId, row.Title, row.Note, row.Date, row.Stripe, row.Dim))
+        : TaskItem(row, null);
+
+    RowItem TaskItem(DayRow row, Waiting? waiting) => new(row.Key, row.ToString(),
+        () => new TaskRow(store, row, waiting, () => _ = widget.OpenTaskAsync(row.TaskId)), shown => ((TaskRow)shown).Update(row));
 
     // The page of the chosen tab comes from the side where its tab is; the list left behind is emptied
     void ShowPage(FrameworkElement next, bool sliding)
@@ -382,6 +411,7 @@ sealed class WidgetView : Grid
             return;
         var last = page;
         page = next;
+        ForgetTicks();
         void Leave(UIElement one)
         {
             one.Visibility = Visibility.Collapsed;
@@ -453,9 +483,9 @@ sealed class WidgetView : Grid
             }
         }
 
-        public void Fill(List<RowItem> items, string nothing, bool helped)
+        public void Fill(List<RowItem> items, string nothing, bool helped, bool quiet)
         {
-            List.Fill(items);
+            List.Fill(items, quiet);
             // (the last row fades away under the text)
             empty.Opacity = items.Count == 0 ? 1 : 0;
             empty.IsHitTestVisible = items.Count == 0;
@@ -470,6 +500,7 @@ sealed class WidgetView : Grid
     void OpenDay(string opened)
     {
         CloseDay();
+        ForgetTicks();
         day = opened;
         dayList = new RowList();
         var add = dayAdd = new QuickAdd(rules, lang, countdowns: false, day);
@@ -551,6 +582,7 @@ sealed class WidgetView : Grid
         closed.IsHitTestVisible = false;
         Motion.Move(closed.Children[0], 0, 0, 0, Motion.Vanish);
         Motion.Move(daySheet!, 0, daySheet!.ActualHeight, 1, Motion.Vanish, () => main.Children.Remove(closed));
+        ForgetTicks();
         month.FocusDay();
     }
 
@@ -608,15 +640,14 @@ sealed class WidgetView : Grid
         AutomationProperties.SetName(header, n > 0 ? name + " " + n : name);
     }
 
-    static Grid RowGrid()
+    static Grid RowGrid() => Shape(new Grid());
+
+    internal static Grid Shape(Grid grid)
     {
-        var grid = new Grid
-        {
-            MinHeight = 36,
-            Padding = new Thickness(6, 3, 6, 3),
-            ColumnSpacing = 10,
-            CornerRadius = new CornerRadius(4)
-        };
+        grid.MinHeight = 36;
+        grid.Padding = new Thickness(6, 3, 6, 3);
+        grid.ColumnSpacing = 10;
+        grid.CornerRadius = new CornerRadius(4);
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -633,55 +664,13 @@ sealed class WidgetView : Grid
         return texts;
     }
 
-    static TextBlock DateText(string text, string tone = "")
+    internal static Brush DateBrush(string tone) => tone == "overdue" ? Ui.Critical : tone == "today" ? Ui.Accent : Ui.Secondary;
+
+    internal static TextBlock DateText(string text)
     {
-        var date = Ui.Text(text, 12, tone == "overdue" ? Ui.Critical : tone == "today" ? Ui.Accent : Ui.Secondary);
+        var date = Ui.Text(text, 12, Ui.Secondary);
         Grid.SetColumn(date, 2);
         return date;
-    }
-
-    // An item: the check box ticks (in a day of the calendar also unticks), the rest of the row opens the edit window
-    FrameworkElement TaskRow(DayRow row)
-    {
-        var grid = RowGrid();
-        var check = new CheckBox
-        {
-            MinWidth = 0,
-            MinHeight = 0,
-            Padding = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-            IsTabStop = false,
-            IsChecked = row.Done,
-            IsEnabled = row.CanTick
-        };
-        var tick = Texts.T(lang, row.Done ? "undo" : "mark_done");
-        AutomationProperties.SetName(check, tick + ": " + row.Title);
-        var titles = Titles(row.Title, row.Note, row.Dim ? Ui.Tertiary : Ui.Primary);
-        ToolTipService.SetToolTip(check, tick);
-        if (row.Done)
-            check.Unchecked += (_, _) => store.Reopen(row.TaskId);
-        else
-            check.Checked += (_, _) =>
-            {
-                titles.Children[0].OpacityTransition = Motion.Scalar(Motion.Change);
-                titles.Children[0].Opacity = 0.5;
-                ((TextBlock)titles.Children[0]).TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;
-                _ = store.CompleteAsync(row.TaskId);
-            };
-        check.Tapped += (_, e) => e.Handled = true;
-        grid.Children.Add(check);
-        if (row.Done)
-            ((TextBlock)titles.Children[0]).TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;
-        grid.Children.Add(titles);
-        grid.Children.Add(DateText(row.Date, row.Tone));
-        AutomationProperties.SetName(grid, row.Title + (row.Date != "" ? ", " + row.Date : ""));
-        // (Space ticks, Enter opens)
-        Ui.Pressable(grid, () => _ = widget.OpenTaskAsync(row.TaskId), () =>
-        {
-            if (row.CanTick)
-                check.IsChecked = !row.Done;
-        });
-        return grid;
     }
 
     // A background event: a stripe in its calendar's colour, a dimmer title; a click shows its detail

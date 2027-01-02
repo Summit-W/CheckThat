@@ -51,7 +51,6 @@
     "not_configured_help": "Укажите адрес сервера и токен доступа в настройках виджета.",
     "configure": "Настроить…",
     "mark_done": "Отметить как выполненную",
-    "undo_done": "Завершено: {title}",
     "undo_deleted": "Удалено: {title}",
     "undo_next": "Следующая дата: {when}",
     "until": "до {when}",

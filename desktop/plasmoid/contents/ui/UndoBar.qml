@@ -4,7 +4,7 @@ import org.kde.kirigami as Kirigami
 import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
-// 'Dokončeno: Nákup   Vrátit zpět', for six seconds after an item is ticked off or deleted
+// 'Smazáno: Nákup   Vrátit zpět', for six seconds after an item is deleted
 Rectangle {
     id: bar
     objectName: "undoBar"

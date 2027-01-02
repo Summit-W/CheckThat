@@ -49,7 +49,6 @@
     "not_configured_help": "Geben Sie die Serveradresse und das Zugriffstoken in den Einstellungen des Widgets ein.",
     "configure": "Einrichten…",
     "mark_done": "Als erledigt markieren",
-    "undo_done": "Erledigt: {title}",
     "undo_deleted": "Gelöscht: {title}",
     "undo_next": "Nächster Termin: {when}",
     "until": "bis {when}",

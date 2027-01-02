@@ -49,7 +49,6 @@
     "not_configured_help": "Widget ayarlarına sunucu adresini ve erişim belirtecini girin.",
     "configure": "Yapılandır…",
     "mark_done": "Tamamlandı olarak işaretle",
-    "undo_done": "Tamamlandı: {title}",
     "undo_deleted": "Silindi: {title}",
     "undo_next": "Sonraki tarih: {when}",
     "until": "bitiş: {when}",

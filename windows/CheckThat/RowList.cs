@@ -8,9 +8,7 @@ namespace CheckThat;
 
 /// <param name="Data">What the row shows: another one is built when it differs, or the row changes itself by
 /// <paramref name="Update"/>.</param>
-/// <param name="Stale">The row no longer shows its data (its box was ticked and that was taken back).</param>
-sealed record RowItem(string Key, string Data, Func<FrameworkElement> Build, Action<FrameworkElement>? Update = null,
-    Func<FrameworkElement, bool>? Stale = null);
+sealed record RowItem(string Key, string Data, Func<FrameworkElement> Build, Action<FrameworkElement>? Update = null);
 
 /// <summary>
 /// Rows known by their keys: filled again, only what changed is built, what comes or goes fades and the others slide.
@@ -20,10 +18,13 @@ sealed class RowList : StackPanel
 {
     readonly List<(string Key, string Data)> shown = [];
 
-    public void Fill(IReadOnlyList<RowItem> items)
+    public IEnumerable<(string Key, FrameworkElement Row)> Rows => shown.Select((row, i) => (row.Key, (FrameworkElement)Children[i]));
+
+    /// <param name="quiet">Nothing moves.</param>
+    public void Fill(IReadOnlyList<RowItem> items, bool quiet = false)
     {
         var changes = Rules.ListChanges(shown.Select(row => row.Key), items.Select(item => item.Key));
-        var moving = shown.Count > 0 && ActualHeight > 0 && !Motion.Still;
+        var moving = shown.Count > 0 && ActualHeight > 0 && !Motion.Still && !quiet;
         if (changes.Count > 0 && shown.Count > 0)
             foreach (var row in Children)
                 Motion.Slides(row, moving);
@@ -63,7 +64,7 @@ sealed class RowList : StackPanel
         {
             var item = items[i];
             var row = (FrameworkElement)Children[i];
-            if (shown[i].Data == item.Data && item.Stale?.Invoke(row) != true)
+            if (shown[i].Data == item.Data)
                 continue;
             shown[i] = (item.Key, item.Data);
             if (item.Update != null)
