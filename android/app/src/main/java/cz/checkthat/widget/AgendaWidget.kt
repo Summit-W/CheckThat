@@ -4,12 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -48,8 +42,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.text.TextDecoration
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
 import cz.checkthat.logic.BgEntry
+import cz.checkthat.logic.LOGO_CHARGE
 import cz.checkthat.logic.T
+import cz.checkthat.logic.Tick
 import cz.checkthat.logic.tickOf
 import cz.checkthat.logic.withTicks
 import java.time.Instant
@@ -73,27 +70,20 @@ class AgendaWidget : CheckThatWidget(WidgetKind.Agenda)
 /** The Agenda widget's content (docs/design/android/widgety.html). */
 internal suspend fun GlanceAppWidget.provideAgenda(context: Context) {
         val repo = context.repo
-        val first = repo.openItems()
-        val firstBackground = repo.backgroundEntries()
         val configured = repo.isConfigured
+        val first = Drawn.load(context)
         provideContent {
-            val version by repo.version.collectAsState()
-            val logo by WidgetLogo.shown(context).collectAsState()
-            var items by remember { mutableStateOf(first) }
-            var background by remember { mutableStateOf(firstBackground) }
-            LaunchedEffect(version) {
-                items = repo.openItems()
-                background = repo.backgroundEntries()
-            }
+            val drawn = drawn(context, first)
             val look = WidgetLook.from(currentState(), Widgets.sharedLook(context))
             val visibility = visibilityFrom(currentState(), WidgetKind.Agenda)
             val now = LocalDateTime.now()
-            val shown = withTicks(items, WidgetTicks.current(context))
+            val shown = withTicks(drawn.items, drawn.ticks.mapIndexed { i, tick -> Tick(tick.shown, tick.previous, i.toLong()) })
             // Past events are left out by agenda(); ticked items go once their tick can no longer be taken back
             val today = now.toLocalDate()
             val sections = agenda(shown, now, ZoneId.systemDefault(), visibility.tasks.lastDay(today),
-                if (visibility.background == null) emptyList() else background, visibility.background?.lastDay(today))
-            AgendaContent(sections, look.colors(systemColors(context)), configured, logo)
+                if (visibility.background == null) emptyList() else drawn.background, visibility.background?.lastDay(today))
+            AgendaContent(sections, look.colors(systemColors(context)), configured, drawn.logo,
+                drawn.ticks.associate { it.shown.id to it.look(System.currentTimeMillis()) })
         }
 }
 
@@ -110,9 +100,11 @@ class ToggleDone : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val rowId = parameters[rowKey] ?: return
         val repo = context.repo
-        val undone = WidgetTicks.remove(context, rowId)
+        val undone = WidgetTicks.current(context).firstOrNull { it.shown.id == rowId }
         if (undone != null) {
+            // (in this order: the row is drawn again when its tick goes, and must be open by then)
             repo.restore(undone.previous)
+            WidgetTicks.remove(context, undone)
         } else {
             val itemId = parameters[itemKey] ?: return
             val day = parameters[dayKey]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -125,12 +117,19 @@ class ToggleDone : ActionCallback {
     }
 }
 
-/** The logo in a widget. Without a network the sync waits for one: the logo says so at once. */
+/** The logo in a widget. Without a network the sync waits for one: the logo says so as soon as it has wound up. */
 class SyncNow : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val offline = context.getSystemService(ConnectivityManager::class.java).activeNetwork == null
-        if (offline && context.repo.isConfigured) WidgetLogo.show(context, WidgetLogo.Crossed)
-        SyncWorker.now(context, tapped = true)
+        if (WidgetLogo.busy(context)) return
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val offline = connectivity.activeNetwork == null
+        if (context.repo.isConfigured) WidgetLogo.show(context, WidgetLogo.Turning)
+        SyncWorker.now(context, tapped = !offline)
+        if (offline && context.repo.isConfigured) {
+            delay(LOGO_CHARGE.toLong())
+            // (connected meanwhile: the sync takes the turning over)
+            if (connectivity.activeNetwork != null) SyncWorker.now(context, tapped = true) else WidgetLogo.stop(context)
+        }
     }
 }
 
@@ -149,7 +148,7 @@ private fun openItem(context: Context, id: String) =
     Widgets.openApp(context) { setData(android.net.Uri.parse("checkthat://open/i/$id")).putExtra(MainActivity.EXTRA_ITEM, id) }
 
 @Composable
-internal fun AgendaContent(sections: List<Section>, look: WidgetColors, configured: Boolean, logo: WidgetLogo) {
+internal fun AgendaContent(sections: List<Section>, look: WidgetColors, configured: Boolean, logo: WidgetLogo, ticks: Map<String, TickLook> = emptyMap()) {
     val context = androidx.glance.LocalContext.current
     val text = ColorProvider(look.text)
     val muted = ColorProvider(look.muted)
@@ -164,7 +163,7 @@ internal fun AgendaContent(sections: List<Section>, look: WidgetColors, configur
                 style = TextStyle(color = text, fontSize = 22.sp, fontWeight = FontWeight.Bold),
             )
             IconButton(R.drawable.ic_add, T.addItem, text, actionStartActivity(openApp(context, true)))
-            IconButton(logo.icon, T.sync, text, actionRunCallback<SyncNow>())
+            LogoButton(logo, look, 48.dp)
         }
         when {
             !configured -> Hint(T.connectFirst, muted)
@@ -172,7 +171,7 @@ internal fun AgendaContent(sections: List<Section>, look: WidgetColors, configur
             else -> LazyColumn(GlanceModifier.defaultWeight()) {
                 sections.forEach { section ->
                     item { Text(section.label, GlanceModifier.padding(start = 10.dp, top = 6.dp), style = TextStyle(color = muted, fontSize = 13.sp)) }
-                    items(section.rows, itemId = { it.id.hashCode().toLong() }) { row -> ItemRow(row, look, context) }
+                    items(section.rows, itemId = { it.id.hashCode().toLong() }) { row -> ItemRow(row, look, context, ticks[row.id]) }
                 }
             }
         }
@@ -193,6 +192,9 @@ private fun Hint(text: String, color: ColorProvider) {
     }
 }
 
+/** The box as large as the one that moves (TICK_UNIT in android/widget-motion.mjs) */
+private val BOX = 17.7.dp
+
 /** A background event: a stripe in its calendar's colour in place of the box, a tap opens its detail. */
 @Composable
 private fun EventRow(row: AgendaRow, bg: BgEntry, look: WidgetColors, context: Context) {
@@ -209,7 +211,7 @@ private fun EventRow(row: AgendaRow, bg: BgEntry, look: WidgetColors, context: C
 }
 
 @Composable
-private fun ItemRow(row: AgendaRow, look: WidgetColors, context: Context) {
+internal fun ItemRow(row: AgendaRow, look: WidgetColors, context: Context, tick: TickLook?) {
     if (row.bg != null) return EventRow(row, row.bg, look, context)
     val color = ColorProvider(if (row.done) look.muted else look.text)
     val toggle = actionRunCallback<ToggleDone>(actionParametersOf(
@@ -218,9 +220,10 @@ private fun ItemRow(row: AgendaRow, look: WidgetColors, context: Context) {
     Row(GlanceModifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         // The tap area is centred on the box, so the box sits where a finger lands
         Box(GlanceModifier.width(40.dp).height(44.dp).cornerRadius(20.dp).clickable(toggle), contentAlignment = Alignment.Center) {
-            Image(ImageProvider(if (row.done) R.drawable.ic_box_checked else R.drawable.ic_box),
+            if (tick != null) Moving(tick.layout, T.undo, look.accent)
+            else Image(ImageProvider(if (row.done) R.drawable.ic_box_checked else R.drawable.ic_box),
                 contentDescription = if (row.done) T.undo else T.markDone,
-                GlanceModifier.size(19.dp), colorFilter = ColorFilter.tint(color))
+                GlanceModifier.size(BOX), colorFilter = ColorFilter.tint(color))
         }
         Row(GlanceModifier.defaultWeight().height(44.dp).cornerRadius(12.dp).clickable(actionStartActivity(openItem(context, row.itemId))),
             verticalAlignment = Alignment.CenterVertically) {

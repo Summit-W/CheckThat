@@ -81,18 +81,9 @@ class WeekWidget : CheckThatWidget(WidgetKind.Week) {
 }
 
 internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
-        val repo = context.repo
-        val first = repo.openItems()
-        val firstBackground = repo.backgroundEntries()
+        val first = Drawn.load(context)
         provideContent {
-            val version by repo.version.collectAsState()
-            val logo by WidgetLogo.shown(context).collectAsState()
-            var items by remember { mutableStateOf(first) }
-            var background by remember { mutableStateOf(firstBackground) }
-            LaunchedEffect(version) {
-                items = repo.openItems()
-                background = repo.backgroundEntries()
-            }
+            val drawn = drawn(context, first)
             val prefs = currentState<androidx.datastore.preferences.core.Preferences>()
             val today = LocalDate.now()
             val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks((prefs[WeekWidget.WEEK_OFFSET] ?: 0).toLong())
@@ -100,9 +91,9 @@ internal suspend fun GlanceAppWidget.provideWeek(context: Context) {
             val zone = ZoneId.systemDefault()
             // Only what is still to come: past events and ticked items are left out
             val visibility = visibilityFrom(prefs, WidgetKind.Week)
-            val bars = weekBars(items, zone, monday, notOver(background, LocalDateTime.now(), zone).within(visibility.background, today, zone),
+            val bars = weekBars(drawn.items, zone, monday, notOver(drawn.background, LocalDateTime.now(), zone).within(visibility.background, today, zone),
                 lastDay = visibility.tasks.lastDay(today))
-            GlanceTheme { WeekContent(week, bars, today, WidgetLook.from(prefs, Widgets.sharedLook(context)).colors(systemColors(context)), logo) }
+            GlanceTheme { WeekContent(week, bars, today, WidgetLook.from(prefs, Widgets.sharedLook(context)).colors(systemColors(context)), drawn.logo) }
         }
 }
 
@@ -170,9 +161,7 @@ internal fun WeekContent(week: List<LocalDate>, bars: List<Bar>, today: LocalDat
             ) {
                 Image(ImageProvider(R.drawable.ic_add), contentDescription = T.addItem, GlanceModifier.size(23.dp), colorFilter = ColorFilter.tint(text))
             }
-            Box(GlanceModifier.size(44.dp).cornerRadius(22.dp).clickable(actionRunCallback<SyncNow>()), contentAlignment = Alignment.Center) {
-                Image(ImageProvider(logo.icon), contentDescription = T.sync, GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(text))
-            }
+            LogoButton(logo, look, 44.dp)
         }
         // Seven children only: a Glance row shows at most ten, so each day carries its own dividing line
         Box(GlanceModifier.fillMaxSize()) {

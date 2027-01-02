@@ -14,7 +14,36 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
+import android.content.res.ColorStateList
+import android.widget.RemoteViews
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
+import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.size
+import cz.checkthat.logic.BgEntry
+import cz.checkthat.logic.LOGO_BRAKE
+import cz.checkthat.logic.LOGO_CROSS
+import cz.checkthat.logic.TICK_HIT
+import cz.checkthat.logic.TICK_LENGTH
+import cz.checkthat.logic.TICK_WAIT
+import cz.checkthat.logic.Waiting
+import kotlin.math.abs
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
@@ -44,6 +73,10 @@ import cz.checkthat.logic.Visibility
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -125,27 +158,50 @@ data class WidgetColors(
     val lines: Color get() = text.copy(alpha = 0.12f)
 }
 
-/** What the logo shows in the widgets; the launcher draws them, so it only takes turns between still pictures. */
-enum class WidgetLogo(val icon: Int) {
-    Rest(R.drawable.ic_logo), Turning(R.drawable.ic_logo_turning), Tick(R.drawable.ic_logo_tick), Crossed(R.drawable.ic_logo_crossed);
+/**
+ * What the logo shows in the widgets. The launcher plays each drawing by itself (android/widget-motion.mjs makes them);
+ * each is a layout of its own, so that it starts from its beginning.
+ */
+enum class WidgetLogo(val layout: Int) {
+    Rest(R.layout.widget_logo_rest), Turning(R.layout.widget_logo_turning), Tick(R.layout.widget_logo_tick),
+    Stopping(R.layout.widget_logo_stopping), Crossed(R.layout.widget_logo_crossed);
 
     /** Shown only for a moment, by the sync that was tapped */
-    val passing get() = this == Turning || this == Tick
+    val passing get() = this == Turning || this == Tick || this == Stopping
 
     companion object {
         private const val DRAWN = "logo"
         private var now: MutableStateFlow<WidgetLogo>? = null
         private fun drawn(context: Context) = context.getSharedPreferences("widget_logo", Context.MODE_PRIVATE)
 
-        /** Turning and the tick belong to a sync of this process: after its end they are the logo again. */
+        /** Those shown for a moment belong to a sync of this process: after its end they are the logo again. */
         @Synchronized
         fun shown(context: Context): MutableStateFlow<WidgetLogo> = now
             ?: MutableStateFlow(if (drawn(context).getString(DRAWN, null) == Crossed.name) Crossed else Rest).also { now = it }
+
+        private const val MINUTE = 62_000L
+        private var since = 0L
+
+        /** It shows a sync that was tapped. One that never got to its end (the turning has stopped by itself) is over. */
+        suspend fun busy(context: Context): Boolean {
+            if (!shown(context).value.passing) return false
+            if (SystemClock.elapsedRealtime() - since < MINUTE) return true
+            show(context, Rest)
+            return false
+        }
+
+        /** Without a connection: it brakes, and then stays crossed out. */
+        suspend fun stop(context: Context) {
+            show(context, Stopping)
+            delay((LOGO_BRAKE + LOGO_CROSS).toLong())
+            show(context, Crossed)
+        }
 
         /** Says how it goes and has the widgets with the logo drawn again. */
         suspend fun show(context: Context, logo: WidgetLogo) {
             // What the launcher has, also from a process that was ended in the middle
             val launcher = drawn(context).getString(DRAWN, Rest.name)
+            if (logo != shown(context).value) since = SystemClock.elapsedRealtime()
             shown(context).value = logo
             if (launcher == logo.name) return
             drawn(context).edit().putString(DRAWN, logo.name).apply()
@@ -292,13 +348,46 @@ class MidnightReceiver : BroadcastReceiver() {
 
 // Ticks in the Agenda widget stay struck through for a while, so they can be taken back.
 
+/** How a ticked row is drawn: written, then waiting with a ring that runs out, or one that fills up again first. */
+enum class TickLook(val layout: Int, internal val left: Double = 1.0) {
+    Writing(R.layout.widget_tick_writing), Ring(R.layout.widget_tick_ring),
+    // (the same twice: the launcher starts a drawing anew only in another layout)
+    Quarter(R.layout.widget_tick_refill_1_a, 0.25), Half(R.layout.widget_tick_refill_2_a, 0.5), Most(R.layout.widget_tick_refill_3_a, 0.75),
+    QuarterAgain(R.layout.widget_tick_refill_1_b, 0.25), HalfAgain(R.layout.widget_tick_refill_2_b, 0.5), MostAgain(R.layout.widget_tick_refill_3_b, 0.75);
+
+    /** The ring of a row that has [left] of it when another one is ticked */
+    fun again(left: Double): TickLook {
+        val set = if (this in listOf(Quarter, Half, Most)) listOf(QuarterAgain, HalfAgain, MostAgain) else listOf(Quarter, Half, Most)
+        return set.minBy { abs(it.left - left) }
+    }
+}
+
+/** [until]: when it leaves; [at]: when it was ticked; [look]: the ring it was given by a later tick. */
 @Serializable
-private data class StoredTick(val shown: Item, val previous: Item, val until: Long)
+data class StoredTick(val shown: Item, val previous: Item, val until: Long, val at: Long = 0, val look: TickLook? = null) {
+    private val written get() = at + TICK_LENGTH.toLong()
+
+    /** Calm once it is written: what the launcher builds again (the list scrolls) must not bang for the second time. */
+    fun look(now: Long) = when {
+        now < written -> TickLook.Writing
+        else -> look ?: TickLook.Ring
+    }
+
+    /** When it is to be drawn in another way, or leaves */
+    fun next(now: Long) = if (now < written) written else until
+
+    /** Another row was ticked: this one waits with it. */
+    fun waits(now: Long) = copy(until = now + WidgetTicks.WAIT,
+        look = if (now < written) look else look(now).again(Waiting(mapOf(shown.id to Waiting.Row(1.0, 0)), until).left(shown.id, now)))
+}
 
 object WidgetTicks {
-    /** How long a ticked item stays in the widget. */
-    const val SECONDS = 8L
+    /** How long a ticked item stays in the widget, from the tap: as in the app. */
+    const val WAIT = TICK_HIT.toLong() + TICK_WAIT
     private const val PREFS = "widget_ticks"
+    private val _changes = MutableStateFlow(0)
+    /** Grows with every tick and every one taken back */
+    val changes: StateFlow<Int> = _changes.asStateFlow()
 
     private fun load(context: Context): List<StoredTick> {
         val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("ticks", null) ?: return emptyList()
@@ -308,26 +397,24 @@ object WidgetTicks {
     private fun store(context: Context, ticks: List<StoredTick>) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("ticks", CheckThatJson.encodeToString(ListSerializer(StoredTick.serializer()), ticks)).apply()
+        _changes.update { it + 1 }
     }
 
-    fun current(context: Context, now: Long = System.currentTimeMillis()): List<Tick> =
-        load(context).filter { it.until > now }.mapIndexed { i, t -> Tick(t.shown, t.previous, i.toLong()) }
+    fun current(context: Context, now: Long = System.currentTimeMillis()): List<StoredTick> = load(context).filter { it.until > now }
 
-    fun add(context: Context, tick: Tick) {
-        val now = System.currentTimeMillis()
-        store(context, load(context).filter { it.until > now && it.shown.id != tick.shown.id } +
-            StoredTick(tick.shown, tick.previous, now + SECONDS * 1000))
-        val request = OneTimeWorkRequestBuilder<TicksExpired>().setInitialDelay(SECONDS + 1, TimeUnit.SECONDS).build()
+    @Synchronized
+    fun add(context: Context, tick: Tick, now: Long = System.currentTimeMillis()) {
+        store(context, current(context, now).filter { it.shown.id != tick.shown.id }.map { it.waits(now) } +
+            StoredTick(tick.shown, tick.previous, now + WAIT, now))
+        // (the widget lets them go by itself; this is for when the system ends the app meanwhile)
+        val request = OneTimeWorkRequestBuilder<TicksExpired>().setInitialDelay(WAIT + 1000, TimeUnit.MILLISECONDS).build()
         WorkManager.getInstance(context).enqueueUniqueWork("widget-ticks", ExistingWorkPolicy.REPLACE, request)
     }
 
-    /** Takes back a tick; returns it, or null if it is gone already. */
-    fun remove(context: Context, shownId: String): Tick? {
-        val all = load(context)
-        val found = all.firstOrNull { it.shown.id == shownId } ?: return null
-        store(context, all.filter { it.shown.id != shownId && it.previous.id != found.previous.id })
-        return Tick(found.shown, found.previous, 0)
-    }
+    /** The tick is taken back. */
+    @Synchronized
+    fun remove(context: Context, tick: StoredTick) =
+        store(context, current(context).filter { it.shown.id != tick.shown.id && it.previous.id != tick.previous.id })
 }
 
 class TicksExpired(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -335,6 +422,58 @@ class TicksExpired(context: Context, params: WorkerParameters) : CoroutineWorker
         applicationContext.repo.touch()
         AgendaWidget().updateAll(applicationContext)
         return Result.success()
+    }
+}
+
+/** What a widget draws. It changes all at once: the end of a sync together with what it brought. */
+internal class Drawn(val items: List<Item>, val background: List<BgEntry>, val ticks: List<StoredTick>, val logo: WidgetLogo, private val changes: Int) {
+    /** While the launcher plays something, what a sync brings waits for its end: only a tap is shown at once. */
+    fun waits(logo: WidgetLogo, changes: Int, now: Long) =
+        logo == this.logo && changes == this.changes && (logo.passing || ticks.any { it.look(now) == TickLook.Writing })
+
+    companion object {
+        suspend fun load(context: Context): Drawn {
+            val logo = WidgetLogo.shown(context).value
+            val changes = WidgetTicks.changes.value
+            return Drawn(context.repo.openItems(), context.repo.backgroundEntries(), WidgetTicks.current(context), logo, changes)
+        }
+    }
+}
+
+@Composable
+internal fun drawn(context: Context, first: Drawn): Drawn {
+    val version by context.repo.version.collectAsState()
+    val logo by WidgetLogo.shown(context).collectAsState()
+    val changes by WidgetTicks.changes.collectAsState()
+    var drawn by remember { mutableStateOf(first) }
+    LaunchedEffect(version, logo, changes) {
+        if (!drawn.waits(logo, changes, System.currentTimeMillis())) drawn = Drawn.load(context)
+        // The ticked rows: calm once they are written, gone when their time runs out
+        while (true) {
+            val now = System.currentTimeMillis()
+            val next = drawn.ticks.minOfOrNull { it.next(now) } ?: break
+            delay((next - now).coerceAtLeast(0) + 20)
+            drawn = Drawn.load(context)
+        }
+    }
+    return drawn
+}
+
+/** A drawing that the launcher plays, in one colour. */
+@Composable
+internal fun Moving(layout: Int, label: String, color: Color) {
+    val context = LocalContext.current
+    AndroidRemoteViews(RemoteViews(context.packageName, layout).apply {
+        setColorStateList(R.id.widget_motion, "setIndeterminateTintList", ColorStateList.valueOf(color.toArgb()))
+        setContentDescription(R.id.widget_motion, label)
+    })
+}
+
+/** The logo as the sync button; grey when it is crossed out. */
+@Composable
+internal fun LogoButton(logo: WidgetLogo, look: WidgetColors, size: Dp) {
+    Box(GlanceModifier.size(size).cornerRadius(size / 2).clickable(actionRunCallback<SyncNow>()), contentAlignment = Alignment.Center) {
+        Moving(logo.layout, T.sync, if (logo == WidgetLogo.Crossed) look.muted else look.text)
     }
 }
 
