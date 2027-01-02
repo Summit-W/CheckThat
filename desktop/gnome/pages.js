@@ -22,7 +22,7 @@ export function page(lang, title, onBack) {
         hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
     });
     const body = vbox({style_class: 'checkthat-page-body', x_expand: true});
-    scroll.hold(body);
+    scroll.holdOwn(body);
     actor.add_child(scroll);
     const buttons = hbox({style_class: 'checkthat-page-buttons', x_expand: true});
     actor.add_child(buttons);
@@ -440,7 +440,7 @@ export function dayPage(lang, title, field, list, undo, onBack) {
     const p = sheet(lang, title, onBack);
     p.actor.insert_child_at_index(field.box, 1);
     const area = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-    const scroll = p.body.get_parent();
+    const scroll = p.scroll;
     p.body.add_child(list.actor);
     list.scroll = scroll;
     p.actor.remove_child(scroll);

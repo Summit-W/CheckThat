@@ -108,6 +108,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["escReleases2"])
         self.assertTrue(seen["outsideReleases"])
         self.assertEqual(seen["recognized"], "Zítra 18:00")
+        self.assertTrue(seen["repeatWhole"])
         self.assertTrue(seen["escFromRepeat"])
         self.assertEqual(seen["undo"], "Smazáno: Buy a present")
         self.assertIn("Buy a present", seen["afterUndo"])

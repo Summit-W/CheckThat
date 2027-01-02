@@ -198,7 +198,7 @@ async function run() {
     await shot('2-repeat', indicator);
     // (the panel has grown with what the choice added)
     const {body, scroll} = view._sheets.top.shown;
-    const repeatWhole = body.height <= scroll.height + 1;
+    const repeatWhole = body.height > 300 && body.height <= scroll.height + 1;
     press(Clutter.KEY_Escape);
     await wait(500);
     seen.repeatWhole = repeatWhole;

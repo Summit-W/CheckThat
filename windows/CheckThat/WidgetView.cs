@@ -52,7 +52,7 @@ sealed class WidgetView : Grid
     // The open day of the calendar
     Sheets.Sheet? daySheet;
     UndoBar? dayUndo;
-    string day = "";   // (the last one, until another opens)
+    string day = "";
     RowList dayList = new();
 
     public WidgetView(Widget widget)
@@ -544,6 +544,7 @@ sealed class WidgetView : Grid
             return;
         daySheet = null;
         dayUndo = null;
+        day = "";
         ForgetTicks();
         Sheets.Close(closed);
     }

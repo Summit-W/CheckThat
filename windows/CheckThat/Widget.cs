@@ -25,7 +25,7 @@ sealed class Widget
     readonly DispatcherQueueTimer hour;
     readonly Updates updates;
     bool dialogOpen;
-    bool themed;  // the theme has changed under something being written
+    bool themed;  // the theme has changed under an open form or detail
 
     /// <summary>Windows refused the add shortcut (another program has it); the settings say so.</summary>
     public bool ShortcutTaken { get; private set; }
@@ -38,10 +38,10 @@ sealed class Widget
             root.Background = DesktopWindow.PlainBackground();
         window.Content = root;
         window.HotkeyPressed += Summon;
-        // The brushes come from the theme (what is being written isn't thrown away: after it closes)
+        // The brushes come from the theme (under an open form or detail only after it closes)
         root.ActualThemeChanged += (_, _) =>
         {
-            themed = Sheets is { Unsaved: true };
+            themed = dialogOpen && Sheets?.Top != null;
             if (!themed)
                 ShowView();
         };

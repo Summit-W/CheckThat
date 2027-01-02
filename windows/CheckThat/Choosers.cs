@@ -42,7 +42,7 @@ class Fold : StackPanel
         if (open)
         {
             Children.Add(body = build());
-            body.StartBringIntoView();
+            Choosers.Reveal(body);
             return;
         }
         Children.Remove(body);
@@ -53,6 +53,9 @@ class Fold : StackPanel
 
 static class Choosers
 {
+    /// <summary>Scrolls to what has just unfolded, once it has its place.</summary>
+    public static void Reveal(UIElement unfolded) => ((FrameworkElement)unfolded).Loaded += (_, _) => unfolded.StartBringIntoView();
+
     /// <summary>One of several, ticked where it is now.</summary>
     public static StackPanel Radios(IEnumerable<(string Key, string Text)> choices, string current, Action<string> pick)
     {
@@ -81,8 +84,10 @@ static class Choosers
             MinDate = new DateTimeOffset(from != "" ? Rules.ParseDay(from) : new DateTime(1900, 1, 1)),
             MaxDate = new DateTimeOffset(new DateTime(2150, 12, 31))
         };
-        var shown = day != "" ? new DateTimeOffset(Rules.ParseDay(day)) : DateTimeOffset.Now;
-        if (day != "")
+        // (outside its limits it refuses a day)
+        var chosen = day != "" ? new DateTimeOffset(Rules.ParseDay(day)) : DateTimeOffset.Now;
+        var shown = chosen < view.MinDate ? view.MinDate : chosen > view.MaxDate ? view.MaxDate : chosen;
+        if (day != "" && shown == chosen)
             view.SelectedDates.Add(shown);
         view.SetDisplayDate(shown);
         // (a click on the chosen day takes it out of the selection: it stays chosen)
@@ -194,7 +199,7 @@ sealed class MomentChooser : StackPanel
             return;
         opened = from;
         Children.Add(body = build());
-        body.StartBringIntoView();
+        Choosers.Reveal(body);
     }
 
     void Pick(Action change)
@@ -297,7 +302,7 @@ sealed class RepeatPage : StackPanel
                 Change(panel with { Freq = freq, Kept = "" });
             });
             Children.Insert(Children.IndexOf(every) + 1, units);
-            units.StartBringIntoView();
+            Choosers.Reveal(units);
         };
         Grid.SetColumn(interval, 1);
         Grid.SetColumn(after, 2);

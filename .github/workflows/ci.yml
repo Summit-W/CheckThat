@@ -493,6 +493,7 @@ jobs:
           Act 'press|End: Tomorrow' 'press|End: Tomorrow' 'press|Start: 18:00'
           Shot 'form-time'
           Act 'press|Start: 18:00' 'press|Repeat: Never' 'pick|Weekly'
+          Act 'see|End of repeat: *'
           Shot 'repeat'
           Act 'press|OK' 'see|Repeat: Weekly' 'press|Save'
           Start-Sleep 2

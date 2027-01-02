@@ -46,6 +46,12 @@ sealed class SheetContent : Grid
             SetRow(top, 1);
             Children.Add(top);
         }
+        // (what scrolls doesn't tell the panel that it has changed its height)
+        if (body is FrameworkElement inside)
+        {
+            inside.VerticalAlignment = VerticalAlignment.Top;
+            inside.SizeChanged += (_, _) => (Parent as Panel)?.InvalidateMeasure();
+        }
         // (the bar of the scrolling stands beside what scrolls)
         var scroll = new ScrollViewer
         {
@@ -180,9 +186,6 @@ sealed class Sheets : Grid
     /// <summary>Something typed in them would be lost.</summary>
     public bool Unsaved => sheets.Any(sheet => !sheet.Closing && sheet.Shown.Unsaved());
 
-    /// <summary>A panel has closed.</summary>
-    public event Action? Closed;
-
     /// <param name="back">Esc, the cross and a click above it.</param>
     public Sheet Open(SheetContent content, Action back)
     {
@@ -215,7 +218,7 @@ sealed class Sheets : Grid
                 if (!sheet.Shown.Fold())
                     sheet.Back();
             }
-            else if (e.Key == Windows.System.VirtualKey.Enter && e.OriginalSource is TextBox { AcceptsReturn: false } && sheet.Shown.Enter is { } enter)
+            else if (e.Key == Windows.System.VirtualKey.Enter && e.OriginalSource is TextBox { AcceptsReturn: false } or PasswordBox && sheet.Shown.Enter is { } enter)
             {
                 e.Handled = true;
                 enter();
@@ -278,13 +281,6 @@ sealed class Sheets : Grid
             Children.Remove(sheet.Layer);
             sheets.Remove(sheet);
         });
-        Closed?.Invoke();
-    }
-
-    public void CloseAll()
-    {
-        foreach (var sheet in sheets.AsEnumerable().Reverse().ToList())
-            Close(sheet);
     }
 
     // The height of a line of text

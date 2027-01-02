@@ -180,6 +180,7 @@ def main():
     click(named("Týdně"))
     time.sleep(0.3)
     shot("4-repeat")
+    seen["repeatWhole"] = ev("const {body, scroll} = d.view._sheets.top.shown; return body.height > 300 && body.height <= scroll.height + 1")
     xdotool("key", "Escape")
     time.sleep(0.5)
     seen["escFromRepeat"] = ev(f"return !!({named('Opakování: Nikdy')})")

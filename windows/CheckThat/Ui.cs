@@ -159,7 +159,8 @@ static class Ui
             Background = Transparent;
             BorderThickness = new Thickness(0);
             Padding = new Thickness(8, 8, 8, 8);
-            var grid = new Grid { ColumnSpacing = 12 };
+            // (without an icon the label starts at the edge)
+            var grid = new Grid { ColumnSpacing = 12, Margin = new Thickness(icon != null ? 0 : -12, 0, 0, 0) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
