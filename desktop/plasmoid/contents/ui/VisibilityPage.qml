@@ -14,7 +14,7 @@ FocusScope {
     property string lang: "cs"
     // The setting of each row; background: with the choice not to show
     readonly property var tabs: [
-        { name: "title", rows: [{ key: "taskRange", label: "title" }, { key: "backgroundRange", label: "background" }] },
+        { name: "agenda", rows: [{ key: "taskRange", label: "title" }, { key: "backgroundRange", label: "background" }] },
         { name: "title_calendar", rows: [{ key: "calendarRange", label: "background" }] }
     ]
 

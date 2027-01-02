@@ -7,54 +7,47 @@ using Microsoft.UI.Xaml.Shapes;
 namespace CheckThat;
 
 /// <summary>
-/// The windows inside the widget (ContentDialog): the form of a task with its repeat, adding and editing a
-/// countdown, the read-only detail of a background event, and the settings.
+/// What opens in the panels from below (Sheets): the form of a task with its repeat, adding and editing a countdown,
+/// the read-only detail of a background event, and the connection's settings. Each answers once its panel closes.
 /// </summary>
 static class Dialogs
 {
-    static ContentDialog Dialog(XamlRoot root, string title, string lang)
-    {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = root,
-            Title = title,
-            DefaultButton = ContentDialogButton.Primary,
-            CloseButtonText = Texts.T(lang, "cancel"),
-            Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"]
-        };
-        return dialog;
-    }
-
-    static ScrollViewer Scroll(UIElement content) => new()
-    {
-        Content = content,
-        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        Padding = new Thickness(0, 0, 12, 0)
-    };
-
     // ── a task ───────────────────────────────────────────────────
 
     public enum TaskAnswer { Cancel, Save, Delete }
 
     /// <summary>The whole form, the same for a new task and for editing: title, all day, start, end, repeat,
     /// reminder, note. A new task's dates follow the text of its title until one is picked here (as in the app).
-    /// The repeat takes the form's place in the same window; Esc there goes back to the form.</summary>
-    public static async Task<(TaskAnswer Answer, ItemForm Form)> TaskAsync(XamlRoot root, Rules rules, string lang, ItemForm first, bool isNew)
+    /// The repeat takes the form's place in the same panel and goes back to it.</summary>
+    public static async Task<(TaskAnswer Answer, ItemForm Form)> TaskAsync(Sheets sheets, Rules rules, string lang, ItemForm first, bool isNew)
     {
         var form = first;
-        var dialog = Dialog(root, "", lang);
-        RepeatPage? repeating = null;
+        var answer = new TaskCompletionSource<TaskAnswer>();
+        void Answer(TaskAnswer given) => answer.TrySetResult(given);
+        var save = SheetButtons.Button(Texts.T(lang, "save"), () => Answer(TaskAnswer.Save), "AccentButtonStyle");
+        var other = isNew ? SheetButtons.Button(Texts.T(lang, "cancel"), () => Answer(TaskAnswer.Cancel))
+            : SheetButtons.Button(Texts.T(lang, "delete"), () => Answer(TaskAnswer.Delete));
+        if (!isNew)
+            other.Foreground = Ui.Critical;
+
 
         var title = new TextBox { Text = form.Title, PlaceholderText = Texts.T(lang, "name"), MaxLength = 500 };
         var recognized = Ui.Text("", 12, Ui.Tertiary);
         var allDay = new ToggleSwitch { Header = Ui.Capitalized(Texts.T(lang, "all_day")) };
-        var start = new MomentChooser(lang, Texts.T(lang, "start"), removable: false);
+        var start = new MomentChooser(rules, lang, Texts.T(lang, "start"), removable: false);
         var noDate = new HyperlinkButton { Content = Texts.T(lang, "no_date"), Padding = new Thickness(0) };
         var addEnd = new Ui.SettingRow(Texts.T(lang, "end")) { Padding = new Thickness(0, 6, 0, 6) };
-        var end = new MomentChooser(lang, Texts.T(lang, "end"), removable: true);
+        var end = new MomentChooser(rules, lang, Texts.T(lang, "end"), removable: true);
         var problem = Ui.Text(Texts.T(lang, "end_before_start"), 12, Ui.Critical);
         var repeat = new Ui.SettingRow(Texts.T(lang, "repeat")) { Padding = new Thickness(0, 6, 0, 6) };
-        var reminder = new ReminderChooser(lang);
+        Fold? reminder = null;
+        reminder = new Fold(Texts.T(lang, "reminder"), () => Choosers.Radios(
+            Rules.ReminderChoices(form, first).Select(key => (key, Rules.ReminderLabel(key, lang))), form.Reminder, key =>
+            {
+                form = form with { Reminder = key };
+                reminder!.Show(false);
+                Show();
+            }));
         var notes = new TextBox
         {
             Header = Texts.T(lang, "note"),
@@ -64,10 +57,9 @@ static class Dialogs
             MinHeight = 72,
             MaxHeight = 160
         };
-        var panel = new StackPanel { Spacing = 10, MinWidth = 260 };
+        var panel = new StackPanel { Spacing = 10 };
         foreach (var part in new UIElement[] { title, recognized, allDay, start, noDate, addEnd, end, problem, repeat, reminder, notes })
             panel.Children.Add(part);
-        var page = Scroll(panel);
 
         var showing = false;  // (showing a value raises the controls' events too)
         void Show()
@@ -88,10 +80,13 @@ static class Dialogs
             end.Visibility = When(form.EndDay != "");
             end.Show(form.EndDay, form.EndMinutes);
             repeat.Value = dated ? rules.RepeatText(form.Rrule, lang) : needsDate;
-            reminder.Show(form, first);
+            reminder.IsEnabledRow = dated;
+            if (!dated)
+                reminder.Show(false);
+            reminder.Value = dated ? Rules.ReminderLabel(Rules.ReminderChoices(form, first) is var keys && keys.Contains(form.Reminder) ? form.Reminder : keys[0], lang) : needsDate;
             var wrong = Rules.FormProblem(form);
             problem.Visibility = When(wrong == "end");
-            dialog.IsPrimaryButtonEnabled = repeating != null || wrong == "";
+            save.IsEnabled = wrong == "";
             showing = false;
         }
 
@@ -101,16 +96,6 @@ static class Dialogs
             if (showing)
                 return;
             form = next with { Manual = true };
-            Show();
-        }
-
-        void ShowForm()
-        {
-            repeating = null;
-            dialog.Title = Texts.T(lang, isNew ? "add_task" : "edit_task");
-            dialog.PrimaryButtonText = Texts.T(lang, "save");
-            dialog.SecondaryButtonText = isNew ? "" : Texts.T(lang, "delete");
-            dialog.Content = page;
             Show();
         }
 
@@ -129,107 +114,117 @@ static class Dialogs
         end.DayPicked += day => Change(day != "" ? form with { EndDay = day } : Rules.FormWithEnd(form, false));
         end.MinutesPicked += minutes => Change(form with { EndMinutes = minutes });
         end.Removed += () => Change(Rules.FormWithEnd(form, false));
-        reminder.Picked += key => form = form with { Reminder = key };
         notes.TextChanged += (_, _) => form = form with { Notes = notes.Text.Replace("\r\n", "\n").Replace('\r', '\n') };
+        Show();
+        var content = new SheetContent(lang, Texts.T(lang, isNew ? "add_task" : "edit_task"), panel, null, null, other, save)
+        {
+            First = title,
+            Unsaved = () => form != first,
+            Fold = () => FoldAll([start, end], [reminder]),
+            Enter = () =>
+            {
+                if (save.IsEnabled)
+                    Answer(TaskAnswer.Save);
+            }
+        };
+        void Back() => Answer(TaskAnswer.Cancel);
+        var sheet = sheets.Open(content, Back);
         repeat.Click += (_, _) =>
         {
-            repeating = new RepeatPage(rules, lang, form.Rrule, form.Day);
-            dialog.Title = Texts.T(lang, "repeat");
-            dialog.PrimaryButtonText = Texts.T(lang, "ok");
-            dialog.SecondaryButtonText = "";
-            dialog.IsPrimaryButtonEnabled = true;
-            var shown = repeating;
-            shown.Loaded += (_, _) => shown.FocusChoice();
-            dialog.Content = Scroll(shown);
+            void Again() => sheets.Show(sheet, content, Back, repeat);
+            var page = new RepeatPage(rules, lang, form.Rrule, form.Day);
+            var ok = SheetButtons.Button(Texts.T(lang, "ok"), () =>
+            {
+                form = form with { Rrule = page.Rule };
+                Show();
+                Again();
+            }, "AccentButtonStyle");
+            sheets.Show(sheet, new SheetContent(lang, Texts.T(lang, "repeat"), page, null, null, SheetButtons.Button(Texts.T(lang, "cancel"), Again), ok)
+            {
+                First = page.Chosen,
+                Unsaved = () => true,
+                Fold = page.FoldAll
+            }, Again);
         };
-        // OK takes the repeat, Cancel and Esc leave it: both only go back to the form
-        dialog.Closing += (_, e) =>
-        {
-            if (repeating == null)
-                return;
-            e.Cancel = true;
-            if (e.Result == ContentDialogResult.Primary)
-                form = form with { Rrule = repeating.Rule };
-            ShowForm();
-            repeat.Focus(FocusState.Programmatic);
-        };
-        dialog.Opened += (_, _) =>
-        {
-            title.Focus(FocusState.Programmatic);
-            title.Select(title.Text.Length, 0);
-        };
-        ShowForm();
+        var given = await answer.Task;
+        sheets.Close(sheet);
+        return (given, form);
+    }
 
-        var answer = await dialog.ShowAsync();
-        return answer switch
-        {
-            ContentDialogResult.Primary when Rules.FormProblem(form) == "" => (TaskAnswer.Save, form),
-            ContentDialogResult.Secondary => (TaskAnswer.Delete, form),
-            _ => (TaskAnswer.Cancel, form)
-        };
+    static bool FoldAll(MomentChooser[] moments, Fold[] folds)
+    {
+        var open = moments.Any(one => one.Open) || folds.Any(one => one.Open);
+        foreach (var one in moments)
+            one.Close();
+        foreach (var one in folds)
+            one.Show(false);
+        return open;
     }
 
     // ── a countdown ──────────────────────────────────────────────
 
     /// <summary>Name, date, birthday, known year, reminders (they ring on the phone).</summary>
-    public static async Task<(TaskAnswer Answer, CountdownForm Form)> EditCountdownAsync(XamlRoot root, string lang, CountdownForm form, bool editing)
+    public static async Task<(TaskAnswer Answer, CountdownForm Form)> EditCountdownAsync(Sheets sheets, Rules rules, string lang, CountdownForm form, bool editing)
     {
-        var dialog = Dialog(root, Texts.T(lang, editing ? "edit_countdown" : "add_countdown"), lang);
-        dialog.PrimaryButtonText = Texts.T(lang, "save");
+        var answer = new TaskCompletionSource<TaskAnswer>();
+        void Answer(TaskAnswer given) => answer.TrySetResult(given);
+        var save = SheetButtons.Button(Texts.T(lang, "save"), () => Answer(TaskAnswer.Save), "AccentButtonStyle");
+        var other = editing ? SheetButtons.Button(Texts.T(lang, "delete"), () => Answer(TaskAnswer.Delete))
+            : SheetButtons.Button(Texts.T(lang, "cancel"), () => Answer(TaskAnswer.Cancel));
         if (editing)
-            dialog.SecondaryButtonText = Texts.T(lang, "delete");
+            other.Foreground = Ui.Critical;
 
+        var day = form.Day;
         var name = new TextBox { Text = form.Name, PlaceholderText = Texts.T(lang, "name"), MaxLength = 200 };
-        var date = new CalendarDatePicker
-        {
-            Header = Texts.T(lang, "date"),
-            PlaceholderText = Texts.T(lang, "pick_date"),
-            FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
-            Language = Texts.Tag(lang),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Date = form.Day != "" ? new DateTimeOffset(Rules.ParseDay(form.Day)) : null
-        };
         var birthday = new ToggleSwitch { Header = Texts.T(lang, "birthday"), IsOn = form.Birthday };
         var year = new ToggleSwitch { IsOn = form.YearKnown };
-        var reminders = new ToggleSwitch { Header = Texts.T(lang, "reminders"), IsOn = form.Reminders };
-        var remindersNote = Ui.Text(Texts.T(lang, "countdown_reminders"), 12, Ui.Tertiary);
-
-        void Update()
+        Fold? date = null;
+        date = new Fold(Texts.T(lang, "date"), () => Choosers.Days(lang, day, picked =>
         {
-            year.Header = Texts.T(lang, birthday.IsOn ? "year_known" : "give_year");
-            dialog.IsPrimaryButtonEnabled = name.Text.Trim() != "" && date.Date != null;
-        }
-        name.TextChanged += (_, _) => Update();
-        date.DateChanged += (_, _) => Update();
-        birthday.Toggled += (_, _) => Update();
-        Update();
+            day = picked;
+            date!.Show(false);
+            Update();
+        }));
+        var reminders = new ToggleSwitch { Header = Texts.T(lang, "reminders"), IsOn = form.Reminders };
+        var remindersNote = Ui.Wrapped(Texts.T(lang, "countdown_reminders"), 12, Ui.Tertiary);
 
-        var panel = new StackPanel { Spacing = 10, MinWidth = 260 };
-        panel.Children.Add(name);
-        panel.Children.Add(date);
-        panel.Children.Add(birthday);
-        panel.Children.Add(year);
-        panel.Children.Add(reminders);
-        panel.Children.Add(remindersNote);
-        dialog.Content = Scroll(panel);
-        if (form.Name != "")
-            dialog.Opened += (_, _) => date.IsCalendarOpen = date.Date == null;
-
-        var answer = await dialog.ShowAsync();
-        var edited = new CountdownForm
+        CountdownForm Edited() => new()
         {
             Name = name.Text,
-            Day = date.Date is { } d ? Rules.IsoDay(d.Date) : "",
+            Day = day,
             Birthday = birthday.IsOn,
             YearKnown = year.IsOn,
             Reminders = reminders.IsOn
         };
-        return answer switch
+        void Update()
         {
-            ContentDialogResult.Primary => (TaskAnswer.Save, edited),
-            ContentDialogResult.Secondary => (TaskAnswer.Delete, form),
-            _ => (TaskAnswer.Cancel, form)
-        };
+            year.Header = Texts.T(lang, birthday.IsOn ? "year_known" : "give_year");
+            date.Value = Rules.CountdownDayLabel(day, year.IsOn, lang);
+            save.IsEnabled = name.Text.Trim() != "" && day != "";
+        }
+        name.TextChanged += (_, _) => Update();
+        birthday.Toggled += (_, _) => Update();
+        year.Toggled += (_, _) => Update();
+        Update();
+        var first = Edited();
+
+        var panel = new StackPanel { Spacing = 10, Children = { name, date, birthday, year, reminders, remindersNote } };
+        if (day == "" && form.Name != "")
+            date.Show(true);
+        var sheet = sheets.Open(new SheetContent(lang, Texts.T(lang, editing ? "edit_countdown" : "add_countdown"), panel, null, null, other, save)
+        {
+            First = name,
+            Unsaved = () => Edited() != first,
+            Fold = () => day != "" && FoldAll([], [date]),
+            Enter = () =>
+            {
+                if (save.IsEnabled)
+                    Answer(TaskAnswer.Save);
+            }
+        }, () => Answer(TaskAnswer.Cancel));
+        var given = await answer.Task;
+        sheets.Close(sheet);
+        return (given, Edited());
     }
 
     // ── a background event (read-only) ───────────────────────────
@@ -238,14 +233,10 @@ static class Dialogs
 
     /// <summary>When, where, how it repeats and its description; below, a new task with its title and time and
     /// hiding its whole calendar.</summary>
-    public static async Task<EventAnswer> ShowEventAsync(XamlRoot root, string lang, EventDetail detail)
+    public static async Task<EventAnswer> ShowEventAsync(Sheets sheets, string lang, EventDetail detail)
     {
-        var dialog = Dialog(root, detail.Title, lang);
-        dialog.CloseButtonText = Texts.T(lang, "close");
-        dialog.DefaultButton = ContentDialogButton.Close;
-        var answer = EventAnswer.Close;
-
-        var panel = new StackPanel { Spacing = 10, MinWidth = 260 };
+        var answer = new TaskCompletionSource<EventAnswer>();
+        var panel = new StackPanel { Spacing = 10 };
         var calendar = new Grid { ColumnSpacing = 8 };
         calendar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         calendar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -259,23 +250,13 @@ static class Dialogs
             if (text != "")
                 panel.Children.Add(Line(Texts.T(lang, name), text));
         }
-        void Choice(string text, EventAnswer chosen, Style? style = null)
-        {
-            var button = new Button { Content = Texts.T(lang, text), HorizontalAlignment = HorizontalAlignment.Stretch };
-            if (style != null)
-                button.Style = style;
-            button.Click += (_, _) =>
-            {
-                answer = chosen;
-                dialog.Hide();
-            };
-            panel.Children.Add(button);
-        }
-        Choice("create_task", EventAnswer.CreateTask, (Style)Application.Current.Resources["AccentButtonStyle"]);
-        Choice("hide_calendar", EventAnswer.HideCalendar);
-        dialog.Content = Scroll(panel);
-        await dialog.ShowAsync();
-        return answer;
+        Button Choice(string text, EventAnswer chosen, string? style = null) => SheetButtons.Button(Texts.T(lang, text), () => answer.TrySetResult(chosen), style);
+        var sheet = sheets.Open(new SheetContent(lang, detail.Title, panel, null, null,
+            Choice("hide_calendar", EventAnswer.HideCalendar), Choice("create_task", EventAnswer.CreateTask, "AccentButtonStyle")),
+            () => answer.TrySetResult(EventAnswer.Close));
+        var given = await answer.Task;
+        sheets.Close(sheet);
+        return given;
     }
 
     static StackPanel Line(string label, string text)
@@ -293,11 +274,10 @@ static class Dialogs
 
     /// <param name="taken">The shortcut in the form is refused now.</param>
     /// <param name="tryShortcut">Registers a shortcut; false when Windows refuses it.</param>
-    public static async Task<SettingsForm?> SettingsAsync(XamlRoot root, string lang, SettingsForm form, string version,
+    public static async Task<SettingsForm?> SettingsAsync(Sheets sheets, string lang, SettingsForm form, string version,
         bool taken, Func<string, bool> tryShortcut)
     {
-        var dialog = Dialog(root, Texts.T(lang, "settings"), lang);
-        dialog.PrimaryButtonText = Texts.T(lang, "save");
+        var answer = new TaskCompletionSource<bool>();
 
         var server = new TextBox { Header = Texts.T(lang, "server_url"), Text = form.Server, PlaceholderText = "http://server:16384" };
         // Who answers for the connection's security
@@ -323,18 +303,18 @@ static class Dialogs
         }
         ShowProblem(taken ? form.Shortcut : "");
         shortcut.TextChanged += (_, _) => ShowProblem("");
-        dialog.PrimaryButtonClick += (_, e) =>
+        // (a shortcut that Windows refuses keeps the panel open)
+        void Save()
         {
             var text = shortcut.Text.Trim();
             var key = Hotkey.Parse(text);
             if (text != "" && (key == null || !tryShortcut(key.ToString()!)))
-            {
-                e.Cancel = true;
                 ShowProblem(key?.ToString() ?? text);
-            }
-        };
+            else
+                answer.TrySetResult(true);
+        }
 
-        var panel = new StackPanel { Spacing = 12, MinWidth = 260 };
+        var panel = new StackPanel { Spacing = 12 };
         panel.Children.Add(server);
         panel.Children.Add(security);
         panel.Children.Add(token);
@@ -343,11 +323,18 @@ static class Dialogs
         panel.Children.Add(shortcut);
         panel.Children.Add(shortcutProblem);
         panel.Children.Add(Ui.Text(Texts.T(lang, "version", "version", version), 12, Ui.Tertiary));
-        dialog.Content = Scroll(panel);
-
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-            return null;
-        return new SettingsForm(server.Text.Trim(), token.Password.Trim(), languages[Math.Max(0, language.SelectedIndex)],
-            login.IsOn, Hotkey.Parse(shortcut.Text)?.ToString() ?? "");
+        SettingsForm Edited() => new(server.Text.Trim(), token.Password.Trim(), languages[Math.Max(0, language.SelectedIndex)],
+            login.IsOn, shortcut.Text.Trim());
+        var first = Edited();
+        var sheet = sheets.Open(new SheetContent(lang, Texts.T(lang, "more_settings"), panel, null, null,
+            SheetButtons.Button(Texts.T(lang, "cancel"), () => answer.TrySetResult(false)), SheetButtons.Button(Texts.T(lang, "save"), Save, "AccentButtonStyle"))
+        {
+            First = server,
+            Unsaved = () => Edited() != first,
+            Enter = Save
+        }, () => answer.TrySetResult(false));
+        var saved = await answer.Task;
+        sheets.Close(sheet);
+        return saved ? Edited() with { Shortcut = Hotkey.Parse(shortcut.Text)?.ToString() ?? "" } : null;
     }
 }

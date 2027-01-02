@@ -2,9 +2,11 @@
    cinnamon-desklet.sh) for a card of its own. The card is light or dark after the
    Cinnamon theme; its background and the accent are set from code (desklet.js). */
 
-.checkthat-card { border-radius: 8px; padding: 4px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.checkthat-card { border-radius: 8px; padding: 0; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
 .checkthat-dark { color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.12); }
 .checkthat-light { color: #2e2e2e; border: 1px solid rgba(0, 0, 0, 0.14); }
+
+.checkthat-card .checkthat-frame { padding: 10px; }
 
 /* The theme styles fields, buttons and switches for its panels and menus: here they
    follow the card instead */

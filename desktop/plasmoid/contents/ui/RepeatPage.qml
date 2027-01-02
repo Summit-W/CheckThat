@@ -8,7 +8,7 @@ import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 
 // How an item repeats and until when, shown in place of the task's form: nothing changes
-// until OK
+// until OK (the panel's button)
 ColumnLayout {
     id: page
     objectName: "repeatPage"
@@ -17,15 +17,18 @@ ColumnLayout {
     property string day              // the item's start
     property var panel: Logic.repeatPanel(null, Logic.isoDay(new Date()))
     property bool picking: false     // the last day is being picked
+    property bool unfolded: false    // the kinds of the end are shown
+    property bool units: false       // the units of a custom repeat are shown
     readonly property bool weekly: panel.choice === "WEEKLY" || (panel.choice === "custom" && panel.kept === "" && panel.freq === "WEEKLY")
 
-    signal applied(string rrule)
-    signal cancelled()
+    function rule() {
+        return Logic.panelRule(panel, day)
+    }
 
     function show(rrule, start) {
         day = start
         panel = Logic.repeatPanel(rrule || null, start)
-        picking = false
+        picking = unfolded = units = false
         choices.itemAt(Math.max(0, choices.model.indexOf(panel.choice))).forceActiveFocus()
     }
 
@@ -51,11 +54,6 @@ ColumnLayout {
     }
 
     spacing: Kirigami.Units.smallSpacing
-
-    PlasmaComponents.Label {
-        text: Logic.t(page.lang, "repeat")
-        font.bold: true
-    }
 
     Repeater {
         id: choices
@@ -104,7 +102,23 @@ ColumnLayout {
             id: unitButton
             objectName: "repeatUnit"
             text: Logic.t(page.lang, "unit_" + page.panel.freq, null, page.panel.interval)
-            onClicked: unitMenu.popup(unitButton, 0, unitButton.height)
+            onClicked: page.units = !page.units
+        }
+    }
+
+    Loader {
+        active: page.units && page.panel.choice === "custom"
+        visible: active
+        Layout.fillWidth: true
+        sourceComponent: Choices {
+            objectName: "unitChoices"
+            model: ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].map(freq => ({ value: freq, label: Logic.t(page.lang, "unit_" + freq, null, page.panel.interval) }))
+            value: page.panel.freq
+            onPicked: freq => {
+                page.change({ freq: freq })
+                page.units = false
+                unitButton.forceActiveFocus()
+            }
         }
     }
 
@@ -155,7 +169,23 @@ ColumnLayout {
         label: Logic.t(page.lang, "repeat_end")
         value: page.panel.count > 0 ? Logic.t(page.lang, "repeat_count")
              : page.panel.until !== "" ? Logic.dayLabel(page.panel.until, new Date(), page.lang) : Logic.t(page.lang, "repeat_never")
-        onClicked: endMenu.popup(endRow, endRow.width - endMenu.implicitWidth, endRow.height)
+        onClicked: page.unfolded = !page.unfolded
+    }
+
+    Loader {
+        active: endRow.visible && page.unfolded
+        visible: active
+        Layout.fillWidth: true
+        sourceComponent: Choices {
+            objectName: "endChoices"
+            model: [["", "repeat_never"], ["until", "repeat_until"], ["count", "repeat_count"]].map(kind => ({ value: kind[0], label: Logic.t(page.lang, kind[1]) }))
+            value: page.panel.count > 0 ? "count" : page.panel.until !== "" ? "until" : ""
+            onPicked: kind => {
+                page.setEnd(kind)
+                page.unfolded = false
+                endRow.forceActiveFocus()
+            }
+        }
     }
 
     QQC2.SpinBox {
@@ -182,63 +212,6 @@ ColumnLayout {
                 page.change({ until: day < page.day ? page.day : day, count: 0 })
                 page.picking = false
             }
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.topMargin: Kirigami.Units.smallSpacing
-
-        Item {
-            Layout.fillWidth: true
-        }
-
-        PlasmaComponents.Button {
-            text: Logic.t(page.lang, "cancel")
-            onClicked: page.cancelled()
-        }
-
-        PlasmaComponents.Button {
-            objectName: "repeatApply"
-            text: Logic.t(page.lang, "ok")
-            highlighted: true
-            onClicked: page.applied(Logic.panelRule(page.panel, page.day))
-        }
-    }
-
-    PlasmaComponents.Menu {
-        id: unitMenu
-
-        Instantiator {
-            model: ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]
-            delegate: PlasmaComponents.MenuItem {
-                required property string modelData
-                text: Logic.t(page.lang, "unit_" + modelData, null, page.panel.interval)
-                checkable: true
-                checked: page.panel.freq === modelData
-                onTriggered: page.change({ freq: modelData })
-            }
-            onObjectAdded: (index, object) => unitMenu.insertItem(index, object)
-            onObjectRemoved: (index, object) => unitMenu.removeItem(object)
-        }
-    }
-
-    PlasmaComponents.Menu {
-        id: endMenu
-
-        PlasmaComponents.MenuItem {
-            text: Logic.t(page.lang, "repeat_never")
-            onTriggered: page.setEnd("")
-        }
-
-        PlasmaComponents.MenuItem {
-            text: Logic.t(page.lang, "repeat_until")
-            onTriggered: page.setEnd("until")
-        }
-
-        PlasmaComponents.MenuItem {
-            text: Logic.t(page.lang, "repeat_count")
-            onTriggered: page.setEnd("count")
         }
     }
 }

@@ -32,7 +32,7 @@ class Package(unittest.TestCase):
             metadata = json.loads((folder / "metadata.json").read_text())
             self.assertEqual(metadata["uuid"], "checkthat@summit-w")
             self.assertEqual(metadata["version"], "9.9.9")
-            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "ticks.js", "logic.js", "stylesheet.css",
+            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "ticks.js", "sheet.js", "logic.js", "stylesheet.css",
                          "settings-schema.json", "icons/checkthat-birthday-symbolic.svg"):
                 self.assertTrue((folder / name).is_file(), name)
             # Cinnamon's loader: no ES modules left, its require() instead
@@ -94,7 +94,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertLess(top, 60)
         self.assertEqual(seen["groups"][:2], ["overdue", "today"])
         self.assertIn("Physics lecture", seen["rows"])
-        self.assertEqual(seen["tab"], "Úkoly")
+        self.assertEqual(seen["tab"], "Agenda")
         self.assertTrue(seen["dark"])
         self.assertTrue(seen["czechSettings"])
         self.assertTrue(seen["grabbed"])
@@ -108,6 +108,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["escReleases2"])
         self.assertTrue(seen["outsideReleases"])
         self.assertEqual(seen["recognized"], "Zítra 18:00")
+        self.assertTrue(seen["repeatWhole"])
         self.assertTrue(seen["escFromRepeat"])
         self.assertEqual(seen["undo"], "Smazáno: Buy a present")
         self.assertIn("Buy a present", seen["afterUndo"])
@@ -148,7 +149,7 @@ class InCinnamon(gnome.WithServer, unittest.TestCase):
         self.assertTrue(seen["shortcutLowersOnEsc"])
         self.assertEqual(seen["takenLabel"], "Zkratka Alt+F4 je již obsazena. Zvolte jinou.")
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
-        self.assertEqual(seen["english"], "Tasks")
+        self.assertEqual(seen["english"], "Agenda")
         self.assertEqual(seen["englishHint"], "Add a task…")
         self.assertTrue(seen["pill"], "the highlight is not under its tab")
         self.assertTrue(seen["englishSettings"])

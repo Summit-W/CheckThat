@@ -180,6 +180,7 @@ def main():
     click(named("Týdně"))
     time.sleep(0.3)
     shot("4-repeat")
+    seen["repeatWhole"] = ev("const {body, scroll} = d.view._sheets.top.shown; return body.height > 300 && body.height <= scroll.height + 1")
     xdotool("key", "Escape")
     time.sleep(0.5)
     seen["escFromRepeat"] = ev(f"return !!({named('Opakování: Nikdy')})")
@@ -359,7 +360,7 @@ def main():
 
     # Settings as the settings window changes them
     change_setting("language", "en")
-    wait_for("return d.view._tabs.tasks.label === 'Tasks'", 10)
+    wait_for("return d.view._tabs.tasks.label === 'Agenda'", 10)
     seen["english"] = ev("return d.view._tabs.tasks.label")
     seen["englishHint"] = ev("return d.view._taskAdd.entry.clutter_text.text")
     time.sleep(0.5)
@@ -389,7 +390,7 @@ def showcase(size):
     change_setting("opacity", 100)
     # (what a display with 200 % sets: letters by this, everything else by the scale factor below)
     subprocess.run(["gsettings", "set", "org.cinnamon.desktop.interface", "text-scaling-factor", "2.0"], check=True)
-    wait_for("return !!d && !!d.store.lastSync && d.view._tabs.tasks.label === 'Tasks'", 30)
+    wait_for("return !!d && !!d.store.lastSync && d.view._tabs.tasks.label === 'Agenda'", 30)
     ev("const St = imports.gi.St; St.ThemeContext.get_for_stage(global.stage).scale_factor = 2; d.actor.set_position(200, 60); "
        f"d.view.actor.style = 'width: {size['width'] - 20}px; min-height: {size['height'] - 20}px;'; return true")
     xdotool("mousemove", "--sync", "20", "1300")

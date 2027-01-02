@@ -34,7 +34,7 @@ FocusScope {
             objectName: "visibilityRow"
             icon: Qt.resolvedUrl("../icons/checkthat-eye.svg")
             label: Logic.t(page.lang, "visibility")
-            sub: ["title", "title_calendar"].map(key => Logic.t(page.lang, key)).join(" · ")
+            sub: ["agenda", "title_calendar"].map(key => Logic.t(page.lang, key)).join(" · ")
             onClicked: page.visibilityRequested()
         }
 

@@ -1,5 +1,5 @@
-// The pages that slide in over the list: the form of a task with its repeat, a countdown, a day
-// of the calendar, the read-only detail of a background calendar's event, and the settings. Each is built
+// What the panels from below hold (sheet.js): the form of a task with its repeat, a countdown, a day of the
+// calendar, the read-only detail of a background calendar's event; and the pages of the settings. Each is built
 // when it opens and gone when it closes, so they cost nothing the rest of the time.
 
 import Clutter from 'gi://Clutter';
@@ -8,7 +8,7 @@ import St from 'gi://St';
 import * as Logic from './logic.js';
 import {
     FoldRow, Look, MomentRow, MonthGrid, ScrollView, button, chips, choiceRow, entry, hbox, icon, iconButton, label, numberEntry, para,
-    primaryButton, reminderChooser, rowButton, spacer, switchRow, vbox, wrapping,
+    primaryButton, reminderChooser, rowButton, switchRow, vbox,
 } from './parts.js';
 
 export function page(lang, title, onBack) {
@@ -22,11 +22,34 @@ export function page(lang, title, onBack) {
         hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
     });
     const body = vbox({style_class: 'checkthat-page-body', x_expand: true});
-    scroll.hold(body);
+    scroll.holdOwn(body);
     actor.add_child(scroll);
     const buttons = hbox({style_class: 'checkthat-page-buttons', x_expand: true});
     actor.add_child(buttons);
     return {actor, body, buttons, scroll};
+}
+
+// The content of a panel: its name and the cross, what scrolls, and the buttons
+function sheet(lang, title, onClose) {
+    const p = page(lang, title, onClose);
+    const head = p.actor.get_first_child();
+    head.destroy_all_children();
+    head.add_child(para(title, {style_class: 'checkthat-page-title', x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
+    const cross = iconButton('window-close-symbolic', Logic.t(lang, 'close'), onClose);
+    cross.set_y_align(Clutter.ActorAlign.START);
+    head.add_child(cross);
+    p.scroll.style_class = 'checkthat-sheet-scroll';
+    return p;
+}
+
+// Closes what is unfolded in the rows; true when something was
+function foldAll(rows) {
+    const open = rows.filter(row => row.open);
+    for (const row of open) {
+        row.close();
+        (row.button ?? row.dayButton).grab_key_focus();
+    }
+    return open.length > 0;
 }
 
 // The whole form of a task, the same for a new one and for editing: title, all day, start,
@@ -35,7 +58,7 @@ export function page(lang, title, onBack) {
 // form: from Logic.newForm or Logic.itemForm; first: the form as it opened
 // on: {save(form), remove() (editing only), repeat(form), back()}
 export function taskPage(lang, isNew, form, first, on) {
-    const p = page(lang, Logic.t(lang, isNew ? 'add_task' : 'edit_task'), on.back);
+    const p = sheet(lang, Logic.t(lang, isNew ? 'add_task' : 'edit_task'), on.back);
     const title = entry(Logic.t(lang, 'name'), form.title, () => save(), {style_class: 'checkthat-entry checkthat-title-entry'});
     p.body.add_child(title);
     const recognized = label('', {style_class: 'checkthat-dim checkthat-small checkthat-recognized'});
@@ -94,7 +117,6 @@ export function taskPage(lang, isNew, form, first, on) {
 
     if (!isNew)
         p.buttons.add_child(button(Logic.t(lang, 'delete'), () => on.remove(), {style_class: 'button checkthat-button checkthat-destructive'}));
-    p.buttons.add_child(spacer());
     if (isNew)
         p.buttons.add_child(button(Logic.t(lang, 'cancel'), on.back));
     const ok = primaryButton(Logic.t(lang, 'save'), () => save());
@@ -146,13 +168,22 @@ export function taskPage(lang, isNew, form, first, on) {
         form = Logic.formWith(form, {notes: notes.get_text()});
     });
     changed();
-    return {actor: p.actor, focus: title};
+    return {
+        ...p, focus: title,
+        fold: () => foldAll([start, end, reminder]),
+        unsaved: () => JSON.stringify(form) !== JSON.stringify(first),
+        setRepeat: rrule => {
+            form = Logic.formWith(form, {rrule});
+            changed();
+        },
+        repeat: repeat.button,
+    };
 }
 
 // How a task that starts on `day` repeats and until when; onApply(rrule) with OK
 export function repeatPage(lang, rrule, day, onApply, onBack) {
     let panel = Logic.repeatPanel(rrule || null, day);
-    const p = page(lang, Logic.t(lang, 'repeat'), onBack);
+    const p = sheet(lang, Logic.t(lang, 'repeat'), onBack);
     const change = changes => {
         panel = Logic.panelWith(panel, changes);
         render();
@@ -241,10 +272,9 @@ export function repeatPage(lang, rrule, day, onApply, onBack) {
     }
     render();
 
-    p.buttons.add_child(spacer());
     p.buttons.add_child(button(Logic.t(lang, 'cancel'), onBack));
     p.buttons.add_child(primaryButton(Logic.t(lang, 'ok'), () => onApply(Logic.panelRule(panel, day))));
-    return {actor: p.actor, focus: rows[panel.choice]};
+    return {...p, focus: rows[panel.choice], unsaved: () => true};
 }
 
 // How far ahead the tasks and the background calendars show in each tab, on this computer;
@@ -270,7 +300,7 @@ export function visibilityPage(lang, ranges, onPick, onBack) {
         return fold;
     };
     const tab = title => p.body.add_child(label(Logic.t(lang, 'tab_named', {name: Logic.t(lang, title)}), {style_class: 'checkthat-field-title'}));
-    tab('title');
+    tab('agenda');
     const first = row('tasks', 'title');
     row('background', 'background');
     tab('title_calendar');
@@ -297,7 +327,7 @@ export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, 
         p.body.add_child(row);
         return {row, under};
     };
-    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['title', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility);
+    const visibility = settingRow(eye, Logic.t(lang, 'visibility'), ['agenda', 'title_calendar'].map(key => Logic.t(lang, key)).join(' · '), onVisibility);
     const calendars = settingRow(calendarsIcon, Logic.t(lang, 'background'), '', onCalendars);
     calendars.row.reactive = configured;
     calendars.row.opacity = configured ? 255 : 128;
@@ -313,7 +343,7 @@ export function settingsPage(lang, configured, {eye, calendars: calendarsIcon}, 
 // Adding or editing a countdown: name, date, birthday, known year, reminders; Delete
 export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
     const state = Object.assign({}, form);
-    const p = page(lang, Logic.t(lang, editing ? 'edit_countdown' : 'add_countdown'), onBack);
+    const p = sheet(lang, Logic.t(lang, editing ? 'edit_countdown' : 'add_countdown'), onBack);
     const name = entry(Logic.t(lang, 'name'), state.name, () => save(), {style_class: 'checkthat-entry checkthat-title-entry'});
     p.body.add_child(name);
 
@@ -338,7 +368,6 @@ export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
         state.reminders = on;
     }, Logic.t(lang, 'countdown_reminders'));
     p.body.add_child(reminders.actor);
-    p.body.add_child(label(Logic.t(lang, 'countdown_hint'), {style_class: 'checkthat-dim checkthat-small checkthat-hint'}));
 
     function changed() {
         date.setValue(Logic.countdownDayLabel(state.day, state.yearKnown, lang));
@@ -360,8 +389,8 @@ export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
 
     if (editing)
         p.buttons.add_child(button(Logic.t(lang, 'delete'), () => onDelete(), {style_class: 'button checkthat-button checkthat-destructive'}));
-    p.buttons.add_child(spacer());
-    p.buttons.add_child(button(Logic.t(lang, 'cancel'), onBack));
+    else
+        p.buttons.add_child(button(Logic.t(lang, 'cancel'), onBack));
     const ok = primaryButton(Logic.t(lang, 'save'), save);
     p.buttons.add_child(ok);
     function check() {
@@ -372,13 +401,18 @@ export function countdownPage(lang, form, editing, onSave, onDelete, onBack) {
     changed();
     if (!state.day)
         date.show();
-    return {actor: p.actor, focus: name};
+    const first = JSON.stringify([state, name.get_text()]);
+    return {
+        ...p, focus: name,
+        fold: () => !!state.day && foldAll([date]),
+        unsaved: () => JSON.stringify([state, name.get_text()]) !== first,
+    };
 }
 
 // A background calendar's event, read-only: when, where, how it repeats, its description; below,
 // hiding its whole calendar and a new task with its title and time
 export function eventPage(lang, detail, onHide, onTask, onBack) {
-    const p = page(lang, detail.title, onBack);
+    const p = sheet(lang, detail.title, onBack);
     const from = hbox({x_expand: true, style_class: 'checkthat-event-line'});
     from.add_child(new St.Widget({style_class: 'checkthat-dot', style: `background-color: ${detail.color};`, y_align: Clutter.ActorAlign.CENTER}));
     from.add_child(label(detail.label, {x_expand: true, style_class: 'checkthat-dim'}));
@@ -395,26 +429,23 @@ export function eventPage(lang, detail, onHide, onTask, onBack) {
     line('place', detail.location);
     line('repeat', detail.repeat);
     line('note', detail.notes);
-    // (on more lines where a language's texts don't fit side by side)
-    p.buttons.add_child(wrapping([
-        button(Logic.t(lang, 'hide_calendar'), () => onHide(detail.calendarId)),
-        primaryButton(Logic.t(lang, 'create_task'), onTask),
-    ]));
-    return {actor: p.actor};
+    p.buttons.add_child(button(Logic.t(lang, 'hide_calendar'), () => onHide(detail.calendarId)));
+    p.buttons.add_child(primaryButton(Logic.t(lang, 'create_task'), onTask));
+    return p;
 }
 
 // An open day of the calendar: its name, the field that adds to it, and what is on it
 // fill(list): puts the rows into the list; undo: the bar to take a change back
 export function dayPage(lang, title, field, list, undo, onBack) {
-    const p = page(lang, title, onBack);
+    const p = sheet(lang, title, onBack);
     p.actor.insert_child_at_index(field.box, 1);
     const area = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-    const scroll = p.body.get_parent();
+    const scroll = p.scroll;
     p.body.add_child(list.actor);
     list.scroll = scroll;
     p.actor.remove_child(scroll);
     area.add_child(scroll);
     area.add_child(undo);
     p.actor.insert_child_at_index(area, 2);
-    return {actor: p.actor, focus: field.entry};
+    return {...p, focus: field.entry};
 }

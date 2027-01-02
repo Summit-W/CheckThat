@@ -4,7 +4,7 @@ A lightweight native widget (plasmoid) for Plasma 6 or newer that shows your tas
 
 Three tabs show what the app shows:
 
-- **Tasks** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
+- **Agenda** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
 - **Calendar** – a month with the titles of your tasks and of the background calendars' events, or dots where the widget is too small for them; a click on a day opens it.
 - **Countdowns** – birthdays and other yearly dates with the days left; they can be added, edited and deleted too.
 
@@ -45,7 +45,7 @@ To add the widget to a panel, use "Add Widgets…" and search for CheckThat.
 
 | | |
 |---|---|
-| **Tasks** / **Calendar** / **Countdowns** | switches the tab (remembered) |
+| **Agenda** / **Calendar** / **Countdowns** | switches the tab (remembered) |
 | **Add a task…** and Enter | a new task; a recognized day and time show in the field, Esc discards the text |
 | calendar icon in the field | the whole form with the text typed so far |
 | **Meta+Ctrl+T** (anywhere) | the add field with the cursor in it: a small window on the active screen, above all others; for a widget in a panel its popup. Enter adds the task and closes it, Esc closes it |

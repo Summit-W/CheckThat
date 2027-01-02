@@ -19,7 +19,7 @@ public class SharedCasesTest
     // What only the Linux widgets do: Windows types the time and the countdown's date with its
     // own pickers (TimePicker, CalendarDatePicker), so it has no rule for them; panelWith is a
     // plain copy with changes in C#
-    static readonly HashSet<string> DesktopOnly = ["parseClock", "countdownDayLabel", "panelWith"];
+    static readonly HashSet<string> DesktopOnly = ["panelWith"];
 
     public static IEnumerable<object[]> Cases() =>
         Enumerable.Range(0, Fixture["cases"]!.AsArray().Count)
@@ -398,6 +398,9 @@ public class SharedCasesTest
             }
             case "problemCode": return Rules.ProblemCode(Str(a[0]));
             case "calendarNameOf": return Rules.CalendarNameOf(Str(a[0]), Str(a[1]));
+            case "countdownDayLabel": return Rules.CountdownDayLabel(Str(a[0]), Bool(a[1]), Str(a[2]));
+            case "parseClock": return Rules.ParseClock(Str(a[0]));
+            case "sheetHeight": return Rules.SheetHeight(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]));
             case "fitTabs":
             {
                 var (gap, font) = Rules.FitTabs(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]), J.Num(a[3]), J.Num(a[4]), J.Num(a[5]));

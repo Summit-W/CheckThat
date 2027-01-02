@@ -149,6 +149,7 @@ static class Ui
         readonly TextBlock sub = Text("", 12, Tertiary);
         readonly StackPanel texts = new() { VerticalAlignment = VerticalAlignment.Center };
         readonly string label;
+        readonly FontIcon chevron = Icon(GlyphChevronRight, 10, Tertiary);
 
         public SettingRow(string label, UIElement? icon = null, bool arrow = true)
         {
@@ -158,7 +159,8 @@ static class Ui
             Background = Transparent;
             BorderThickness = new Thickness(0);
             Padding = new Thickness(8, 8, 8, 8);
-            var grid = new Grid { ColumnSpacing = 12 };
+            // (without an icon the label starts at the edge)
+            var grid = new Grid { ColumnSpacing = 12, Margin = new Thickness(icon != null ? 0 : -12, 0, 0, 0) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -176,12 +178,20 @@ static class Ui
             grid.Children.Add(value);
             if (arrow)
             {
-                var chevron = Icon(GlyphChevronRight, 10, Tertiary);
+                chevron.Width = chevron.Height = 10;
+                chevron.CenterPoint = new System.Numerics.Vector3(5, 5, 0);
+                chevron.RotationTransition = Motion.Scalar(Motion.Change);
                 Grid.SetColumn(chevron, 3);
                 grid.Children.Add(chevron);
             }
             Content = grid;
             SetName();
+        }
+
+        /// <summary>The arrow points down: what belongs to the row is unfolded under it.</summary>
+        public bool Turned
+        {
+            set => chevron.Rotation = value ? 90 : 0;
         }
 
         public string Value

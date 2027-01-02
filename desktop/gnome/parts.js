@@ -86,11 +86,16 @@ const HAS_ORIENTATION = !!St.BoxLayout.find_property?.('orientation');
 
 export function box(vertical, props = {}) {
     const layout = new St.BoxLayout(props);
+    turn(layout, vertical);
+    return layout;
+}
+
+// A box that is turned the other way
+export function turn(layout, vertical) {
     if (HAS_ORIENTATION)
         layout.orientation = vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
     else
         layout.vertical = vertical;
-    return layout;
 }
 
 export const vbox = (props = {}) => box(true, props);
@@ -143,6 +148,15 @@ class CheckThatScrollView extends St.ScrollView {
             this.add_actor(content);
         else
             this.child = content;
+    }
+
+    // The same with a content that keeps its own height, so a change of it is known: what is held
+    // directly is as tall as the area
+    holdOwn(content) {
+        const view = vbox({x_expand: true});
+        content.set_y_align(Clutter.ActorAlign.START);
+        view.add_child(content);
+        this.hold(view);
     }
 
     vfunc_get_preferred_height(forWidth) {
@@ -546,6 +560,10 @@ export class MomentRow {
         this._open = what;
         this._build[what]();
         this._body.show();
+    }
+
+    get open() {
+        return this._open !== '';
     }
 
     close() {

@@ -20,6 +20,9 @@ ColumnLayout {
 
     signal picked(string day)
 
+    readonly property bool narrow: width < Kirigami.Units.gridUnit * 15
+    readonly property real cell: Math.min(Kirigami.Units.gridUnit * 1.8, Math.floor(width / 7))
+
     // The day the arrow keys are on (Page Up and Page Down go by a month, Enter picks it)
     property string cursor: selected || today
 
@@ -46,10 +49,13 @@ ColumnLayout {
 
     Component.onCompleted: show(selected)
 
-    RowLayout {
+    GridLayout {
         Layout.fillWidth: true
+        columns: 4
 
         PlasmaComponents.ToolButton {
+            Layout.row: 0
+            Layout.column: 0
             icon.name: "go-previous"
             display: QQC2.AbstractButton.IconOnly
             text: "‹"
@@ -58,14 +64,23 @@ ColumnLayout {
         }
 
         Kirigami.Heading {
+            Layout.row: 0
+            Layout.column: 1
+            Layout.columnSpan: yearBox.visible && !grid.narrow ? 1 : 2
             Layout.fillWidth: true
             level: 4
             horizontalAlignment: Text.AlignHCenter
             text: Logic.t(grid.lang, "months")[grid.month - 1]
         }
 
+        // (in a narrow panel under the month)
         QQC2.SpinBox {
+            id: yearBox
             objectName: "yearBox"
+            Layout.row: grid.narrow ? 1 : 0
+            Layout.column: grid.narrow ? 0 : 2
+            Layout.columnSpan: grid.narrow ? 4 : 1
+            Layout.alignment: Qt.AlignHCenter
             visible: grid.withYear
             from: 1900
             to: 2200
@@ -77,6 +92,8 @@ ColumnLayout {
         }
 
         PlasmaComponents.ToolButton {
+            Layout.row: 0
+            Layout.column: 3
             icon.name: "go-next"
             display: QQC2.AbstractButton.IconOnly
             text: "›"
@@ -132,7 +149,7 @@ ColumnLayout {
             PlasmaComponents.ToolButton {
                 id: dayButton
                 required property var modelData
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 1.8
+                Layout.preferredWidth: grid.cell
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 1.8
                 text: modelData.number
                 checked: grid.selected === modelData.day

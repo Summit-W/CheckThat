@@ -25,6 +25,7 @@ sealed class Widget
     readonly DispatcherQueueTimer hour;
     readonly Updates updates;
     bool dialogOpen;
+    bool themed;  // the theme has changed under an open form or detail
 
     /// <summary>Windows refused the add shortcut (another program has it); the settings say so.</summary>
     public bool ShortcutTaken { get; private set; }
@@ -37,7 +38,13 @@ sealed class Widget
             root.Background = DesktopWindow.PlainBackground();
         window.Content = root;
         window.HotkeyPressed += Summon;
-        root.ActualThemeChanged += (_, _) => ShowView();  // the brushes come from the theme
+        // The brushes come from the theme (under an open form or detail only after it closes)
+        root.ActualThemeChanged += (_, _) =>
+        {
+            themed = dialogOpen && Sheets?.Top != null;
+            if (!themed)
+                ShowView();
+        };
         ApplySettings();
 
         var queue = DispatcherQueue.GetForCurrentThread();
@@ -114,6 +121,8 @@ sealed class Widget
         root.Children.Add(new WidgetView(this));
     }
 
+    Sheets? Sheets => (root.Children.FirstOrDefault() as WidgetView)?.Sheets;
+
     public void ShowPage(string page)
     {
         Settings.View = page;
@@ -141,7 +150,7 @@ sealed class Widget
         Application.Current.Exit();
     }
 
-    // ── the windows inside the widget (one at a time) ─────────────
+    // ── what opens over the lists ─────────────
 
     /// <summary>The system's window to choose an .ics file, over the widget; null when nothing was chosen.</summary>
     public async Task<Windows.Storage.StorageFile?> PickCalendarFileAsync()
@@ -164,26 +173,32 @@ sealed class Widget
         }
     }
 
-    async Task WithDialog(Func<XamlRoot, Task> show)
+    // (one at a time over the lists, one more over an open day)
+    async Task WithSheet(Func<Sheets, Task> show)
     {
-        if (dialogOpen || root.XamlRoot == null)
+        if (dialogOpen || Sheets is not { } sheets)
             return;
         dialogOpen = true;
         try
         {
-            await show(root.XamlRoot);
+            await show(sheets);
         }
         finally
         {
             dialogOpen = false;
         }
+        if (themed)
+        {
+            themed = false;
+            ShowView();
+        }
     }
 
-    public Task OpenTaskAsync(string id) => WithDialog(async xamlRoot =>
+    public Task OpenTaskAsync(string id) => WithSheet(async sheets =>
     {
         if (!Store.Cache.Items.TryGetValue(id, out var item))
             return;
-        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, Rules.ItemForm(item), isNew: false);
+        var (answer, form) = await Dialogs.TaskAsync(sheets, Rules, Lang, Rules.ItemForm(item), isNew: false);
         if (answer == Dialogs.TaskAnswer.Save)
             Store.EditItem(id, form);
         else if (answer == Dialogs.TaskAnswer.Delete)
@@ -192,26 +207,26 @@ sealed class Widget
 
     /// <summary>The form of a new task with the text typed in an add field (<paramref name="day"/>: of an open day);
     /// <paramref name="added"/> once it is saved.</summary>
-    public Task OpenNewTaskAsync(string text, string day, Action added) => WithDialog(async xamlRoot =>
+    public Task OpenNewTaskAsync(string text, string day, Action added) => WithSheet(async sheets =>
     {
-        if (await AddAsync(xamlRoot, Rules.NewForm(text, day, DateTimeOffset.Now, Lang)))
+        if (await AddAsync(sheets, Rules.NewForm(text, day, DateTimeOffset.Now, Lang)))
             added();
     });
 
-    async Task<bool> AddAsync(XamlRoot xamlRoot, ItemForm first)
+    async Task<bool> AddAsync(Sheets sheets, ItemForm first)
     {
-        var (answer, form) = await Dialogs.TaskAsync(xamlRoot, Rules, Lang, first, isNew: true);
+        var (answer, form) = await Dialogs.TaskAsync(sheets, Rules, Lang, first, isNew: true);
         if (answer != Dialogs.TaskAnswer.Save)
             return false;
         Store.Add(Rules.NewFields(form, null, DateTimeOffset.Now, Lang));
         return true;
     }
 
-    public Task OpenCountdownAsync(string? id, string name, Action? added) => WithDialog(async xamlRoot =>
+    public Task OpenCountdownAsync(string? id, string name, Action? added) => WithSheet(async sheets =>
     {
         var cd = id != null && Store.Cache.Countdowns.TryGetValue(id, out var found) ? found : null;
         var form = cd != null ? Rules.CountdownForm(cd) : new CountdownForm { Name = name };
-        var (answer, edited) = await Dialogs.EditCountdownAsync(xamlRoot, Lang, form, editing: cd != null);
+        var (answer, edited) = await Dialogs.EditCountdownAsync(sheets, Rules, Lang, form, editing: cd != null);
         if (answer == Dialogs.TaskAnswer.Save)
         {
             var done = cd != null ? Store.EditCountdown(id!, edited) : Store.AddCountdown(edited);
@@ -224,24 +239,24 @@ sealed class Widget
         }
     });
 
-    public Task OpenEventAsync(string key) => WithDialog(async xamlRoot =>
+    public Task OpenEventAsync(string key) => WithSheet(async sheets =>
     {
         var detail = Store.EventDetail(key);
         if (detail == null)
             return;
-        var answer = await Dialogs.ShowEventAsync(xamlRoot, Lang, detail);
+        var answer = await Dialogs.ShowEventAsync(sheets, Lang, detail);
         if (answer == Dialogs.EventAnswer.HideCalendar)
             await Store.HideCalendarAsync(detail.CalendarId);
         else if (answer == Dialogs.EventAnswer.CreateTask && Rules.EventForm(Store.Cache.Calendars, Store.Events, key, Lang) is { } form)
-            await AddAsync(xamlRoot, form);
+            await AddAsync(sheets, form);
     });
 
-    public Task OpenSettingsAsync() => WithDialog(async xamlRoot =>
+    public Task OpenSettingsAsync() => WithSheet(async sheets =>
     {
         var form = new Dialogs.SettingsForm(Settings.Server, Settings.Token, Settings.Language,
             Startup.StartsAtLogin, Settings.Shortcut);
         // A new shortcut is tried right away, so the window can say when it is taken
-        var changed = await Dialogs.SettingsAsync(xamlRoot, Lang, form, Version, ShortcutTaken,
+        var changed = await Dialogs.SettingsAsync(sheets, Lang, form, Version, ShortcutTaken,
             shortcut => shortcut == Settings.Shortcut && !ShortcutTaken || window.SetHotkey(shortcut));
         if (changed == null)
         {

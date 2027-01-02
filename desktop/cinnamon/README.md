@@ -4,13 +4,13 @@ A lightweight native desklet for Cinnamon 6 or newer (Linux Mint 21.3 or newer) 
 
 Three tabs show what the app shows:
 
-- **Tasks** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
+- **Agenda** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
 - **Calendar** – a month with the titles of your tasks and of the background calendars' events; a click on a day opens it.
 - **Countdowns** – birthdays and other yearly dates with the days left; they can be added, edited and deleted too.
 
 Reminders ring on the phone only. Without a connection to the server the widget keeps showing the stored tasks, and adding, ticking off, editing and deleting still work: the changes wait and are sent once the server is back.
 
-It is a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere. Forms, an open day, details and the settings slide in as a page inside the card. While you type into the card it has the keyboard; Esc on a tab or a click outside the card gives it back. It follows your Cinnamon theme: a light or dark card, and the colour of Linux Mint's theme variants (Mint-Y-Aqua, …-Blue, …; Mint green otherwise). The card's opacity is adjustable.
+It is a card on the desktop. The first time it appears in the top-right corner of the main screen; drag it anywhere. Forms, an open day and details open in a panel from below inside the card, the settings as a page of it. While you type into the card it has the keyboard; Esc on a tab or a click outside the card gives it back. It follows your Cinnamon theme: a light or dark card, and the colour of Linux Mint's theme variants (Mint-Y-Aqua, …-Blue, …; Mint green otherwise). The card's opacity is adjustable.
 
 It runs inside Cinnamon, with no process of its own.
 
@@ -39,7 +39,7 @@ It installs the desklet, gives it the server address and token, puts it on the d
 
 | | |
 |---|---|
-| **Tasks** / **Calendar** / **Countdowns** | switches the tab (remembered) |
+| **Agenda** / **Calendar** / **Countdowns** | switches the tab (remembered) |
 | **Add a task…** and Enter | a new task; a recognized day and time show in the field, Esc discards the text |
 | calendar icon in the field | the whole form with the text typed so far |
 | **Super+Ctrl+T** (anywhere) | the card comes above the windows with the cursor in the add field; Enter or Esc puts it back |

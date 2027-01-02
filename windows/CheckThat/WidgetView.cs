@@ -13,11 +13,11 @@ using Microsoft.UI.Xaml.Shapes;
 namespace CheckThat;
 
 /// <summary>
-/// The widget's content, laid out like the Plasma widget: a bold Tasks / Calendar / Countdowns
+/// The widget's content, laid out like the Plasma widget: a bold Agenda / Calendar / Countdowns
 /// switch with the logo (it syncs) and the settings; the month, or the add field, the rows by group (Overdue, Today, Tomorrow, Next 7 days,
 /// Later, No date; a click on a heading folds it), and a status line at the bottom.
-/// The rows are filled from the store whenever what they show changed (RowList). A day of the month
-/// slides over it from the bottom; the settings open in place of all that.
+/// The rows are filled from the store whenever what they show changed (RowList). What opens over
+/// them comes from below (Sheets); the settings open in place of all that.
 /// </summary>
 sealed class WidgetView : Grid
 {
@@ -48,13 +48,11 @@ sealed class WidgetView : Grid
     readonly Ui.SettingRow visibilityRow;
     VisibilityView? visibility;
     FrameworkElement behindCalendars;
-    readonly Border undo;
-    readonly TextBlock undoText = Ui.Text("", 13);
+    readonly UndoBar undo;
     // The open day of the calendar
-    Grid? dayPanel;
-    Border? daySheet;
+    Sheets.Sheet? daySheet;
+    UndoBar? dayUndo;
     string day = "";
-    QuickAdd? dayAdd;
     RowList dayList = new();
 
     public WidgetView(Widget widget)
@@ -70,14 +68,14 @@ sealed class WidgetView : Grid
         main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // ── heading: Úkoly / Kalendář / Odpočty and the settings ──
+        // ── heading: Agenda / Kalendář / Odpočty and the settings ──
         var heading = new Grid();
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         tabs = new()
         {
-            ["tasks"] = Tab(Texts.T(lang, "title"), "tasks"),
+            ["tasks"] = Tab(Texts.T(lang, "agenda"), "tasks"),
             ["calendar"] = Tab(Texts.T(lang, "title_calendar"), "calendar"),
             ["countdowns"] = Tab(Texts.T(lang, "title_countdowns"), "countdowns")
         };
@@ -109,14 +107,14 @@ sealed class WidgetView : Grid
         taskAdd.Submitted += fields => store.Add(fields);
         taskAdd.Done += widget.Dismiss;
         taskAdd.Escaped += widget.Dismiss;
-        taskAdd.FormRequested += async text =>
+        taskAdd.FormRequested += text =>
         {
-            await widget.OpenNewTaskAsync(text, "", () =>
+            taskAdd.Focus();  // (the cursor comes back there)
+            _ = widget.OpenNewTaskAsync(text, "", () =>
             {
                 taskAdd.Reset();
                 widget.Dismiss();
             });
-            taskAdd.Focus();
         };
         countdownAdd = new QuickAdd(rules, lang, countdowns: true);
         countdownAdd.CountdownRequested += name => _ = widget.OpenCountdownAsync(null, name, () => countdownAdd.Reset());
@@ -143,29 +141,8 @@ sealed class WidgetView : Grid
         main.Children.Add(status);
 
         // ── over the end of the list for a few seconds: 'Dokončeno: Nákup   Vrátit zpět' ──
-        var undoRow = new Grid { ColumnSpacing = 8 };
-        undoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        undoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        undoText.TextWrapping = TextWrapping.Wrap;
-        undoText.MaxLines = 2;
-        undoRow.Children.Add(undoText);
-        var undoButton = new HyperlinkButton { Content = Texts.T(lang, "undo"), FontWeight = FontWeights.SemiBold, Padding = new Thickness(8, 4, 8, 4) };
-        undoButton.Click += (_, _) => store.TakeBack();
-        SetColumn(undoButton, 1);
-        undoRow.Children.Add(undoButton);
-        undo = new Border
-        {
-            Child = undoRow,
-            Background = Ui.Brush("SolidBackgroundFillColorQuarternaryBrush"),
-            BorderBrush = Ui.Divider,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12, 4, 4, 4),
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Visibility = Visibility.Collapsed
-        };
+        undo = new UndoBar(store, lang);
         SetRow(undo, 2);
-        Canvas.SetZIndex(undo, 1);  // over an open day too
         main.Children.Add(undo);
         Children.Add(main);
 
@@ -179,7 +156,7 @@ sealed class WidgetView : Grid
         settings.Children.Add(head);
         visibilityRow = new Ui.SettingRow(Texts.T(lang, "visibility"), Ui.EyeIcon(16))
         {
-            Sub = string.Join(" · ", new[] { "title", "title_calendar" }.Select(key => Texts.T(lang, key)))
+            Sub = string.Join(" · ", new[] { "agenda", "title_calendar" }.Select(key => Texts.T(lang, key)))
         };
         visibilityRow.Click += (_, _) => ShowVisibility(true);
         settings.Children.Add(visibilityRow);
@@ -205,16 +182,31 @@ sealed class WidgetView : Grid
         };
         Children.Add(settings);
 
+        // Over all of it, to the edges of the window
+        Sheets = new Sheets(() => (Page == "calendar" ? (Action)month.FocusDay : (Page == "tasks" ? taskAdd : countdownAdd).Focus)())
+        {
+            Margin = new Thickness(-Padding.Left, -Padding.Top, -Padding.Right, -Padding.Bottom)
+        };
+        Canvas.SetZIndex(Sheets, 1);
+        Children.Add(Sheets);
+
         store.Changed += Refresh;
         Unloaded += (_, _) => store.Changed -= Refresh;
         Refresh();
     }
+
+    /// <summary>What is open over the lists.</summary>
+    public Sheets Sheets { get; }
 
     string Page => widget.Settings.View;
 
     /// <summary>The add shortcut: the tasks, with the cursor in the add field.</summary>
     public void Summon()
     {
+        if (Sheets.Unsaved)  // (what is being written stays)
+            return;
+        for (var i = 0; i < 4 && Sheets.Top is { } top; i++)
+            top.Back();
         if (Page != "tasks")
         {
             widget.ShowPage("tasks");
@@ -356,9 +348,8 @@ sealed class WidgetView : Grid
 
         ShowStatus();
 
-        if (store.UndoText != "")  // (still written there while the bar goes away)
-            undoText.Text = store.UndoText;
-        ShowUndo(store.UndoText != "");
+        undo.Show(store.UndoText);
+        dayUndo?.Show(store.UndoText);
         calendarsRow.Sub = Rules.CalendarsShown(store.Cache.Calendars, lang);
 
         if (!calendar)
@@ -429,18 +420,48 @@ sealed class WidgetView : Grid
         next.Visibility = Visibility.Visible;
     }
 
-    // Comes up from below and goes back
-    void ShowUndo(bool shown)
+    /// <summary>Over the end of the list for a few seconds: 'Dokončeno: Nákup   Vrátit zpět'; comes up from below and
+    /// goes back.</summary>
+    sealed class UndoBar : Grid
     {
-        if (shown == undo.IsHitTestVisible && shown == (undo.Visibility == Visibility.Visible))
-            return;
-        if (shown && undo.Visibility == Visibility.Collapsed)
-            Motion.Place(undo, 0, 20, 0);
-        undo.IsHitTestVisible = shown;
-        if (shown)
-            undo.Visibility = Visibility.Visible;
-        Motion.Move(undo, 0, shown ? 0 : 20, shown ? 1 : 0, shown ? Motion.Appear : Motion.Vanish,
-            () => undo.Visibility = shown ? Visibility.Visible : Visibility.Collapsed);
+        readonly TextBlock text = Ui.Text("", 13);
+
+        public UndoBar(Store store, string lang)
+        {
+            ColumnSpacing = 8;
+            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            text.TextWrapping = TextWrapping.Wrap;
+            text.MaxLines = 2;
+            Children.Add(text);
+            var take = new HyperlinkButton { Content = Texts.T(lang, "undo"), FontWeight = FontWeights.SemiBold, Padding = new Thickness(8, 4, 8, 4) };
+            take.Click += (_, _) => store.TakeBack();
+            SetColumn(take, 1);
+            Children.Add(take);
+            Background = Ui.Brush("SolidBackgroundFillColorQuarternaryBrush");
+            BorderBrush = Ui.Divider;
+            BorderThickness = new Thickness(1);
+            CornerRadius = new CornerRadius(8);
+            Padding = new Thickness(12, 4, 4, 4);
+            VerticalAlignment = VerticalAlignment.Bottom;
+            Visibility = Visibility.Collapsed;
+        }
+
+        public void Show(string said)
+        {
+            var shown = said != "";
+            if (shown)  // (still written there while the bar goes away)
+                text.Text = said;
+            if (shown == IsHitTestVisible && shown == (Visibility == Visibility.Visible))
+                return;
+            if (shown && Visibility == Visibility.Collapsed)
+                Motion.Place(this, 0, 20, 0);
+            IsHitTestVisible = shown;
+            if (shown)
+                Visibility = Visibility.Visible;
+            Motion.Move(this, 0, shown ? 0 : 20, shown ? 1 : 0, shown ? Motion.Appear : Motion.Vanish,
+                () => Visibility = shown ? Visibility.Visible : Visibility.Collapsed);
+        }
     }
 
     /// <summary>An add field with the list under it, or what stands there when it is empty.</summary>
@@ -496,99 +517,41 @@ sealed class WidgetView : Grid
 
     // ── an open day of the calendar ──────────────────────────────
 
-    // Slides over the month from the bottom: the day, the field that adds to it, and what is on it
+    // The day, the field that adds to it, and what is on it
     void OpenDay(string opened)
     {
-        CloseDay();
+        if (daySheet != null)
+            return;
         ForgetTicks();
         day = opened;
         dayList = new RowList();
-        var add = dayAdd = new QuickAdd(rules, lang, countdowns: false, day);
+        var add = new QuickAdd(rules, lang, countdowns: false, day);
         add.Submitted += fields => store.Add(fields);
         add.Escaped += CloseDay;
-        add.FormRequested += async text =>
+        add.FormRequested += text =>
         {
-            await widget.OpenNewTaskAsync(text, opened, add.Reset);
-            add.Focus();
+            add.Focus();  // (the cursor comes back there)
+            _ = widget.OpenNewTaskAsync(text, opened, add.Reset);
         };
-        var head = new Grid();
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        head.Children.Add(Ui.Text(rules.DayTitle(day, DateTimeOffset.Now, lang), 16, Ui.Primary, FontWeights.SemiBold));
-        var close = Ui.IconButton(Ui.Icon(Ui.GlyphClose, 12), Texts.T(lang, "close"));
-        close.Click += (_, _) => CloseDay();
-        SetColumn(close, 1);
-        head.Children.Add(close);
-        var rows = new ScrollViewer
-        {
-            Content = dayList,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-        var content = new Grid { RowSpacing = 8 };
-        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        SetRow(add, 1);
-        SetRow(rows, 2);
-        foreach (var part in new UIElement[] { head, add, rows })
-            content.Children.Add(part);
-
-        dayPanel = new Grid { Margin = new Thickness(-Padding.Left, -Padding.Top, -Padding.Right, -Padding.Bottom), TabFocusNavigation = KeyboardNavigationMode.Cycle };
-        dayPanel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MaxHeight = 280 });
-        dayPanel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
-        // A click on the month behind it closes the day
-        var behind = new Border { Background = Ui.Brush("ContentDialogSmokeFill") };
-        behind.Tapped += (_, _) => CloseDay();
-        SetRowSpan(behind, 2);
-        dayPanel.Children.Add(behind);
-        var sheet = new Border
-        {
-            Child = content,
-            Background = Ui.Brush("SolidBackgroundFillColorBaseBrush"),
-            CornerRadius = new CornerRadius(8, 8, 0, 0),
-            Padding = new Thickness(12, 8, 12, 8)
-        };
-        daySheet = sheet;
-        SetRow(sheet, 1);
-        dayPanel.Children.Add(sheet);
-        dayPanel.KeyDown += (_, e) =>
-        {
-            if (e.Key != Windows.System.VirtualKey.Escape)
-                return;
-            e.Handled = true;
-            CloseDay();
-        };
-        SetRowSpan(dayPanel, 4);
-        main.Children.Add(dayPanel);
+        dayUndo = new UndoBar(store, lang);
         RefreshDay();
-        // Comes up from below, the month behind it goes darker
-        if (!Motion.Still)
-        {
-            Motion.Place(sheet, 0, 300, 1);
-            Motion.Place(behind, 0, 0, 0);
-            Motion.Move(sheet, 0, 0, 1, Motion.Appear);
-            Motion.Move(behind, 0, 0, 1, Motion.Appear);
-        }
-        add.Loaded += (_, _) => add.Focus();
+        daySheet = Sheets.Open(new SheetContent(lang, rules.DayTitle(day, DateTimeOffset.Now, lang), dayList, add, dayUndo) { First = add.Input }, CloseDay);
     }
 
     void CloseDay()
     {
-        if (dayPanel == null)
+        if (daySheet is not { } closed)
             return;
-        var closed = dayPanel;
-        dayPanel = null;
-        closed.IsHitTestVisible = false;
-        Motion.Move(closed.Children[0], 0, 0, 0, Motion.Vanish);
-        Motion.Move(daySheet!, 0, daySheet!.ActualHeight, 1, Motion.Vanish, () => main.Children.Remove(closed));
+        daySheet = null;
+        dayUndo = null;
+        day = "";
         ForgetTicks();
-        month.FocusDay();
+        Sheets.Close(closed);
     }
 
     void RefreshDay()
     {
-        if (dayPanel == null)
+        if (day == "")
             return;
         var rows = store.DayRows(day);
         dayList.Fill(rows.Count > 0 ? rows.Select(DayItem).ToList() : [new RowItem("nothing", "", () =>

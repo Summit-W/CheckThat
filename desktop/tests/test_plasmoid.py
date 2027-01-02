@@ -164,10 +164,10 @@ class PlasmoidAgainstServer(unittest.TestCase):
         dialog = widget.find("taskDialog")
         widget.call(dialog, "setDay", "start", day)
         widget.call(dialog, "setMinutes", "start", 14 * 60)
-        menu = widget.find("reminderMenu")
-        QMetaObject.invokeMethod(menu, "popup")
+        widget.call(dialog, "unfold", "reminding", None)
         widget.process(0.1)
-        next(i for i in menu.findChildren(QObject) if i.property("text") == "15 min předem").triggered.emit()
+        option = next(i for i in self.items(widget.find("reminderChoices")) if i.property("text") == "15 min předem")
+        QMetaObject.invokeMethod(option, "click")
         QMetaObject.invokeMethod(widget.find("taskSave"), "clicked")
         self.assertEqual(widget.find("quickAddField").property("text"), "")
         self.assertIn("Konzultace projekt", self.titles(widget))  # shown at once
@@ -256,12 +256,16 @@ class PlasmoidAgainstServer(unittest.TestCase):
         dialog = widget.find("taskDialog")
         self.assertTrue(dialog.property("visible"))
         self.assertEqual(widget.find("taskStartRow").property("minutes"), 18 * 60)
-        for name, count in (("timeMenu", 10), ("reminderMenu", 7)):  # times + separator + other; timed reminders
-            menu = widget.find(name)
-            QMetaObject.invokeMethod(menu, "popup")
+        # What there is to pick unfolds in the panel, one at a time
+        for what, name, prefix, count in (("typing", "timeChoices", "time-", 8), ("reminding", "reminderChoices", "choice-", 7)):
+            widget.call(dialog, "unfold", what, "start")
             widget.process(0.2)
-            self.assertEqual(menu.property("count"), count, name)
-            QMetaObject.invokeMethod(menu, "close")
+            self.assertEqual(len([i for i in self.items(widget.find(name)) if i.objectName().startswith(prefix)]), count, name)
+        self.assertEqual(dialog.property("typing"), "")
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)   # closes only the choices
+        widget.process(0.1)
+        self.assertTrue(dialog.property("shown"))
+        self.assertFalse(dialog.property("reminding"))
 
         # An end before the start can't be saved
         QMetaObject.invokeMethod(widget.find("taskAddEndRow"), "clicked")
@@ -322,6 +326,116 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(field.property("text"), "Nákup")
         self.assertEqual(self.on_server(), {})
         self.assertNoWarnings(widget)
+
+    def items(self, item):
+        found = [item]
+        for child in item.childItems():
+            found += self.items(child)
+        return found
+
+    def outside(self, image, clear):
+        """How many of the pixels that are clear around the card are not in this picture (but for the smoothing of its edge)"""
+        return sum(1 for x, y in clear if image.pixelColor(x, y).alpha() > 12)
+
+    def test_a_panel_stays_inside_the_card(self):
+        today = date.today().isoformat()
+        self.push({"id": "a", "title": "A", "start": today, "all_day": True})
+        for size in ((380, 560), (234, 300)):
+            for name in ("day", "task"):
+                with self.subTest(size=size, name=name):
+                    widget = self.widget(size=size, view="calendar" if name == "day" else "tasks")
+                    self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
+                    widget.process(0.3)
+                    view, before = widget.find("fullView"), widget.window.grabWindow()
+                    w, h = before.width(), before.height()
+                    clear = [(x, y) for x in [*range(20), *range(w - 20, w)] for y in [*range(20), *range(h - 20, h)]
+                             if before.pixelColor(x, y).alpha() == 0]
+                    self.assertGreater(len(clear), 40)
+                    if name == "day":
+                        view.setProperty("openDay", today)
+                        panel = widget.find("dayPanel")
+                        QMetaObject.invokeMethod(panel, "takeFocus")
+                    else:
+                        widget.call(view, "openTask", "a")
+                        panel = widget.find("taskDialog")
+                    talls = []
+                    for _ in range(40):
+                        self.assertEqual(self.outside(widget.window.grabWindow(), clear), 0, talls[-3:])
+                        talls.append(panel.property("tall"))
+                        widget.process(0.01)
+                    self.assertTrue(widget.wait(lambda: panel.property("open")))
+                    self.assertEqual(talls, sorted(talls))
+                    self.assertTrue(any(0 < tall < talls[-1] for tall in talls), talls)
+                    # A small card is covered wholly, a larger one at most to 94 %
+                    self.assertEqual(panel.property("tall"), h) if h < 400 else self.assertLessEqual(panel.property("tall"), round(h * 0.94))
+                    self.picture(widget, f"panel-{name}-{w}")
+                    QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+                    for _ in range(30):
+                        self.assertEqual(self.outside(widget.window.grabWindow(), clear), 0)
+                        widget.process(0.01)
+                    self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "taskDialog") is None
+                                                and widget.find("dayPanel").property("shownDay") == ""))
+                    self.assertNoWarnings(widget)
+
+    def picture(self, widget, name):
+        self.shot(widget, name, widget.window.height())
+
+    def test_a_panel_over_an_open_day(self):
+        today = date.today().isoformat()
+        self.push({"id": "a", "title": "A", "start": today, "all_day": True})
+        widget = self.widget(view="calendar", size=(380, 700))
+        self.assertTrue(widget.wait(lambda: len(widget.rows()) == 1))
+        self.open_day(widget, today)
+        field = self.item_named(widget.find("dayAdd"), "quickAddField")
+        field.setProperty("text", "Rozepsané")
+        row = self.row(widget, "a", "dayList")
+        row.forceActiveFocus()
+        QTest.keyClick(widget.window, Qt.Key.Key_Return)
+        self.assertTrue(widget.wait(lambda: widget.find("taskDialog").property("open")))
+        self.assertFalse(widget.find("dayPanel").property("enabled"))
+        # Tab stays in the panel
+        dialog = widget.find("taskDialog")
+        for _ in range(25):
+            QTest.keyClick(widget.window, Qt.Key.Key_Tab)
+            at = widget.window.activeFocusItem()
+            while at is not None and at.objectName() != "taskDialog":
+                at = at.parentItem()
+            self.assertIsNotNone(at)
+        # Something not saved: a click above the panel doesn't close it, the cross does
+        above = QPointF(190, 10).toPoint()
+        widget.find("taskTitle").setProperty("text", "B")
+        QTest.mouseClick(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, above)
+        widget.process(0.1)
+        self.assertTrue(dialog.property("shown"))
+        widget.find("taskTitle").setProperty("text", "A")
+        QTest.mouseClick(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, above)
+        self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "taskDialog") is None))
+        # The day is as it was, the keyboard on the row
+        self.assertEqual(widget.find("dayPanel").property("shownDay"), today)
+        self.assertEqual(field.property("text"), "Rozepsané")
+        self.assertEqual(widget.window.activeFocusItem().objectName(), "taskRow-a")
+        QTest.keyClick(widget.window, Qt.Key.Key_Escape)
+        self.assertTrue(widget.wait(lambda: widget.find("dayPanel").property("shownDay") == ""))
+        self.assertNoWarnings(widget)
+
+    def test_the_buttons_of_a_panel_hold_their_texts_in_every_language(self):
+        day = date.today().isoformat()
+        stacked = set()
+        for language in sorted(p.stem for p in (Path(__file__).resolve().parents[2] / "shared/i18n").glob("??.json")):
+            widget = self.widget(language=language, size=(234, 300))
+            view = widget.find("fullView")
+            widget.call(view, "showEvent", {"title": "Physics lecture", "label": "Timetable", "color": "#2fa39a", "when": day, "location": "",
+                                            "repeat": "", "notes": "", "calendarId": "c"}, "")
+            widget.process(0.1)
+            buttons = [widget.find(name) for name in ("hideCalendar", "createTask")]
+            for button in buttons:
+                self.assertGreaterEqual(button.property("width") + 0.5, button.property("implicitWidth"), (language, button.property("text")))
+                self.assertLessEqual(button.mapToScene(QPointF(button.width(), 0)).x(), 234)
+            if buttons[0].property("y") != buttons[1].property("y"):
+                stacked.add(language)
+            widget.close()
+            self.widgets.remove(widget)
+        self.assertIn("cs", stacked)
 
     def row(self, widget, id, list="taskList"):
         return self.item_named(widget.find(list), "taskRow-" + id)
@@ -777,6 +891,27 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertEqual(self.titles(widget), ["Zavolat Petrovi"])
         self.assertNoWarnings(widget)
 
+    def test_the_window_of_the_shortcut_grows_to_the_form(self):
+        widget = self.widget()
+        QMetaObject.invokeMethod(widget.root, "summon")
+        self.assertTrue(widget.wait(lambda: widget.root.findChild(QObject, "addWindow") is not None))
+        window = widget.root.findChild(QObject, "addWindow")
+        low = window.property("height")
+        window.findChild(QObject, "quickAddField").setProperty("text", "Porada zítra 9:00")
+        QMetaObject.invokeMethod(window.findChild(QObject, "quickAdd"), "openForm")
+        form = window.findChild(QObject, "taskDialog")
+        self.assertTrue(widget.wait(lambda: window.property("height") >= form.property("natural")))
+        self.assertGreater(window.property("height"), 3 * low)
+        # Back to the field with what was typed, then saved from the form
+        QMetaObject.invokeMethod(form, "close")
+        self.assertTrue(widget.wait(lambda: window.property("height") < 2 * low and window.findChild(QObject, "taskDialog") is None))
+        self.assertEqual(window.findChild(QObject, "quickAddField").property("text"), "Porada zítra 9:00")
+        QMetaObject.invokeMethod(window.findChild(QObject, "quickAdd"), "openForm")
+        QMetaObject.invokeMethod(window.findChild(QObject, "taskDialog"), "accept")
+        self.assertTrue(widget.wait(lambda: self.titles(widget) == ["Porada"]))
+        self.assertTrue(widget.wait(lambda: widget.root.findChild(QObject, "addWindow") is None))
+        self.assertNoWarnings(widget)
+
     def test_in_a_panel_the_shortcut_opens_the_popup_with_the_add_field(self):
         widget = self.widget(compact=True)
         self.summon(widget)
@@ -1077,7 +1212,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertTrue(widget.wait(lambda: widget.window.findChild(QObject, "eventDialog") is not None))
         dialog = widget.find("eventDialog")
         self.assertTrue(dialog.property("visible"))
-        self.assertEqual(widget.find("eventTitle").property("text"), "Den otevřených dveří")
+        self.assertEqual(dialog.property("title"), "Den otevřených dveří")
         self.assertEqual(widget.find("eventCalendar").property("text"), "Rozvrh · pouze pro čtení")
         self.assertIn("celý den", widget.find("eventWhen").property("text"))
         self.assertEqual(widget.find("hideCalendar").property("text"), "Skrýt kalendář")
@@ -1197,7 +1332,7 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertTrue(widget.wait(lambda: self.item_named(widget.window.contentItem(), "day-" + day) is not None))
         self.click_item(widget, self.item_named(widget.window.contentItem(), "day-" + day))
         self.assertTrue(widget.wait(lambda: widget.find("dayPanel").property("shownDay") == day))
-        self.assertTrue(widget.wait(lambda: widget.find("daySheet").property("y") < 600 and self.day_rows(widget) is not None))
+        self.assertTrue(widget.wait(lambda: widget.find("dayPanel").property("open") and self.day_rows(widget) is not None))
 
     def test_a_day_of_the_calendar(self):
         today = date.today().isoformat()

@@ -1981,6 +1981,30 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
         return Texts.FormatDate(Texts.List(lang, "add_on")[((int)date.DayOfWeek + 6) % 7], date, lang);
     }
 
+    /// <summary>The date in the form of a countdown, without a year that isn't known.</summary>
+    public static string CountdownDayLabel(string day, bool withYear, string lang) =>
+        day == "" ? T(lang, "pick_date") : Texts.FormatDate(T(lang, withYear ? "fmt_date_year" : "fmt_date"), ParseDay(day), lang);
+
+    /// <summary>"14", "14:30", "1430", "9.05" → minutes after midnight, or -1</summary>
+    public static int ParseClock(string text)
+    {
+        var match = Regex.Match(text.Trim(), @"^([0-9]{1,2})(?:[:.,\s]?([0-9]{2}))?$");
+        if (!match.Success)
+            return -1;
+        var (hours, minutes) = (int.Parse(match.Groups[1].Value), match.Groups[2].Success ? int.Parse(match.Groups[2].Value) : 0);
+        return hours < 24 && minutes < 60 ? hours * 60 + minutes : -1;
+    }
+
+    /// <summary>A widget lower than this many lines of text is small: a panel from below covers all of it.</summary>
+    public const double SheetSmall = 23;
+    /// <summary>In others at most this much of it.</summary>
+    public const double SheetMost = 0.94;
+
+    /// <summary>How tall a panel from below is with what is in it, in a widget <paramref name="card"/> tall whose text
+    /// has lines of <paramref name="line"/>.</summary>
+    public static double SheetHeight(double content, double card, double line) =>
+        card < SheetSmall * line ? card : Math.Min(Math.Ceiling(content), Math.Floor(card * SheetMost + 0.5));
+
     /// <summary>The names of the pages beside the logo and the gear, <paramref name="names"/> wide together in the size
     /// <paramref name="font"/>: first the gaps shrink, then the letters; what doesn't fit even so scrolls sideways.</summary>
     public static (double Gap, double Font) FitTabs(double width, double names, double gap, double minGap, double font, double minFont)

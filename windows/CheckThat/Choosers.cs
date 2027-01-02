@@ -5,152 +5,238 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace CheckThat;
 
+/// <summary>A row of a form that unfolds its choices under itself, inside the panel; built only then.</summary>
+class Fold : StackPanel
+{
+    readonly Func<UIElement> build;
+    UIElement? body;
+
+    protected Ui.SettingRow Row { get; }
+
+    public Fold(string label, Func<UIElement> build)
+    {
+        this.build = build;
+        Spacing = 6;
+        Row = new Ui.SettingRow(label) { Padding = new Thickness(0, 6, 0, 6) };
+        Row.Click += (_, _) => Show(!Open);
+        Children.Add(Row);
+    }
+
+    public bool Open => body != null;
+
+    public string Value
+    {
+        set => Row.Value = value;
+    }
+
+    public bool IsEnabledRow
+    {
+        set => Row.IsEnabled = value;
+    }
+
+    public void Show(bool open)
+    {
+        if (open == Open)
+            return;
+        Row.Turned = open;
+        if (open)
+        {
+            Children.Add(body = build());
+            Choosers.Reveal(body);
+            return;
+        }
+        Children.Remove(body);
+        body = null;
+        Row.Focus(FocusState.Programmatic);
+    }
+}
+
+static class Choosers
+{
+    /// <summary>Scrolls to what has just unfolded, once it has its place.</summary>
+    public static void Reveal(UIElement unfolded) => ((FrameworkElement)unfolded).Loaded += (_, _) => unfolded.StartBringIntoView();
+
+    /// <summary>One of several, ticked where it is now.</summary>
+    public static StackPanel Radios(IEnumerable<(string Key, string Text)> choices, string current, Action<string> pick)
+    {
+        var panel = new StackPanel();
+        var group = Guid.NewGuid().ToString();
+        foreach (var (key, text) in choices)
+        {
+            var radio = new RadioButton { Content = Ui.Wrapped(text), GroupName = group, MinHeight = 30, IsChecked = key == current };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(radio, text);
+            ((TextBlock)radio.Content).IsTextSelectionEnabled = false;
+            radio.Checked += (_, _) => pick(key);
+            panel.Children.Add(radio);
+        }
+        return panel;
+    }
+
+    /// <summary>The month to pick a day from.</summary>
+    public static CalendarView Days(string lang, string day, Action<string> pick, string from = "")
+    {
+        var view = new CalendarView
+        {
+            FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
+            Language = Texts.Tag(lang),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            // (a birthday goes far back)
+            MinDate = new DateTimeOffset(from != "" ? Rules.ParseDay(from) : new DateTime(1900, 1, 1)),
+            MaxDate = new DateTimeOffset(new DateTime(2150, 12, 31))
+        };
+        // (outside its limits it refuses a day)
+        var chosen = day != "" ? new DateTimeOffset(Rules.ParseDay(day)) : DateTimeOffset.Now;
+        var shown = chosen < view.MinDate ? view.MinDate : chosen > view.MaxDate ? view.MaxDate : chosen;
+        if (day != "" && shown == chosen)
+            view.SelectedDates.Add(shown);
+        view.SetDisplayDate(shown);
+        // (a click on the chosen day takes it out of the selection: it stays chosen)
+        view.SelectedDatesChanged += (_, e) => pick(e.AddedDates.Count > 0 ? Rules.IsoDay(e.AddedDates[0].Date) : day);
+        return view;
+    }
+
+    /// <summary>The common times, and another one to type.</summary>
+    public static StackPanel Times(string lang, int minutes, Action<int> pick)
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        var common = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 64, ItemHeight = 38 };
+        foreach (var value in Rules.CommonTimes)
+        {
+            var button = new Button { Content = Rules.ClockText(value), Width = 58, Padding = new Thickness(0, 5, 0, 6) };
+            if (value == minutes)
+                button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+            button.Click += (_, _) => pick(value);
+            common.Children.Add(button);
+        }
+        panel.Children.Add(common);
+        var other = new Grid { ColumnSpacing = 8 };
+        other.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        other.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var field = new TextBox
+        {
+            PlaceholderText = Texts.T(lang, "other_time") + "…",
+            Text = minutes >= 0 && !Rules.CommonTimes.Contains(minutes) ? Rules.ClockText(minutes) : ""
+        };
+        var ok = new Button { Content = Texts.T(lang, "ok"), IsEnabled = Rules.ParseClock(field.Text) >= 0 };
+        void Confirm()
+        {
+            var picked = Rules.ParseClock(field.Text);
+            if (picked >= 0)
+                pick(picked);
+        }
+        field.TextChanged += (_, _) => ok.IsEnabled = Rules.ParseClock(field.Text) >= 0;
+        field.KeyDown += (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Enter)
+                return;
+            e.Handled = true;
+            Confirm();
+        };
+        ok.Click += (_, _) => Confirm();
+        Grid.SetColumn(ok, 1);
+        other.Children.Add(field);
+        other.Children.Add(ok);
+        panel.Children.Add(other);
+        return panel;
+    }
+}
+
 /// <summary>
-/// A day and a time (the start or the end): the system's calendar, the common times, or
-/// another time from the system's time picker. All day (minutes -1) shows no time.
+/// A day and a time (the start or the end): each a button that unfolds its choices under the row. All day
+/// (minutes -1) shows no time.
 /// </summary>
 sealed class MomentChooser : StackPanel
 {
-    readonly CalendarDatePicker date;
-    readonly ComboBox times = new() { MinWidth = 104 };
-    readonly TimePicker picker = new() { ClockIdentifier = "24HourClock", MinuteIncrement = 5, Visibility = Visibility.Collapsed };
-    readonly List<int> values = [.. Rules.CommonTimes, -2];  // -2: another time
+    readonly string lang;
+    readonly string label;
+    readonly Rules rules;
+    readonly Button date = new();
+    readonly Button time = new();
+    UIElement? body;
+    Button? opened;
     string day = "";
     int minutes = -1;
-    bool quiet;
 
-    /// <summary>Picked by hand; "" when the date was taken away.</summary>
     public event Action<string>? DayPicked;
     public event Action<int>? MinutesPicked;
     public event Action? Removed;
 
     /// <param name="removable">With ✕ that takes the whole moment away (the end).</param>
-    public MomentChooser(string lang, string label, bool removable)
+    public MomentChooser(Rules rules, string lang, string label, bool removable)
     {
+        this.rules = rules;
+        this.lang = lang;
+        this.label = label;
         Spacing = 6;
-        date = new CalendarDatePicker
-        {
-            PlaceholderText = Texts.T(lang, "no_date"),
-            FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
-            Language = Texts.Tag(lang),
-            HorizontalAlignment = HorizontalAlignment.Stretch
-        };
-        foreach (var value in values)
-            times.Items.Add(value == -2 ? Texts.T(lang, "other_time") + "…" : Rules.ClockText(value));
-        foreach (var control in new Control[] { date, times, picker })
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(control, label);
-
-        var heading = new Grid();
-        heading.Children.Add(Ui.Text(label));
+        var row = new Grid { ColumnSpacing = 6 };
+        for (var i = 0; i < 4; i++)
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+        row.Children.Add(Ui.Text(label));
+        var parts = new List<Button> { date, time };
         if (removable)
         {
             var remove = Ui.IconButton(Ui.Icon(Ui.GlyphClose, 12), Texts.T(lang, "remove_end"));
-            remove.HorizontalAlignment = HorizontalAlignment.Right;
-            remove.Width = remove.Height = 24;
             remove.Click += (_, _) => Removed?.Invoke();
-            heading.Children.Add(remove);
+            parts.Add(remove);
         }
-        var row = new Grid { ColumnSpacing = 8 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(date);
-        Grid.SetColumn(times, 1);
-        row.Children.Add(times);
-        Children.Add(heading);
+        for (var i = 0; i < parts.Count; i++)
+        {
+            Grid.SetColumn(parts[i], i + 1);
+            row.Children.Add(parts[i]);
+        }
         Children.Add(row);
-        Children.Add(picker);
+        date.Click += (_, _) => Toggle(date, () => Choosers.Days(lang, day, picked => Pick(() => DayPicked?.Invoke(picked))));
+        time.Click += (_, _) => Toggle(time, () => Choosers.Times(lang, minutes, picked => Pick(() => MinutesPicked?.Invoke(picked))));
+    }
 
-        // (what is shown from code raises the events too: only a change counts)
-        date.DateChanged += (_, _) =>
-        {
-            var picked = date.Date is { } d ? Rules.IsoDay(d.Date) : "";
-            if (!quiet && picked != day)
-                DayPicked?.Invoke(picked);
-        };
-        times.SelectionChanged += (_, _) =>
-        {
-            if (quiet || times.SelectedIndex < 0)
-                return;
-            var picked = values[times.SelectedIndex];
-            picker.Visibility = picked == -2 ? Visibility.Visible : Visibility.Collapsed;
-            if (picked == -2)
-                picker.SelectedTime = TimeSpan.FromMinutes(Math.Max(0, minutes));
-            else if (picked != minutes)
-                MinutesPicked?.Invoke(picked);
-        };
-        picker.SelectedTimeChanged += (_, _) =>
-        {
-            if (!quiet && picker.SelectedTime is { } time && (int)time.TotalMinutes != minutes)
-                MinutesPicked?.Invoke((int)time.TotalMinutes);
-        };
+    public bool Open => body != null;
+
+    void Toggle(Button from, Func<UIElement> build)
+    {
+        var same = ReferenceEquals(opened, from);
+        Close();
+        if (same)
+            return;
+        opened = from;
+        Children.Add(body = build());
+        Choosers.Reveal(body);
+    }
+
+    void Pick(Action change)
+    {
+        Close();
+        change();
+    }
+
+    /// <summary>Folds the choices away.</summary>
+    public void Close()
+    {
+        if (body == null)
+            return;
+        Children.Remove(body);
+        body = null;
+        opened!.Focus(FocusState.Programmatic);
+        opened = null;
     }
 
     public void Show(string day, int minutes)
     {
-        this.day = day;
-        this.minutes = minutes;
-        quiet = true;
-        date.Date = day != "" ? new DateTimeOffset(Rules.ParseDay(day)) : null;
-        times.Visibility = minutes >= 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (minutes < 0)
+        (this.day, this.minutes) = (day, minutes);
+        if (minutes < 0 && ReferenceEquals(opened, time))
+            Close();
+        void Say(Button button, string text)
         {
-            picker.Visibility = Visibility.Collapsed;
+            button.Content = text;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label + ": " + text);
         }
-        else
-        {
-            var index = values.IndexOf(minutes);
-            // (another time stays open while it is being picked)
-            var other = index < 0 || picker.Visibility == Visibility.Visible;
-            times.SelectedIndex = other ? values.Count - 1 : index;
-            picker.Visibility = other ? Visibility.Visible : Visibility.Collapsed;
-            if (other)
-                picker.SelectedTime = TimeSpan.FromMinutes(minutes);
-        }
-        quiet = false;
-    }
-}
-
-/// <summary>The reminder: the choices for a timed item or for a whole day (Rules.ReminderChoices).</summary>
-sealed class ReminderChooser : ComboBox
-{
-    readonly string lang;
-    List<string> keys = [];
-    bool quiet;
-
-    public event Action<string>? Picked;
-
-    public ReminderChooser(string lang)
-    {
-        this.lang = lang;
-        Header = Texts.T(lang, "reminder");
-        HorizontalAlignment = HorizontalAlignment.Stretch;
-        SelectionChanged += (_, _) =>
-        {
-            if (!quiet && SelectedIndex >= 0 && SelectedIndex < keys.Count)
-                Picked?.Invoke(keys[SelectedIndex]);
-        };
-    }
-
-    public void Show(ItemForm form, ItemForm first)
-    {
-        quiet = true;
-        var choices = Rules.ReminderChoices(form, first);
-        if (!choices.SequenceEqual(keys))
-        {
-            keys = choices;
-            Items.Clear();
-            foreach (var key in keys)
-                Items.Add(Rules.ReminderLabel(key, lang));
-        }
-        IsEnabled = form.Day != "";
-        PlaceholderText = Texts.T(lang, "needs_date");
-        SelectedIndex = form.Day != "" ? Math.Max(0, keys.IndexOf(form.Reminder)) : -1;
-        quiet = false;
+        Say(date, day != "" ? rules.DayLabel(day, DateTimeOffset.Now, lang) : Texts.T(lang, "no_date"));
+        Say(time, minutes >= 0 ? Rules.ClockText(minutes) : "");
+        time.Visibility = minutes >= 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }
 
 /// <summary>
-/// How an item repeats and until when, shown in place of the task's form in the same window:
+/// How an item repeats and until when, shown in place of the task's form in the same panel:
 /// nothing changes until OK.
 /// </summary>
 sealed class RepeatPage : StackPanel
@@ -165,11 +251,12 @@ sealed class RepeatPage : StackPanel
     readonly List<RadioButton> choices = [];
     readonly Grid every = new() { ColumnSpacing = 8 };
     readonly TextBlock before = Ui.Text("");
-    readonly ComboBox unit = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    readonly Button unit = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    StackPanel? units;
     readonly Grid week = new() { ColumnSpacing = 4 };
     readonly List<ToggleButton> weekdays = [];
-    readonly ComboBox end;
-    readonly CalendarDatePicker until;
+    readonly Fold end;
+    readonly Fold until;
     readonly NumberBox count;
     RepeatForm panel;
     bool quiet;
@@ -181,7 +268,6 @@ sealed class RepeatPage : StackPanel
         this.day = day;
         panel = rules.RepeatPanel(rrule, day);
         Spacing = 8;
-        MinWidth = 260;
 
         var radios = new StackPanel();
         foreach (var choice in Choices)
@@ -203,10 +289,20 @@ sealed class RepeatPage : StackPanel
                 Change(panel with { Interval = (int)e.NewValue, Kept = "" });
         };
         var after = Ui.Text(Texts.T(lang, "after_interval"));
-        unit.SelectionChanged += (_, _) =>
+        unit.Click += (_, _) =>
         {
-            if (!quiet && unit.SelectedIndex >= 0)
-                Change(panel with { Freq = Units[unit.SelectedIndex], Kept = "" });
+            if (units != null)
+            {
+                CloseUnits();
+                return;
+            }
+            units = Choosers.Radios(Units.Select(freq => (freq, Texts.T(lang, "unit_" + freq, null, panel.Interval))), panel.Freq, freq =>
+            {
+                CloseUnits();
+                Change(panel with { Freq = freq, Kept = "" });
+            });
+            Children.Insert(Children.IndexOf(every) + 1, units);
+            Choosers.Reveal(units);
         };
         Grid.SetColumn(interval, 1);
         Grid.SetColumn(after, 2);
@@ -238,34 +334,21 @@ sealed class RepeatPage : StackPanel
         }
         Children.Add(week);
 
-        end = new ComboBox { Header = Texts.T(lang, "repeat_end"), HorizontalAlignment = HorizontalAlignment.Stretch };
-        foreach (var kind in Ends)
-            end.Items.Add(Texts.T(lang, "repeat_" + kind));
-        end.SelectionChanged += (_, _) =>
+        end = new Fold(Texts.T(lang, "repeat_end"), () => Choosers.Radios(Ends.Select(kind => (kind, Texts.T(lang, "repeat_" + kind))), End, kind =>
         {
-            if (quiet || end.SelectedIndex < 0)
-                return;
-            var kind = Ends[end.SelectedIndex];
+            end!.Show(false);
             Change(panel with
             {
                 Until = kind != "until" ? "" : panel.Until != "" ? panel.Until : day,
                 Count = kind != "count" ? 0 : panel.Count > 0 ? panel.Count : 10
             });
-        };
+        }));
         Children.Add(end);
-        until = new CalendarDatePicker
+        until = new Fold(Texts.T(lang, "repeat_until"), () => Choosers.Days(lang, panel.Until, picked =>
         {
-            FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday,
-            Language = Texts.Tag(lang),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            MinDate = new DateTimeOffset(Rules.ParseDay(day))
-        };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(until, Texts.T(lang, "repeat_until"));
-        until.DateChanged += (_, _) =>
-        {
-            if (!quiet && until.Date is { } date && Rules.IsoDay(date.Date) != panel.Until)
-                Change(panel with { Until = Rules.IsoDay(date.Date), Count = 0 });
-        };
+            until!.Show(false);
+            Change(panel with { Until = picked, Count = 0 });
+        }, from: day));
         Children.Add(until);
         count = Number(Texts.T(lang, "repeat_count"), Math.Max(1, panel.Count));
         count.ValueChanged += (_, e) =>
@@ -293,7 +376,29 @@ sealed class RepeatPage : StackPanel
 
     public string Rule => rules.PanelRule(panel, day);
 
-    public void FocusChoice() => choices[Math.Max(0, Array.IndexOf(Choices, panel.Choice))].Focus(FocusState.Programmatic);
+    /// <summary>The choice it opens with.</summary>
+    public Control Chosen => choices[Math.Max(0, Array.IndexOf(Choices, panel.Choice))];
+
+    string End => panel.Count > 0 ? "count" : panel.Until != "" ? "until" : "never";
+
+    void CloseUnits()
+    {
+        if (units == null)
+            return;
+        Children.Remove(units);
+        units = null;
+        unit.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>Folds away what is unfolded; true when something was.</summary>
+    public bool FoldAll()
+    {
+        var open = units != null || end.Open || until.Open;
+        CloseUnits();
+        end.Show(false);
+        until.Show(false);
+        return open;
+    }
 
     void Change(RepeatForm next)
     {
@@ -311,23 +416,18 @@ sealed class RepeatPage : StackPanel
         choices[Math.Max(0, Array.IndexOf(Choices, panel.Choice))].IsChecked = true;
         every.Visibility = When(own);
         before.Text = Texts.T(lang, "every_" + panel.Freq, null, panel.Interval);
-        var unitTexts = Units.Select(freq => Texts.T(lang, "unit_" + freq, null, panel.Interval)).ToList();
-        if (!unitTexts.SequenceEqual(unit.Items.Cast<string>()))
-        {
-            unit.Items.Clear();
-            foreach (var text in unitTexts)
-                unit.Items.Add(text);
-        }
-        unit.SelectedIndex = Array.IndexOf(Units, panel.Freq);
+        unit.Content = Texts.T(lang, "unit_" + panel.Freq, null, panel.Interval);
+        if (units != null && !own)
+            CloseUnits();
         week.Visibility = When(panel.Choice == "WEEKLY" || (own && panel.Kept == "" && panel.Freq == "WEEKLY"));
         for (var i = 0; i < 7; i++)
             weekdays[i].IsChecked = panel.Weekdays.Contains(i);
         end.Visibility = When(panel.Choice != "never");
-        var kind = panel.Count > 0 ? "count" : panel.Until != "" ? "until" : "never";
-        end.SelectedIndex = Array.IndexOf(Ends, kind);
+        var kind = End;
+        end.Value = Texts.T(lang, "repeat_" + kind);
         until.Visibility = When(panel.Choice != "never" && kind == "until");
         if (panel.Until != "")
-            until.Date = new DateTimeOffset(Rules.ParseDay(panel.Until));
+            until.Value = rules.DayLabel(panel.Until, DateTimeOffset.Now, lang);
         count.Visibility = When(panel.Choice != "never" && kind == "count");
         if (panel.Count > 0)
             count.Value = panel.Count;
