@@ -16,6 +16,7 @@ import {
     DIM_OPACITY, Look, Motion, RowList, ScrollView, button, ease, fileIcon, foldArrow, hbox, icon, iconButton, label, rowButton, setHint, slide,
     spacer, turnArrow, vbox,
 } from './parts.js';
+import {Sheets} from './sheet.js';
 import {StruckTitle, TickBox, Waiting} from './ticks.js';
 
 const PAGES = ['tasks', 'calendar', 'countdowns'];  // from the left
@@ -35,9 +36,10 @@ export class View {
         this.actor = new St.Widget({
             layout_manager: new Clutter.BinLayout(), style_class: 'checkthat', clip_to_allocation: true, x_expand: true,
         });
-        this._main = vbox({style_class: 'checkthat-main', x_expand: true, y_expand: true});
+        this._main = vbox({style_class: 'checkthat-main checkthat-frame', x_expand: true, y_expand: true});
         this.actor.add_child(this._main);
-        this._sub = null;
+        this._full = null;   // the page of the settings open instead of the lists
+        this._sheets = new Sheets(this.actor, this._main);
         this._day = '';      // the day open in the calendar
         this._dayText = '';  // what is typed in its field
 
@@ -223,7 +225,7 @@ export class View {
 
     _showUndo() {
         const undo = this.store.undo;
-        for (const bar of [this._undo, this._subUndo]) {
+        for (const bar of [this._undo, this._dayUndo]) {
             if (!bar)
                 continue;
             // (the month has no room for it; a day of it has its own)
@@ -287,8 +289,10 @@ export class View {
     // Esc (the menu hands it over before closing): a page goes back, typing is thrown
     // away; true when used, otherwise the menu closes as usual
     escape() {
-        if (this._sub) {
-            this._subBack();
+        if (this._sheets.escape())
+            return true;
+        if (this._full) {
+            this._fullBack();
             return true;
         }
         const add = this.page === 'countdowns' ? this._countdownAdd : this._taskAdd;
@@ -313,7 +317,7 @@ export class View {
     }
 
     _openTyped() {
-        this._openForm('', this._typedForm(), null, () => this._added(), () => this._taskAdd.entry.grab_key_focus());
+        this._formFrom(this._taskAdd, this._typedForm(), () => this._added());
     }
 
     // What was typed in the add field became an item
@@ -393,7 +397,8 @@ export class View {
         this._showPage(calendar ? 'calendar' : countdowns ? 'countdowns' : 'tasks');
 
         this._showUndo();
-        this._subUpdate?.();
+        this._fullUpdate?.();
+        this._sheets.update();
 
         this._showStatus();
     }
@@ -579,26 +584,32 @@ export class View {
         }}));
     }
 
-    // ── pages that slide in ──────────────────────────────────────
+    // ── the pages of the settings, which slide in from the side, and the panels from below ──────
+
+    // What is open over the lists: the content of the uppermost panel, or the page
+    get _sub() {
+        return this._sheets.top?.shown.actor ?? this._full;
+    }
 
     // onBack: where Esc goes from the page (to the list when not given); side -1: from the left
     _push(built, onBack = () => this.back(), side = 1) {
-        this._closeSub(false);
-        if (!this._day)
-            this._forgetTicks();
-        this._subBack = onBack;
-        const sub = built.actor;
-        sub.x_expand = true;
-        sub.y_expand = true;
+        this._sheets.clear();
+        this._closeFull(false);
+        this._forgetTicks();
+        this._fullBack = onBack;
+        const full = built.actor;
+        full.add_style_class_name('checkthat-frame');
+        full.x_expand = true;
+        full.y_expand = true;
         // At least as tall as the list it covers
-        sub.style = `min-height: ${Math.max(Math.round(this._main.height), 420)}px;`;
-        this.actor.add_child(sub);
-        this._sub = sub;
+        full.style = `min-height: ${Math.max(Math.round(this._main.height), 420)}px;`;
+        this.actor.add_child(full);
+        this._full = full;
         const width = this.actor.width || 360;
-        sub.translation_x = side * width;
-        ease(sub, {translation_x: 0}, Motion.appear);
+        full.translation_x = side * width;
+        ease(full, {translation_x: 0}, Motion.appear);
         ease(this._main, {translation_x: -width / 3, opacity: 0}, Motion.appear, () => {
-            if (this._sub === sub)
+            if (this._full === full)
                 this._main.hide();
         });
         // Typing goes into the page's first field
@@ -608,40 +619,32 @@ export class View {
         }
     }
 
+    // Closes the uppermost panel, or the page
     back() {
-        const day = this._day;
-        this._day = '';
-        this._closeSub(true);
-        if (day)
-            this._forgetTicks();
-    }
-
-    // From a page to where it was opened from: a day of the calendar, or the list
-    _return() {
-        if (this._day)
-            this._openDay(this._day, -1);
+        const top = this._sheets.top;
+        if (top)
+            this._sheets.close(top);
         else
-            this.back();
+            this._closeFull(true);
     }
 
-    _closeSub(animate) {
-        const sub = this._sub;
-        if (!sub)
+    _closeFull(animate) {
+        const full = this._full;
+        if (!full)
             return;
-        this._sub = null;
-        this._subUpdate = null;
-        this._subUndo = null;
+        this._full = null;
+        this._fullUpdate = null;
         this._main.show();
         if (!animate) {
             this._main.remove_all_transitions();
             this._main.translation_x = 0;
             this._main.opacity = 255;
-            sub.destroy();
+            full.destroy();
             return;
         }
         const width = this.actor.width || 360;
         ease(this._main, {translation_x: 0, opacity: 255}, Motion.vanish);
-        ease(sub, {translation_x: width}, Motion.vanish, () => sub.destroy());
+        ease(full, {translation_x: width}, Motion.vanish, () => full.destroy());
     }
 
     // Opened by the keyboard shortcut: the cursor in the add field; adding an item or Esc
@@ -665,8 +668,8 @@ export class View {
         if (this.picking)
             return;
         this.summoned = false;
-        this._day = '';
-        this._closeSub(false);
+        this._sheets.clear();
+        this._closeFull(false);
     }
 
     _openTask(id) {
@@ -675,16 +678,18 @@ export class View {
             this._openForm(id, Logic.itemForm(item));
     }
 
-    // id: '' for a new task; first: the form as it opened, when coming back from its repeat;
-    // added(): after a new one is saved; returned(): after going back without saving
-    _openForm(id, form, first = null, added = null, returned = null) {
+    // The form of a new task from what is typed in an add field; the cursor goes back there
+    _formFrom(add, form, added) {
+        add.entry.grab_key_focus();
+        this._openForm('', form, added);
+    }
+
+    // id: '' for a new task; added(): after a new one is saved
+    _openForm(id, form, added = null) {
         if (!this.store.configured)
             return;
-        const back = () => {
-            this._return();
-            returned?.();
-        };
-        this._push(taskPage(this.lang, !id, form, first ?? form, {
+        const back = () => this._sheets.close(panel);
+        const built = taskPage(this.lang, !id, form, form, {
             save: saved => {
                 if (id) {
                     this.store.editItem(id, saved);
@@ -692,21 +697,28 @@ export class View {
                     added?.();
                     this._addTask(saved);
                 }
-                this._return();
+                back();
             },
             remove: () => {
                 this.store.deleteItem(id);
-                this._return();
+                back();
             },
-            repeat: current => this._openRepeat(id, current, first ?? form, added, returned),
+            // (in the same panel; the form stays as it is meanwhile)
+            repeat: current => {
+                const again = () => {
+                    this._sheets.show(panel, built, back);
+                    built.repeat.grab_key_focus();
+                    page.actor.destroy();
+                };
+                const page = repeatPage(this.lang, current.rrule, current.day, rrule => {
+                    built.setRepeat(rrule);
+                    again();
+                }, again);
+                this._sheets.show(panel, page, again);
+            },
             back,
-        }), back, first ? -1 : 1);
-    }
-
-    _openRepeat(id, form, first, added, returned) {
-        const back = () => this._openForm(id, form, first, added, returned);
-        this._push(repeatPage(this.lang, form.rrule, form.day,
-            rrule => this._openForm(id, Logic.formWith(form, {rrule}), first, added, returned), back), back);
+        });
+        const panel = this._sheets.open(built, back);
     }
 
     _calendarsIcon() {
@@ -721,7 +733,7 @@ export class View {
             this._push(form, form.back);
         }, back);
         this._push(built, back, side);
-        this._subUpdate = built.update;
+        this._fullUpdate = built.update;
     }
 
     // The system's window for an .ics file: whoever holds this view (the menu, the desklet) lets
@@ -750,8 +762,8 @@ export class View {
                 this.openPreferences();
             }, back);
         this._push(built, back, side);
-        this._subUpdate = () => built.update(Logic.calendarsShown(this.store.cache.calendars, this.lang));
-        this._subUpdate();
+        this._fullUpdate = () => built.update(Logic.calendarsShown(this.store.cache.calendars, this.lang));
+        this._fullUpdate();
     }
 
     _openVisibility() {
@@ -771,25 +783,27 @@ export class View {
         const detail = this.store.eventDetail(key);
         if (!detail)
             return;
-        const back = () => this._return();
-        this._push(eventPage(this.lang, detail, calendarId => {
+        const back = () => this._sheets.close(panel);
+        const panel = this._sheets.open(eventPage(this.lang, detail, calendarId => {
             this.store.hideCalendar(calendarId);
             back();
         }, () => {
             const form = Logic.eventForm(this.store.cache.calendars, this.store.events, key, this.lang);
+            back();
             if (form)
                 this._openForm('', form);
         }, back), back);
     }
 
-    // A day of the calendar; side -1: back from something opened in it
-    _openDay(day, side = 1) {
-        if (day !== this._day)
-            this._dayText = '';
+    // A day of the calendar; what opens from it lies over it
+    _openDay(day) {
+        this._dayText = '';
         this._day = day;
         const back = () => {
-            this.back();
+            this._sheets.close(panel);
+            this._day = '';
             this._month.focus();
+            this._forgetTicks();
         };
         const typed = () => Logic.newForm(this._dayText, day, new Date(), this.lang);
         const add = this._addField('', () => {
@@ -798,8 +812,8 @@ export class View {
             const form = typed();
             add.entry.text = '';
             this._addTask(form);
-        }, () => this._openForm('', typed(), null, () => {
-            this._dayText = '';
+        }, () => this._formFrom(add, typed(), () => {
+            add.entry.text = '';
         }));
         add.calendar.accessible_name = Logic.t(this.lang, 'add_task');
         add.entry.hint_text = Logic.addOnText(day, this.lang);
@@ -820,10 +834,14 @@ export class View {
         };
         const built = dayPage(this.lang, Logic.dayTitle(day, new Date(), this.lang), add, list, undo, back);
         fill();
-        this._push(built, back, side);
-        this._subUpdate = fill;
-        this._subUndo = undo;
+        this._dayUndo = undo;
         this.dayAdd = add;
+        const panel = this._sheets.open({...built, body: list.actor, update: fill}, back, () => {
+            if (this._dayUndo === undo) {
+                this._dayUndo = null;
+                this._day = '';
+            }
+        });
         this._showUndo();
     }
 
@@ -832,17 +850,18 @@ export class View {
             return;
         const cd = id ? this.store.cache.countdowns[id] : null;
         const form = cd ? Logic.countdownForm(cd) : {name: name || '', day: '', birthday: true, yearKnown: true, reminders: true};
-        this._push(countdownPage(this.lang, form, !!cd, state => {
+        const back = () => this._sheets.close(panel);
+        const panel = this._sheets.open(countdownPage(this.lang, form, !!cd, state => {
             const done = cd ? this.store.editCountdown(id, state) : this.store.addCountdown(state);
             if (done) {
                 if (!cd)
                     this._countdownAdd.entry.text = '';
-                this.back();
+                back();
             }
         }, () => {
             this.store.deleteCountdown(id);
-            this.back();
-        }, () => this.back()));
+            back();
+        }, back), back);
     }
 
     destroy() {
@@ -851,6 +870,7 @@ export class View {
         this.store.onSync = null;
         this.store.calendarContent = null;
         this._waits.destroy();
+        this._sheets.destroy();
         this.settings.disconnect(this._viewId);
         this.actor.destroy();
     }

@@ -86,11 +86,16 @@ const HAS_ORIENTATION = !!St.BoxLayout.find_property?.('orientation');
 
 export function box(vertical, props = {}) {
     const layout = new St.BoxLayout(props);
+    turn(layout, vertical);
+    return layout;
+}
+
+// A box that is turned the other way
+export function turn(layout, vertical) {
     if (HAS_ORIENTATION)
         layout.orientation = vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
     else
         layout.vertical = vertical;
-    return layout;
 }
 
 export const vbox = (props = {}) => box(true, props);
@@ -546,6 +551,10 @@ export class MomentRow {
         this._open = what;
         this._build[what]();
         this._body.show();
+    }
+
+    get open() {
+        return this._open !== '';
     }
 
     close() {

@@ -57,7 +57,7 @@ class Package(unittest.TestCase):
         self.assertEqual(metadata["uuid"], "checkthat@summit-w")
         self.assertEqual(metadata["version-name"], "9.9.9")
         self.assertIn("46", metadata["shell-version"])
-        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "ticks.js", "logic.js",
+        for name in ("extension.js", "prefs.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "ticks.js", "sheet.js", "logic.js",
                      "stylesheet.css", "schemas/org.gnome.shell.extensions.checkthat.gschema.xml"):
             self.assertTrue((self.ext / name).is_file(), name)
         self.assertIn("export {", (self.ext / "logic.js").read_text())
@@ -346,6 +346,7 @@ class InGnomeShell(WithServer, unittest.TestCase):
         self.assertEqual(seen["escToCalendars"], 2)
         self.assertEqual(list(seen["folded"].values()), [True])
         self.assertEqual(seen["countdowns"], ["Grandma 2"])
+        self.assertEqual(seen["panel"], {"outside": 0, "between": True, "whole": True, "unsaved": True, "back": True, "cut": []})
         ring = seen["motion"].pop("ring")
         self.assertTrue(0 < ring < 1, ring)
         self.assertEqual(seen["motion"], {"waiting": ["M1", "M3"], "leaving": True, "settledAfter": True, "rests": True,

@@ -32,7 +32,7 @@ class Package(unittest.TestCase):
             metadata = json.loads((folder / "metadata.json").read_text())
             self.assertEqual(metadata["uuid"], "checkthat@summit-w")
             self.assertEqual(metadata["version"], "9.9.9")
-            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "ticks.js", "logic.js", "stylesheet.css",
+            for name in ("desklet.js", "store.js", "widget.js", "pages.js", "calendar.js", "calendars.js", "parts.js", "logo.js", "ticks.js", "sheet.js", "logic.js", "stylesheet.css",
                          "settings-schema.json", "icons/checkthat-birthday-symbolic.svg"):
                 self.assertTrue((folder / name).is_file(), name)
             # Cinnamon's loader: no ES modules left, its require() instead

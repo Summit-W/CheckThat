@@ -5,7 +5,8 @@
 .checkthat-count { font-weight: bold; }
 
 .checkthat-menu { padding: 0; }
-.checkthat { width: 360px; padding: 6px; }
+.checkthat { width: 372px; }
+.checkthat-frame { padding: 6px; }
 .checkthat-main { spacing: 8px; }
 
 /* Úkoly / Kalendář / Odpočty, the logo and the settings */
@@ -77,7 +78,10 @@
 .checkthat-error { color: #e5484d; }
 .checkthat-small { font-size: 0.85em; }
 
-/* pages that slide in */
+/* the panel from below */
+.checkthat-sheet { padding: 12px 14px 14px; }
+
+/* what the panels hold, and the pages of the settings */
 .checkthat-page { spacing: 8px; }
 .checkthat-page-scroll { max-height: 520px; }
 .checkthat-page-head { spacing: 6px; }

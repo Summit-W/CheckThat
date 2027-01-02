@@ -397,6 +397,7 @@ async function run() {
 
     await wait(500);
     seen.motion = await motion(view, indicator.store);
+    seen.panel = await panels(view, indicator.store, shot, indicator);
 
     // English, from the settings
     indicator._settings.set_string('language', 'en');
@@ -440,6 +441,62 @@ async function run() {
         stream.close(null);
     }
     console.log(`PROBE RESULT ${JSON.stringify(seen)}`);
+}
+
+// A panel on its way up and down: its lower edge stands on the card's, the upper one never leaves the card
+async function panels(view, store, shot, indicator) {
+    const {Look} = await import(`${indicator._extension.dir.get_uri()}/parts.js`);
+    const still = Look.still;
+    Look.still = () => false;
+    const seen = {outside: 0, between: false};
+    const follow = async done => {
+        for (let i = 0; i < 200 && !done(); i++) {
+            for (const {edge, height} of view._sheets._sheets) {
+                const top = edge.y, bottom = edge.y + edge.height;
+                if (top < 0 || Math.abs(bottom - view.actor.height) > 0.5)
+                    seen.outside++;
+                seen.between ||= height.moves() && edge.height > 0;
+            }
+            await wait(5);
+        }
+    };
+    const task = store.rows.find(r => !r.stripe && !r.placeholder && !r.done);
+    const before = view.actor.height;
+    view._openTask(task.taskId);
+    await follow(() => view._sheets.top.whole);
+    seen.whole = view._sheets.top.whole;
+    // Something not saved: a click above it doesn't close it
+    const title = within(view._sub).find(a => a.hint_text === 'Název');
+    title.text += '!';
+    seen.unsaved = view._sub && view._sheets.top.shown.unsaved();
+    title.text = title.text.slice(0, -1);
+    view.back();
+    await follow(() => view._sheets._sheets.length === 0);
+    await wait(300);
+    seen.back = Math.abs(view.actor.height - before) < 1 && view._sheets._card === null && !view._sheets._frames.is_playing();
+    // The texts of the buttons whole in every language
+    seen.cut = [];
+    const detail = {title: 'Physics lecture', label: 'Timetable', color: '#2fa39a', when: '8:00', location: '', repeat: '', notes: '', calendarId: ''};
+    const eventDetail = store.eventDetail;
+    store.eventDetail = () => detail;
+    for (const [lang] of (await import(`${indicator._extension.dir.get_uri()}/logic.js`)).LANGUAGES) {
+        indicator._settings.set_string('language', lang);
+        await wait(60);
+        Look.still = () => true;
+        view._openEvent('x');
+        await wait(60);
+        for (const b of view._sheets.top.shown.buttons.get_children()) {
+            const text = within(b).find(a => a instanceof St.Label);
+            if (text.get_preferred_width(-1)[1] > text.width + 1)
+                seen.cut.push(`${lang} ${b.label}`);
+        }
+        view.back();
+    }
+    store.eventDetail = eventDetail;
+    indicator._settings.set_string('language', 'cs');
+    Look.still = still;
+    await wait(100);
+    return seen;
 }
 
 // Rows and pages in the middle of their motion and after it, interrupted on the way
