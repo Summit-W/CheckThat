@@ -488,7 +488,7 @@ async function motion(view, store) {
     seen.waiting = store.rows.filter(r => r.done).map(r => r.title);
     const box = row('M1').checkthatBox;
     seen.ring = box._waits.left(box.key);
-    await until(8000, () => row('M1').translation_x > 0);
+    await until(8000, () => row('M1').translation_x > 1);  // (not its very first frame)
     seen.leaving = row('M1').translation_x > 0 && row('M1').opacity < 255;
     await until(3000, () => !id('M1') && !id('M3'));
     await wait(100);

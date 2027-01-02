@@ -225,7 +225,7 @@ export class Waiting {
     clear() {
         this._waiting = Logic.noWaiting();
         this._end();
-        this._plan();
+        this._plan(now());
     }
 
     // It doesn't leave from under the mouse or the keyboard
@@ -257,7 +257,7 @@ export class Waiting {
         if (this._leaving) {
             if (at - this._leaving.start < this._leaving.length) {
                 this._place(at);
-                this._plan();
+                this._plan(at);
                 return;
             }
             const keys = this._leaving.keys;
@@ -278,7 +278,7 @@ export class Waiting {
             if (this.has(row.checkthatKey))
                 row.checkthatBox.step();
         }
-        this._plan();
+        this._plan(at);
     }
 
     // To the side, and the gap closes after it
@@ -316,8 +316,9 @@ export class Waiting {
     }
 
     // What wakes it next: frames, and the time itself (also when no frames come)
-    _plan() {
-        const at = now(), runs = Logic.isWaiting(this._waiting) && at < this._waiting.due;
+    // (the time the step went by: with a later one the end could pass between the two, and nothing would wake it)
+    _plan(at) {
+        const runs = Logic.isWaiting(this._waiting) && at < this._waiting.due;
         const moves = !Look.still() && (this._leaving !== null || runs);
         if (moves && !this._frames.is_playing())
             this._frames.start();

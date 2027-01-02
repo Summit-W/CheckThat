@@ -54,7 +54,7 @@ sealed class Waiting
     {
         waiting = TicksWaiting.None;
         End();
-        Plan();
+        Plan(Now);
     }
 
     /// <summary>The mouse or the keyboard left a row: the others may leave now.</summary>
@@ -78,7 +78,7 @@ sealed class Waiting
             if (now - last.Start < last.Length)
             {
                 Place(now - last.Start, last.Places);
-                Plan();
+                Plan(now);
                 return;
             }
             End(() => gone(last.Keys));
@@ -101,7 +101,7 @@ sealed class Waiting
         }
         foreach (var row in rows)
             row.Step();
-        Plan();
+        Plan(now);
     }
 
     // To the side, and the gap closes after it
@@ -142,9 +142,9 @@ sealed class Waiting
     }
 
     // What wakes it next: frames, and the time itself (also when no frames come)
-    void Plan()
+    // (the time the step went by: with a later one the end could pass between the two, and nothing would wake it)
+    void Plan(double now)
     {
-        var now = Now;
         var runs = waiting.Any && now < waiting.Due;
         frames.Run(!Motion.Still && (leaving != null || runs));
         if (leaving is { } last)
