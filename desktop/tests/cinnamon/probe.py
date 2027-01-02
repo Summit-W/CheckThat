@@ -210,12 +210,15 @@ def main():
     # crossed out, and only then the status tells why
     seen["logoName"] = ev("return d.view._logo.actor.accessible_name")
     animations = ev("const was = imports.ui.main.animations_enabled; imports.ui.main.animations_enabled = true; return was")
+    # Only the taps sync meanwhile: the sync of every minute would move the logo too, and a tap is ignored while it moves
+    ev("const s = d.store, sync = s.refresh; s.refresh = () => { if (d.view._logo._logo.run) sync.call(s); }; return true")
     seen["logoGood"] = play_logo("good")
     url = ev("const url = d.store.serverUrl; d.store.serverUrl = 'http://127.0.0.1:9'; return url")
     seen["logoOffline"] = play_logo("offline")
     shot("13-logo-offline")
     ev(f"d.store.serverUrl = {json.dumps(url)}; imports.ui.main.animations_enabled = false; return true")
     seen["logoStill"] = play_logo("still")
+    ev("delete d.store.refresh; return true")
     ev(f"imports.ui.main.animations_enabled = {json.dumps(animations)}; return true")
     # The names of the pages whole in the languages where they are the longest
     seen["cutTabs"] = []
