@@ -43,7 +43,7 @@ h3{margin:12px 0 2px;font-size:13px;color:#d8dadf}
 .fi{display:block;width:100%;height:40px;border:1px solid #ffffff2e;border-radius:9px;background:#272d32;padding:0 11px}
 .fi::placeholder{color:#b6babf;opacity:1}textarea.fi{height:60px;padding:9px 11px;resize:none;margin-top:10px}
 .l{display:flex;min-height:40px;align-items:center;border-bottom:1px solid #ffffff1a;width:100%}.l span{width:96px;color:#c3c7cb}
-.ft{display:flex;gap:8px;margin-top:12px;flex:none}.ft button{flex:1;height:38px;border-radius:8px;background:#ffffff1a;text-align:center;font-weight:500;white-space:nowrap}.ft .p{background:#3daee9;color:#0b1a22;font-weight:600}.ft .d{color:#ff9da8}
+.ft{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;flex:none}.ft button{flex:1;min-width:max-content;padding:0 12px;height:38px;border-radius:8px;background:#ffffff1a;text-align:center;font-weight:500;white-space:nowrap}.ft .p{background:#3daee9;color:#0b1a22;font-weight:600}.ft .d{color:#ff9da8}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -68,8 +68,8 @@ cd:t=>['Upravit odpočet',`<input class="fi" aria-label="Název" value="${t}">`+
 day:t=>[t,'<input class="fi" aria-label="Přidat úkol" placeholder="Přidat na tento den…">'+E('Fyzika','8:00')+T('Zkouška z matematiky','9:00')+E('Programování','13:15')+T('Nákup','celý den'),'']};
 function open(key){const[k,t]=key.split('|'),c=C[k](t),from=document.activeElement,sh=document.createElement('button'),s=document.createElement('div');sh.className='shade';sh.setAttribute('aria-label','Zavřít');sh.tabIndex=-1;s.className='sheet';s.setAttribute('role','dialog');
  s.innerHTML=`<div class="in"><div class="hd"><b>${c[0]}</b><button class="x" data-c aria-label="Zavřít">${X}</button></div><div class="bd">${c[1]}</div>${c[2]}</div>`;W.append(sh,s);s.from=from;s.shade=sh;stack.push(s);fit(s,0);requestAnimationFrame(()=>requestAnimationFrame(()=>{sh.classList.add('on');fit(s,1)}));const f=s.querySelector('input')||s.querySelector('.x');f.focus({preventScroll:true});sh.onclick=close}
-// Výška podle obsahu, nejvýš 94 % karty; co se nevejde, se posouvá uvnitř
-function fit(s,on){const n=s.firstElementChild;n.style.height='';const h=Math.min(n.scrollHeight,Math.round(W.clientHeight*.94));n.style.height=h+'px';if(on)s.style.height=h+'px'}
+// Malý widget: panel přes celou kartu. Jinak výška podle obsahu, nejvýš 94 % karty; co se nevejde, se posouvá uvnitř
+function fit(s,on){const n=s.firstElementChild;n.style.height='';const H=W.clientHeight,h=W.classList.contains('small')?H:Math.min(n.scrollHeight,Math.round(H*.94));n.style.height=h+'px';if(on)s.style.height=h+'px'}
 function close(){const s=stack.pop();if(!s)return;s.style.height='0';s.shade.classList.remove('on');s.inert=true;s.shade.style.pointerEvents='none';setTimeout(()=>{s.remove();s.shade.remove()},parseFloat(getComputedStyle(document.body).getPropertyValue('--ms'))+40);if(s.from&&s.from.isConnected)s.from.focus({preventScroll:true})}
 W.addEventListener('click',e=>{const o=e.target.closest('[data-o]'),t=e.target.closest('[data-t]');if(e.target.closest('[data-c]'))close();else if(o)open(o.dataset.o);else if(t&&!stack.length){page=+t.dataset.t;draw()}});
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
