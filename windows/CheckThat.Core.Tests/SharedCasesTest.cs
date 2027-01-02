@@ -400,6 +400,23 @@ public class SharedCasesTest
             case "calendarNameOf": return Rules.CalendarNameOf(Str(a[0]), Str(a[1]));
             case "countdownDayLabel": return Rules.CountdownDayLabel(Str(a[0]), Bool(a[1]), Str(a[2]));
             case "parseClock": return Rules.ParseClock(Str(a[0]));
+            case "dayHeight": return Rules.DayHeight(J.Num(a[0]), J.Num(a[1]));
+            case "weekAt": return Rules.WeekAt(Str(a[0]), Int(a[1]));
+            case "weekIndex": return Rules.WeekIndex(Str(a[0]), Str(a[1]));
+            case "weekMonth":
+            {
+                var (year, month) = Rules.WeekMonth(Str(a[0]));
+                return new JsonObject { ["year"] = year, ["month"] = month };
+            }
+            case "monthJump": return Rules.MonthJump(Str(a[0]), Int(a[1]));
+            case "weekLabel": return Rules.WeekLabel(Str(a[0]), Str(a[1]));
+            case "monthLabel": return Rules.MonthLabel(Int(a[0]), Str(a[1]));
+            case "weeksIn":
+            {
+                var (weeks, titles, lanes) = Rules.WeeksIn(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]), J.Num(a[3]), J.Num(a[4]), J.Num(a[5]));
+                return new JsonObject { ["weeks"] = weeks, ["titles"] = titles, ["lanes"] = lanes };
+            }
+            case "weekInView": return Rules.WeekInView(Int(a[0]), Int(a[1]), J.Num(a[2]));
             case "sheetHeight": return Rules.SheetHeight(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]));
             case "fitTabs":
             {

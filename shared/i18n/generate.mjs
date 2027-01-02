@@ -180,6 +180,7 @@ function widgetTexts(lang) {
         fmt_date_year: l.dateYear,
         fmt_long_date: l.longDate,
         fmt_month_title: l.monthTitle,
+        fmt_week: l.weekNumber,
         plural: l.plural,
         ordinal: l.ordinal,
         ordinal_forms: l.ordinalForms,

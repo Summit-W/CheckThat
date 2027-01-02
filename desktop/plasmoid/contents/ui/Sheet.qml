@@ -22,6 +22,8 @@ FocusScope {
     property bool unsaved: false         // a click above the panel doesn't close it then
     property bool crossGoesBack: false   // (the cross closes only what is inside, as Esc does)
     property bool inner: false           // something is open inside, Esc closes that first
+    property bool aside: false           // what is behind it stays in reach; pulled down by its heading, it closes
+    property real fixedHeight: -1        // as tall whatever is in it
     property bool still: false           // no motion of its own (its window grows instead)
 
     default property alias body: column.data
@@ -36,9 +38,10 @@ FocusScope {
     // The height it needs, and the one it gets
     readonly property real natural: Math.ceil(heading.implicitHeight + (fillingHeight >= 0 ? fillingHeight : column.implicitHeight)
                                               + (footer.used.length > 0 ? footer.implicitHeight + frame.spacing : 0) + frame.spacing + 2 * frame.margin)
-    readonly property real target: still ? height : Logic.sheetHeight(natural, height, Kirigami.Units.gridUnit)
+    readonly property real target: still ? height : fixedHeight >= 0 ? fixedHeight : Logic.sheetHeight(natural, height, Kirigami.Units.gridUnit)
     property real moved: shown ? target : 0
-    readonly property real tall: Math.min(moved, height)
+    property real pulled: 0
+    readonly property real tall: Math.max(0, Math.min(moved, height) - pulled)
     property bool open: false            // wholly uncovered; from then on a change of its height moves the buttons with it
 
     // The keyboard goes back to where the panel was opened from
@@ -70,14 +73,18 @@ FocusScope {
     enabled: shown
     onShownChanged: {
         open = false
+        if (shown && pulled > 0)
+            back.restart()
         settle()
     }
     onMovedChanged: settle()
     function settle() {
         if (shown && moved >= target)
             open = true
-        else if (!shown && moved <= 0)
+        else if (!shown && moved <= 0) {
+            pulled = 0
             gone()
+        }
     }
 
     Behavior on moved {
@@ -88,10 +95,20 @@ FocusScope {
         }
     }
 
+    NumberAnimation {
+        id: back
+        target: sheet
+        property: "pulled"
+        to: 0
+        duration: Look.change(Kirigami.Units)
+        easing.type: Easing.OutCubic
+    }
+
     Keys.onEscapePressed: leave()
 
     // What is behind it, darker, and out of reach
     Rectangle {
+        visible: !sheet.aside
         anchors.fill: parent
         radius: sheet.radius
         color: Qt.rgba(0, 0, 0, 0.45)
@@ -149,12 +166,34 @@ FocusScope {
             x: margin
             y: margin
             width: parent.width - 2 * margin
-            height: (sheet.open ? sheet.tall : sheet.target) - 2 * margin
+            height: (sheet.open && sheet.pulled === 0 ? sheet.tall : sheet.target) - 2 * margin
             spacing: Kirigami.Units.smallSpacing * 1.5
 
             RowLayout {
                 id: heading
                 Layout.fillWidth: true
+
+                DragHandler {
+                    objectName: "sheetPull"
+                    enabled: sheet.aside
+                    target: null
+                    xAxis.enabled: false
+                    cursorShape: Qt.ClosedHandCursor
+                    onActiveTranslationChanged: {
+                        if (active) {
+                            back.stop()
+                            sheet.pulled = Math.max(0, activeTranslation.y)
+                        }
+                    }
+                    onActiveChanged: {
+                        if (active)
+                            return
+                        if (sheet.pulled > Kirigami.Units.gridUnit * 4)
+                            sheet.closeRequested()
+                        else if (sheet.pulled > 0)
+                            back.restart()
+                    }
+                }
 
                 PlasmaComponents.Label {
                     objectName: "sheetTitle"

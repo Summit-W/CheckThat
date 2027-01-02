@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 
@@ -1926,6 +1927,59 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
         return weeks;
     }
 
+    /// <summary>The calendar is one band of weeks, this many before the one with today and as many after it.</summary>
+    public const int WeeksAround = 53;
+
+    public static DateTime WeekStart(DateTime day) => AddDays(day.Date, -(((int)day.DayOfWeek + 6) % 7));
+
+    /// <summary>The Monday of the week <paramref name="index"/> of the band.</summary>
+    public static string WeekAt(string today, int index) => IsoDay(AddDays(WeekStart(ParseDay(today)), 7 * (index - WeeksAround)));
+
+    /// <summary>The week of a day in the band, the nearest one there is.</summary>
+    public static int WeekIndex(string today, string day) =>
+        Math.Clamp(DayDiff(WeekStart(ParseDay(day)), WeekStart(ParseDay(today))) / 7 + WeeksAround, 0, 2 * WeeksAround);
+
+    /// <summary>The month a week belongs to, by its Thursday.</summary>
+    public static (int Year, int Month) WeekMonth(string monday)
+    {
+        var thursday = AddDays(ParseDay(monday), 3);
+        return (thursday.Year, thursday.Month);
+    }
+
+    /// <summary>The first week that belongs to the month <paramref name="by"/> months from the one of this week.</summary>
+    public static string MonthJump(string monday, int by)
+    {
+        var (year, month) = WeekMonth(monday);
+        return IsoDay(WeekStart(new DateTime(year, month, 4).AddMonths(by)));
+    }
+
+    /// <summary>'T1' (ISO 8601: the week with the year's first Thursday)</summary>
+    public static string WeekLabel(string monday, string lang) =>
+        T(lang, "fmt_week").Replace("{n}", ((AddDays(ParseDay(monday), 3).DayOfYear - 1) / 7 + 1).ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>'LED' above the first day of a month (Greek capitals have no accent)</summary>
+    public static string MonthLabel(int month, string lang)
+    {
+        var name = Texts.List(lang, "months_short")[month - 1];
+        return (lang == "el" ? name.Normalize(NormalizationForm.FormD).Replace("\u0301", "").Normalize() : name).ToUpperInvariant();
+    }
+
+    public const int WeekLanes = 3, WeeksTitled = 3;
+
+    /// <summary>What fits in a calendar: a whole number of weeks, with titles where there is room for them
+    /// (weeksIn in logic.js).</summary>
+    public static (int Weeks, bool Titles, int Lanes) WeeksIn(double width, double height, double top, double row, double small, double narrow)
+    {
+        var tall = top + WeekLanes * row;
+        var titles = Math.Floor(height / tall) >= WeeksTitled && width / 7 >= narrow;
+        return (Math.Max(titles ? WeeksTitled : 2, (int)Math.Floor(height / (titles ? tall : small))), titles, titles ? WeekLanes : 0);
+    }
+
+    /// <summary>The week at the top so that the one at <paramref name="index"/> is in view, when <paramref name="room"/>
+    /// weeks are.</summary>
+    public static int WeekInView(int top, int index, double room) =>
+        index < top ? index : Math.Max(top, index - Math.Max(1, (int)Math.Floor(room)) + 1);
+
     public static string Capitalized(string text) => text == "" ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     public static string MonthTitle(int year, int month, string lang) =>
@@ -1967,7 +2021,7 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
                 e.Done || e.Occurrence == "" || e.Occurrence == IsoDay(MomentsOf(item)!.Start));
         })
         // (reopened elsewhere meanwhile: not there twice)
-        .Where(r => r.Done || !ticked.ContainsKey(r.Key)).OrderBy(r => r.Done).ToList();
+        .Where(r => r.Done || !ticked.ContainsKey(r.Key)).ToList();
     }
 
     /// <summary>'Úterý 5. ledna', 'Pondělí 24. listopadu · dnes'</summary>
@@ -2004,6 +2058,11 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     /// has lines of <paramref name="line"/>.</summary>
     public static double SheetHeight(double content, double card, double line) =>
         card < SheetSmall * line ? card : Math.Min(Math.Ceiling(content), Math.Floor(card * SheetMost + 0.5));
+
+    /// <summary>How tall an open day is: the calendar above it stays in view, whatever is in it.</summary>
+    public static double DayHeight(double card, double line) =>
+        Math.Floor(Math.Min(card, Math.Max(card * DayMost, DayLeast * line)) + 0.5);
+    public const double DayMost = 0.52, DayLeast = 9;
 
     /// <summary>The names of the pages beside the logo and the gear, <paramref name="names"/> wide together in the size
     /// <paramref name="font"/>: first the gaps shrink, then the letters; what doesn't fit even so scrolls sideways.</summary>

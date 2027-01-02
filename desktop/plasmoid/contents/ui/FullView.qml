@@ -70,6 +70,8 @@ Item {
     readonly property bool listSeen: page === "tasks" && !settingsShown && !calendarsShown && Window.visibility !== Window.Hidden
     onListSeenChanged: forgetTicks()
     onOpenDayChanged: forgetTicks()
+    onSettingsShownChanged: openDay = ""     // (in reach above an open day as well)
+    onCalendarsShownChanged: openDay = ""
     function forgetTicks() {
         waitingRows.clear()
         store.dropTicks()
@@ -159,7 +161,7 @@ Item {
     Item {
         id: pages
         anchors.fill: parent
-        enabled: !view.covered && view.openDay === ""
+        enabled: !view.covered
         clip: true
 
         readonly property real margin: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
@@ -291,7 +293,13 @@ Item {
                                 size: tabs.look.font
                                 text: Logic.t(view.lang, "title_calendar")
                                 active: view.page === "calendar"
-                                onActivated: view.showPage("calendar")
+                                onActivated: {
+                                    // (open already: back to today)
+                                    var again = active && calendarLoader.item
+                                    view.showPage("calendar")
+                                    if (again)
+                                        calendarLoader.item.home()
+                                }
                             }
 
                             PageTab {
@@ -336,6 +344,9 @@ Item {
                     readonly property int target: view.page === "calendar" ? 1 : view.page === "countdowns" ? 2 : 0
                     property real at: target
                     readonly property bool moving: at !== target
+                    function bottomIn(item, tall, wide) {
+                        return mapToItem(item, 0, height).y
+                    }
                     property bool jumping: false     // (opened by the shortcut: there at once)
 
                     Behavior on at {
@@ -434,9 +445,20 @@ Item {
                             store: view.store
                             lang: view.lang
                             onCalendarsRequested: view.calendarsShown = true
+                            openDay: view.openDay
+                            // (from the lower edge of the weeks to the upper one of the panel)
+                            coveredWhenOpen: Math.max(0, dayPanel.target - (view.height - lists.bottomIn(view, view.height, view.width)))
                             onDayRequested: day => {
-                                view.openDay = day
-                                dayPanel.takeFocus()
+                                if (view.openDay === day) {
+                                    view.closeDay()
+                                } else {
+                                    view.openDay = day
+                                    dayPanel.takeFocus()
+                                }
+                            }
+                            onCloseRequested: {
+                                if (view.openDay !== "")
+                                    view.closeDay()
                             }
                         }
                     }

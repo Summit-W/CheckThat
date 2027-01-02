@@ -374,6 +374,26 @@ function cases() {
             add("dayRows", month, CALENDARS, EVENTS, day, NOW, lang);
     for (const [year, m] of [[2026, 11], [2027, 1], [2027, 2], [2026, 12]])
         add("monthWeeks", year, m);
+    for (const today of ["2027-01-01", "2026-12-28", "2027-01-03"]) {
+        for (const index of [0, 53, 54, 106])
+            add("weekAt", today, index);
+        for (const day of ["2026-12-27", "2027-01-04", "2020-01-01", "2030-01-01"])
+            add("weekIndex", today, day);
+    }
+    for (const monday of ["2026-12-28", "2027-01-04", "2026-08-31", "2027-02-01", "2020-12-28", "2021-01-04"]) {
+        add("weekMonth", monday);
+        for (const by of [-1, 1, 12])
+            add("monthJump", monday, by);
+        for (const lang of ["cs", "en", "fi"])
+            add("weekLabel", monday, lang);
+    }
+    for (const lang of ["cs", "de", "el", "fr"])
+        for (const m of [1, 5, 12])
+            add("monthLabel", m, lang);
+    for (const [width, height] of [[348, 490], [348, 320], [348, 305], [254, 230], [200, 500], [348, 40]])
+        add("weeksIn", width, height, 50, 18, 42, 39.6);
+    for (const [top, index, room] of [[53, 53, 4], [53, 52, 4], [53, 56, 4], [53, 57, 4.9], [53, 55, 0.5]])
+        add("weekInView", top, index, room);
     add("monthTitle", 2027, 1, "cs");
     for (const color of ["#2FA39A", "#8F889B", "#101014", "#FFFFFF", "#1E3A8A", "#C00000", "#767676", "#0000FF"])
         add("textOn", color);
@@ -525,6 +545,8 @@ function cases() {
     for (const card of [300, 413, 414, 560, 905])
         for (const content of [199.2, 700])
             add("sheetHeight", content, card, 18);
+    for (const card of [180, 300, 414, 660])
+        add("dayHeight", card, 18);
 
     // Ticked off and not gone yet: the row stays where it was, the next occurrence beside it
     const daily = item("r", "Cvičení", "2026-11-24T18:00:00+01:00", { rrule: "FREQ=DAILY", notes: "doma" });

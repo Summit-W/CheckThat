@@ -208,6 +208,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday} {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "W{n}",
         plural: "one",
         ordinal: "en",
         ordinal_forms: {"one":"{n}st","two":"{n}nd","few":"{n}rd","other":"{n}th"},
@@ -416,6 +417,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {m}. {y}",
         fmt_long_date: "{weekday} {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "T{n}",
         plural: "cs",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -624,6 +626,7 @@ var TEXTS = {
         fmt_date_year: "{d}.{m}.{y}",
         fmt_long_date: "{weekday}, {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "KW{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -832,6 +835,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday} {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "S{n}",
         plural: "fr",
         ordinal: "fr",
         ordinal_forms: {"one":"{n}er","other":"{n}e"},
@@ -1040,6 +1044,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} de {monthOf}",
         fmt_month_title: "{month} de {y}",
+        fmt_week: "S{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}.º"},
@@ -1248,6 +1253,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday} {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "S{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}º"},
@@ -1456,6 +1462,7 @@ var TEXTS = {
         fmt_date_year: "{d}/{m}/{y}",
         fmt_long_date: "{weekday}, {d} de {monthOf}",
         fmt_month_title: "{month} de {y}",
+        fmt_week: "S{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}.º"},
@@ -1664,6 +1671,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday} {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "W{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}e"},
@@ -1872,6 +1880,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "T{n}",
         plural: "pl",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -2080,6 +2089,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {m}. {y}",
         fmt_long_date: "{weekday} {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "T{n}",
         plural: "cs",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -2288,6 +2298,7 @@ var TEXTS = {
         fmt_date_year: "{y}. {mon} {d}.",
         fmt_long_date: "{monthOf} {d}., {weekday}",
         fmt_month_title: "{y}. {month}",
+        fmt_week: "H{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -2496,6 +2507,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "S{n}",
         plural: "ro",
         ordinal: "fr",
         ordinal_forms: {"one":"primul","other":"al {n}-lea"},
@@ -2704,6 +2716,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y} г.",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y} г.",
+        fmt_week: "С{n}",
         plural: "one",
         ordinal: "bg",
         ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","few":"{n}-ти","many":"{n}-ми","other":"{n}-и"},
@@ -2912,6 +2925,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday} {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "Ε{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}ος"},
@@ -3120,6 +3134,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday} {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "v.{n}",
         plural: "one",
         ordinal: "sv",
         ordinal_forms: {"one":"{n}:a","other":"{n}:e"},
@@ -3328,6 +3343,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {mon} {y}",
         fmt_long_date: "{weekday} d. {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "U{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -3536,6 +3552,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {mon} {y}",
         fmt_long_date: "{weekday} {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "U{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -3744,6 +3761,7 @@ var TEXTS = {
         fmt_date_year: "{d}.{m}.{y}",
         fmt_long_date: "{weekday} {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "vk{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -3952,6 +3970,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {mon} {y}",
         fmt_long_date: "{weekday}, {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "N{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -4160,6 +4179,7 @@ var TEXTS = {
         fmt_date_year: "{d}.{m}.{y}.",
         fmt_long_date: "{weekday}, {d}. {monthOf}",
         fmt_month_title: "{y}. gada {month}",
+        fmt_week: "N{n}",
         plural: "lv",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -4368,6 +4388,7 @@ var TEXTS = {
         fmt_date_year: "{y} m. {mon} {d} d.",
         fmt_long_date: "{monthOf} {d} d., {weekday}",
         fmt_month_title: "{y} m. {month}",
+        fmt_week: "S{n}",
         plural: "lt",
         ordinal: "none",
         ordinal_forms: {"other":"{n}-asis"},
@@ -4576,6 +4597,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {m}. {y}",
         fmt_long_date: "{weekday}, {d}. {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "T{n}",
         plural: "sl",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -4784,6 +4806,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {m}. {y}.",
         fmt_long_date: "{weekday}, {d}. {monthOf}",
         fmt_month_title: "{month} {y}.",
+        fmt_week: "T{n}",
         plural: "hr",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -4992,6 +5015,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {m}. {y}.",
         fmt_long_date: "{weekday}, {d}. {monthOf}",
         fmt_month_title: "{month} {y}.",
+        fmt_week: "Н{n}",
         plural: "hr",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -5200,6 +5224,7 @@ var TEXTS = {
         fmt_date_year: "{d}. {m}. {y}.",
         fmt_long_date: "{weekday}, {d}. {monthOf}",
         fmt_month_title: "{month} {y}.",
+        fmt_week: "S{n}",
         plural: "hr",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -5408,6 +5433,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "Н{n}",
         plural: "mk",
         ordinal: "mk",
         ordinal_forms: {"one":"{n}-ви","two":"{n}-ри","many":"{n}-ми","other":"{n}-ти"},
@@ -5616,6 +5642,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "J{n}",
         plural: "one",
         ordinal: "sq",
         ordinal_forms: {"one":"{n}-rë","many":"{n}-t","other":"{n}-të"},
@@ -5824,6 +5851,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "Т{n}",
         plural: "ru",
         ordinal: "uk",
         ordinal_forms: {"few":"{n}-й","other":"{n}-й"},
@@ -6032,6 +6060,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "Н{n}",
         plural: "ru",
         ordinal: "none",
         ordinal_forms: {"other":"{n}-й"},
@@ -6240,6 +6269,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "Т{n}",
         plural: "ru",
         ordinal: "be",
         ordinal_forms: {"few":"{n}-і","other":"{n}-ы"},
@@ -6448,6 +6478,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} {monthOf}",
         fmt_month_title: "{month} de {y}",
+        fmt_week: "S{n}",
         plural: "one",
         ordinal: "ca",
         ordinal_forms: {"one":"{n}r","two":"{n}n","few":"{n}t","other":"{n}è"},
@@ -6656,6 +6687,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday}, {d} de {monthOf}",
         fmt_month_title: "{month} de {y}",
+        fmt_week: "S{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}.º"},
@@ -6864,6 +6896,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{d} {monthOf} {weekday}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "H{n}",
         plural: "one",
         ordinal: "none",
         ordinal_forms: {"other":"{n}."},
@@ -7072,6 +7105,7 @@ var TEXTS = {
         fmt_date_year: "{d} {mon} {y}",
         fmt_long_date: "{weekday} {d} {monthOf}",
         fmt_month_title: "{month} {y}",
+        fmt_week: "S{n}",
         plural: "ga",
         ordinal: "none",
         ordinal_forms: {"other":"{n}ú"},
@@ -9117,6 +9151,65 @@ function weekDots(bars) {
     });
 }
 
+// The calendar is one band of weeks, WEEKS_AROUND of them before the one with today and as many after it, as in the app
+var WEEKS_AROUND = 53;
+
+function weekStart(day) {
+    var date = parseDay(day);
+    return isoDay(addDays(date, -((date.getDay() + 6) % 7)));
+}
+
+// The Monday of the week `index` of the band, and the week of a day, the nearest one there is
+function weekAt(today, index) {
+    return isoDay(addDays(parseDay(weekStart(today)), 7 * (index - WEEKS_AROUND)));
+}
+
+function weekIndex(today, day) {
+    var weeks = Math.round(dayDiff(parseDay(weekStart(day)), parseDay(weekStart(today))) / 7);
+    return Math.max(0, Math.min(2 * WEEKS_AROUND, weeks + WEEKS_AROUND));
+}
+
+// The month a week belongs to, by its Thursday: {year, month}
+function weekMonth(monday) {
+    var thursday = addDays(parseDay(monday), 3);
+    return { year: thursday.getFullYear(), month: thursday.getMonth() + 1 };
+}
+
+// The first week that belongs to the month `by` months from the one of this week
+function monthJump(monday, by) {
+    var from = weekMonth(monday);
+    return weekStart(isoDay(new Date(from.year, from.month - 1 + by, 4)));
+}
+
+// 'T1' (ISO 8601: the week with the year's first Thursday)
+function weekLabel(monday, lang) {
+    var thursday = addDays(parseDay(monday), 3);
+    return t(lang, "fmt_week", { n: Math.floor(dayDiff(thursday, new Date(thursday.getFullYear(), 0, 1)) / 7) + 1 });
+}
+
+// 'LED' above the first day of a month (Greek capitals have no accent)
+function monthLabel(month, lang) {
+    var name = t(lang, "months_short")[month - 1];
+    return (lang === "el" ? name.normalize("NFD").replace(/\u0301/g, "").normalize("NFC") : name).toUpperCase();
+}
+
+// What fits in a calendar `width` by `height`: {weeks (a whole number of them in view), titles, lanes}. Weeks with titles
+// have room for WEEK_LANES rows of bars (`row` tall, under the first `top`); where there aren't even WEEKS_TITLED of
+// those, or the days are narrower than `narrow`, dots are enough (`small`)
+var WEEK_LANES = 3;
+var WEEKS_TITLED = 3;
+
+function weeksIn(width, height, top, row, small, narrow) {
+    var tall = top + WEEK_LANES * row, titles = Math.floor(height / tall) >= WEEKS_TITLED && width / 7 >= narrow;
+    return { weeks: Math.max(titles ? WEEKS_TITLED : 2, Math.floor(height / (titles ? tall : small))), titles: titles,
+             lanes: titles ? WEEK_LANES : 0 };
+}
+
+// The week at the top so that the one at `index` is in view, when `room` weeks are: it moves only as far as it must
+function weekInView(top, index, room) {
+    return index < top ? index : Math.max(top, index - Math.max(1, Math.floor(room)) + 1);
+}
+
 // The Mondays of the weeks of a month: ["2026-11-30", …]
 function monthWeeks(year, month) {
     var weeks = [];
@@ -9126,7 +9219,7 @@ function monthWeeks(year, month) {
     return weeks;
 }
 
-// The rows of an open day, the ticked-off ones last: [{key, taskId, title, note, date, tone, stripe, done, dim, canTick}]
+// The rows of an open day, by time, the ticked-off ones in their place as well: [{key, taskId, title, note, date, tone, stripe, done, dim, canTick}]
 // canTick: of a repeating item only its next occurrence, or a tick to take off
 // ticks: see tickOff; an item keeps its history by itself, a ticked occurrence of a repeating one is there by its tick
 function dayRows(items, calendars, events, day, now, lang, background, ticks) {
@@ -9162,7 +9255,7 @@ function dayRows(items, calendars, events, day, now, lang, background, ticks) {
         };
     });
     // (reopened elsewhere meanwhile: not there twice)
-    return rows.filter(function (r) { return !r.done && !ticked[r.key]; }).concat(rows.filter(function (r) { return r.done; }));
+    return rows.filter(function (r) { return r.done || !ticked[r.key]; });
 }
 
 // 'Úterý 5. ledna', 'Pondělí 24. listopadu · dnes'
@@ -9959,6 +10052,14 @@ var SHEET_MOST = 0.94;
 
 function sheetHeight(content, card, line) {
     return card < SHEET_SMALL * line ? card : Math.min(Math.ceil(content), Math.round(card * SHEET_MOST));
+}
+
+// An open day leaves the calendar above it in view, and is as tall whatever is in it
+var DAY_MOST = 0.52;
+var DAY_LEAST = 9;
+
+function dayHeight(card, line) {
+    return Math.round(Math.min(card, Math.max(card * DAY_MOST, DAY_LEAST * line)));
 }
 
 // The names of the pages beside the logo and the gear, `names` wide together in the font size `font`

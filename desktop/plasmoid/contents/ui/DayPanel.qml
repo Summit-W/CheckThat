@@ -7,8 +7,8 @@ import "../code/logic.js" as Logic
 import "../code/look.js" as Look
 import "../code/rows.js" as Rows
 
-// An open day, from below over the month: its name, the field that adds to it, and what is on it
-// (the ticked-off ones last). Esc, the cross or a click above it close it.
+// An open day, from below: its name, the field that adds to it, and what is on it. The calendar above stays in reach:
+// another day only changes what is in here. Esc, the cross, the same day again or a pull down close it.
 Sheet {
     id: panel
     objectName: "dayPanel"
@@ -24,16 +24,33 @@ Sheet {
     signal formRequested(var form)
 
     shown: day !== ""
+    aside: true
+    fixedHeight: Logic.dayHeight(height, Kirigami.Units.gridUnit)
     title: shownDay !== "" ? Logic.dayTitle(shownDay, new Date(), lang) : ""
     fillingHeight: add.implicitHeight + Kirigami.Units.smallSpacing * 1.5
                    + Math.max(list.contentHeight, Kirigami.Units.gridUnit * 5)
     onDayChanged: {
         if (day === "" || day === shownDay)
             return
-        shownDay = day
-        add.reset()  // (what was typed belonged to the other day)
+        // (what is typed stays and goes to the other day)
+        var other = shownDay !== ""
+        list.quietly(() => shownDay = day)
+        if (other)
+            changing.restart()
     }
-    onGone: shownDay = ""
+    onGone: {
+        shownDay = ""
+        add.reset()
+    }
+
+    NumberAnimation {
+        id: changing
+        target: dayRows
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Look.change(Kirigami.Units)
+    }
     onContentChanged: fill()
 
     // Row by row, so the list keeps its place and the keyboard its row
@@ -67,6 +84,7 @@ Sheet {
         }
 
         Item {
+            id: dayRows
             Layout.fillWidth: true
             Layout.fillHeight: true
 
