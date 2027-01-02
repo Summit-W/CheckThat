@@ -9918,6 +9918,15 @@ function leavingLength(rows) {
     return ROW_SHUT_FROM + ROW_SHUT + Math.max(0, rows - 1) * ROW_NEXT;
 }
 
+// The panel that comes from below over the card of a desktop widget: as tall as its content, at most 94 % of
+// the card; over the whole card when that is lower than SHEET_SMALL lines of text (about 420 px)
+var SHEET_SMALL = 23;
+var SHEET_MOST = 0.94;
+
+function sheetHeight(content, card, line) {
+    return card < SHEET_SMALL * line ? card : Math.min(Math.ceil(content), Math.round(card * SHEET_MOST));
+}
+
 // The names of the pages beside the logo and the gear, `names` wide together in the font size `font`
 // with `gap` between the three: first the gaps shrink, then the letters, down to minGap and minFont;
 // what doesn't fit even so scrolls sideways. {gap, font}

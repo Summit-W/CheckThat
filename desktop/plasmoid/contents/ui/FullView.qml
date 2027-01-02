@@ -58,6 +58,10 @@ Item {
         visibilityShown = false
         calendarsShown = false
         openDay = ""
+        for (var loader of [taskDialogLoader, eventDialogLoader, countdownDialogLoader]) {
+            if (loader.item)
+                loader.item.close()
+        }
         summoned = true
         taskAdd.textField.forceActiveFocus()
     }
@@ -83,23 +87,30 @@ Item {
         Plasmoid.configuration.view = name
     }
 
-    // The edit windows exist only while open
+    // The panels over the lists, the day open in the calendar under them; they exist only while open
+    readonly property bool covered: [taskDialogLoader, eventDialogLoader, countdownDialogLoader].some(loader => loader.item && loader.item.shown)
+
     function openTask(id) {
         var item = view.store.cache.items[id]
         if (!item)
             return
-        taskDialogLoader.active = true
-        taskDialogLoader.item.fill(id, Logic.itemForm(item))
-        taskDialogLoader.item.open()
+        fillTask(id, Logic.itemForm(item), null)
     }
 
-    // A new task made from an event, the event itself stays as it is
-    function openNewTask(form) {
-        if (!form)
-            return
+    // A new task: from an add field (`bar`, emptied once it is saved), or made from an event, which stays as it is
+    function openNewTask(form, bar) {
+        if (form)
+            fillTask("", form, bar || null)
+    }
+
+    function fillTask(id, form, bar) {
         taskDialogLoader.active = true
-        taskDialogLoader.item.fill("", form)
-        taskDialogLoader.item.open()
+        var dialog = taskDialogLoader.item
+        dialog.fill(id, form)
+        dialog.bar = bar
+        dialog.open()
+        if (bar)
+            dialog.from = bar.textField
     }
 
     function closeDay() {
@@ -110,10 +121,13 @@ Item {
 
     function openEvent(key) {
         var detail = view.store.eventDetail(key)
-        if (!detail)
-            return
+        if (detail)
+            showEvent(detail, key)
+    }
+
+    function showEvent(detail, key) {
         eventDialogLoader.active = true
-        eventDialogLoader.item.show(key, detail)
+        eventDialogLoader.item.show(key || "", detail)
     }
 
     function openCountdown(id, name) {
@@ -145,6 +159,7 @@ Item {
     Item {
         id: pages
         anchors.fill: parent
+        enabled: !view.covered && view.openDay === ""
         clip: true
 
         readonly property real margin: view.card ? Kirigami.Units.gridUnit * 0.9 : Kirigami.Units.smallSpacing
@@ -344,6 +359,7 @@ Item {
                             lang: view.lang
                             enabled: view.store.configured
                             onSubmitted: fields => view.store.add(fields)
+                            onFormRequested: form => view.openNewTask(form, taskAdd)
                             onDone: {
                                 if (view.summoned) {
                                     view.summoned = false
@@ -535,7 +551,9 @@ Item {
         store: view.store
         lang: view.lang
         day: view.openDay
-        onClosed: view.closeDay()
+        enabled: shown && !view.covered
+        onCloseRequested: view.closeDay()
+        onFormRequested: form => view.openNewTask(form, addField)
         onOpenRequested: id => view.openTask(id)
         onEventRequested: key => view.openEvent(key)
     }
@@ -543,46 +561,46 @@ Item {
     Loader {
         id: taskDialogLoader
         active: false
+        anchors.fill: parent
         sourceComponent: TaskDialog {
             objectName: "taskDialog"
-            parent: view
-            x: Math.round((view.width - width) / 2)
-            y: Kirigami.Units.gridUnit * 3
+            property QuickAdd bar: null
+            radius: dayPanel.radius
             lang: view.lang
             onSaveRequested: form => {
-                if (isNew)
+                if (bar)
+                    bar.add(form)
+                else if (isNew)
                     view.store.add(Logic.newFields(form, undefined, new Date(), lang))
                 else
                     view.store.editItem(taskId, form)
             }
             onDeleteRequested: view.store.deleteItem(taskId)
-            onClosed: Qt.callLater(() => taskDialogLoader.active = false)
+            onGone: Qt.callLater(() => taskDialogLoader.active = false)
         }
     }
 
     Loader {
         id: eventDialogLoader
         active: false
+        anchors.fill: parent
         sourceComponent: EventDialog {
             objectName: "eventDialog"
-            parent: view
-            x: Math.round((view.width - width) / 2)
-            y: Kirigami.Units.gridUnit * 3
+            radius: dayPanel.radius
             lang: view.lang
             onHideRequested: id => view.store.hideCalendar(id)
             onTaskRequested: key => view.openNewTask(Logic.eventForm(view.store.cache.calendars, view.store.events, key, view.lang))
-            onClosed: Qt.callLater(() => eventDialogLoader.active = false)
+            onGone: Qt.callLater(() => eventDialogLoader.active = false)
         }
     }
 
     Loader {
         id: countdownDialogLoader
         active: false
+        anchors.fill: parent
         sourceComponent: CountdownDialog {
             objectName: "countdownDialog"
-            parent: view
-            x: Math.round((view.width - width) / 2)
-            y: Kirigami.Units.gridUnit * 3
+            radius: dayPanel.radius
             lang: view.lang
             onSaveRequested: form => {
                 var done = editing ? view.store.editCountdown(countdownId, form) : view.store.addCountdown(form)
@@ -590,7 +608,7 @@ Item {
                     countdownAdd.reset()
             }
             onDeleteRequested: view.store.deleteCountdown(countdownId)
-            onClosed: Qt.callLater(() => countdownDialogLoader.active = false)
+            onGone: Qt.callLater(() => countdownDialogLoader.active = false)
         }
     }
 

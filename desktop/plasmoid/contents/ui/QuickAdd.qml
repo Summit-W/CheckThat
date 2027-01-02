@@ -21,6 +21,7 @@ ColumnLayout {
 
     signal submitted(var fields)
     signal escaped()          // Esc on an empty field
+    signal formRequested(var form)   // the whole form, with what is typed so far
     signal done()             // added, or Esc on an empty field (any field with closesOnEscape)
 
     spacing: Kirigami.Units.smallSpacing
@@ -41,11 +42,8 @@ ColumnLayout {
             add(Logic.newForm(input.text, day, new Date(), lang))
     }
 
-    // The form exists only while open, so it costs nothing the rest of the time
     function openForm() {
-        formLoader.active = true
-        formLoader.item.fill("", Logic.newForm(input.text, day, new Date(), lang))
-        formLoader.item.open()
+        formRequested(Logic.newForm(input.text, day, new Date(), lang))
     }
 
     Rectangle {
@@ -150,25 +148,5 @@ ColumnLayout {
         text: Logic.t(bar.lang, "add_hint")
         color: Look.fade(Kirigami.Theme.textColor, 0.4)
         font: Kirigami.Theme.smallFont
-    }
-
-    Loader {
-        id: formLoader
-        active: false
-        Layout.preferredHeight: 0
-        Layout.preferredWidth: 0
-
-        sourceComponent: TaskDialog {
-            objectName: "taskDialog"
-            parent: box
-            x: Math.round((box.width - width) / 2)
-            y: box.height + Kirigami.Units.smallSpacing
-            lang: bar.lang
-            onSaveRequested: form => bar.add(form)
-            onClosed: {
-                input.forceActiveFocus()
-                Qt.callLater(() => formLoader.active = false)
-            }
-        }
     }
 }
