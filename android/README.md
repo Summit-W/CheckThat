@@ -89,4 +89,5 @@ See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for building and testing. A map of t
 | `logic/Outbox.kt`, `data/Repo.kt` | local copy, queue of changes and sync – same rules as the desktop (`logic.js`) |
 | `logic/Reminders.kt`, `reminder/` | computing and scheduling reminders; notifications with "Done" and snooze |
 | `widget/` | the Agenda, Countdowns and Week widgets and their settings |
+| `widget-motion.mjs` (in this folder) | draws how the logo and the tick move in the widgets (`node android/widget-motion.mjs` after a change of `logoFrame` or `tickFrame`) |
 | `ui/` | the screens: Agenda, Calendar, Countdowns, new/edit item, server connection, background calendars (`BackgroundScreens.kt`) |
