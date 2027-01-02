@@ -39,7 +39,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     delay(TICK)
                 }
             }
-            if (tapped || !shownNow().passing)
+            if (tapped && !ok && applicationContext.repo.isConfigured) WidgetLogo.stop(applicationContext)
+            else if (tapped || !shownNow().passing)
                 WidgetLogo.show(applicationContext, if (ok || !applicationContext.repo.isConfigured) WidgetLogo.Rest else WidgetLogo.Crossed)
         } finally {
             // (stopped by the system in the middle)
@@ -53,8 +54,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         private const val TAPPED = "tapped"
-        private const val TURNING = 700L
-        private const val TICK = 1200L
+        private const val TURNING = 2200L
+        private const val TICK = 1700L
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun schedulePeriodic(context: Context) {

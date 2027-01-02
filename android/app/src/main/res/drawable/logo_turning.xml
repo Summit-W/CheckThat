@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo in a widget from the tap on: winds up and turns for about a minute, then stands still (prototype) -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+            <group android:translateX="12" android:translateY="12">
+                <group android:name="logo" android:pivotX="12" android:pivotY="12">
+                    <path android:name="logo_shape" android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                        android:pathData="M20.516,10.8H13.1V7.9A1.5,1.5 0,0 0,10.1 7.9V12.3A1.5,1.5 0,0 0,11.6 13.8H20.41A8.6,8.6 0,1 1,20.516 10.8Z" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="logo">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="rotation" android:valueType="floatType" android:valueFrom="0" android:valueTo="525" android:duration="2100"><aapt:attr name="android:interpolator"><pathInterpolator android:pathData="M 0,0 C 0.5,0 0.85,0.4 1,1" /></aapt:attr></objectAnimator>
+                <objectAnimator android:propertyName="rotation" android:valueType="floatType" android:valueFrom="525" android:valueTo="885" android:duration="360" android:repeatCount="159" android:interpolator="@android:interpolator/linear" />
+                <objectAnimator android:propertyName="rotation" android:valueType="floatType" android:valueFrom="885" android:valueTo="1080" android:duration="700" android:interpolator="@android:interpolator/decelerate_cubic" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

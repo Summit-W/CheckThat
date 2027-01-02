@@ -3,6 +3,8 @@ package cz.checkthat.widget
 import android.content.Context
 import android.net.ConnectivityManager
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,6 +22,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
@@ -48,6 +51,8 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.text.TextDecoration
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.delay
 import cz.checkthat.logic.BgEntry
 import cz.checkthat.logic.T
 import cz.checkthat.logic.tickOf
@@ -129,7 +134,13 @@ class ToggleDone : ActionCallback {
 class SyncNow : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val offline = context.getSystemService(ConnectivityManager::class.java).activeNetwork == null
-        if (offline && context.repo.isConfigured) WidgetLogo.show(context, WidgetLogo.Crossed)
+        if (context.repo.isConfigured) {
+            WidgetLogo.show(context, WidgetLogo.Turning)
+            if (offline) {
+                delay(2500)
+                WidgetLogo.stop(context)
+            }
+        }
         SyncWorker.now(context, tapped = true)
     }
 }
@@ -164,7 +175,14 @@ internal fun AgendaContent(sections: List<Section>, look: WidgetColors, configur
                 style = TextStyle(color = text, fontSize = 22.sp, fontWeight = FontWeight.Bold),
             )
             IconButton(R.drawable.ic_add, T.addItem, text, actionStartActivity(openApp(context, true)))
-            IconButton(logo.icon, T.sync, text, actionRunCallback<SyncNow>())
+            val moving = logo.moving
+            if (moving == null) IconButton(logo.icon, T.sync, text, actionRunCallback<SyncNow>())
+            else Box(GlanceModifier.size(48.dp)) {
+                AndroidRemoteViews(RemoteViews(context.packageName, moving).apply {
+                    setColorStateList(R.id.widget_logo, "setIndeterminateTintList", ColorStateList.valueOf(look.text.toArgb()))
+                    setContentDescription(R.id.widget_logo, T.sync)
+                })
+            }
         }
         when {
             !configured -> Hint(T.connectFirst, muted)

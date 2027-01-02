@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher starts the drawing of a ProgressBar by itself. Every state is a layout of its own, so each starts from its beginning. -->
+<ProgressBar xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_logo"
+    android:layout_width="48dp" android:layout_height="48dp" android:minWidth="48dp" android:minHeight="48dp" android:maxWidth="48dp" android:maxHeight="48dp"
+    android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/logo_bang" />

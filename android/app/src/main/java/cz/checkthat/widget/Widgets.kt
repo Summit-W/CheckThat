@@ -44,6 +44,7 @@ import cz.checkthat.logic.Visibility
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -126,11 +127,12 @@ data class WidgetColors(
 }
 
 /** What the logo shows in the widgets; the launcher draws them, so it only takes turns between still pictures. */
-enum class WidgetLogo(val icon: Int) {
-    Rest(R.drawable.ic_logo), Turning(R.drawable.ic_logo_turning), Tick(R.drawable.ic_logo_tick), Crossed(R.drawable.ic_logo_crossed);
+enum class WidgetLogo(val icon: Int, val moving: Int? = null) {
+    Rest(R.drawable.ic_logo), Turning(R.drawable.ic_logo_turning, R.layout.widget_logo_turning), Tick(R.drawable.ic_logo_tick, R.layout.widget_logo_bang),
+    Stopping(R.drawable.ic_logo_crossed, R.layout.widget_logo_stopping), Crossed(R.drawable.ic_logo_crossed);
 
     /** Shown only for a moment, by the sync that was tapped */
-    val passing get() = this == Turning || this == Tick
+    val passing get() = this == Turning || this == Tick || this == Stopping
 
     companion object {
         private const val DRAWN = "logo"
@@ -141,6 +143,13 @@ enum class WidgetLogo(val icon: Int) {
         @Synchronized
         fun shown(context: Context): MutableStateFlow<WidgetLogo> = now
             ?: MutableStateFlow(if (drawn(context).getString(DRAWN, null) == Crossed.name) Crossed else Rest).also { now = it }
+
+        /** Without a connection: it brakes, and then stays crossed out. */
+        suspend fun stop(context: Context) {
+            show(context, Stopping)
+            delay(2000)
+            show(context, Crossed)
+        }
 
         /** Says how it goes and has the widgets with the logo drawn again. */
         suspend fun show(context: Context, logo: WidgetLogo) {
