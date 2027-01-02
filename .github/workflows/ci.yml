@@ -41,7 +41,7 @@ jobs:
           part server  '^windows/packaging/install\.ps1$'
           part image   '^(desktop/|windows/packaging/|deploy/|\.dockerignore$|LICENSE$)'
           # (the desktop job also checks that every generated text file is up to date)
-          part desktop '^(desktop/|windows/CheckThat\.Core/Texts\.g\.cs$|android/app/src/main/java/cz/checkthat/logic/TextTables\.g\.kt$|android/app/src/main/res/(values[^/]*/strings\.xml|xml/locales_config\.xml)$)'
+          part desktop '^(desktop/|windows/CheckThat\.Core/Texts\.g\.cs$|android/app/src/main/java/cz/checkthat/logic/TextTables\.g\.kt$|android/app/src/main/res/(values[^/]*/strings\.xml|xml/locales_config\.xml|(drawable|layout)/(widget_(logo|tick)_|ic_box)[^/]*\.xml)$|android/widget-motion\.mjs$)'
           part windows '^(windows/|desktop/plasmoid/contents/code/logic\.js$)'
           part android '^android/'
           cat "$GITHUB_OUTPUT"

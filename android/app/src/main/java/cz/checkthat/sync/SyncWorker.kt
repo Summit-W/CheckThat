@@ -11,6 +11,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import cz.checkthat.logic.LOGO_BACK
+import cz.checkthat.logic.LOGO_BOOM
+import cz.checkthat.logic.LOGO_CHARGE
+import cz.checkthat.logic.LOGO_HOLD
 import cz.checkthat.repo
 import cz.checkthat.widget.WidgetLogo
 import cz.checkthat.widget.Widgets
@@ -27,16 +31,17 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         // Ends in refreshOutside(), which also moves the widgets on to the next day
         val tapped = inputData.getBoolean(TAPPED, false)
+        val started = System.currentTimeMillis()
         try {
             if (tapped) WidgetLogo.show(applicationContext, WidgetLogo.Turning)
             // (without changes the server refused, as on the logo in the app)
             val ok = applicationContext.repo.sync() && applicationContext.repo.status.value.message.isEmpty()
-            // After a tap on the logo in a widget: turning long enough to be seen, then the tick for a moment
+            // After a tap on the logo in a widget: it winds up to the end, then the bang with the tick
             if (tapped) {
-                delay(TURNING)
+                delay(LOGO_CHARGE.toLong() - (System.currentTimeMillis() - started))
                 if (ok) {
                     WidgetLogo.show(applicationContext, WidgetLogo.Tick)
-                    delay(TICK)
+                    delay((LOGO_BOOM + LOGO_HOLD + LOGO_BACK).toLong())
                 }
             }
             if (tapped && !ok && applicationContext.repo.isConfigured) WidgetLogo.stop(applicationContext)
@@ -54,8 +59,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         private const val TAPPED = "tapped"
-        private const val TURNING = 2200L
-        private const val TICK = 1700L
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun schedulePeriodic(context: Context) {

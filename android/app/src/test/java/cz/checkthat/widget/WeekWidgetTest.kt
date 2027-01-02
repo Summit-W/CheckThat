@@ -9,12 +9,16 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
+import androidx.glance.layout.Column
 import com.github.takahirom.roborazzi.captureRoboImage
 import cz.checkthat.data.BgCalendar
 import cz.checkthat.data.BgEvent
 import cz.checkthat.data.Item
+import cz.checkthat.logic.ShowRange
+import cz.checkthat.logic.Tick
 import cz.checkthat.logic.bgEntries
 import cz.checkthat.logic.weekBars
+import cz.checkthat.logic.withTicks
 import cz.checkthat.ui.PINK
 import cz.checkthat.ui.paletteOf
 import kotlinx.coroutines.runBlocking
@@ -24,6 +28,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** The Week widget as the launcher draws it, in build/outputs/roborazzi. */
@@ -66,8 +71,8 @@ class WeekWidgetTest {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val density = activity.resources.displayMetrics.density
         val column = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setBackgroundColor(Color.DKGRAY) }
-        activity.setContentView(column, FrameLayout.LayoutParams((380 * density).toInt(), (4 * 150 * density).toInt()))
-        val rows = widgetSections(items, cz.checkthat.logic.ShowRange.All, java.time.LocalDateTime.of(2026, 11, 24, 12, 0))
+        activity.setContentView(column, FrameLayout.LayoutParams((380 * density).toInt(), (WidgetLogo.entries.size * 150 * density).toInt()))
+        val rows = widgetSections(items, ShowRange.All, LocalDateTime.of(2026, 11, 24, 12, 0))
         for (logo in WidgetLogo.entries) {
             val views = runBlocking {
                 GlanceRemoteViews().compose(activity, DpSize(380.dp, 150.dp)) { AgendaContent(rows, WidgetLook().colors(paletteOf(PINK)), true, logo) }.remoteViews
@@ -75,6 +80,25 @@ class WeekWidgetTest {
             column.addView(views.apply(activity, column), android.widget.LinearLayout.LayoutParams((380 * density).toInt(), (150 * density).toInt()))
         }
         column.captureRoboImage("build/outputs/roborazzi/widget-agenda-logo.png")
+    }
+
+    /** The rows of the Agenda widget that are ticked, each in another moment of its waiting (the list itself isn't drawn here) */
+    @Test fun ticked() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val density = activity.resources.displayMetrics.density
+        val parent = FrameLayout(activity).apply { setBackgroundColor(Color.DKGRAY) }
+        activity.setContentView(parent, FrameLayout.LayoutParams((380 * density).toInt(), (230 * density).toInt()))
+        val day = (1..5).map { item("Úkol $it", "2026-11-24") }
+        val ticks = day.take(4).mapIndexed { i, one -> Tick(one.copy(doneAt = "2026-11-24T11:00:00Z"), one, i.toLong()) }
+        val looks = ticks.map { it.shown.id }.zip(listOf(TickLook.Ring, TickLook.Most, TickLook.Half, TickLook.Writing)).toMap()
+        val rows = widgetSections(withTicks(day, ticks), ShowRange.All, LocalDateTime.of(2026, 11, 24, 12, 0))
+        val views = runBlocking {
+            GlanceRemoteViews().compose(activity, DpSize(380.dp, 230.dp)) {
+                Column { rows.flatMap { it.rows }.forEach { ItemRow(it, WidgetLook().colors(paletteOf(PINK)), activity, looks[it.id]) } }
+            }.remoteViews
+        }
+        parent.addView(views.apply(activity, parent))
+        parent.captureRoboImage("build/outputs/roborazzi/widget-agenda-odskrtnute.png")
     }
 
     @Test fun small() = draw("4x2", 180)
