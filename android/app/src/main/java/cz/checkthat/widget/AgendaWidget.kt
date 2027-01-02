@@ -100,9 +100,11 @@ class ToggleDone : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val rowId = parameters[rowKey] ?: return
         val repo = context.repo
-        val undone = WidgetTicks.remove(context, rowId)
+        val undone = WidgetTicks.current(context).firstOrNull { it.shown.id == rowId }
         if (undone != null) {
+            // (in this order: the row is drawn again when its tick goes, and must be open by then)
             repo.restore(undone.previous)
+            WidgetTicks.remove(context, undone)
         } else {
             val itemId = parameters[itemKey] ?: return
             val day = parameters[dayKey]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -118,13 +120,15 @@ class ToggleDone : ActionCallback {
 /** The logo in a widget. Without a network the sync waits for one: the logo says so as soon as it has wound up. */
 class SyncNow : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        if (WidgetLogo.shown(context).value.passing) return
-        val offline = context.getSystemService(ConnectivityManager::class.java).activeNetwork == null
+        if (WidgetLogo.busy(context)) return
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val offline = connectivity.activeNetwork == null
         if (context.repo.isConfigured) WidgetLogo.show(context, WidgetLogo.Turning)
         SyncWorker.now(context, tapped = !offline)
         if (offline && context.repo.isConfigured) {
             delay(LOGO_CHARGE.toLong())
-            WidgetLogo.stop(context)
+            // (connected meanwhile: the sync takes the turning over)
+            if (connectivity.activeNetwork != null) SyncWorker.now(context, tapped = true) else WidgetLogo.stop(context)
         }
     }
 }

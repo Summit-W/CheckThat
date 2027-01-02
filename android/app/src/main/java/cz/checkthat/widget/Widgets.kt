@@ -14,6 +14,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import android.content.res.ColorStateList
 import android.widget.RemoteViews
@@ -178,6 +179,17 @@ enum class WidgetLogo(val layout: Int) {
         fun shown(context: Context): MutableStateFlow<WidgetLogo> = now
             ?: MutableStateFlow(if (drawn(context).getString(DRAWN, null) == Crossed.name) Crossed else Rest).also { now = it }
 
+        private const val MINUTE = 62_000L
+        private var since = 0L
+
+        /** It shows a sync that was tapped. One that never got to its end (the turning has stopped by itself) is over. */
+        suspend fun busy(context: Context): Boolean {
+            if (!shown(context).value.passing) return false
+            if (SystemClock.elapsedRealtime() - since < MINUTE) return true
+            show(context, Rest)
+            return false
+        }
+
         /** Without a connection: it brakes, and then stays crossed out. */
         suspend fun stop(context: Context) {
             show(context, Stopping)
@@ -189,6 +201,7 @@ enum class WidgetLogo(val layout: Int) {
         suspend fun show(context: Context, logo: WidgetLogo) {
             // What the launcher has, also from a process that was ended in the middle
             val launcher = drawn(context).getString(DRAWN, Rest.name)
+            if (logo != shown(context).value) since = SystemClock.elapsedRealtime()
             shown(context).value = logo
             if (launcher == logo.name) return
             drawn(context).edit().putString(DRAWN, logo.name).apply()
@@ -398,14 +411,10 @@ object WidgetTicks {
         WorkManager.getInstance(context).enqueueUniqueWork("widget-ticks", ExistingWorkPolicy.REPLACE, request)
     }
 
-    /** Takes back a tick; returns it, or null if it is gone already. */
+    /** The tick is taken back. */
     @Synchronized
-    fun remove(context: Context, shownId: String): Tick? {
-        val all = current(context)
-        val found = all.firstOrNull { it.shown.id == shownId } ?: return null
-        store(context, all.filter { it.shown.id != shownId && it.previous.id != found.previous.id })
-        return Tick(found.shown, found.previous, 0)
-    }
+    fun remove(context: Context, tick: StoredTick) =
+        store(context, current(context).filter { it.shown.id != tick.shown.id && it.previous.id != tick.previous.id })
 }
 
 class TicksExpired(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

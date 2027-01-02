@@ -45,11 +45,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 }
             }
             if (tapped && !ok && applicationContext.repo.isConfigured) WidgetLogo.stop(applicationContext)
-            else if (tapped || !shownNow().passing)
+            else if (tapped || !WidgetLogo.busy(applicationContext))
                 WidgetLogo.show(applicationContext, if (ok || !applicationContext.repo.isConfigured) WidgetLogo.Rest else WidgetLogo.Crossed)
         } finally {
             // (stopped by the system in the middle)
-            if (tapped && shownNow().passing) withContext(NonCancellable) { WidgetLogo.show(applicationContext, WidgetLogo.Rest) }
+            if (tapped && shownNow().passing) withContext(NonCancellable) {
+                WidgetLogo.show(applicationContext, if (shownNow() == WidgetLogo.Stopping) WidgetLogo.Crossed else WidgetLogo.Rest)
+            }
         }
         Widgets.followPalette(applicationContext)
         return Result.success()
