@@ -12,7 +12,7 @@ Každá etapa = jedna větev a jeden PR.
 
 **Slučování**: další etapa začíná až po sloučení předchozí, vždy z aktuálního `main`. PR předat ke sloučení, až projde CI, větev nemá konflikty a popis uvádí, co je ověřené a co ne. Slučuje a vydává uživatel.
 
-Pořadí AO, AP, AQ, AR: widgety převezmou pohyb, který je v aplikaci hotový a v telefonu doladěný (AN, `logic/Ticking.kt`). **Novou verzi vydat až po AO a AP**, aby se aplikace a widgety nechovaly rozdílně. AQ na vibracích nezávisí, ale upravuje stejný panel dne jako AO, proto až po ní.
+Pořadí AO, AS, AP, AQ, AR: widgety převezmou pohyb, který je v aplikaci hotový a v telefonu doladěný (AN, `logic/Ticking.kt`). **Novou verzi vydat až po AO, AS a AP**, aby se aplikace a widgety nechovaly rozdílně. AQ na vibracích nezávisí, ale upravuje stejný panel dne jako AO, proto až po ní.
 
 **Jednotnost pohybu** (AN, AO i AP): stejný význam má všude stejný pohyb, tvar i časy; společné hodnoty jsou na jednom místě a hlídají je sdílené případy. Dokončení = fajfka perem, rána, kruh, odjezd doprava. Smazání = vyblednutí a zavření mezery, bez rány a kruhu, aby nešlo zaměnit s dokončením. Zaškrtnutí ve výběru (mazání podkladových kalendářů) není dokončení: krátké, bez rány a čekání, ale fajfka má stejný tvar a políčko stejné zaoblení. V PR vypsat všechna místa, kde se fajfka kreslí, a jak se chovají.
 
@@ -26,9 +26,29 @@ Plasma, GNOME, Cinnamon a Windows převezmou pohyb odškrtnutí z etapy AN (pero
 - Synchronizace během čekání řádek neodstraní ani neposune. Pravidlo, kdy jde vrátit, zůstává (podle obsahu, ne času).
 - Délka 5 s je jedna společná konstanta v `logic.js`, Kotlinu a C#. Časovač běží jen při čekání, v klidu žádný.
 
-**Oprava názvu v téže etapě**: první záložka widgetů na počítači se jmenuje **Agenda**, ne Úkoly, ve všech 34 jazycích stejně jako v aplikaci (`agenda`). Totéž v Nastavení → Viditelnost („Záložka Agenda“), v návodech, README a architektuře. Uložená hodnota `tasks` se nemění. Slovo „úkol“ u jednotlivých položek („Přidat úkol…“, volba rozsahu Úkoly) zůstává.
-
 Tvar v čase přidat do `logic.js` vedle `logoFrame`, shodně v C# a Kotlinu, hlídat ve sdílených případech. Barvy z prostředí, v klidu žádné překreslování, paměť nejvýš o 1 MB navíc proti stavu před etapou (změřit stejně jako v předchozí etapě animací). Widgety na telefonu řeší AP.
+
+### AS · Jednotný vysouvací panel ve widgetech na počítači
+
+Cíl: vše, co se ve widgetu otevírá nad obsahem, je **jeden a tentýž panel**, který vyjíždí zdola a **nikdy nepřesáhne kartu widgetu**. Platí shodně pro Plasmu, GNOME, Cinnamon a Windows i pro všechny tři záložky. Interaktivní návrh: [design/desktop/vysouvaci-panel.html](design/desktop/vysouvaci-panel.html) („Zpomalit pohyb“ ukáže průběh).
+
+**Dnešní stav**
+- Plasma: panel dne (`DayPanel.qml`, `daySheet`) se posouvá celý přes `y` a nic ho neořezává, při vyjetí i zajetí je proto vidět na ploše pod widgetem (nahlášeno uživatelem). Úkol, událost a odpočet se otevírají jinak, jako okno přes widget (`FittingPopup`).
+- GNOME a Cinnamon: den i formuláře přijíždějí ze strany jako podstránky (`slide`).
+- Windows: den vyjíždí zdola, úkol, událost a odpočet jsou systémové `ContentDialog`.
+
+1. **Pohyb**
+   - Spodní hrana panelu stojí po celou dobu na spodní hraně karty, pohybuje se jen horní. Obsah je připnutý k horní hraně a odkrývá se s ní. Zajíždí stejnou cestou zpět.
+   - Nic se nesmí vykreslit mimo kartu, ani na jediném snímku, ani v zaoblených rozích. Pouhé `clip: true` v Plasmě ořezává do obdélníku, rohy by přečnívaly; panel má proto vlastní zaoblení dolních rohů stejné jako karta. Bez vykreslování přes mezipaměť (`layer`), stačí měnit výšku.
+   - Časy a křivka jsou společné (`Look.appear` a `Look.vanish`, `Motion`). Zavření uprostřed otevírání plynule pokračuje z místa, kde panel je. S vypnutými animacemi se ukáže hned.
+2. **Co je v panelu**: nový úkol a úprava úkolu, opakování, detail události, nový odpočet a úprava odpočtu, den v kalendáři. Všude stejné záhlaví (název, ×), okraje, zaoblení a umístění tlačítek dole. Nastavení, Viditelnost a správa podkladových kalendářů zůstávají celými stránkami se šipkou zpět.
+3. **Výška** podle obsahu, nejvýš 94 % karty. Co se nevejde, se posouvá uvnitř, záhlaví a tlačítka stojí. Změna obsahu (rozbalení data, opakování) mění výšku plynule. Musí fungovat i v nejmenším widgetu; výběr data a času se proto otevírá uvnitř panelu, ne jako další okno.
+4. **Vrstvení**: z otevřeného dne se formulář i událost vysunou jako další panel přes něj, po zavření je den na svém místě i s pozicí seznamu a rozepsaným textem. Opakování vymění obsah formuláře, zpět ho vrátí beze ztráty.
+5. **Zavření**: ×, Esc (jen horní panel), klepnutí nad panel. Je-li ve formuláři neuložená změna, klepnutí nad panel ho nezavře. Obsah pod formulářem je ztmavený a neaktivní. Den v kalendáři se zatím chová jako dnes, podle aplikace ho upraví AQ. Po zavření se výběr z klávesnice vrátí na řádek, ze kterého se panel otevřel.
+6. **Jedna komponenta** pro každé prostředí, použitá všude (Plasma např. `Sheet.qml`, GNOME a Cinnamon ve společných modulech, Windows vlastní prvek místo `ContentDialog`). `FittingPopup` a nepoužité cesty odstranit. V panelu Plasmy a v nabídce GNOME platí totéž, panel nesmí měnit velikost okna ani nabídky trhaně. Okno zkratky (Meta+Ctrl+T) použije stejný formulář, samo se na něj plynule zvětší. Systémové okno pro výběr souboru .ics zůstává.
+7. **Název záložky Agenda**: první záložka widgetů na počítači se jmenuje **Agenda**, ne Úkoly, ve všech 34 jazycích stejně jako v aplikaci (`agenda`). Totéž v Nastavení → Viditelnost („Záložka Agenda“), v návodech, README a architektuře. Uložená hodnota `tasks` se nemění. Slovo „úkol“ u jednotlivých položek („Přidat úkol…“, volba rozsahu Úkoly) zůstává.
+
+Ověřit ve skutečné Plasmě záznamem obrazovky po snímcích: pod widgetem ani vedle něj se při otevření a zavření nic neobjeví, na ploše i v panelu, s průhlednou kartou, v nejmenší i velké velikosti. Totéž v GNOME, Cinnamonu a Windows, nebo výslovně uvést, co zůstalo neověřené. Do PR tabulka „co se otevírá × widget“. Paměť nejvýš o 1 MB navíc. Do `rozhodnuti.md` zapsat jednotný panel a upravit řádek o vysouvání úprav v Cinnamonu a GNOME.
 
 ### AP · Plynulý pohyb ve widgetech na telefonu
 
@@ -51,7 +71,7 @@ Ověřit: testy tvarů proti `logoFrame`, snímky Roborazzi klidných stavů, ve
 
 ### AQ · Widgety na počítači: kalendář se posouvá jako v aplikaci
 
-Cíl: záložka Kalendář v Plasmě, GNOME, Cinnamonu a Windows se **plynule posouvá po týdnech** a chová se stejně jako Kalendář v aplikaci. Listování po celých měsících se ruší. Interaktivní návrh: [design/desktop/kalendar-posouvani.html](design/desktop/kalendar-posouvani.html) (schválený uživatelem; chování, rozvržení i zakulacení brát z něj, písmo, barvy a ovládací prvky zůstávají z prostředí). Předloha: `ui/CalendarScreen.kt`. Nejdřív dokončit v Plasmě a dát uživateli vyzkoušet, pak převést jinam.
+Cíl: záložka Kalendář v Plasmě, GNOME, Cinnamonu a Windows se **plynule posouvá po týdnech** a chová se stejně jako Kalendář v aplikaci. Listování po celých měsících se ruší. Interaktivní návrh: [design/desktop/kalendar-posouvani.html](design/desktop/kalendar-posouvani.html) (schválený uživatelem; chování, rozvržení i zakulacení brát z něj, písmo, barvy a ovládací prvky zůstávají z prostředí). Předloha: `ui/CalendarScreen.kt`. Panel dne stojí na společném panelu z AS. Nejdřív dokončit v Plasmě a dát uživateli vyzkoušet, pak převést jinam.
 
 1. **Posouvání**
    - Jeden souvislý pás týdnů, 53 týdnů zpět i dopředu (jako `WEEKS_AROUND`). Otevře se s dnešním týdnem nahoře.
@@ -94,7 +114,7 @@ Cíl: odpočty jsou vidět i mezi úkoly a v kalendáři, všude zlaté a se sym
    - Opakuje se každý rok v celém rozsahu kalendáře, u známého roku ne před ním. 29. února jako dnes (`inYear`). Proběhlé je vybledlé.
    - V otevřeném dni stejný řádek jako v agendě, nahoře. V malém widgetu s tečkami má odpočet zlatý kosočtverec, symbol by nebyl čitelný.
 3. **Symbol**
-   - Ve formuláři odpočtu (telefon i widgety na počítači, nový i úprava) je pod datem řádek Symbol s názvem zvoleného a mřížka 6 × 4. Výběr má popisky pro čtečky a na počítači jde ovládat šipkami.
+   - Ve formuláři odpočtu (telefon i widgety na počítači ve společném panelu z AS, nový i úprava) je pod datem řádek Symbol s názvem zvoleného a mřížka 6 × 4. Výběr má popisky pro čtečky a na počítači jde ovládat šipkami.
    - 24 symbolů, vždy **plné**: `cake, gift, balloon, champagne, confetti, star, heart, baby, flower-tulip, tree-evergreen, snowflake, egg, graduation-cap, book-open, briefcase, house, trophy, flag, airplane-tilt, island, train, music-notes, ticket, paw-print`. Pocházejí z Phosphor Icons 2.1.1 (`fill`, licence MIT): text licence přiložit a uvést v README. České názvy jsou v návrhu, doplnit je do `shared/i18n`.
    - Jeden zdroj pro všechny platformy (`shared/`), z něj generátor vytvoří vektory pro Android, symbolické SVG pro Plasmu, GNOME a Cinnamon a tvary pro Windows; `--check` v testech jako u textů.
    - Výchozí je `cake` pro narozeniny a `confetti` pro ostatní. Dokud uživatel symbol nezvolí sám, mění se s přepínačem Narozeniny. Přepínač dál určuje jen text.
