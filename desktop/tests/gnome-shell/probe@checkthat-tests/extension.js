@@ -74,7 +74,7 @@ async function away() {
     await wait(100);
 }
 
-// The wheel turned `notches` weeks down over an actor, at once; or a touchpad: `steps` of `dy`, then let go
+// The wheel turned `notches` weeks down over an actor, at once; or a touchpad: `steps` of `dy` px, then let go
 async function wheel(actor, notches, steps = 0, dy = 0, held = null) {
     const [x, y] = actor.get_transformed_position();
     const [w, h] = actor.get_transformed_size();
@@ -347,7 +347,7 @@ async function run() {
     await shot('9-month-between', indicator);
     await wait(1200);
     seen.weeks.wheel = [top(), rests()];
-    await wheel(month.area, 0, 6, 2, () => {
+    await wheel(month.area, 0, 6, 20, () => {
         seen.weekHeld = top();
     });
     await wait(900);
