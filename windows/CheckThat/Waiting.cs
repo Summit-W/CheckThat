@@ -97,8 +97,6 @@ sealed class Waiting
             {
                 var places = Ticking.LeavingPlaces(listed(), keys);
                 leaving = (keys, places, now, Ticking.LeavingLength(keys.Count(places.ContainsKey)));
-                foreach (var row in list.Children)
-                    Motion.Slides(row, false);  // (they follow the closing gap by themselves)
             }
         }
         foreach (var row in rows)
@@ -111,6 +109,7 @@ sealed class Waiting
     {
         foreach (var (key, row) in list.Rows)
         {
+            Motion.Slides(row, false);  // (they follow the closing gap by themselves; a change of the list turns it on)
             if (!places.TryGetValue(key, out var place))
                 continue;
             if (!whole.TryGetValue(row, out var full))

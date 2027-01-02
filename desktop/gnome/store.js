@@ -211,6 +211,7 @@ export class Store {
         this.refused = '';
         this.lastSync = null;
         this.ticks = [];
+        this._stopTickDelay();
         this._dropUndo();
         this.rebuild(true);
         this.refresh();

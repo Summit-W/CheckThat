@@ -395,6 +395,8 @@ Item {
                                         onTicked: {
                                             if (view.store.complete(taskId))
                                                 waitingRows.ticked(key)
+                                            else
+                                                follow()  // (there was nothing to tick any more)
                                         }
                                         onUnticked: waitingRows.back(view.store.untick(key, taskId))
                                         onOpenRequested: id => view.openTask(id)

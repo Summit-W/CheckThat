@@ -371,8 +371,14 @@ sealed class WidgetView : Grid
     void Quietly(Action change)
     {
         quiet = true;
-        change();
-        quiet = false;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            quiet = false;
+        }
     }
 
     // The ticked rows wait only while they are seen: then, and when a day of the calendar closes, they go

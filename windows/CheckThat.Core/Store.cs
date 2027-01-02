@@ -139,6 +139,7 @@ public sealed class Store : IDisposable
         refusedText = "";
         LastSync = null;
         Ticks = [];
+        tickRound++;
         DropUndo();
         Rebuild();
     }

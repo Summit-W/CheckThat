@@ -445,8 +445,11 @@ export class View {
     // Rows that can't be seen any more go without a motion
     _quietly(change) {
         this._quiet = true;
-        change();
-        this._quiet = false;
+        try {
+            change();
+        } finally {
+            this._quiet = false;
+        }
     }
 
     // The ticked rows wait only while they are seen: then, and when a day of the calendar closes, they go
@@ -502,6 +505,8 @@ export class View {
                     waits ? waits.back(this.store.untick(row.key, row.taskId)) : this.store.untick(row.key, row.taskId);
                 else if (this.store.complete(row.taskId, !waits))
                     waits?.ticked(row.key);
+                else
+                    tick.follow(row.done);  // (there was nothing to tick any more)
             }, frame => struck.draw(frame.strike, row.dim && !row.done ? 115 : Math.round(255 * (1 - 0.55 * frame.grey))));
             line.add_child(tick.actor);
         }

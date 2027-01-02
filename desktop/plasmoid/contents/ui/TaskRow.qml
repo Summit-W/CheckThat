@@ -54,8 +54,10 @@ Pressable {
     }
 
     onDoneChanged: {
-        if (!ready)
-            return
+        if (ready)
+            follow()
+    }
+    function follow() {
         clock = Date.now()
         mark = Logic.boxFollow(mark, done, clock, still)
     }

@@ -129,6 +129,7 @@ Item {
         lastSync = null
         undo = null
         ticks = []
+        tickDelay.stop()
         shownSignature = ""
         countdownSignature = ""
         rebuild()

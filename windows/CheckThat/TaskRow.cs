@@ -47,6 +47,10 @@ sealed class TaskRow : Grid
             {
                 waits?.Ticked(this.row.Key);
             }
+            else
+            {
+                box!.Follow(this.row.Done);  // (there was nothing to tick any more)
+            }
         };
         Children.Add(box);
         var struck = new Grid { Children = { title, line } };

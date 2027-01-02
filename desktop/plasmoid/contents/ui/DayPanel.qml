@@ -168,7 +168,10 @@ FocusScope {
                             if (activeFocus)
                                 list.positionViewAtIndex(index, ListView.Contain)
                         }
-                        onTicked: panel.store.complete(taskId, true)
+                        onTicked: {
+                            if (!panel.store.complete(taskId, true))
+                                follow()
+                        }
                         onUnticked: panel.store.untick(key, taskId)
                         onOpenRequested: id => panel.openRequested(id)
                         onEventRequested: key => panel.eventRequested(key)
