@@ -17,7 +17,7 @@ sealed class QuickAdd : StackPanel
     readonly Rules rules;
     readonly string lang;
     readonly bool countdowns;
-    readonly string day;
+    string day;
     readonly TextBox field;
     readonly TextBlock recognized;
     readonly Button calendar;
@@ -45,12 +45,12 @@ sealed class QuickAdd : StackPanel
 
         field = new TextBox
         {
-            PlaceholderText = day != "" ? Rules.AddOnText(day, lang) : Texts.T(lang, countdowns ? "add_countdown_placeholder" : "add_placeholder"),
             MaxLength = 500,
+            CornerRadius = Ui.FieldCorner,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Center
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(field, field.PlaceholderText);
+        NameField();
         field.KeyDown += OnKey;
         field.TextChanged += (_, _) =>
         {
@@ -93,6 +93,20 @@ sealed class QuickAdd : StackPanel
     }
 
     public Control Input => this.field;
+
+    void NameField()
+    {
+        field.PlaceholderText = day != "" ? Rules.AddOnText(day, lang) : Texts.T(lang, countdowns ? "add_countdown_placeholder" : "add_placeholder");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(field, field.PlaceholderText);
+    }
+
+    /// <summary>Another open day: what is typed stays and goes with it.</summary>
+    public void ShowDay(string other)
+    {
+        day = other;
+        NameField();
+        ShowRecognized();
+    }
 
     public void Focus() => field.Focus(FocusState.Programmatic);
 

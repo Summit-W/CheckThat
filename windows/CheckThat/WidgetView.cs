@@ -26,7 +26,7 @@ sealed class WidgetView : Grid
     readonly Rules rules;
     readonly string lang;
     readonly Dictionary<string, Button> tabs;
-    readonly MonthView month;
+    readonly WeeksView month;
     readonly QuickAdd taskAdd;
     readonly QuickAdd countdownAdd;
     // The pages of the three tabs lie over each other; two are seen only while they slide
@@ -54,6 +54,7 @@ sealed class WidgetView : Grid
     UndoBar? dayUndo;
     string day = "";
     RowList dayList = new();
+    QuickAdd? dayAdd;
 
     public WidgetView(Widget widget)
     {
@@ -123,7 +124,7 @@ sealed class WidgetView : Grid
         taskPage = new ListPage(widget, taskAdd);
         countdownPage = new ListPage(widget, countdownAdd);
         waits = new Waiting(taskPage.List, () => Rules.Listed(store.Rows), keys => Quietly(() => store.DropTicks(keys)));
-        month = new MonthView(store, rules, OpenDay, () => ShowCalendars(true));
+        month = new WeeksView(store, rules, OpenDay, CloseDay, () => ShowCalendars(true));
         foreach (var one in new FrameworkElement[] { taskPage, month, countdownPage })
         {
             one.Visibility = Visibility.Collapsed;
@@ -187,6 +188,11 @@ sealed class WidgetView : Grid
         {
             Margin = new Thickness(-Padding.Left, -Padding.Top, -Padding.Right, -Padding.Bottom)
         };
+        Sheets.SizeChanged += (_, _) =>
+        {
+            if (day != "")
+                PlaceDay();
+        };
         Canvas.SetZIndex(Sheets, 1);
         Children.Add(Sheets);
 
@@ -223,6 +229,7 @@ sealed class WidgetView : Grid
     {
         if (shown)
         {
+            CloseDay();  // (in reach above an open day as well)
             ForgetTicks();
             Motion.Cover(main, settings, ActualWidth);
         }
@@ -255,6 +262,7 @@ sealed class WidgetView : Grid
         if (shown)
         {
             behindCalendars = settings.Visibility == Visibility.Visible && settings.IsHitTestVisible ? settings : main;
+            CloseDay();
             calendars = new CalendarsView(widget, () => ShowCalendars(false));
             Children.Add(calendars);
             ForgetTicks();
@@ -316,8 +324,12 @@ sealed class WidgetView : Grid
         AutomationProperties.SetName(button, text);
         button.Click += (_, _) =>
         {
+            // (the calendar open already: back to today)
+            var again = page == "calendar" && ReferenceEquals(this.page, month);
             widget.ShowPage(page);
             CloseDay();
+            if (again)
+                month.Home();
             Refresh();
             button.StartBringIntoView();
             if (page == "calendar")
@@ -407,6 +419,7 @@ sealed class WidgetView : Grid
         {
             one.Visibility = Visibility.Collapsed;
             (one as ListPage)?.List.Clear();
+            (one as WeeksView)?.Stop();
         }
         foreach (var other in pages.Children.Where(one => !ReferenceEquals(one, next) && (!sliding || !ReferenceEquals(one, last))))
             Leave(other);
@@ -517,26 +530,46 @@ sealed class WidgetView : Grid
 
     // ── an open day of the calendar ──────────────────────────────
 
-    // The day, the field that adds to it, and what is on it
+    // The day, the field that adds to it, and what is on it, in a panel under the calendar. That stays in reach: another
+    // day only changes what is in the panel (what is typed stays and goes with it), the same one again closes it
     void OpenDay(string opened)
     {
-        if (daySheet != null)
+        if (daySheet != null && opened == day)
+        {
+            CloseDay();
             return;
+        }
         ForgetTicks();
         day = opened;
-        dayList = new RowList();
-        var add = new QuickAdd(rules, lang, countdowns: false, day);
-        add.Submitted += fields => store.Add(fields);
-        add.Escaped += CloseDay;
-        add.FormRequested += text =>
+        var name = rules.DayTitle(day, DateTimeOffset.Now, lang);
+        if (daySheet is { } sheet && dayAdd != null)
         {
-            add.Focus();  // (the cursor comes back there)
-            _ = widget.OpenNewTaskAsync(text, opened, add.Reset);
-        };
-        dayUndo = new UndoBar(store, lang);
-        RefreshDay();
-        daySheet = Sheets.Open(new SheetContent(lang, rules.DayTitle(day, DateTimeOffset.Now, lang), dayList, add, dayUndo) { First = add.Input }, CloseDay);
+            sheet.Shown.Rename(name);
+            dayAdd.ShowDay(day);
+            RefreshDay(quiet: true);
+            Motion.Place(dayList, 0, 0, 0);
+            Motion.Move(dayList, 0, 0, 1, Motion.Change);
+            dayAdd.Focus();
+        }
+        else
+        {
+            dayList = new RowList();
+            var add = dayAdd = new QuickAdd(rules, lang, countdowns: false, day);
+            add.Submitted += fields => store.Add(fields);
+            add.Escaped += CloseDay;
+            add.FormRequested += text =>
+            {
+                add.Focus();  // (the cursor comes back there)
+                _ = widget.OpenNewTaskAsync(text, day, add.Reset);
+            };
+            dayUndo = new UndoBar(store, lang);
+            RefreshDay();
+            daySheet = Sheets.Open(new SheetContent(lang, name, dayList, add, dayUndo) { First = add.Input, Aside = true }, CloseDay);
+        }
+        PlaceDay();
     }
+
+    void PlaceDay() => month.SetOpen(day, Sheets, Sheets.ActualHeight - Sheets.DayHeight);
 
     void CloseDay()
     {
@@ -544,12 +577,14 @@ sealed class WidgetView : Grid
             return;
         daySheet = null;
         dayUndo = null;
+        dayAdd = null;
         day = "";
+        month.SetOpen("");
         ForgetTicks();
         Sheets.Close(closed);
     }
 
-    void RefreshDay()
+    void RefreshDay(bool quiet = false)
     {
         if (day == "")
             return;
@@ -560,7 +595,7 @@ sealed class WidgetView : Grid
             nothing.HorizontalAlignment = HorizontalAlignment.Center;
             nothing.Margin = new Thickness(0, 24, 0, 0);
             return nothing;
-        })]);
+        })], quiet);
     }
 
     // ── rows ─────────────────────────────────────────────────────

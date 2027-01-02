@@ -510,8 +510,19 @@ jobs:
           $open = "press|* $((Get-Date).ToString('d MMMM', $culture)) ? today"
           Act 'press|Calendar' "$open"
           Shot 'day'
-          Act 'type|Add a task for *|Laundry 18:30' 'press|Add a task' 'press|Save' 'tick|Mark as done: Laundry' 'tick|Undo: Laundry' 'see|Mark as done: Laundry' 'press|Close'
+          Act 'type|Add a task for *|Laundry 18:30' 'press|Add a task' 'press|Save' 'tick|Mark as done: Laundry' 'tick|Undo: Laundry' 'see|Mark as done: Laundry'
+          # The weeks stay in reach above it: another day comes into the same panel, the same one again closes it
+          $other = (Get-Date).AddDays($(if ((Get-Date).DayOfWeek -eq 'Sunday') { -1 } else { 1 })).ToString('d MMMM', $culture)
+          Act "press|* $other*" 'type|Add a task for *|Unfinished'
+          Shot 'day-other'
+          Act "press|* $other*"
           Shot 'month'
+          # The arrow goes to the week the next month begins with, its name back to today
+          $thursday = (Get-Date).AddDays(3 - ([int](Get-Date).DayOfWeek + 6) % 7)
+          $name = { param($by) (Get-Date -Year $thursday.Year -Month $thursday.Month -Day 1).AddMonths($by).ToString('MMMM yyyy', $culture) }
+          Act "press|$(& $name 1)" "see|$(& $name 1), today"
+          Shot 'month-later'
+          Act "press|$(& $name 1), today" "see|$(& $name 0), today"
           Act 'press|Countdowns' 'type|Add a countdown?|Concert' 'press|Select a date'
           Shot 'countdown'
           Act 'press|Close' 'press|Calendar'

@@ -366,8 +366,11 @@ class PlasmoidAgainstServer(unittest.TestCase):
                     self.assertTrue(widget.wait(lambda: panel.property("open")))
                     self.assertEqual(talls, sorted(talls))
                     self.assertTrue(any(0 < tall < talls[-1] for tall in talls), talls)
-                    # A small card is covered wholly, a larger one at most to 94 %
-                    self.assertEqual(panel.property("tall"), h) if h < 400 else self.assertLessEqual(panel.property("tall"), round(h * 0.94))
+                    # An open day leaves the calendar in view. Another panel covers a small card wholly, a larger one at most to 94 %
+                    if name == "day":
+                        self.assertLess(panel.property("tall"), h * 0.75)
+                    else:
+                        self.assertEqual(panel.property("tall"), h) if h < 400 else self.assertLessEqual(panel.property("tall"), round(h * 0.94))
                     self.picture(widget, f"panel-{name}-{w}")
                     QTest.keyClick(widget.window, Qt.Key.Key_Escape)
                     for _ in range(30):
@@ -650,8 +653,8 @@ class PlasmoidAgainstServer(unittest.TestCase):
         for months in (1, 1, -1):
             widget.call(page, "shift", months)
             widget.process(0.05)
-        self.assertTrue(widget.wait(lambda: page.property("way") == 0 and widget.get(page, "leaving") is None))
-        self.assertEqual(widget.find("weeks").property("month"), page.property("month"))
+        self.assertTrue(widget.wait(lambda: not page.property("moving")))
+        self.assertEqual(page.property("at"), page.property("goal"))
         self.assertNoWarnings(widget)
 
     def test_nothing_moves_with_animations_switched_off(self):
@@ -1344,8 +1347,8 @@ class PlasmoidAgainstServer(unittest.TestCase):
         self.assertTrue(widget.wait(lambda: self.item_named(widget.window.contentItem(), "bar-a") is not None))
         self.open_day(widget, today)
         self.assertTrue(widget.find("dayAdd").property("placeholder").startswith("Přidat na "))
-        self.assertTrue(widget.wait(lambda: [r["title"] for r in self.day_rows(widget)] == ["Trénink", "Zkouška", "Hotový"]))
-        self.assertEqual(self.day_rows(widget)[-1]["date"], "hotovo")
+        self.assertTrue(widget.wait(lambda: [r["title"] for r in self.day_rows(widget)] == ["Hotový", "Trénink", "Zkouška"]))
+        self.assertEqual(self.day_rows(widget)[0]["date"], "hotovo")
 
         # The finished one is not finished after all; the other one is
         rows = lambda: {r["taskId"]: r for r in self.day_rows(widget)}
@@ -1406,16 +1409,114 @@ class PlasmoidAgainstServer(unittest.TestCase):
         widget = self.widget(view="calendar", size=(380, 660))
         page = widget.find("calendarPage")
         widget.find("monthGrid").forceActiveFocus()
-        first = (page.property("year"), page.property("month"))
-        QTest.keyClick(widget.window, Qt.Key.Key_PageDown)
-        self.assertNotEqual((page.property("year"), page.property("month")), first)
+        still = lambda: not page.property("moving")
+        seen = lambda: (page.property("year"), page.property("month"))
+        first = seen()
+        self.assertEqual(page.property("at"), 53)
+        for key, by in ((Qt.Key.Key_PageDown, 1), (Qt.Key.Key_PageUp, 0), (Qt.Key.Key_PageUp, -1)):
+            QTest.keyClick(widget.window, key)
+            self.assertTrue(widget.wait(still))
+            months = first[0] * 12 + first[1] - 1 + by
+            self.assertEqual(seen(), (months // 12, months % 12 + 1))
+        for _ in range(3):   # (also while it still moves)
+            QTest.keyClick(widget.window, Qt.Key.Key_PageDown)
+        self.assertTrue(widget.wait(still))
+        months = first[0] * 12 + first[1] + 1
+        self.assertEqual(seen(), (months // 12, months % 12 + 1))
         QMetaObject.invokeMethod(widget.find("monthTitle"), "clicked")
-        self.assertEqual((page.property("year"), page.property("month")), first)
+        self.assertTrue(widget.wait(still))
+        self.assertEqual((page.property("at"), seen()), (53, first))
         self.assertEqual(page.property("cursor"), date.today().isoformat())
+
+        # Notches add up, each is a week; a touchpad goes as it is pushed and stops at the start of a week
+        wheel = lambda angle, pixels=0, phase=0: widget.call(page, "wheel", angle, pixels, phase)
+        seen_at = []
+        for _ in range(5):
+            wheel(-120)
+            widget.process(0.03)
+            seen_at.append(page.property("at"))
+        self.assertTrue(widget.wait(still))
+        self.assertEqual(seen_at, sorted(seen_at))
+        self.assertEqual(page.property("at"), 58)
+        wheel(-20, -30, 2)
+        self.assertAlmostEqual(page.property("at"), 58 + 30 / page.property("weekHeight"), places=3)
+        wheel(0, 0, 3)
+        self.assertTrue(widget.wait(still))
+        self.assertEqual(page.property("at") % 1, 0)
+        for _ in range(80):
+            wheel(-240)
+        self.assertTrue(widget.wait(still))
+        self.assertEqual(page.property("at"), 106)
+        QTest.keyClick(widget.window, Qt.Key.Key_Home)
+        self.assertTrue(widget.wait(still))
+        self.assertEqual(page.property("at"), 53)
+
+        # The arrows move it only when the day would be out of view
+        weeks = widget.get(page, "fits")["weeks"]
+        for _ in range(weeks - 1):
+            QTest.keyClick(widget.window, Qt.Key.Key_Down)
+        self.assertEqual(page.property("goal"), 53)
+        QTest.keyClick(widget.window, Qt.Key.Key_Down)
+        self.assertEqual(page.property("goal"), 54)
+        QTest.keyClick(widget.window, Qt.Key.Key_Home)
+        self.assertTrue(widget.wait(still))
         QTest.keyClick(widget.window, Qt.Key.Key_Right)
         QTest.keyClick(widget.window, Qt.Key.Key_Return)
         tomorrow = (date.today() + timedelta(days=1)).isoformat()
         self.assertTrue(widget.wait(lambda: widget.find("dayPanel").property("shownDay") == tomorrow))
+        self.assertNoWarnings(widget)
+
+    def test_the_calendar_stays_in_reach_above_an_open_day(self):
+        today = date.today()
+        monday = today - timedelta(days=today.weekday())
+        self.push({"id": "a", "title": "A", "start": today.isoformat(), "all_day": True})
+        widget = self.widget(view="calendar", size=(380, 660))
+        page, panel = widget.find("calendarPage"), widget.find("dayPanel")
+        self.assertTrue(widget.wait(lambda: self.item_named(widget.window.contentItem(), "bar-a") is not None))
+        self.open_day(widget, today.isoformat())
+        self.assertEqual(page.property("goal"), 53)
+        tall = panel.property("tall")
+        field = self.item_named(widget.find("dayAdd"), "quickAddField")
+        field.setProperty("text", "Rozepsané")
+        # Another day: only what is in the panel changes
+        other = (monday + timedelta(days=(today.weekday() + 1) % 7)).isoformat()
+        self.click_item(widget, self.item_named(widget.window.contentItem(), "day-" + other))
+        self.assertTrue(widget.wait(lambda: panel.property("shownDay") == other))
+        self.assertEqual((panel.property("tall"), field.property("text")), (tall, "Rozepsané"))
+        self.assertTrue(panel.property("open"))
+        # Scrolled with the panel open
+        widget.call(page, "wheel", -120, 0, 0)
+        self.assertTrue(widget.wait(lambda: page.property("at") == 54))
+        widget.call(page, "wheel", 120, 0, 0)
+        self.assertTrue(widget.wait(lambda: page.property("at") == 53 and not page.property("moving")))
+        self.shot(widget, "calendar-day", height=660)
+        # The same day again closes it
+        self.click_item(widget, self.item_named(widget.window.contentItem(), "day-" + other))
+        self.assertTrue(widget.wait(lambda: panel.property("shownDay") == ""))
+        self.assertEqual(field.property("text"), "")
+        # A day that the panel would hide comes up
+        low = (monday + timedelta(days=21)).isoformat()
+        self.open_day(widget, low)
+        self.assertTrue(widget.wait(lambda: page.property("at") == 56))
+        # Pulled down by its heading
+        title = self.item_named(panel, "sheetTitle")
+        at = title.mapToScene(QPointF(60, 8)).toPoint()
+        QTest.mousePress(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+        for by in range(10, 130, 10):
+            QTest.mouseMove(widget.window, at + QPointF(0, by).toPoint())
+            widget.process(0.01)
+        self.assertLess(panel.property("tall"), tall)
+        QTest.mouseRelease(widget.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at + QPointF(0, 120).toPoint())
+        self.assertTrue(widget.wait(lambda: panel.property("shownDay") == ""))
+        # Larger or smaller, the same week is at the top; a sync doesn't move it either
+        for size in ((380, 800), (300, 420), (380, 660)):
+            widget.window.resize(*size)
+            widget.process(0.1)
+            self.assertEqual(page.property("at"), 56)
+        self.push({"id": "b", "title": "B", "start": low, "all_day": True})
+        widget.call(widget.store, "refresh")
+        self.assertTrue(widget.wait(lambda: self.item_named(widget.window.contentItem(), "bar-b") is not None))
+        self.assertEqual(page.property("at"), 56)
         self.assertNoWarnings(widget)
 
     def test_a_small_calendar_has_dots(self):

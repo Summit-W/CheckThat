@@ -103,7 +103,7 @@ export const hbox = (props = {}) => box(false, props);
 
 // Secondary text is the menu's own text colour, fainter (so it suits light and dark)
 const DIM = ['checkthat-dim', 'checkthat-row-note', 'checkthat-row-date', 'checkthat-setting-value', 'checkthat-days-word',
-    'checkthat-group-count', 'checkthat-group-name', 'checkthat-status', 'checkthat-hint', 'checkthat-weekday'];
+    'checkthat-group-count', 'checkthat-group-name', 'checkthat-status', 'checkthat-hint', 'checkthat-weekday', 'checkthat-cal-weeknumber'];
 export const DIM_OPACITY = 170;
 
 function dimmed(l, props) {
@@ -365,18 +365,22 @@ export function rowButton(child, onClick, styleClass = 'checkthat-row') {
     return b;
 }
 
-// A day of the month: its number at the top, the rest of the field reacts too
-export function dayButton(child, onClick) {
-    child.set_x_align(Clutter.ActorAlign.CENTER);
-    child.set_y_align(Clutter.ActorAlign.START);
-    child.y_expand = true;
-    const b = new St.Button({style_class: 'checkthat-cal-day', child, x_expand: true, y_expand: true, can_focus: true});
+// A day of the calendar: its number in a circle, with room for the name of a month above it and for the number of the
+// week below; the rest of the field reacts too
+export function dayCell(onClick) {
+    const [above, number, below] = ['checkthat-cal-month', 'checkthat-cal-number', 'checkthat-cal-weeknumber'].map(name =>
+        label('', {style_class: name, x_align: Clutter.ActorAlign.CENTER}));
+    const column = vbox({y_expand: true});
+    for (const part of [above, number, below])
+        column.add_child(part);
+    column.set_y_align(Clutter.ActorAlign.START);
+    const b = new St.Button({style_class: 'checkthat-cal-day', child: column, x_expand: true, y_expand: true});
     b.set_x_align(Clutter.ActorAlign.FILL);
     b.set_y_align(Clutter.ActorAlign.FILL);
     if (CINNAMON_BIN)
         b.y_align = St.Align.START;
     b.connect('clicked', () => onClick());
-    return b;
+    return {actor: b, above, number, below};
 }
 
 // Small round-cornered choices that wrap onto more lines

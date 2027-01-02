@@ -12,6 +12,8 @@ import {Look, Motion, frames, label, now, turn} from './parts.js';
 
 const CARD_MOST = 640;  // px up to which the card grows for a panel
 
+const PULL = 64;        // px
+
 // A number on its way: a new goal goes on from where it is
 class Move {
     constructor(value) {
@@ -79,7 +81,8 @@ export class Sheets {
     }
 
     // built: {actor, body, scroll, buttons, focus, fold(), unsaved(), update()}; back(): Esc, the cross and a
-    // click above it; gone(): it has slid away
+    // click above it; gone(): it has slid away. built.aside: what is above it stays in reach (an open day under the
+    // calendar): it isn't darker, the height is the same whatever is in it and pulled down by its heading it closes
     open(built, back, gone = null) {
         const look = surface(this._host);
         const layer = new St.Widget({layout_manager: new Clutter.FixedLayout(), x_expand: true, y_expand: true});
@@ -88,12 +91,13 @@ export class Sheets {
         const panel = new St.Widget({style: `background-color: ${look.background}; border: 1px solid ${look.edge}; ` +
             `border-radius: ${Math.max(look.radius, 8)}px ${Math.max(look.radius, 8)}px ${look.radius}px ${look.radius}px;`});
         const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), style_class: 'checkthat-sheet'});
+        shade.visible = !built.aside;
         layer.add_child(shade);
         layer.add_child(edge);
         edge.add_child(panel);
         edge.add_child(holder);
         this._host.add_child(layer);
-        const sheet = {layer, shade, edge, panel, holder, low: look.radius + Math.max(look.radius, 8), height: new Move(0), target: 0,
+        const sheet = {layer, shade, edge, panel, holder, low: look.radius + Math.max(look.radius, 8), height: new Move(0), pulled: new Move(0), target: 0,
             whole: false, closing: false, gone, shown: null, from: null};
         const from = global.stage.get_key_focus();
         if (from && this._host.contains(from)) {
@@ -114,7 +118,68 @@ export class Sheets {
         this._card ??= new Move(this._host.height);
         this._sheets.push(sheet);
         this.show(sheet, built, back);
+        if (built.aside)
+            this._pullable(sheet, built.head);
         return sheet;
+    }
+
+    // Pulled down by its heading further than PULL it closes, else it goes back
+    _pullable(sheet, head) {
+        let from = null, letGo = null;
+        const pull = event => {
+            if (from === null)
+                return Clutter.EVENT_PROPAGATE;
+            sheet.pulled.go(Math.max(0, event.get_coords()[1] - from), 0);
+            this._step();
+            return Clutter.EVENT_STOP;
+        };
+        const end = () => {
+            if (from === null)
+                return Clutter.EVENT_PROPAGATE;
+            from = null;
+            letGo?.();
+            letGo = null;
+            if (sheet.pulled.to > PULL * St.ThemeContext.get_for_stage(global.stage).scale_factor) {
+                sheet.back();
+            } else {
+                sheet.pulled.go(0, Look.still() ? 0 : Motion.change);
+                this._step();
+            }
+            return Clutter.EVENT_STOP;
+        };
+        head.reactive = true;
+        head.connect('button-press-event', (actor, event) => {
+            if (event.get_button() !== Clutter.BUTTON_PRIMARY || from !== null || sheet.closing)
+                return Clutter.EVENT_PROPAGATE;
+            from = event.get_coords()[1];
+            // (Cinnamon has the older way)
+            if (global.stage.grab) {
+                const grab = global.stage.grab(head);
+                letGo = () => grab.dismiss();
+            } else {
+                const device = event.get_device();
+                device.grab(head);
+                letGo = () => device.ungrab();
+            }
+            return Clutter.EVENT_STOP;
+        });
+        head.connect('motion-event', (actor, event) => pull(event));
+        head.connect('button-release-event', end);
+        // (the heading goes with the finger, so it stays under it)
+        head.connect('touch-event', (actor, event) => {
+            const type = event.type();
+            if (type === Clutter.EventType.TOUCH_UPDATE)
+                return pull(event);
+            if (type !== Clutter.EventType.TOUCH_BEGIN)
+                return end();
+            if (from === null && !sheet.closing)
+                from = event.get_coords()[1];
+            return Clutter.EVENT_STOP;
+        });
+        head.connect('destroy', () => {
+            from = null;
+            letGo?.();
+        });
     }
 
     // Another content in the same panel, or one that was there before
@@ -237,12 +302,13 @@ export class Sheets {
             sheet.natural = sheet.shown.actor.get_preferred_height(room)[1] + node.get_vertical_padding();
         }
         const rest = this._main.get_preferred_height(width)[1];
-        const wanted = Math.max(0, ...open.map(sheet => sheet.natural)) / Logic.SHEET_MOST;
+        const wanted = Math.max(0, ...open.filter(sheet => !sheet.shown.aside).map(sheet => sheet.natural)) / Logic.SHEET_MOST;
         const card = Math.round(Math.max(rest, Math.min(CARD_MOST * scale, wanted)));
         if (card !== this._card.to)
             this._card.go(card, still ? 0 : open.length > 0 ? Motion.appear : Motion.vanish);
         for (const sheet of this._sheets) {
-            const target = sheet.closing ? 0 : Logic.sheetHeight(sheet.natural, card, this._line());
+            const target = sheet.closing ? 0 : sheet.shown.aside ? Logic.dayHeight(card, this._line())
+                : Logic.sheetHeight(sheet.natural, card, this._line());
             if (!sheet.closing)
                 sheet.target = target;
             if (target !== sheet.height.to)
@@ -269,25 +335,28 @@ export class Sheets {
         let moves = this._card.moves(at);
         this._host.set_height(card);
         for (const sheet of [...this._sheets]) {
-            const value = sheet.height.value(at);
+            const pulled = sheet.pulled.value(at), value = Math.max(0, sheet.height.value(at) - pulled);
             if (sheet.closing && !sheet.height.moves(at)) {
                 this._sheets.splice(this._sheets.indexOf(sheet), 1);
                 this._drop(sheet);
                 continue;
             }
-            moves ||= sheet.height.moves(at);
+            moves ||= sheet.height.moves(at) || sheet.pulled.moves(at);
             sheet.whole ||= !sheet.closing && !sheet.height.moves(at);
             const height = Math.min(Math.round(value), card);
             size(sheet.shade, width, card);
             sheet.shade.opacity = sheet.target > 0 ? Math.round(255 * Math.min(1, value / sheet.target)) : 0;
-            if (sheet.cover)
-                size(sheet.cover, width, card);
+            if (sheet.cover) {
+                const aside = sheet.shown.aside;
+                sheet.cover.set_position(0, aside ? card - height : 0);
+                size(sheet.cover, width, aside ? height : card);
+            }
             sheet.edge.set_position(0, card - height);
             size(sheet.edge, width, height);
             // (lower than both its corners together, it is cut off from above: its lower corners stay the card's)
             sheet.panel.set_position(0, Math.min(0, height - sheet.low));
             size(sheet.panel, width, Math.max(height, sheet.low));
-            size(sheet.holder, width, sheet.whole ? height : sheet.target);
+            size(sheet.holder, width, sheet.whole && pulled === 0 ? height : sheet.target);
         }
         if (this._sheets.length === 0 && !moves)
             return this._rest();

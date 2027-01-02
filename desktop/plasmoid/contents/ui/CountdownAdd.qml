@@ -26,7 +26,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Kirigami.Units.gridUnit * 2.3
-    radius: Kirigami.Units.smallSpacing * 2
+    radius: Look.FIELD
     color: Look.fade(Kirigami.Theme.textColor, 0.05)
     border.width: input.activeFocus ? 1.5 : 1
     border.color: input.activeFocus ? Kirigami.Theme.highlightColor : Look.fade(Kirigami.Theme.textColor, 0.15)

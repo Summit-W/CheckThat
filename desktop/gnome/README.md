@@ -5,7 +5,7 @@ A lightweight native extension for GNOME 46 or newer that shows your tasks, cale
 Three tabs show what the app shows:
 
 - **Agenda** – the open tasks grouped into Overdue / Today / Tomorrow / Next 7 days / Later / No date. Tick them off, add them (a day and time in the text, as in "Dentist tomorrow 9:00", are recognized), edit and delete them; the form has the name, all day, start, end, repeat, reminder and note.
-- **Calendar** – a month with the titles of your tasks and of the background calendars' events; a click on a day opens it.
+- **Calendar** – weeks that scroll smoothly, with the titles of your tasks and of the background calendars' events; a click on a day opens it below, the calendar stays in reach.
 - **Countdowns** – birthdays and other yearly dates with the days left; they can be added, edited and deleted too.
 
 Reminders ring on the phone only. Without a connection to the server the widget keeps showing the stored tasks, and adding, ticking off, editing and deleting still work: the changes wait and are sent once the server is back.
@@ -47,7 +47,7 @@ It installs the extension with `gnome-extensions install`, stores the server add
 | a row | the same form for editing, with **Delete** |
 | **Undo** at the bottom | for six seconds after deleting |
 | group heading | folds / unfolds the group |
-| in the calendar | ‹ ›, the wheel or Page Up / Page Down change the month, its name goes back to today; a click on a day (or the arrow keys and Enter) opens it |
+| in the calendar | the wheel (a notch is a week), a touchpad or a finger scroll the weeks; ‹ › or Page Up / Page Down go to another month, its name, the Calendar tab again or Home back to today; a click on a day (or the arrow keys and Enter) opens it, the same day again, Esc or a pull at its heading closes it |
 | an open day | what is on it, done tasks last, and a field that adds to that day; tasks can be ticked, unticked and edited (of a repeating one only the next date can be ticked) |
 | a row with a coloured stripe | detail of a background calendar's event, with **Hide calendar** and **Create as a task** |
 | **Add a countdown…** and Enter | a new countdown; its form has the date, birthday, known year and reminders |
@@ -59,7 +59,7 @@ It installs the extension with `gnome-extensions install`, stores the server add
 
 Someone else's calendars (.ics) – a timetable, shifts, holidays – show their events in the Calendar and between your tasks, with a stripe in the calendar's colour instead of the check box. They are read-only, an event that is over leaves the tasks; they never count in the top-bar number. **Hide calendar** in an event's detail hides the whole calendar on all devices.
 
-Add, edit, order, hide and delete them under the gear → **Background calendars**, or with the calendar with a link above the month: from an address (`https://` or `webcal://`), which the server refreshes every hour, or from an .ics file. This needs a connection to the server.
+Add, edit, order, hide and delete them under the gear → **Background calendars**, or with the calendar with a link above the weeks: from an address (`https://` or `webcal://`), which the server refreshes every hour, or from an .ics file. This needs a connection to the server.
 
 ## Settings
 
@@ -100,7 +100,7 @@ extension.js     the top-bar icon and its menu
 widget.js        the list: switch, add fields, rows; what opens over it
 sheet.js         the panel from below that forms, a day and details open in
 pages.js         what the panels and pages hold: the form of a task, its repeat, a countdown, a day, an event's detail, the settings
-calendar.js      the month
+calendar.js      the weeks of the calendar
 calendars.js     the background calendars: their list, the form, choosing an .ics file
 parts.js         small pieces: boxes, buttons, the month, rows that fold out choices
 store.js         the local copy and the sync (GLib, Gio and Soup only, so it runs under plain gjs)

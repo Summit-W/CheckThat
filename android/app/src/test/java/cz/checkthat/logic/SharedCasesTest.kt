@@ -240,11 +240,11 @@ class SharedCasesTest {
         "addOnText", "applyLocal", "brings", "buildFields", "calendarsToFetch", "canUndo", "countdownDayLabel", "countdownFields",
         "countdownForm", "countdownRows", "countdownsToday", "dayForClock", "dayRows", "dayTitle", "deletedVersion", "editedCountdown",
         "editedItem", "eventDetail", "eventForm", "formRecognized", "forServer", "groupCounts", "groupOf", "itemForm", "keptEvents", "listRows",
-        "mergeChanges", "monthTitle", "monthWeeks", "newFields", "panelRule", "panelWith", "panelWithWeekday", "parseClock", "pickedLabel", "recognizedLabel",
+        "mergeChanges", "monthJump", "monthLabel", "monthTitle", "newFields", "panelRule", "panelWith", "panelWithWeekday", "parseClock", "pickedLabel", "recognizedLabel",
         "reminderChoices", "reminderLabel", "reminderOptions", "reopenedVersion", "repeatLabel", "repeatPanel", "repeatText", "restart", "shortLabel",
         "sinceOf", "summary", "syncText", "t", "undoLabel", "undoneVersion", "upgradeCache", "uploadBody", "validReminder", "visibleRows", "weekDots",
         "calendarChanges", "calendarColors", "calendarForm", "calendarFormReady", "calendarProblem", "calendarRows", "calendarsShown", "freeColor",
-        "movedCalendar", "newCalendarFields", "problemCode", "fitTabs", "sheetHeight", "logoTap", "logoNext", "logoWake", "logoTells", "listChanges",
+        "movedCalendar", "newCalendarFields", "problemCode", "fitTabs", "dayHeight", "weekAt", "weekInView", "weekIndex", "weekLabel", "weekMonth", "weeksIn", "springStep", "pushedTo", "glideFrom", "sheetHeight", "logoTap", "logoNext", "logoWake", "logoTells", "listChanges",
         "nextText", "rowKey", "tickOff", "tickBack", "boxTap", "boxFollow", "boxFrame", "boxMoves", "waitNextSecond", "leavingPlaces",
     )
 

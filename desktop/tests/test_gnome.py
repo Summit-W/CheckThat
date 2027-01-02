@@ -326,10 +326,18 @@ class InGnomeShell(WithServer, unittest.TestCase):
         # The calendar's open day: its name in the field, a time alone belongs to it, ticked and back
         self.assertTrue(seen["dayHint"].startswith("Přidat na "), seen["dayHint"])
         self.assertIn("Do dne 9:00", seen["day"])
-        self.assertTrue(seen["dayTicked"][-1].startswith("Do dne"), seen["dayTicked"])
+        # (ticked, it stays in its place)
+        self.assertEqual([row.startswith("Do dne") for row in seen["dayTicked"]], [row.startswith("Do dne") for row in seen["day"]])
         self.assertEqual(seen["dayReopened"], seen["day"])
         self.assertTrue(seen["monthAfterEsc"])
+        self.assertEqual(seen["weeks"], {"opens": 0, "between": True, "wheel": [3, True], "touchpad": [4, True], "shown": 5, "sameHeight": True,
+                                         "stays": 4, "title": [0, True]})
+        self.assertAlmostEqual(seen["weekHeld"], 4.2, places=3)  # (120 px of weeks 100 px high, from the third)
+        self.assertEqual(seen["openDay"], {"scrolled": 1, "open": True, "other": True, "text": "Rozepsaný", "one": 1, "hint": True,
+                                           "sameCloses": True, "comesUp": True, "pulled": True, "tab": 0})
+        # (the month of this week, by its Thursday)
         today = date.today()
+        today += timedelta(days=3 - today.weekday())
         self.assertEqual(seen["nextMonth"], [today.year + today.month // 12, today.month % 12 + 1])
         # The background calendars: named from the file, first in the order by the keyboard and by the mouse
         self.assertEqual(seen["calendars"], ["Timetable"])

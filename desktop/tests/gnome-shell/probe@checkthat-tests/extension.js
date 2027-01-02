@@ -74,6 +74,27 @@ async function away() {
     await wait(100);
 }
 
+// The wheel turned `notches` weeks down over an actor, at once; or a touchpad: `steps` of `dy` px, then let go
+async function wheel(actor, notches, steps = 0, dy = 0, held = null) {
+    const [x, y] = actor.get_transformed_position();
+    const [w, h] = actor.get_transformed_size();
+    const pointer = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+    const now = () => GLib.get_monotonic_time();
+    pointer.notify_absolute_motion(now(), x + w / 2, y + h / 4);
+    await wait(100);
+    for (let i = 0; i < Math.abs(notches); i++)
+        pointer.notify_discrete_scroll(now(), notches > 0 ? Clutter.ScrollDirection.DOWN : Clutter.ScrollDirection.UP, Clutter.ScrollSource.WHEEL);
+    for (let i = 0; i < steps; i++) {
+        pointer.notify_scroll_continuous(now(), 0, dy, Clutter.ScrollSource.FINGER, Clutter.ScrollFinishFlags.NONE);
+        await wait(30);
+    }
+    if (steps) {
+        held?.();
+        await wait(150);  // (held still: it isn't a push)
+        pointer.notify_scroll_continuous(now(), 0, 0, Clutter.ScrollSource.FINGER, Clutter.ScrollFinishFlags.VERTICAL);
+    }
+}
+
 // Until it is true, at most `ms`; how long it took
 async function until(ms, done) {
     const start = GLib.get_monotonic_time() / 1000;
@@ -307,8 +328,42 @@ async function run() {
     indicator._settings.set_string('view', 'calendar');
     await wait(500);
     await shot('9-month', indicator);
+    // The weeks: notches add up, a touchpad stops at the start of a week, the title goes back to today
+    const month = view._month, height = view.actor.height;
+    const top = () => month.at - 53;
+    // A day by where it is in view: the week from the top, the day in it
+    const inView = (week, i) => month._rows.filter(row => row.actor.visible)
+        .sort((a, b) => a.actor.translation_y - b.actor.translation_y)[week].cells[i];
+    const rests = () => !month.moving && Number.isInteger(month.at);
+    seen.weeks = {opens: top()};
+    // (the Shell itself inhibits animations where nothing accelerates the drawing, as in CI)
+    const inhibited = !St.Settings.get().enable_animations;
+    if (inhibited)
+        St.Settings.get().uninhibit_animations();
+    await wheel(month.area, 3);
+    for (let i = 0; i < 100 && !(top() > 0); i++)
+        await wait(10);
+    seen.weeks.between = top() > 0 && top() < 3;
+    await shot('9-month-between', indicator);
+    await wait(1200);
+    seen.weeks.wheel = [top(), rests()];
+    await wheel(month.area, 0, 6, 20, () => {
+        seen.weekHeld = top();
+    });
+    await wait(900);
+    seen.weeks.touchpad = [top(), rests()];
+    seen.weeks.shown = month._rows.filter(row => row.actor.visible).length;
+    seen.weeks.sameHeight = view.actor.height === height;
+    indicator.store.rebuild(true);
+    seen.weeks.stays = top();
+    await shot('9-month-later', indicator);
+    await click(month.title);
+    await wait(1200);
+    seen.weeks.title = [top(), rests()];
+    if (inhibited)
+        St.Settings.get().inhibit_animations();
     const dayRows = () => indicator.store.dayRows(view._day).map(r => `${r.title} ${r.date}`);
-    await click(view._month._cursorDay);
+    await click(month.dayAt(month.cursor));
     await wait(500);
     seen.dayHint = view.dayAdd.entry.hint_text;
     view.dayAdd.entry.text = 'Do dne 9:00';
@@ -324,9 +379,37 @@ async function run() {
     seen.dayReopened = dayRows();
     press(Clutter.KEY_Escape);
     await wait(500);
-    seen.monthAfterEsc = !view._sub && view._month._cursorDay.has_key_focus();
+    seen.monthAfterEsc = !view._sub && month.area.has_key_focus();
+    // An open day leaves the weeks in reach: another day comes into the panel with what is typed, the same one closes it,
+    // so does a pull at its heading; one under the panel comes up
+    const today = month.cursor, later = inView(1, inView(0, 0).row.cells.findIndex(cell => cell.day === today)).day;
+    await click(month.dayAt(today));
+    await wait(500);
+    view.dayAdd.entry.text = 'Rozepsaný';
+    await wheel(month.area, 1);
+    await wait(900);
+    seen.openDay = {scrolled: top(), open: view._day === today};
+    await click(month.dayAt(later));
+    await wait(500);
+    Object.assign(seen.openDay, {other: view._day === later, text: view.dayAdd.entry.get_text(), one: view._sheets._sheets.length,
+        hint: view.dayAdd.entry.hint_text !== seen.dayHint});
+    await shot('9-day-other', indicator);
+    await click(month.dayAt(later));
+    await wait(500);
+    seen.openDay.sameCloses = !view._sub && view._day === '' && month.openDay === '';
+    const last = inView(4, 0).day;
+    await click(month.dayAt(last));
+    await wait(900);
+    seen.openDay.comesUp = inView(0, 0).day === last;
+    await drag(view._sheets.top.shown.head, 100);
+    await wait(500);
+    seen.openDay.pulled = !view._sub && view._day === '';
+    await click(view._tabs.calendar);
+    await wait(1200);
+    seen.openDay.tab = top();
+    month.focus();
     press(Clutter.KEY_Page_Down);
-    await wait(300);
+    await wait(1200);
     seen.nextMonth = [view._month.year, view._month.month];
     indicator.store.deleteItem(Object.values(indicator.store.cache.items).find(i => i.title === 'Do dne').id);
 

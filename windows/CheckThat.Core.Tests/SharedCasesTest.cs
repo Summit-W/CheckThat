@@ -313,7 +313,6 @@ public class SharedCasesTest
                 return Arr(R.WeekBars(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5]), a.Count > 6 ? Str(a[6]) : "all"), BarNode);
             case "weekDots": return Arr(Rules.WeekDots(a[0]!.AsArray().Select(BarOf).ToList()), day => Arr(day, c => c));
             case "textOn": return Rules.TextOn(Str(a[0]));
-            case "monthWeeks": return Arr(Rules.MonthWeeks(Int(a[0]), Int(a[1])), d => d);
             case "monthTitle": return Rules.MonthTitle(Int(a[0]), Int(a[1]), Str(a[2]));
             case "addOnText": return Rules.AddOnText(Str(a[0]), Str(a[1]));
             case "dayTitle": return R.DayTitle(Str(a[0]), Now(a[1]), Str(a[2]));
@@ -400,6 +399,30 @@ public class SharedCasesTest
             case "calendarNameOf": return Rules.CalendarNameOf(Str(a[0]), Str(a[1]));
             case "countdownDayLabel": return Rules.CountdownDayLabel(Str(a[0]), Bool(a[1]), Str(a[2]));
             case "parseClock": return Rules.ParseClock(Str(a[0]));
+            case "dayHeight": return Rules.DayHeight(J.Num(a[0]), J.Num(a[1]));
+            case "weekAt": return Rules.WeekAt(Str(a[0]), Int(a[1]));
+            case "weekIndex": return Rules.WeekIndex(Str(a[0]), Str(a[1]));
+            case "weekMonth":
+            {
+                var (year, month) = Rules.WeekMonth(Str(a[0]));
+                return new JsonObject { ["year"] = year, ["month"] = month };
+            }
+            case "monthJump": return Rules.MonthJump(Str(a[0]), Int(a[1]));
+            case "weekLabel": return Rules.WeekLabel(Str(a[0]), Str(a[1]));
+            case "monthLabel": return Rules.MonthLabel(Int(a[0]), Str(a[1]));
+            case "weeksIn":
+            {
+                var (weeks, titles, lanes) = Rules.WeeksIn(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]), J.Num(a[3]), J.Num(a[4]), J.Num(a[5]));
+                return new JsonObject { ["weeks"] = weeks, ["titles"] = titles, ["lanes"] = lanes };
+            }
+            case "weekInView": return Rules.WeekInView(Int(a[0]), Int(a[1]), J.Num(a[2]));
+            case "springStep":
+            {
+                var (at, speed) = Rules.SpringStep(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]), J.Num(a[3]), J.Num(a[4]));
+                return new JsonObject { ["at"] = at, ["speed"] = speed };
+            }
+            case "pushedTo": return Rules.PushedTo(J.Num(a[0]), J.Num(a[1]));
+            case "glideFrom": return Rules.GlideFrom(J.Num(a[0]), J.Num(a[1]));
             case "sheetHeight": return Rules.SheetHeight(J.Num(a[0]), J.Num(a[1]), J.Num(a[2]));
             case "fitTabs":
             {
