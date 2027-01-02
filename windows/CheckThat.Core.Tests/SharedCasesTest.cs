@@ -59,7 +59,32 @@ public class SharedCasesTest
     {
         TaskId = J.Text(a!["taskId"]), Title = J.Text(a["title"]), Date = J.Text(a["date"]), Tone = J.Text(a["tone"]),
         Note = J.Text(a["note"]), Group = J.Text(a["group"]), Order = a["order"] is null ? double.PositiveInfinity : J.Num(a["order"]),
-        Stripe = J.Text(a["stripe"])
+        Stripe = J.Text(a["stripe"]), Key = J.Text(a["key"]), Done = Bool(a["done"])
+    };
+
+    static List<Tick> Ticks(JsonNode? a) => (a as JsonArray ?? []).Select(t => new Tick(Str(t!["key"]), Obj(t["before"]), Obj(t["after"]))).ToList();
+
+    static JsonArray TickNodes(IEnumerable<Tick> ticks) =>
+        Arr(ticks, t => new JsonObject { ["key"] = t.Key, ["before"] = t.Before.DeepClone(), ["after"] = t.After.DeepClone() });
+
+    static TickMark MarkOf(JsonNode? a) => new(Bool(a!["done"]), J.Text(a["kind"]), J.Num(a["at"]), J.Num(a["from"]));
+
+    static JsonNode MarkNode(TickMark m) => new JsonObject { ["done"] = m.Done, ["kind"] = m.Kind, ["at"] = m.At, ["from"] = m.From };
+
+    static JsonNode FrameNode(TickFrame f) => new JsonObject
+    {
+        ["scale"] = f.Scale, ["edge"] = f.Edge, ["fill"] = f.Fill, ["size"] = f.Size, ["pen"] = Arr(f.Pen, v => v), ["ink"] = f.Ink, ["ring"] = f.Ring,
+        ["ringRadius"] = f.RingRadius, ["ringWidth"] = f.RingWidth, ["rays"] = f.Rays, ["rayFrom"] = f.RayFrom, ["rayLength"] = f.RayLength,
+        ["strike"] = f.Strike, ["grey"] = f.Grey
+    };
+
+    static TicksWaiting WaitingOf(JsonNode? a) =>
+        new(a!["rows"]!.AsObject().ToDictionary(p => p.Key, p => (J.Num(p.Value!["was"]), J.Num(p.Value["reset"]))), J.Num(a["due"]));
+
+    static JsonNode WaitingNode(TicksWaiting w) => new JsonObject
+    {
+        ["rows"] = new JsonObject(w.Rows.Select(p => KeyValuePair.Create(p.Key, (JsonNode?)new JsonObject { ["was"] = p.Value.Was, ["reset"] = p.Value.Reset }))),
+        ["due"] = w.Due
     };
 
     static ItemForm ItemFormOf(JsonNode? a) => new()
@@ -80,6 +105,8 @@ public class SharedCasesTest
         ["id"] = f.Id, ["fromFile"] = f.FromFile, ["url"] = f.Url, ["name"] = f.Name, ["color"] = f.Color,
         ["palette"] = f.Palette > 0 ? f.Palette : null, ["fileName"] = f.FileName
     };
+
+    static JsonNode? At(JsonArray a, int i) => i < a.Count ? a[i] : null;
 
     static int Or(JsonNode? a) => a == null ? -1 : Int(a);
 
@@ -142,14 +169,14 @@ public class SharedCasesTest
 
     static JsonNode ListRow(Row r) => new JsonObject
     {
-        ["taskId"] = r.TaskId, ["title"] = r.Title, ["date"] = r.Date, ["tone"] = r.Tone, ["note"] = r.Note, ["group"] = r.Group,
-        ["order"] = double.IsFinite(r.Order) ? r.Order : null, ["place"] = r.Place, ["stripe"] = r.Stripe
+        ["key"] = r.Key, ["taskId"] = r.TaskId, ["title"] = r.Title, ["date"] = r.Date, ["tone"] = r.Tone, ["note"] = r.Note, ["group"] = r.Group,
+        ["order"] = double.IsFinite(r.Order) ? r.Order : null, ["place"] = r.Place, ["stripe"] = r.Stripe, ["done"] = r.Done
     };
 
     static JsonNode VisibleRow(Row r) => new JsonObject
     {
-        ["taskId"] = r.TaskId, ["title"] = r.Title, ["date"] = r.Date, ["tone"] = r.Tone, ["note"] = r.Note, ["group"] = r.Group,
-        ["stripe"] = r.Stripe, ["placeholder"] = r.Placeholder
+        ["key"] = r.Key, ["taskId"] = r.TaskId, ["title"] = r.Title, ["date"] = r.Date, ["tone"] = r.Tone, ["note"] = r.Note, ["group"] = r.Group,
+        ["stripe"] = r.Stripe, ["done"] = r.Done, ["placeholder"] = r.Placeholder
     };
 
     static JsonArray Arr<T>(IEnumerable<T> list, Func<T, JsonNode?> f) => new(list.Select(f).ToArray());
@@ -164,7 +191,7 @@ public class SharedCasesTest
             case "shortLabel": return Label(R.ShortLabel(Obj(a[0]), Now(a[1]), Str(a[2])));
             case "groupOf": return R.GroupOf(Obj(a[0]), Now(a[1]));
             case "listRows":
-                return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Str(a[5]), Str(a[6])), ListRow);
+                return Arr(R.ListRows(Map(a[0]), Map(a[1]), Events(a[2]), Now(a[3]), Str(a[4]), Str(a[5]), Str(a[6]), Ticks(At(a, 7))), ListRow);
             case "rangeText": return Rules.RangeText(Str(a[0]), Str(a[1]));
             case "listChanges":
                 return Arr(Rules.ListChanges(a[0]!.AsArray().Select(Str), a[1]!.AsArray().Select(Str)), change =>
@@ -215,7 +242,37 @@ public class SharedCasesTest
             case "panelWithWeekday": return PanelNode(Rules.PanelWithWeekday(PanelOf(a[0]), Int(a[1])));
             case "panelRule": return R.PanelRule(PanelOf(a[0]), Str(a[1]));
             case "canUndo": return Rules.CanUndo(a[0] as JsonObject, Obj(a[1]));
-            case "undoLabel": return R.UndoLabel(Obj(a[0]), Obj(a[1]), Now(a[2]), Str(a[3]));
+            case "undoLabel": return Rules.UndoLabel(Obj(a[0]), Str(a[1]));
+            case "nextText": return R.NextText(Obj(a[0]), Now(a[1]), Str(a[2]));
+            case "rowKey": return R.RowKey(Obj(a[0]), Str(At(a, 1)));
+            case "tickOff": return TickNodes(R.TickOff(Ticks(a[0]), Obj(a[1]), Obj(a[2])));
+            case "tickBack":
+            {
+                var (left, keys, before, after) = Rules.TickBack(Ticks(a[0]), Str(a[1]));
+                return new JsonObject
+                {
+                    ["ticks"] = TickNodes(left), ["keys"] = Arr(keys, k => k), ["before"] = before?.DeepClone(), ["after"] = after?.DeepClone()
+                };
+            }
+            case "tickFrame": return FrameNode(Ticking.Tick(J.Num(a[0])));
+            case "untickFrame": return FrameNode(Ticking.Untick(J.Num(a[0]), J.Num(a[1])));
+            case "quietTickFrame": return FrameNode(Ticking.Quiet(J.Num(a[0])));
+            case "boxTap": return MarkNode(MarkOf(a[0]).Tap(J.Num(a[1]), Bool(a[2])));
+            case "boxFollow": return MarkNode(MarkOf(a[0]).Follow(Bool(a[1]), J.Num(a[2]), Bool(a[3])));
+            case "boxFrame": return FrameNode(MarkOf(a[0]).Frame(J.Num(a[1])));
+            case "boxMoves": return MarkOf(a[0]).Moves(J.Num(a[1]));
+            case "waitTicked": return WaitingNode(WaitingOf(a[0]).Ticked(Str(a[1]), J.Num(a[2]), Bool(a[3])));
+            case "waitBack": return WaitingNode(WaitingOf(a[0]).Back(a[1]!.AsArray().Select(Str).ToList()));
+            case "waitLeft": return WaitingOf(a[0]).Left(Str(a[1]), J.Num(a[2]));
+            case "waitLeftBySeconds": return WaitingOf(a[0]).LeftBySeconds(Str(a[1]), J.Num(a[2]));
+            case "waitNextSecond": return WaitingOf(a[0]).NextSecond(J.Num(a[1]));
+            case "waitBeat": return WaitingOf(a[0]).Beat(J.Num(a[1]));
+            case "leavingPlaces":
+                return new JsonObject(Ticking.LeavingPlaces(a[0]!.AsArray().Select(one => (Str(one!["key"]), Str(one["heading"]), (Row?)null)).ToList(),
+                    a[1]!.AsArray().Select(Str).ToList()).Select(p => KeyValuePair.Create(p.Key, (JsonNode?)p.Value)));
+            case "rowAway": return Ticking.RowAway(J.Num(a[0]), Int(a[1]));
+            case "gapShut": return Ticking.GapShut(J.Num(a[0]), Int(a[1]));
+            case "leavingLength": return Ticking.LeavingLength(Int(a[0]));
             case "syncText":
                 return R.SyncText(Bool(a[0]!["configured"]), Bool(a[0]!["busy"]), Bool(a[0]!["offline"]), J.Text(a[0]!["error"]), Int(a[0]!["waiting"]),
                     a[0]!["lastSync"] is { } last ? Now(last) : null, Now(a[1]), Str(a[2]));
@@ -264,9 +321,9 @@ public class SharedCasesTest
             case "formRecognized": return R.FormRecognized(ItemFormOf(a[0]), Now(a[1]), Str(a[2]));
             case "reopenedVersion": return Rules.ReopenedVersion(Obj(a[0]), Now(a[1]));
             case "dayRows":
-                return Arr(R.DayRows(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5])), r => new JsonObject
+                return Arr(R.DayRows(Map(a[0]), Map(a[1]), Events(a[2]), Str(a[3]), Now(a[4]), Str(a[5]), At(a, 6) is { } range ? Str(range) : "all", Ticks(At(a, 7))), r => new JsonObject
                 {
-                    ["taskId"] = r.TaskId, ["title"] = r.Title, ["note"] = r.Note, ["date"] = r.Date, ["tone"] = r.Tone, ["stripe"] = r.Stripe,
+                    ["key"] = r.Key, ["taskId"] = r.TaskId, ["title"] = r.Title, ["note"] = r.Note, ["date"] = r.Date, ["tone"] = r.Tone, ["stripe"] = r.Stripe,
                     ["done"] = r.Done, ["dim"] = r.Dim, ["canTick"] = r.CanTick
                 });
             case "fitWeek":

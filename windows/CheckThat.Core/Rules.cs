@@ -256,30 +256,37 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     };
 
     // Overdue ones always show, those without a date only in "all"
-    List<Row> OpenTasks(Dictionary<string, JsonObject> items, DateTime now, string lang, string range)
+    List<Row> OpenTasks(Dictionary<string, JsonObject> items, DateTime now, string lang, string range, IReadOnlyList<Tick> ticks)
     {
         var last = RangeEnd(range, now);
         var rows = new List<Row>();
-        foreach (var item in items.Values)
+        void Add(JsonObject item, Tick? tick)
         {
-            if (!IsOpen(item))
-                continue;
             var when = WhenOf(item, now);
             if (last != null && (when == null || when.Value.Date > last))
-                continue;
+                return;
             var label = ShortLabel(item, now, lang);
+            var next = tick != null ? NextText(tick.After, now, lang) : "";
             rows.Add(new Row
             {
+                Key = tick?.Key ?? RowKey(item),
                 TaskId = J.Text(item["id"]),
                 Title = J.Text(item["title"]),
-                Date = label.Text,
-                Tone = label.Tone,
+                Date = next != "" ? next : label.Text,
+                Tone = next != "" ? "" : label.Tone,
                 Note = J.Text(item["notes"]).Split('\n')[0].Trim(),
                 Group = GroupOf(item, now),
                 Order = when != null ? Time(when.Value) : double.PositiveInfinity,
-                Stripe = ""
+                Stripe = "",
+                Done = tick != null
             });
         }
+        // The ticked ones stay as they were; one reopened elsewhere meanwhile isn't there twice
+        foreach (var tick in ticks)
+            Add(tick.Before, tick);
+        foreach (var item in items.Values)
+            if (IsOpen(item) && ticks.All(tick => tick.Key != RowKey(item)))
+                Add(item, null);
         return SortRows(rows);
     }
 
@@ -291,11 +298,13 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
             .ToList();
 
     /// <summary>The list: the open items and, when shown, the background events still to come.</summary>
+    /// <param name="ticks">What was ticked off here and can still be taken back, see <see cref="TickOff"/>.</param>
     public List<Row> ListRows(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
-                              Dictionary<string, CalendarEvents> events, DateTimeOffset now, string lang, string taskRange, string backgroundRange)
+                              Dictionary<string, CalendarEvents> events, DateTimeOffset now, string lang, string taskRange, string backgroundRange,
+                              IReadOnlyList<Tick>? ticks = null)
     {
         var local = Local(now);
-        var rows = OpenTasks(items, local, lang, taskRange);
+        var rows = OpenTasks(items, local, lang, taskRange, ticks ?? []);
         return backgroundRange == "none" ? rows : SortRows(rows.Concat(BackgroundRows(calendars, events, local, lang, backgroundRange)).ToList());
     }
 
@@ -344,7 +353,7 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
                 all.Add(("group:" + group, group, null));
             }
             if (!row.Placeholder)
-                all.Add((row.TaskId, "", row));
+                all.Add((row.Key, "", row));
         }
         return all;
     }
@@ -393,12 +402,12 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
         return changes;
     }
 
-    /// <summary>The user's own items per group (background events don't count: not in the badge, not in the headings).</summary>
+    /// <summary>The user's own open items per group (background events don't count: not in the badge, not in the headings).</summary>
     public static Dictionary<string, int> GroupCounts(IEnumerable<Row> rows)
     {
         var counts = Groups.ToDictionary(g => g, _ => 0);
         foreach (var row in rows)
-            if (string.IsNullOrEmpty(row.Stripe))
+            if (string.IsNullOrEmpty(row.Stripe) && !row.Done)
                 counts[row.Group] += 1;
         return counts;
     }
@@ -1136,17 +1145,46 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
     static string ReminderKeys(JsonObject record) => string.Join(",", J.Objects(record["reminders"])
         .Select(r => string.Join("|", J.Text(r["kind"]), J.Text(r["minutes"]), J.Text(r["days_before"]), J.Text(r["at"]))));
 
-    /// <summary>The bar after ticking or deleting: 'Dokončeno: Nákup', 'Dokončeno: Porada · Další termín: po 30. 11. 9:00'.</summary>
-    public string UndoLabel(JsonObject before, JsonObject after, DateTimeOffset now, string lang)
+    /// <summary>The bar after deleting: 'Smazáno: Nákup'.</summary>
+    public static string UndoLabel(JsonObject before, string lang)
     {
         var title = J.Text(before["title"]) is { Length: > 0 } name ? name : J.Text(before["name"]);
-        if (title == "")
-            title = T(lang, "untitled");
-        if (J.Truthy(after["deleted_at"]))
-            return T(lang, "undo_deleted", "title", title);
-        var label = T(lang, "undo_done", "title", title);
+        return T(lang, "undo_deleted", "title", title != "" ? title : T(lang, "untitled"));
+    }
+
+    // ── what was ticked off and can still be taken back ────────────
+
+    /// <summary>Tells the rows apart: an occurrence of a repeating item keeps its key when the item moves on, so the
+    /// ticked one can stand beside the next one.</summary>
+    /// <param name="day">Of the occurrence; its next one when not given.</param>
+    public string RowKey(JsonObject item, string day = "")
+    {
+        var id = J.Text(item["id"]);
+        var m = J.Truthy(item["rrule"]) ? MomentsOf(item) : null;
+        return m != null ? id + "@" + (day != "" ? day : IsoDay(m.Start)) : id;
+    }
+
+    public List<Tick> TickOff(IReadOnlyList<Tick> ticks, JsonObject before, JsonObject after) => [.. ticks, new Tick(RowKey(before), before, after)];
+
+    /// <summary>Taken back: this tick and the later ones of the same item go. Before: the item as it was, After: as the
+    /// last of them left it (null when there is no such tick).</summary>
+    public static (List<Tick> Ticks, List<string> Keys, JsonObject? Before, JsonObject? After) TickBack(IReadOnlyList<Tick> ticks, string key)
+    {
+        var at = ticks.ToList().FindIndex(tick => tick.Key == key);
+        if (at < 0)
+            return ([.. ticks], [], null, null);
+        var id = J.Text(ticks[at].Before["id"]);
+        var gone = ticks.Where((tick, i) => i >= at && J.Text(tick.Before["id"]) == id).ToList();
+        return (ticks.Except(gone).ToList(), gone.Select(tick => tick.Key).ToList(), ticks[at].Before, gone[^1].After);
+    }
+
+    /// <summary>'Další termín: po 30. 11. 9:00' in the place of the date of a ticked repeating item, else "".</summary>
+    public string NextText(JsonObject after, DateTimeOffset now, string lang) => NextText(after, Local(now), lang);
+
+    string NextText(JsonObject after, DateTime now, string lang)
+    {
         var m = J.Truthy(after["done_at"]) ? null : MomentsOf(after);
-        return m == null ? label : label + " · " + T(lang, "undo_next", "when", ShortPoint(m.Start, Local(now), m.AllDay, lang).Text);
+        return m == null ? "" : T(lang, "undo_next", "when", ShortPoint(m.Start, now, m.AllDay, lang).Text);
     }
 
     /// <summary>Under 'Synchronizovat': what went wrong or the time of the last sync.</summary>
@@ -1631,7 +1669,7 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
                 var color = J.Text(calendar["color"]);
                 rows.Add(new Row
                 {
-                    TaskId = J.Text(item["id"]), Title = J.Text(item["title"]), Date = label.Text, Tone = label.Tone, Note = "",
+                    Key = J.Text(item["id"]), TaskId = J.Text(item["id"]), Title = J.Text(item["title"]), Date = label.Text, Tone = label.Tone, Note = "",
                     Group = group, Order = Time(WhenOf(item, now)!.Value),
                     Place = J.Long(calendar["position"]), Stripe = color != "" ? color : DefaultStripe
                 });
@@ -1894,11 +1932,25 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
         Capitalized(Texts.FormatDate(T(lang, "fmt_month_title"), new DateTime(year, month, 1), lang));
 
     /// <summary>The rows of an open day, the ticked-off ones last.</summary>
+    /// <param name="ticks">See <see cref="TickOff"/>; an item keeps its history by itself, a ticked occurrence of a
+    /// repeating one is there by its tick.</param>
     public List<DayRow> DayRows(Dictionary<string, JsonObject> items, Dictionary<string, JsonObject> calendars,
-        Dictionary<string, CalendarEvents> events, string day, DateTimeOffset now, string lang, string background = "all")
+        Dictionary<string, CalendarEvents> events, string day, DateTimeOffset now, string lang, string background = "all", IReadOnlyList<Tick>? ticks = null)
     {
+        var all = new Dictionary<string, JsonObject>(items);
+        var ticked = new Dictionary<string, Tick>();
+        foreach (var tick in (ticks ?? []).Where(tick => !J.Truthy(tick.After["done_at"])))
+        {
+            var shown = J.CopyOf(tick.Before);
+            var id = tick.Key + "\u2713";
+            shown["id"] = id;
+            shown["rrule"] = null;
+            shown["done_at"] = J.Str(tick.After["updated_at"]);
+            all[id] = shown;
+            ticked[id] = ticked[tick.Key] = tick;
+        }
         var missed = ParseDay(day) < Local(now).Date;
-        var entries = DaysWith(items, calendars, events, day, day, now, lang, background).GetValueOrDefault(day) ?? [];
+        var entries = DaysWith(all, calendars, events, day, day, now, lang, background).GetValueOrDefault(day) ?? [];
         return entries.Select(e =>
         {
             var date = e.Done ? T(lang, "done_lower") : e.Until != "" ? e.Time + "–" + e.Until : e.Time;
@@ -1906,13 +1958,16 @@ public sealed partial class Rules(TimeZoneInfo zone, string zoneName)
             {
                 var name = FindEvent(calendars, events, e.ItemId) is var (calendar, _) ? J.Text(calendar["name"]) : "";
                 var note = string.Join(" · ", new[] { name, e.Dim ? T(lang, "over") : "" }.Where(p => p != ""));
-                return new DayRow(e.ItemId, e.Title, note, date, "", e.Stripe, false, e.Dim, false);
+                return new DayRow(e.ItemId, e.ItemId, e.Title, note, date, "", e.Stripe, false, e.Dim, false);
             }
-            var item = items[e.ItemId];
-            return new DayRow(e.ItemId, e.Title, e.Done ? "" : J.Text(item["notes"]).Split('\n')[0].Trim(), date,
-                !e.Done && missed ? "overdue" : "", "", e.Done, e.Dim,
+            var item = all[e.ItemId];
+            var tick = ticked.GetValueOrDefault(e.ItemId);
+            return new DayRow(tick?.Key ?? RowKey(item, e.Occurrence), tick != null ? J.Text(tick.Before["id"]) : e.ItemId, e.Title,
+                e.Done ? "" : J.Text(item["notes"]).Split('\n')[0].Trim(), date, !e.Done && missed ? "overdue" : "", "", e.Done, e.Dim,
                 e.Done || e.Occurrence == "" || e.Occurrence == IsoDay(MomentsOf(item)!.Start));
-        }).OrderBy(r => r.Done).ToList();
+        })
+        // (reopened elsewhere meanwhile: not there twice)
+        .Where(r => r.Done || !ticked.ContainsKey(r.Key)).OrderBy(r => r.Done).ToList();
     }
 
     /// <summary>'Úterý 5. ledna', 'Pondělí 24. listopadu · dnes'</summary>

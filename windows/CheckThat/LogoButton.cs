@@ -28,7 +28,8 @@ sealed class LogoButton : Button
     LogoPicture? picture;
     WriteableBitmap? bitmap;
     Windows.UI.Color drawnIn;
-    bool moving, told = true;
+    readonly Frames frames;
+    bool told = true;
 
     /// <summary>What is wrong may be told now, or no longer.</summary>
     public event Action? Told;
@@ -51,6 +52,7 @@ sealed class LogoButton : Button
         canvas.Children.Add(image);
         Content = canvas;
         Canvas.SetZIndex(this, 1);
+        frames = new Frames(this, Step);
         wake = DispatcherQueue.GetForCurrentThread().CreateTimer();
         wake.IsRepeating = false;
         wake.Tick += (_, _) => Step();
@@ -82,7 +84,6 @@ sealed class LogoButton : Button
             root = null;
             system.ColorValuesChanged -= Recolored;
             wake.Stop();
-            Move(false);
         };
         ActualThemeChanged += (_, _) => Draw();
         ShowName();
@@ -101,26 +102,14 @@ sealed class LogoButton : Button
     void Recolored(Windows.UI.ViewManagement.UISettings sender, object e) =>
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsLoaded) Draw(); });
 
-    void Frame(object? sender, object e) => Step();
-
-    void Move(bool on)
-    {
-        if (on == moving)
-            return;
-        moving = on;
-        if (on)
-            CompositionTarget.Rendering += Frame;
-        else
-            CompositionTarget.Rendering -= Frame;
-    }
-
     // After anything that happened, and with every frame while the logo moves
     void Step()
     {
         var before = logo;
         logo = logo.Next(store.Configured, store.Busy, store.Finished, store.Failed, Now, Still);
         var at = logo.WakeAt;
-        Move(at == 0);
+        var moving = at == 0;
+        frames.Run(moving);
         wake.Stop();
         if (at > 0)
         {

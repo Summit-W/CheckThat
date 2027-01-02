@@ -67,6 +67,9 @@ public sealed class Store : IDisposable
     const int UndoTimeMs = 6000;
     (string Kind, JsonObject Before, JsonObject After) undo;
     int undoRound;
+    /// <summary>What was ticked off and its row still shows it.</summary>
+    public IReadOnlyList<Tick> Ticks { get; private set; } = [];
+    int tickRound;
 
     // What the list shows, rebuilt after every change and once a minute
     public List<Row> Rows { get; private set; } = [];
@@ -135,6 +138,7 @@ public sealed class Store : IDisposable
         Error = "";
         refusedText = "";
         LastSync = null;
+        Ticks = [];
         DropUndo();
         Rebuild();
     }
@@ -189,7 +193,7 @@ public sealed class Store : IDisposable
         var now = clock();
         CountdownRows = rules.CountdownRows(Cache.Countdowns, now, Lang);
         CountdownsToday = CountdownRows.Count(r => r.Days == 0);
-        var list = rules.ListRows(Cache.Items, Cache.Calendars, Events, now, Lang, TaskRange, BackgroundRange);
+        var list = rules.ListRows(Cache.Items, Cache.Calendars, Events, now, Lang, TaskRange, BackgroundRange, Ticks);
         Counts = Rules.GroupCounts(list);
         Rows = Rules.VisibleRows(list, Collapsed);
         Changed?.Invoke();
@@ -204,7 +208,7 @@ public sealed class Store : IDisposable
 
     public List<WeekBar> WeekBars(string monday) => rules.WeekBars(Cache.Items, Cache.Calendars, Events, monday, clock(), Lang, CalendarRange);
 
-    public List<DayRow> DayRows(string day) => rules.DayRows(Cache.Items, Cache.Calendars, Events, day, clock(), Lang, CalendarRange);
+    public List<DayRow> DayRows(string day) => rules.DayRows(Cache.Items, Cache.Calendars, Events, day, clock(), Lang, CalendarRange, Ticks);
 
     public void ToggleGroup(string group)
     {
@@ -236,45 +240,88 @@ public sealed class Store : IDisposable
 
     public void EditItem(string id, ItemForm form)
     {
-        if (Cache.Items.TryGetValue(id, out var item))
-            PutItem(rules.EditedItem(item, form, clock()));
+        if (!Cache.Items.TryGetValue(id, out var item))
+            return;
+        ForgetTicks(id);
+        PutItem(rules.EditedItem(item, form, clock()));
     }
 
     public void DeleteItem(string id)
     {
         if (!Cache.Items.TryGetValue(id, out var item))
             return;
+        ForgetTicks(id);
         var deleted = Rules.DeletedVersion(item, clock());
         OfferUndo("items", item, deleted);
         PutItem(deleted);
     }
 
-    /// <summary>Ticked off: the row goes a moment later, so the tick can be seen.</summary>
-    public async Task CompleteAsync(string id, int delayMs = 400)
+    /// <summary>Ticked off. The row stays, ticked, until <see cref="DropTicks"/>. False when there is nothing to tick.</summary>
+    /// <param name="later">What is shown changes only once the tick is drawn (an open day puts it among the finished ones).</param>
+    public bool Complete(string id, bool later = false)
     {
-        if (!Cache.Items.TryGetValue(id, out var item))
-            return;
+        if (!Cache.Items.TryGetValue(id, out var item) || J.Truthy(item["done_at"]))
+            return false;
         var done = rules.DoneVersion(item, clock());
+        Ticks = rules.TickOff(Ticks, item, done);
         Outbox = Rules.ApplyLocal(Cache, Outbox, done);
         Save();
-        OfferUndo("items", item, done);
         Notice = "";
-        if (delayMs > 0)
-            await Task.Delay(delayMs);
-        Rebuild();
-        await RefreshAsync();
+        _ = ShowTickAsync(later ? Ticking.Length : 0, ++tickRound);
+        return true;
     }
 
-    public bool IsDone(string id) => Cache.Items.TryGetValue(id, out var item) && item["done_at"] != null;
-
-    /// <summary>The tick of a finished item taken off, in the calendar.</summary>
-    public void Reopen(string id)
+    async Task ShowTickAsync(int delay, int round)
     {
-        if (!Cache.Items.TryGetValue(id, out var item))
-            return;
-        DropUndo();  // (it offered to take back the same tick)
-        PutItem(Rules.ReopenedVersion(item, clock()));
+        try
+        {
+            if (delay > 0)
+                await Task.Delay(delay);
+            if (round != tickRound)
+                return;
+            Rebuild();
+            await RefreshAsync();
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine("CheckThat: " + e);
+        }
     }
+
+    /// <summary>The tick of a row taken off: the item as it was before it, unless something else changed it since; one
+    /// that is ticked off for longer (in the calendar) is open again. Gives the rows it was true for.</summary>
+    public IReadOnlyCollection<string> Untick(string key, string id)
+    {
+        var (left, keys, before, after) = Rules.TickBack(Ticks, key);
+        var current = Cache.Items.GetValueOrDefault(id);
+        tickRound++;
+        Ticks = left;
+        if (before != null && Rules.CanUndo(current, after!))
+        {
+            PutItem(Rules.UndoneVersion(before, after!, clock()));
+        }
+        else if (current != null && J.Truthy(current["done_at"]))
+        {
+            PutItem(Rules.ReopenedVersion(current, clock()));
+        }
+        else
+        {
+            Rebuild();
+            _ = RefreshAsync();
+        }
+        return keys;
+    }
+
+    /// <summary>The ticked rows with these keys have left, or all of them.</summary>
+    public void DropTicks(IReadOnlyCollection<string>? keys = null)
+    {
+        if (Ticks.Count == 0)
+            return;
+        Ticks = keys == null ? [] : Ticks.Where(tick => !keys.Contains(tick.Key)).ToList();
+        Rebuild();
+    }
+
+    void ForgetTicks(string id) => Ticks = Ticks.Where(tick => J.Text(tick.Before["id"]) != id).ToList();
 
     void PutCountdown(JsonObject cd)
     {
@@ -317,11 +364,11 @@ public sealed class Store : IDisposable
 
     // ── taking a change back ────────────────────────────────────
 
-    // For six seconds, or until the next change that can be taken back
+    // A deletion, for six seconds or until the next one
     void OfferUndo(string kind, JsonObject before, JsonObject after)
     {
         undo = (kind, J.CopyOf(before), after);
-        UndoText = rules.UndoLabel(before, after, clock(), Lang);
+        UndoText = Rules.UndoLabel(before, Lang);
         undoRound++;
         Changed?.Invoke();
         _ = ClearUndoAsync(undoRound);

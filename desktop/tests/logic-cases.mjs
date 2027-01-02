@@ -154,10 +154,10 @@ function cases() {
     }
     add("groupCounts", [{ group: "today", stripe: "" }, { group: "today", stripe: "#fff" }, { group: "overdue", stripe: "" }, { group: "nodate" }]);
     add("visibleRows", [
-        { taskId: "a", title: "A", date: "1", tone: "overdue", note: "", group: "overdue", order: 1, stripe: "" },
-        { taskId: "b", title: "B", date: "2", tone: "today", note: "n", group: "today", order: 2, stripe: "" },
-        { taskId: "c", title: "C", date: "3", tone: "today", note: "", group: "today", order: 3, stripe: "#2FA39A" },
-        { taskId: "d", title: "D", date: "4", tone: "", note: "", group: "later", order: 4 }
+        { key: "a", taskId: "a", title: "A", date: "1", tone: "overdue", note: "", group: "overdue", order: 1, stripe: "" },
+        { key: "b", taskId: "b", title: "B", date: "2", tone: "today", note: "n", group: "today", order: 2, stripe: "" },
+        { key: "c", taskId: "c", title: "C", date: "3", tone: "today", note: "", group: "today", order: 3, stripe: "#2FA39A" },
+        { key: "d", taskId: "d", title: "D", date: "4", tone: "", note: "", group: "later", order: 4 }
     ], { today: true, later: false });
 
     for (const text of ["14", "14:30", "1430", "9.05", "9,05", "9 05", "24", "12:60", "abc", " 7 ", "123", "07:5"])

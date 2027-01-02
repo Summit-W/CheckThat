@@ -26,7 +26,7 @@ public sealed record Logo(LogoRun? Run, double At, int Before, bool Problem, dou
     readonly record struct Hands(double La, double Lb, double X, double Y, double W);
     static readonly Hands Rest = new(4.4, 11.4, 11.6, 12.3, 3), Spin = new(4.8, 6.2, 12, 12, 2.7), Tick = new(3.8, 7.4, 10.5, 15, 2.8);
 
-    static double Part(double x) => Math.Max(0, Math.Min(1, x));
+    internal static double Part(double x) => Math.Max(0, Math.Min(1, x));
     static double Mix(double a, double b, double k) => a + (b - a) * k;
     static double EaseInOut(double x)
     {
@@ -208,7 +208,7 @@ public sealed record Logo(LogoRun? Run, double At, int Before, bool Problem, dou
         return pose;
     }
 
-    static double Thousandths(double x) => Math.Floor(x * 1000 + 0.5) / 1000;
+    internal static double Thousandths(double x) => Math.Floor(x * 1000 + 0.5) / 1000;
 
     /// <summary>What to draw at the time <paramref name="t"/> of a run.</summary>
     public static LogoFrame Frame(LogoRun run, double t)

@@ -8,6 +8,7 @@ namespace CheckThat.Core;
 /// <summary>A row of the task list (an item of the user's, or a background event when Stripe is set).</summary>
 public sealed record Row
 {
+    public string Key { get; init; } = "";       // tells the rows apart (Rules.RowKey)
     public string TaskId { get; init; } = "";
     public string Title { get; init; } = "";
     public string Date { get; init; } = "";
@@ -17,8 +18,12 @@ public sealed record Row
     public double Order { get; init; } = double.PositiveInfinity;
     public long Place { get; init; }             // the calendar's position in the user's order, 0 for own items
     public string Stripe { get; init; } = "";    // a background event's colour
+    public bool Done { get; init; }              // ticked off just now, one of the ticks
     public bool Placeholder { get; init; }       // the stand-in row of a folded group
 }
+
+/// <summary>What was ticked off here and can still be taken back: the item before it and what became of it.</summary>
+public sealed record Tick(string Key, JsonObject Before, JsonObject After);
 
 public readonly record struct Label(string Text, string Tone);
 
@@ -76,7 +81,7 @@ public sealed record DayEntry
 }
 
 /// <summary>A row of an open day. CanTick: of a repeating item only its next occurrence, or a tick to take off.</summary>
-public sealed record DayRow(string TaskId, string Title, string Note, string Date, string Tone, string Stripe, bool Done, bool Dim, bool CanTick);
+public sealed record DayRow(string Key, string TaskId, string Title, string Note, string Date, string Tone, string Stripe, bool Done, bool Dim, bool CanTick);
 
 /// <summary>A bar in a week of the month: From and To are 0 = Monday, OpenLeft and OpenRight say it goes on outside the week.</summary>
 public sealed record WeekBar(string ItemId, string Title, int From, int To, int Lane, bool OpenLeft, bool OpenRight,
